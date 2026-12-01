@@ -1351,7 +1351,76 @@ along and have to be entered again.
 
 With the feature switched on, the journal export (CSV) gets an additional
 last column **Kostenstellen**, e.g. `SEN 600,00 | AJU 400,00`. The existing
-columns keep their position.
+columns keep their position. If there are further dimensions, each gets a
+column of its own (see below).
+
+**Further dimensions:** A cost centre answers *who*: which department or team
+spent or received the money? Sometimes you need a second, independent
+question: *what for*? For that you create a further **dimension** – for
+example **cost units** ("Kostenträger"). A dimension is an additional
+assignment for every amount, with its own entries and independent of the cost
+centres. "Dimension" is only the generic word you meet when you create or
+rename one. Everywhere else the app shows the name your club gave it – "cost
+centre", "cost unit".
+
+**Example summer fair:** you want to evaluate the summer fair 2026 across all
+departments. You create the dimension "Kostenträger" and in it the entry
+"Sommerfest 2026". Then you book:
+
+| Entry | Cost centre (who) | Cost unit (what for) |
+|---|---|---|
+| Vehicle rental | Allgemein | Sommerfest 2026 |
+| Tombola prizes | Jugend | Sommerfest 2026 |
+
+The evaluation by cost unit shows what the fair cost in total. The evaluation
+by cost centre shows what the youth department spent across all projects.
+Both assignments apply to the same amount, so the totals of all dimensions
+may exceed the amount – 100 € can belong entirely to the youth department and
+entirely to the summer fair at the same time.
+
+**Creating, renaming, deactivating, deleting:** tab **Reports → Cost centres
+→ Manage cost centres**. There **Create another dimension** adds a new one:
+you enter the name in the plural and in the singular, e.g. "Kostenträger" and
+"Kostenträger", or "Budgetjahre" and "Budgetjahr". Each dimension has a block
+of its own with its entries, which you create and maintain like cost centres.
+A dimension can be **renamed**, moved in the order with the arrows and
+**deactivated**. It can be **deleted** only as long as it has no entry; otherwise
+deactivate it. The dimension "Kostenstellen" can also be renamed and
+deactivated, but not deleted.
+
+**Assigning when booking:** the entry dialog shows one field per active
+dimension, labelled with the name of the dimension. It behaves like the cost
+centre field: choosing one assigns the whole amount of the line,
+**Split across several…** splits it. Each dimension has its own
+remainder "without …". The same applies to **Split…** on a bank transaction
+and to the expense claim dialog. In the entry list the line carries one label
+per dimension.
+
+**Evaluating:** if there is more than one dimension, the report shows the
+field **Report by** above the figures. You choose the dimension; headings,
+budget, print page and CSV follow the choice. In the Reports tab the entry is
+then called **Cost centres and dimensions**. The journal export (CSV) gets
+one last column per dimension, named after the dimension.
+
+**What applies to the first dimension only for now:** in this stage the
+dimensions are deliberately kept simple.
+
+- **Defaults** on import rules, invoice items and contribution groups, as
+  well as the *Kostenstelle* column in the **bulk import**, refer to the
+  first dimension (cost centres) only. You assign further dimensions by hand
+  when booking.
+- **Cost centre required** (account dialog) and the block *Mandatory accounts
+  with an open amount* refer to the first dimension only.
+- **Entries cannot be moved to another dimension.** Create them in the right
+  dimension.
+- **Codes are unique across all dimensions.** The same code cannot occur in
+  two dimensions.
+- There are **at most 6 dimensions**.
+- A dimension that already has entries **cannot be deleted**, only
+  deactivated. A **deactivated** dimension no longer shows a field when
+  booking; what is already assigned to it stays and remains in the report.
+  Those assignments can be **removed** in the entry dialog, but not added
+  again.
 
 **Switching off again:** field, label, report and export column disappear.
 The saved allocations are kept – even if you edit entries in the meantime –
@@ -1359,8 +1428,8 @@ and reappear as soon as you switch the feature on again. Only if you change
 the account or the amount of a line while the feature is off does that line
 lose its allocation.
 
-**Delete all data** (chapter 12.1) also removes the cost centres and their
-allocations.
+**Delete all data** (chapter 12.1) also removes the cost centres, the
+further dimensions and their allocations.
 
 ### 5.9 Account reconciliation: checking a cash account against the bank statement
 
@@ -2132,7 +2201,7 @@ a new server, and a backup that works without access to the database and
 
 **What the backup contains:** accounts, postings, fiscal years including
 their locking, bank transactions and rules, open items, invoices, expense
-claims, cost centres, financial plan and report templates, members, mandates
+claims, cost centres and further dimensions, financial plan and report templates, members, mandates
 with their history, contribution groups, assignments, direct debit runs, the
 roles, the change log and the club settings including the logo. With the
 switch *Include receipts and documents* (default: on) the files are added:

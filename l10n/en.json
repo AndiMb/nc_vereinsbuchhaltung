@@ -5140,7 +5140,23 @@
         "Druckfertiger Bericht je {label} (öffnet in neuem Tab, dort drucken oder als PDF speichern)": "Print-ready report per {label} (opens in a new tab, print or save as PDF there)",
         "Bericht je {label} als CSV exportieren": "Export report per {label} as CSV",
         "Je Eintrag „{label}“ ein Planwert für die Einnahmen und einer für die Ausgaben des Geschäftsjahres. Gespeichert wird beim Verlassen des Feldes; ein leeres Feld heißt: kein Plan.": "One planned value for income and one for expenses of the financial year per “{label}” entry. It is saved when you leave the field; an empty field means: no plan.",
-        "Es gibt noch keinen aktiven Eintrag in „{name}“.": "There is no active entry in “{name}” yet."
+        "Es gibt noch keinen aktiven Eintrag in „{name}“.": "There is no active entry in “{name}” yet.",
+        "Dimensionen konnten nicht geladen werden": "Dimensions could not be loaded",
+        "Dimension nicht gefunden": "Dimension not found",
+        "„%1$s“ ist deaktiviert.": "“%1$s” is deactivated.",
+        "Vorgaben sind vorerst nur für „%1$s“ möglich.": "Defaults are only possible for “%1$s” for the time being.",
+        "Bitte eine Bezeichnung in Mehrzahl und Einzahl angeben.": "Please enter a name in plural and singular.",
+        "Mehr als %1$s Dimensionen sind nicht möglich.": "More than %1$s dimensions are not possible.",
+        "Diese Dimension lässt sich nicht löschen, nur umbenennen oder deaktivieren.": "This dimension cannot be deleted, only renamed or deactivated.",
+        "Die Dimension hat noch Einträge. Löschen Sie diese zuerst oder deaktivieren Sie die Dimension.": "The dimension still has entries. Delete them first or deactivate the dimension.",
+        "Eine Dimension mit dieser Bezeichnung gibt es schon.": "A dimension with this name already exists.",
+        "Bei „%1$s“ ist mehr zugeordnet (%2$s), als die Buchungszeile hergibt (%3$s).": "For “%1$s”, more is allocated (%2$s) than the booking line provides (%3$s).",
+        "„%1$s“ ist deaktiviert und lässt sich nicht neu zuordnen.": "“%1$s” is deactivated and cannot be allocated anew.",
+        "Jeder Eintrag darf in einer Buchungszeile nur einmal vorkommen.": "Each entry may appear only once in a booking line.",
+        "Eine Zuordnung der Buchung wurde nicht gefunden.": "An allocation of the booking was not found.",
+        "Ein inaktiver Eintrag lässt sich nicht neu zuordnen.": "An inactive entry cannot be allocated anew.",
+        "Zuordnungen sind nur bei Einnahmen und Ausgaben möglich.": "Allocations are only possible for income and expenses.",
+        "Jeder Anteil braucht einen Betrag größer als 0.": "Each share needs an amount greater than 0."
     },
     "pluralForm": "nplurals=2; plural=(n != 1);"
 }

@@ -5139,5 +5139,21 @@ OC.L10N.register("vereinsbuchhaltung", {
 	"Druckfertiger Bericht je {label} (öffnet in neuem Tab, dort drucken oder als PDF speichern)": "Afdrukklaar rapport per {label} (opent in een nieuw tabblad, daar afdrukken of als pdf opslaan)",
 	"Bericht je {label} als CSV exportieren": "Rapport per {label} als CSV exporteren",
 	"Je Eintrag „{label}“ ein Planwert für die Einnahmen und einer für die Ausgaben des Geschäftsjahres. Gespeichert wird beim Verlassen des Feldes; ein leeres Feld heißt: kein Plan.": "Per item „{label}” één plan voor de inkomsten en één voor de uitgaven van het boekjaar. Opgeslagen wordt zodra u het veld verlaat; een leeg veld betekent: geen plan.",
-	"Es gibt noch keinen aktiven Eintrag in „{name}“.": "Er is nog geen actief item in „{name}”."
+	"Es gibt noch keinen aktiven Eintrag in „{name}“.": "Er is nog geen actief item in „{name}”.",
+	"Dimensionen konnten nicht geladen werden": "Dimensies konden niet worden geladen",
+	"Dimension nicht gefunden": "Dimensie niet gevonden",
+	"„%1$s“ ist deaktiviert.": "‘%1$s’ is gedeactiveerd.",
+	"Vorgaben sind vorerst nur für „%1$s“ möglich.": "Standaardwaarden zijn voorlopig alleen mogelijk voor ‘%1$s’.",
+	"Bitte eine Bezeichnung in Mehrzahl und Einzahl angeben.": "Geef een benaming op in meervoud en enkelvoud.",
+	"Mehr als %1$s Dimensionen sind nicht möglich.": "Meer dan %1$s dimensies zijn niet mogelijk.",
+	"Diese Dimension lässt sich nicht löschen, nur umbenennen oder deaktivieren.": "Deze dimensie kan niet worden verwijderd, alleen hernoemd of gedeactiveerd.",
+	"Die Dimension hat noch Einträge. Löschen Sie diese zuerst oder deaktivieren Sie die Dimension.": "De dimensie heeft nog items. Verwijder deze eerst of deactiveer de dimensie.",
+	"Eine Dimension mit dieser Bezeichnung gibt es schon.": "Er bestaat al een dimensie met deze benaming.",
+	"Bei „%1$s“ ist mehr zugeordnet (%2$s), als die Buchungszeile hergibt (%3$s).": "Bij ‘%1$s’ is meer toegewezen (%2$s) dan de boekingsregel oplevert (%3$s).",
+	"„%1$s“ ist deaktiviert und lässt sich nicht neu zuordnen.": "‘%1$s’ is gedeactiveerd en kan niet opnieuw worden toegewezen.",
+	"Jeder Eintrag darf in einer Buchungszeile nur einmal vorkommen.": "Elk item mag in een boekingsregel maar één keer voorkomen.",
+	"Eine Zuordnung der Buchung wurde nicht gefunden.": "Een toewijzing van de boeking is niet gevonden.",
+	"Ein inaktiver Eintrag lässt sich nicht neu zuordnen.": "Een inactief item kan niet opnieuw worden toegewezen.",
+	"Zuordnungen sind nur bei Einnahmen und Ausgaben möglich.": "Toewijzingen zijn alleen mogelijk bij inkomsten en uitgaven.",
+	"Jeder Anteil braucht einen Betrag größer als 0.": "Elk aandeel heeft een bedrag groter dan 0 nodig."
 }, "nplurals=2; plural=(n != 1);");
