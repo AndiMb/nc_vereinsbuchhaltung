@@ -14,6 +14,7 @@ use OCA\Vereinsbuchhaltung\Service\BudgetComparison;
 use OCA\Vereinsbuchhaltung\Service\BudgetOverviewService;
 use OCA\Vereinsbuchhaltung\Service\BudgetTree;
 use OCA\Vereinsbuchhaltung\Service\ClubCurrency;
+use OCA\Vereinsbuchhaltung\Service\CostCenter\DimensionService;
 use OCA\Vereinsbuchhaltung\Service\CostCenter\LineAllocationWriter;
 use OCA\Vereinsbuchhaltung\Service\CostCenterSettings;
 use OCA\Vereinsbuchhaltung\Service\CsvFormatter;
@@ -53,6 +54,8 @@ class CsvExportService {
 		// bei ausgeschaltetem Modul bleibt das Journal zeichengleich wie zuvor.
 		private ?CostCenterSettings $costCenterSettings = null,
 		private ?LineAllocationWriter $allocations = null,
+		// Ohne den Dienst gilt der Bestand als eine einzige Dimension.
+		private ?DimensionService $dimensions = null,
 	) {
 	}
 
@@ -108,30 +111,53 @@ class CsvExportService {
 			$journals,
 		));
 
-		// Kostenstellen (Issue #7): nur bei eingeschaltetem Modul eine zusätzliche
-		// letzte Spalte. Jede Verteilung steht genau einmal – in der ersten
+		// Kostenstellen (Issue #7): nur bei eingeschaltetem Modul zusätzliche
+		// letzte Spalten, je Dimension eine (Reihenfolge wie im Stammdatenbereich,
+		// auch inaktive). Jede Verteilung steht genau einmal – in der ersten
 		// Ausgabezeile, in der das Konto ihrer Buchungszeile vorkommt.
 		$withCostCenters = $this->allocations !== null && $this->costCenterSettings?->isEnabled() === true;
 		$allocationsByLine = [];
 		$codes = [];
+		$columnLabels = [];
+		$columnOfValue = [];
+		$defaultColumn = 0;
 		if ($withCostCenters) {
 			$allocationsByLine = $this->allocations->forJournals(array_keys($linesByJournal));
 			foreach ($this->allocations->costCentersById($userId) as $id => $costCenter) {
 				$codes[$id] = (string)$costCenter->getCode();
 			}
+			$columnOfDimension = [];
+			foreach ($this->dimensions?->all($userId) ?? [] as $index => $dimension) {
+				$columnLabels[] = $this->dimensions->csvLabel($dimension);
+				$columnOfDimension[$dimension->getId()] = $index;
+				if ($dimension->isDefault()) {
+					$defaultColumn = $index;
+				}
+			}
+			if ($columnLabels === []) {
+				$columnLabels = ['Kostenstellen'];
+			} else {
+				foreach ($this->dimensions->valueDimensions($userId) as $valueId => $dimensionId) {
+					// Unbekannte Dimension: der Wert bleibt sichtbar, in der Standardspalte.
+					$columnOfValue[$valueId] = $columnOfDimension[$dimensionId] ?? $defaultColumn;
+				}
+			}
 		}
+		$columnCount = count($columnLabels);
 
 		$rows = [];
 		foreach ($journals as $journal) {
+			// Konto => Spalte => Anteile
 			$costCenterText = [];
 			foreach ($linesByJournal[$journal->getId()] ?? [] as $line) {
 				$parts = [];
 				foreach ($allocationsByLine[$line->getId()] ?? [] as $allocation) {
-					$parts[] = ($codes[$allocation['costCenterId']] ?? '#' . $allocation['costCenterId'])
+					$column = $columnOfValue[$allocation['costCenterId']] ?? $defaultColumn;
+					$parts[$column][] = ($codes[$allocation['costCenterId']] ?? '#' . $allocation['costCenterId'])
 						. ' ' . ReportFormat::money((float)$allocation['amount']);
 				}
 				if ($parts !== []) {
-					$costCenterText[$line->getAccountId()] = implode(' | ', $parts);
+					$costCenterText[$line->getAccountId()] = $parts;
 				}
 			}
 			$lines = array_map(
@@ -145,10 +171,12 @@ class CsvExportService {
 			foreach (JournalService::pairLines($lines) as $pair) {
 				$debitAcc = $accountMap[$pair['debitAccountId']] ?? null;
 				$creditAcc = $accountMap[$pair['creditAccountId']] ?? null;
-				$costCenterCell = [];
+				$costCenterCells = array_fill(0, $columnCount, []);
 				foreach ([$pair['debitAccountId'], $pair['creditAccountId']] as $accountId) {
 					if (isset($costCenterText[$accountId])) {
-						$costCenterCell[] = $costCenterText[$accountId];
+						foreach ($costCenterText[$accountId] as $column => $parts) {
+							$costCenterCells[$column][] = implode(' | ', $parts);
+						}
 						unset($costCenterText[$accountId]);
 					}
 				}
@@ -165,7 +193,7 @@ class CsvExportService {
 						$creditAcc['number'] ?? '',
 						$creditAcc['name'] ?? '',
 						ReportFormat::money($pair['amountCents'] / 100),
-						...($withCostCenters ? [implode(' | ', $costCenterCell)] : []),
+						...array_map(static fn (array $cell): string => implode(' | ', $cell), $costCenterCells),
 					],
 				];
 			}
@@ -179,7 +207,7 @@ class CsvExportService {
 		$csv = self::BOM;
 		$csv .= self::line([
 			'Nr.', 'Datum', 'Beschreibung', 'Belegnr.', 'Soll-Nr.', 'Soll-Konto', 'Haben-Nr.', 'Haben-Konto', 'Betrag (' . $this->currency->code() . ')',
-			...($withCostCenters ? ['Kostenstellen'] : []),
+			...$columnLabels,
 		]);
 		foreach ($rows as $r) {
 			$csv .= self::line($r['cells']);
