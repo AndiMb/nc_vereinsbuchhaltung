@@ -8,7 +8,9 @@ use OCA\Vereinsbuchhaltung\Db\BookingCostCenter;
 use OCA\Vereinsbuchhaltung\Db\BookingCostCenterMapper;
 use OCA\Vereinsbuchhaltung\Db\Dimension;
 use OCA\Vereinsbuchhaltung\Db\DimensionMapper;
+use OCA\Vereinsbuchhaltung\Service\AuditService;
 use OCA\Vereinsbuchhaltung\Service\CostCenter\DimensionService;
+use OCA\Vereinsbuchhaltung\Service\CostCenterSettings;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\IL10N;
 use PHPUnit\Framework\MockObject\MockObject;
@@ -31,7 +33,13 @@ class DimensionServiceDefaultTest extends TestCase {
 	}
 
 	private function service(): DimensionService {
-		return new DimensionService($this->mapper, $this->values, $this->l10n);
+		return new DimensionService(
+			$this->mapper,
+			$this->values,
+			$this->l10n,
+			$this->createMock(CostCenterSettings::class),
+			$this->createMock(AuditService::class),
+		);
 	}
 
 	private function dimension(int $id, ?string $name = null, bool $default = false, bool $active = true): Dimension {

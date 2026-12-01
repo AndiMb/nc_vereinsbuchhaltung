@@ -89,6 +89,11 @@ return [
 		['name' => 'bookingCostCenter#create', 'url' => '/api/booking-cost-centers', 'verb' => 'POST'],
 		['name' => 'bookingCostCenter#update', 'url' => '/api/booking-cost-centers/{id}', 'verb' => 'PUT'],
 		['name' => 'bookingCostCenter#destroy', 'url' => '/api/booking-cost-centers/{id}', 'verb' => 'DELETE'],
+		// Buchungsdimensionen (#354)
+		['name' => 'dimension#index', 'url' => '/api/dimensions', 'verb' => 'GET'],
+		['name' => 'dimension#create', 'url' => '/api/dimensions', 'verb' => 'POST'],
+		['name' => 'dimension#update', 'url' => '/api/dimensions/{id}', 'verb' => 'PUT'],
+		['name' => 'dimension#destroy', 'url' => '/api/dimensions/{id}', 'verb' => 'DELETE'],
 		['name' => 'costCenterBudget#index', 'url' => '/api/cost-center-budgets', 'verb' => 'GET'],
 		['name' => 'costCenterBudget#set', 'url' => '/api/cost-center-budgets', 'verb' => 'PUT'],
 		['name' => 'costCenterReport#index', 'url' => '/api/report/cost-center-allocations', 'verb' => 'GET'],

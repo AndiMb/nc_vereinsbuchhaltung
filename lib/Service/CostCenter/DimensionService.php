@@ -7,6 +7,8 @@ namespace OCA\Vereinsbuchhaltung\Service\CostCenter;
 use OCA\Vereinsbuchhaltung\Db\BookingCostCenterMapper;
 use OCA\Vereinsbuchhaltung\Db\Dimension;
 use OCA\Vereinsbuchhaltung\Db\DimensionMapper;
+use OCA\Vereinsbuchhaltung\Service\AuditService;
+use OCA\Vereinsbuchhaltung\Service\CostCenterSettings;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\IL10N;
 
@@ -29,7 +31,155 @@ class DimensionService {
 		private DimensionMapper $mapper,
 		private BookingCostCenterMapper $values,
 		private IL10N $l10n,
+		private CostCenterSettings $settings,
+		private AuditService $audit,
 	) {
+	}
+
+	/**
+	 * Legt eine Dimension am Ende der Reihenfolge an.
+	 *
+	 * @throws \InvalidArgumentException
+	 */
+	public function create(string $userId, string $name, string $singular): Dimension {
+		$this->assertEnabled();
+		$name = $this->clean($name);
+		$singular = $this->clean($singular);
+		if ($name === '' || $singular === '') {
+			throw new \InvalidArgumentException($this->l10n->t('Bitte eine Bezeichnung in Mehrzahl und Einzahl angeben.'));
+		}
+		$existing = $this->all($userId);
+		if (count($existing) >= self::MAX) {
+			throw new \InvalidArgumentException($this->l10n->t('Mehr als %1$s Dimensionen sind nicht möglich.', [self::MAX]));
+		}
+		$this->assertNameFree($existing, $name, null);
+
+		$sortOrder = 0;
+		foreach ($existing as $other) {
+			$sortOrder = max($sortOrder, $other->getSortOrder());
+		}
+		$dimension = new Dimension();
+		$dimension->setUserId($userId);
+		$dimension->setName($name);
+		$dimension->setSingular($singular);
+		$dimension->setSortOrder($sortOrder + 1);
+		$dimension->setActive(true);
+		$dimension->setIsDefault(false);
+		$dimension = $this->mapper->insert($dimension);
+		$this->audit->log('Dimension angelegt', 'dimension', $dimension->getId(), [
+			'name' => $name,
+			'singular' => $singular,
+		]);
+		return $dimension;
+	}
+
+	/**
+	 * Benennt um, (de)aktiviert und ordnet neu. Nur die Standarddimension darf
+	 * unbenannt bleiben (beide Bezeichnungen leer).
+	 *
+	 * @throws \InvalidArgumentException
+	 * @throws DoesNotExistException wenn es die Dimension nicht (mehr) gibt
+	 */
+	public function update(int $id, string $userId, ?string $name, ?string $singular, bool $active, ?int $sortOrder = null): Dimension {
+		$this->assertEnabled();
+		$this->ensureDefault($userId);
+		$dimension = $this->mapper->find($id, $userId);
+		$name = $this->clean($name ?? '');
+		$singular = $this->clean($singular ?? '');
+		if ($dimension->isDefault() && $name === '' && $singular === '') {
+			$dimension->setName(null);
+			$dimension->setSingular(null);
+		} else {
+			if ($name === '' || $singular === '') {
+				throw new \InvalidArgumentException($this->l10n->t('Bitte eine Bezeichnung in Mehrzahl und Einzahl angeben.'));
+			}
+			$this->assertNameFree($this->mapper->findAll($userId), $name, $dimension->getId());
+			$dimension->setName($name);
+			$dimension->setSingular($singular);
+		}
+		$dimension->setActive($active);
+		if ($sortOrder !== null) {
+			$dimension->setSortOrder($sortOrder);
+		}
+		$dimension = $this->mapper->update($dimension);
+		if ($dimension->isDefault()) {
+			// Der Zwischenspeicher darf nach dem Schreiben keinen alten Stand liefern.
+			$this->defaults[$userId] = $dimension;
+		}
+		$this->audit->log('Dimension geändert', 'dimension', $dimension->getId(), [
+			'name' => $dimension->getName(),
+			'singular' => $dimension->getSingular(),
+			'aktiv' => $active,
+			'reihenfolge' => $dimension->getSortOrder(),
+		]);
+		return $dimension;
+	}
+
+	/**
+	 * Löscht eine Dimension ohne Einträge; die Standarddimension bleibt immer.
+	 *
+	 * @throws \InvalidArgumentException
+	 * @throws DoesNotExistException wenn es die Dimension nicht (mehr) gibt
+	 */
+	public function delete(int $id, string $userId): void {
+		$this->assertEnabled();
+		$this->ensureDefault($userId);
+		$dimension = $this->mapper->find($id, $userId);
+		if ($dimension->isDefault()) {
+			throw new \InvalidArgumentException($this->l10n->t('Diese Dimension lässt sich nicht löschen, nur umbenennen oder deaktivieren.'));
+		}
+		if ($this->values->countByDimension($dimension->getId(), $userId) > 0) {
+			throw new \InvalidArgumentException($this->l10n->t('Die Dimension hat noch Einträge. Löschen Sie diese zuerst oder deaktivieren Sie die Dimension.'));
+		}
+		$this->mapper->delete($dimension);
+		$this->audit->log('Dimension gelöscht', 'dimension', $id, [
+			'name' => $dimension->getName(),
+			'singular' => $dimension->getSingular(),
+		]);
+	}
+
+	/**
+	 * @return list<array{id:int,name:?string,singular:?string,sortOrder:int,active:bool,isDefault:bool,valueCount:int}>
+	 */
+	public function listWithCounts(string $userId): array {
+		$rows = [];
+		foreach ($this->all($userId) as $dimension) {
+			$rows[] = [
+				'id' => $dimension->getId(),
+				'name' => $dimension->getName(),
+				'singular' => $dimension->getSingular(),
+				'sortOrder' => $dimension->getSortOrder(),
+				'active' => $dimension->isActive(),
+				'isDefault' => $dimension->isDefault(),
+				'valueCount' => $this->values->countByDimension($dimension->getId(), $userId),
+			];
+		}
+		return $rows;
+	}
+
+	private function assertEnabled(): void {
+		if (!$this->settings->isEnabled()) {
+			throw new \InvalidArgumentException($this->l10n->t('Kostenstellen sind in den Einstellungen ausgeschaltet.'));
+		}
+	}
+
+	private function clean(string $text): string {
+		return mb_substr(trim($text), 0, 255);
+	}
+
+	/**
+	 * @param list<Dimension> $dimensions
+	 */
+	private function assertNameFree(array $dimensions, string $name, ?int $exceptId): void {
+		$wanted = mb_strtolower($name);
+		foreach ($dimensions as $other) {
+			if ($other->getId() === $exceptId) {
+				continue;
+			}
+			if (mb_strtolower(trim($this->label($other))) === $wanted) {
+				throw new \InvalidArgumentException($this->l10n->t('Eine Dimension mit dieser Bezeichnung gibt es schon.'));
+			}
+		}
 	}
 
 	/**
