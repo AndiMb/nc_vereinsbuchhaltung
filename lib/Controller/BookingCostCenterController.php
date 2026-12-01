@@ -40,9 +40,10 @@ class BookingCostCenterController extends Controller {
 	}
 
 	#[NoAdminRequired]
-	public function create(string $code, string $name): DataResponse {
+	public function create(string $code, string $name, ?int $dimensionId = null): DataResponse {
 		try {
-			return new DataResponse($this->service->create($this->userId(), $code, $name), Http::STATUS_CREATED);
+			$cc = $this->service->create($this->userId(), $code, $name, $dimensionId);
+			return new DataResponse($this->service->present($this->userId(), $cc), Http::STATUS_CREATED);
 		} catch (\InvalidArgumentException $e) {
 			return new DataResponse(['message' => $e->getMessage()], Http::STATUS_BAD_REQUEST);
 		}
@@ -51,7 +52,8 @@ class BookingCostCenterController extends Controller {
 	#[NoAdminRequired]
 	public function update(int $id, string $code, string $name, bool $active = true): DataResponse {
 		try {
-			return new DataResponse($this->service->update($id, $this->userId(), $code, $name, $active));
+			$cc = $this->service->update($id, $this->userId(), $code, $name, $active);
+			return new DataResponse($this->service->present($this->userId(), $cc));
 		} catch (\InvalidArgumentException $e) {
 			return new DataResponse(['message' => $e->getMessage()], Http::STATUS_BAD_REQUEST);
 		} catch (DoesNotExistException) {

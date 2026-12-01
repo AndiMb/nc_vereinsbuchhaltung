@@ -34,6 +34,7 @@ class BookingCostCenterService {
 		private CostCenterSettings $settings,
 		private AuditService $audit,
 		private IL10N $l10n,
+		private DimensionService $dimensions,
 		// Vorgaben aus Stammdaten (Regeln, …), die auf eine Kostenstelle zeigen.
 		private ?CostCenterDefaults $defaults = null,
 		// Budget je Kostenstelle (Issue #335): geht mit der Kostenstelle.
@@ -42,16 +43,55 @@ class BookingCostCenterService {
 	}
 
 	/**
-	 * @return BookingCostCenter[]
+	 * Alle Werte als Antwortzeilen, jede mit `dimensionId` (nie `null`).
+	 *
+	 * @return list<array{id:mixed,code:mixed,name:mixed,active:bool,dimensionId:int}>
 	 */
 	public function all(string $userId): array {
-		return $this->mapper->findAll($userId);
+		$defaultId = $this->dimensions->ensureDefault($userId)->getId();
+		$rows = [];
+		foreach ($this->mapper->findAll($userId) as $cc) {
+			$rows[] = $this->toArray($cc, $defaultId);
+		}
+		return $rows;
 	}
 
-	public function create(string $userId, string $code, string $name): BookingCostCenter {
+	/**
+	 * Antwortzeile eines einzelnen Werts (für Anlegen und Ändern).
+	 *
+	 * @return array{id:mixed,code:mixed,name:mixed,active:bool,dimensionId:int}
+	 */
+	public function present(string $userId, BookingCostCenter $cc): array {
+		return $this->toArray($cc, $this->dimensions->ensureDefault($userId)->getId());
+	}
+
+	/**
+	 * Die Entity kennt die Standard-ID nicht; ein Wert ohne Dimension zählt
+	 * zur Standarddimension.
+	 *
+	 * @return array{id:mixed,code:mixed,name:mixed,active:bool,dimensionId:int}
+	 */
+	public function toArray(BookingCostCenter $cc, int $defaultId): array {
+		/** @var array{id:mixed,code:mixed,name:mixed,active:bool} $base */
+		$base = $cc->jsonSerialize();
+		return $base + ['dimensionId' => $cc->dimensionIdOr($defaultId)];
+	}
+
+	/**
+	 * @param int|null $dimensionId `null` = Standarddimension
+	 */
+	public function create(string $userId, string $code, string $name, ?int $dimensionId = null): BookingCostCenter {
 		$this->assertEnabled();
 		$code = $this->validateCode($code);
 		$name = $this->validateName($name);
+		try {
+			$dimension = $this->dimensions->resolve($userId, $dimensionId);
+		} catch (DoesNotExistException) {
+			throw new \InvalidArgumentException($this->l10n->t('Dimension nicht gefunden'));
+		}
+		if (!$dimension->isActive()) {
+			throw new \InvalidArgumentException($this->l10n->t('„%1$s“ ist deaktiviert.', [$this->dimensions->label($dimension)]));
+		}
 		if ($this->mapper->findByCode($userId, $code) !== null) {
 			throw new \InvalidArgumentException($this->l10n->t('Es gibt bereits eine Kostenstelle mit dem Kürzel „%s".', [$code]));
 		}
@@ -60,15 +100,19 @@ class BookingCostCenterService {
 		$cc->setCode($code);
 		$cc->setName($name);
 		$cc->setActive(true);
+		$cc->setDimensionId($dimension->getId());
 		$cc = $this->mapper->insert($cc);
 		$this->audit->log('Kostenstelle angelegt', 'booking_cost_center', $cc->getId(), [
 			'code' => $code,
 			'name' => $name,
+			'dimension' => $dimension->getId(),
 		]);
 		return $cc;
 	}
 
 	/**
+	 * Die Dimension eines Werts ändert sich nie.
+	 *
 	 * @throws DoesNotExistException wenn es die Kostenstelle nicht (mehr) gibt
 	 */
 	public function update(int $id, string $userId, string $code, string $name, bool $active): BookingCostCenter {
