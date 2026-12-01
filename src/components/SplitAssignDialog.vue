@@ -79,12 +79,12 @@
 						<!-- Kostenstelle des Teils (Issue #7): nur bei eingeschaltetem Modul
 						     und fuer Ertrags-/Aufwandskonten, freiwillig. -->
 						<div v-if="carries(part)" class="vbh-split-alloc">
-							<span class="vbh-allocline-label">{{ t('Kostenstelle') }}</span>
-							<AllocationEditor
+							<LineDimensions
 								:modelValue="part.allocations || []"
 								:lineAmount="Number(part.amount || 0)"
-								:label="t('Kostenstelle Zeile {n}', { n: i + 1 })"
+								:row="i + 1"
 								:required="!!accountsById[part.accountId]?.costCenterRequired"
+								:idPrefix="'vbh-split-alloc-' + (part.uid ?? i)"
 								@update:modelValue="patch(i, { allocations: $event })" />
 						</div>
 					</li>
@@ -122,8 +122,8 @@ import NcButton from '@nextcloud/vue/components/NcButton'
 import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
 import NcModal from '@nextcloud/vue/components/NcModal'
 import NcSelect from '@nextcloud/vue/components/NcSelect'
-import AllocationEditor from './AllocationEditor.vue'
 import AmountInput from './AmountInput.vue'
+import LineDimensions from './LineDimensions.vue'
 import { useAccounts } from '../composables/useAccounts.js'
 import { useBookingCostCenters } from '../composables/useBookingCostCenters.js'
 import { accountFilterBy, accountLabel, accountOption } from '../lib/accountLabel.js'
@@ -148,7 +148,7 @@ import { splitBalanced, splitRemainder } from '../lib/split.js'
  */
 export default {
 	name: 'SplitAssignDialog',
-	components: { NcModal, NcButton, NcSelect, NcIconSvgWrapper, AllocationEditor, AmountInput },
+	components: { NcModal, NcButton, NcSelect, NcIconSvgWrapper, AmountInput, LineDimensions },
 	props: {
 		show: { type: Boolean, default: false },
 		tx: { type: Object, default: null },
@@ -161,10 +161,12 @@ export default {
 
 	setup() {
 		const accounts = useAccounts()
+		const costCenters = useBookingCostCenters()
 		return {
 			accountsSorted: accounts.accountsSorted,
 			accountsById: accounts.accountsById,
-			costCentersEnabled: toRef(useBookingCostCenters().state, 'enabled'),
+			costCentersEnabled: toRef(costCenters.state, 'enabled'),
+			bookingCostCentersById: costCenters.bookingCostCentersById,
 		}
 	},
 
@@ -245,7 +247,7 @@ export default {
 			this.$emit('update:parts', this.parts.map((p, i) => {
 				if (i !== index) { return p }
 				const next = { ...p, ...values }
-				if ('amount' in values && p.allocations?.length) { next.allocations = followAmount(Number(p.amount || 0), Number(next.amount || 0), p.allocations) }
+				if ('amount' in values && p.allocations?.length) { next.allocations = followAmount(Number(p.amount || 0), Number(next.amount || 0), p.allocations, this.bookingCostCentersById) }
 				if ('accountId' in values && next.allocations?.length && !this.carries(next)) { next.allocations = [] }
 				return next
 			}))

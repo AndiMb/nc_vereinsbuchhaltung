@@ -33,15 +33,21 @@ const bookingCostCentersById = computed(() => {
 /** Nur diese stehen für eine neue Zuordnung zur Auswahl. */
 const activeBookingCostCenters = computed(() => state.bookingCostCenters.filter((cc) => cc.active))
 
-const { defaultDimension, loadDimensions, clearDimensions } = useDimensions()
+const { state: dimensionsState, defaultDimension, loadDimensions, clearDimensions } = useDimensions()
 
 /** Aktive Werte einer Dimension - die Auswahl für eine neue Zuordnung. */
 function valuesOf(dimensionId) {
 	return state.bookingCostCenters.filter((cc) => cc.active && cc.dimensionId === dimensionId)
 }
 
-/** Aktive Werte der aktiven Standarddimension (der Normalfall: nur diese eine), sonst leer. */
+/**
+ * Aktive Werte der aktiven Standarddimension (der Normalfall: nur diese eine),
+ * sonst leer. Solange die Dimensionen nicht geladen sind (eigener Request,
+ * oder er ist gescheitert), alle aktiven Werte wie vor Issue #354 - sonst
+ * stünde ein Vorgabefeld leer da.
+ */
 const defaultDimensionValues = computed(() => {
+	if (!dimensionsState.dimensions.length) { return activeBookingCostCenters.value }
 	const dimension = defaultDimension.value
 	return dimension?.active ? valuesOf(dimension.id) : []
 })

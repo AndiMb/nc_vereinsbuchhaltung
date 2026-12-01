@@ -9,7 +9,8 @@
 <script>
 import { toRef } from 'vue'
 import { useBookingCostCenters } from '../composables/useBookingCostCenters.js'
-import { allocationSummary } from '../lib/allocation.js'
+import { useDimensions } from '../composables/useDimensions.js'
+import { allocationBadges } from '../lib/allocation.js'
 import { formatMoney } from '../lib/format.js'
 
 /**
@@ -31,6 +32,7 @@ export default {
 		return {
 			enabled: toRef(costCenters.state, 'enabled'),
 			costCentersById: costCenters.bookingCostCentersById,
+			dimensionsState: useDimensions().state,
 		}
 	},
 
@@ -44,7 +46,13 @@ export default {
 			return [...sums].map(([costCenterId, cents]) => ({ costCenterId, amount: cents / 100 }))
 		},
 
-		summary() { return allocationSummary(this.perCostCenter, this.costCentersById) },
+		// Übergang (Issue #354): je Dimension die Kurzform, verbunden; die
+		// eigentliche Darstellung je Dimension folgt mit dem Umbau des Etiketts.
+		summary() {
+			return allocationBadges(this.perCostCenter, this.costCentersById, this.dimensionsState.dimensions)
+				.map((badge) => badge.text)
+				.join(' · ')
+		},
 
 		details() {
 			return this.perCostCenter

@@ -5106,7 +5106,24 @@
         "Name von {label} {code}": "Naam van {label} {code}",
         "{label} {code} aktiv": "{label} {code} actief",
         "{label} {code} löschen": "{label} {code} verwijderen",
-        "Ein inaktiver Eintrag steht beim Buchen nicht mehr zur Auswahl; seine bisherigen Beträge bleiben im Bericht. Löschen geht nur, solange ihm noch kein Betrag zugeordnet ist.": "Een inactief item is bij het boeken niet meer te kiezen; de bestaande bedragen blijven in het rapport. Verwijderen kan alleen zolang er nog geen bedrag aan is toegewezen."
+        "Ein inaktiver Eintrag steht beim Buchen nicht mehr zur Auswahl; seine bisherigen Beträge bleiben im Bericht. Löschen geht nur, solange ihm noch kein Betrag zugeordnet ist.": "Een inactief item is bij het boeken niet meer te kiezen; de bestaande bedragen blijven in het rapport. Verwijderen kan alleen zolang er nog geen bedrag aan is toegewezen.",
+        "{label}: {value} {amount}": "{label}: {value} {amount}",
+        "{value} entfernen": "{value} verwijderen",
+        "{name} ist mehr zugeordnet, als die Zeile hergibt. Entfernen Sie den Eintrag, um zu speichern.": "Aan {name} is meer toegewezen dan de regel toelaat. Verwijder het item om op te slaan.",
+        "{label} {n}": "{label} {n}",
+        "– {label} wählen –": "– {label} kiezen –",
+        "Betrag für {label} {n}": "Bedrag voor {label} {n}",
+        "{label} {n} entfernen": "{label} {n} verwijderen",
+        "+ {label}": "+ {label}",
+        "Einem Betrag fehlt die Angabe „{label}“.": "Bij een bedrag ontbreekt „{label}”.",
+        "Jeder Eintrag „{label}“ braucht einen Betrag größer als 0.": "Elk item „{label}” heeft een bedrag groter dan 0 nodig.",
+        "Jeden Eintrag „{label}“ nur einmal je Zeile.": "Elk item „{label}” maar één keer per regel.",
+        "Rest ohne {name}: {amount}": "Rest zonder {name}: {amount}",
+        "Für dieses Konto ist die Angabe „{label}“ vorgesehen; {amount} sind noch nicht zugeordnet.": "Voor deze rekening is „{label}” voorzien; {amount} is nog niet toegewezen.",
+        "{label} für {account}": "{label} voor {account}",
+        "{label} Zeile {n}": "{label} regel {n}",
+        "{label} verpflichtend": "{label} verplicht",
+        "{label} Anteil {n}": "{label} aandeel {n}"
     },
     "pluralForm": "nplurals=2; plural=(n != 1);"
 }

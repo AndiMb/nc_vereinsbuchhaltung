@@ -83,7 +83,7 @@
 			</div>
 			<!-- Vorgabe-Kostenstelle (Issue #333): nur bei eingeschaltetem Modul -->
 			<div v-if="costCentersEnabled" class="vbh-form">
-				<label class="vbh-grow">{{ t('Kostenstelle') }}
+				<label class="vbh-grow">{{ dimensionLabel(defaultDimension) }}
 					<select v-model="form.bookingCostCenterId">
 						<option :value="null">
 							{{ t('– keine –') }}
@@ -116,7 +116,10 @@ import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwit
 import NcModal from '@nextcloud/vue/components/NcModal'
 import AmountInput from './AmountInput.vue'
 import { useBookingCostCenters } from '../composables/useBookingCostCenters.js'
+import { useDimensions } from '../composables/useDimensions.js'
 import { currencySymbol } from '../lib/clubCurrency.js'
+import { withStoredValue } from '../lib/dimensionInput.js'
+import { dimensionLabel } from '../lib/dimensions.js'
 import { intervalLabel } from '../lib/frequency.js'
 import { focusOnOpen } from '../lib/modalFocus.js'
 
@@ -150,7 +153,9 @@ export default {
 		const costCenters = useBookingCostCenters()
 		return {
 			costCentersEnabled: toRef(costCenters.state, 'enabled'),
-			activeCostCenters: costCenters.activeBookingCostCenters,
+			// Vorgabe gilt nur fuer die Standarddimension (Issue #354)
+			defaultDimensionValues: costCenters.defaultDimensionValues,
+			defaultDimension: useDimensions().defaultDimension,
 			costCentersById: costCenters.bookingCostCentersById,
 		}
 	},
@@ -165,12 +170,9 @@ export default {
 			return this.form.amountBasis === 'year'
 		},
 
-		/** Aktive Kostenstellen, dazu die an der Gruppe gespeicherte inaktive. */
+		/** Werte der Standarddimension, dazu der an der Gruppe gespeicherte. */
 		costCenterOptions() {
-			const list = [...this.activeCostCenters]
-			const current = this.costCentersById[this.form.bookingCostCenterId]
-			if (current && !list.some((cc) => cc.id === current.id)) { list.push(current) }
-			return list
+			return withStoredValue(this.defaultDimensionValues, this.form.bookingCostCenterId, this.costCentersById)
 		},
 	},
 
@@ -191,6 +193,7 @@ export default {
 
 	methods: {
 		currencySymbol,
+		dimensionLabel,
 		intervalLabel,
 
 		/** Die Häkchen schalten je einen Turnus; die Liste bleibt aufsteigend sortiert. */

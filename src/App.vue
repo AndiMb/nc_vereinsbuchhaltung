@@ -501,6 +501,7 @@ import { useBalances } from './composables/useBalances.js'
 import { useBookingCostCenters } from './composables/useBookingCostCenters.js'
 import { useConfirm } from './composables/useConfirm.js'
 import { useCostCenters } from './composables/useCostCenters.js'
+import { useDimensions } from './composables/useDimensions.js'
 import { useEinzugRequest } from './composables/useEinzugRequest.js'
 import { useJournal } from './composables/useJournal.js'
 import { useMemberAkteRequest } from './composables/useMemberAkteRequest.js'
@@ -653,6 +654,8 @@ export default {
 			costCentersEnabled: toRef(bookingCostCenters.state, 'enabled'),
 			costCentersKnown: toRef(bookingCostCenters.state, 'known'),
 			bookingCostCentersById: bookingCostCenters.bookingCostCentersById,
+			// Dimensionen (Issue #354): Vorgaben greifen nur in einer aktiven Dimension
+			dimensionsById: useDimensions().dimensionsById,
 			// Regeln: geteilter Zustand (useRules.js), seit dem Umzug der Pflege
 			// nach RulesPanel.vue (Unterreiter „Regeln" von BookingsTab.vue) hier
 			// nur noch fuer computeSuggestion()/createRuleFromTx() gebraucht.
@@ -2300,7 +2303,7 @@ export default {
 							amount,
 							// Kostenstelle des Anteils wie beim Import: der ganze Teil, nicht anwendbar heisst ohne.
 							...(this.costCentersEnabled
-								? { allocations: defaultAllocation(p.costCenterId, amount, this.accountsById[p.accountId], this.bookingCostCentersById) }
+								? { allocations: defaultAllocation(p.costCenterId, amount, this.accountsById[p.accountId], this.bookingCostCentersById, this.dimensionsById) }
 								: {}),
 						}
 					}),
@@ -2332,7 +2335,7 @@ export default {
 			if (rows.length < 2) { showError(this.t('Eine Aufteilung braucht mindestens zwei Zeilen.')); return }
 			if (rows.some((p) => !p.accountId)) { showError(this.t('Jeder Zeile der Aufteilung fehlt noch ein Konto.')); return }
 			if (rows.some((p) => !(Number(p.amount) > 0))) { showError(this.t('Jede Zeile der Aufteilung braucht einen Betrag größer als 0.')); return }
-			if (this.costCentersEnabled && rows.some((p) => allocationError(Number(p.amount), p.allocations))) {
+			if (this.costCentersEnabled && rows.some((p) => allocationError(Number(p.amount), p.allocations, this.bookingCostCentersById))) {
 				showError(this.t('Die Verteilung auf Kostenstellen passt noch nicht – bitte in der betroffenen Zeile korrigieren.'))
 				return
 			}
@@ -2422,7 +2425,7 @@ export default {
 			// Kommt der Vorschlag aus einer Regel mit Kostenstelle, gehoert ihr der
 			// ganze Betrag - wie beim Import. Nicht anwendbar heisst: ohne.
 			const allocations = this.costCentersEnabled
-				? defaultAllocation(s.costCenterId, Math.abs(tx.amountCents || 0) / 100, this.accountsById[s.accountId], this.bookingCostCentersById)
+				? defaultAllocation(s.costCenterId, Math.abs(tx.amountCents || 0) / 100, this.accountsById[s.accountId], this.bookingCostCentersById, this.dimensionsById)
 				: undefined
 			this.onAssign(tx, s.accountId, allocations)
 		},
@@ -3065,7 +3068,7 @@ export default {
 			if (!this.costCentersEnabled) { return payload }
 			const f = this.bookingForm
 			const carrying = carryingLines(bookingLines(f, this.bookingMode), this.accountsById)
-			const problem = firstAllocationError(carrying, f.allocations)
+			const problem = firstAllocationError(carrying, f.allocations, this.bookingCostCentersById)
 			if (problem) {
 				showError(this.t('Die Verteilung auf Kostenstellen passt noch nicht – bitte im Abschnitt „Kostenstelle“ korrigieren.'))
 				return null

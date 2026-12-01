@@ -1,0 +1,245 @@
+// Eingabe je Dimension an der Buchungszeile (Issue #354): welche Dimension ein
+// Eingabefeld bekommt, was dort zur Auswahl steht, welche Eintraege nur noch
+// entfernt werden koennen, und die Texte der Felder. Reine Funktionen, damit
+// LineDimensions.vue, AllocationEditor.vue und die Vorgabefelder duenn bleiben.
+//
+// Leitregel: ein Bestand mit genau der unbenannten Standarddimension sieht
+// aus wie vor dem Umbau - dieselben Texte, dieselben Schluessel.
+
+import { allocatedCents, byDimension, dimensionOfEntry, mergeDimension } from './allocation.js'
+import { activeOf, dimensionLabel, isUnnamedDefault } from './dimensions.js'
+import { t, tRaw } from './l10n.js'
+
+const cents = (euro) => Math.round(Number(euro || 0) * 100)
+
+/**
+ * Steht fuer die Standarddimension, solange die Dimensionen nicht geladen sind
+ * (zweiter Request, oder er ist gescheitert). Dann gilt das Verhalten von vor
+ * dem Umbau: ein Feld ueber die ganze Verteilung, alle aktiven Werte zur
+ * Auswahl. `id: null` kennzeichnet diesen Fall.
+ */
+export const FALLBACK_DIMENSION = Object.freeze({ id: null, isDefault: true, active: true, name: null, singular: null, sortOrder: 0 })
+
+/** Bisherige Kostenstellen-Texte? Ohne geladene Standarddimension und solange sie nicht umbenannt ist. */
+const keepsOldTexts = (dimension) => !dimension || isUnnamedDefault(dimension)
+
+/**
+ * Die Dimensionen, die an einer Zeile ein Eingabefeld bekommen: jede aktive
+ * mit mindestens einem aktiven Wert oder einer vorhandenen Zuordnung, die
+ * aktive Standarddimension immer (so wie das Feld vor dem Umbau auch ohne
+ * Werte dastand). In `sortOrder`.
+ *
+ * @param {Array|undefined} dimensions alle Dimensionen (leer = noch nicht geladen)
+ * @param {Array} values alle Werte (aktiv und inaktiv)
+ * @param {Array} allocations Verteilung der Zeile ueber alle Dimensionen
+ * @param {object} valuesById Werte nach ID
+ * @return {Array} Dimensionen
+ */
+export function editorDimensions(dimensions, values, allocations, valuesById) {
+	if (!(dimensions || []).length) { return [FALLBACK_DIMENSION] }
+	const groups = byDimension(allocations, valuesById)
+	return activeOf(dimensions).filter((d) => d.isDefault
+		|| (values || []).some((v) => v.active && v.dimensionId === d.id)
+		|| (groups[d.id] || []).length > 0)
+}
+
+/**
+ * Der Ausschnitt, den der Editor einer Dimension zeigt.
+ *
+ * @param {object} dimension Dimension (oder FALLBACK_DIMENSION)
+ * @param {Array} allocations Verteilung der Zeile
+ * @param {object} valuesById Werte nach ID
+ * @return {Array}
+ */
+export function editorPart(dimension, allocations, valuesById) {
+	if (dimension.id === null) { return allocations || [] }
+	return byDimension(allocations, valuesById)[dimension.id] || []
+}
+
+/**
+ * Schreibt den Ausschnitt eines Editors in die Verteilung der Zeile zurueck.
+ *
+ * @param {Array} allocations Verteilung der Zeile
+ * @param {object} dimension Dimension (oder FALLBACK_DIMENSION)
+ * @param {Array} part neuer Ausschnitt
+ * @param {object} valuesById Werte nach ID
+ * @return {Array} vollstaendige Verteilung
+ */
+export function mergeEditorPart(allocations, dimension, part, valuesById) {
+	if (dimension.id === null) { return part }
+	return mergeDimension(allocations, dimension.id, part, valuesById)
+}
+
+/**
+ * Eintraege, die kein Editor zeigt, weil ihre Dimension inaktiv ist (oder
+ * nicht mehr in der Liste steht). Sie duerfen an der Buchung bleiben, lassen
+ * sich aber nur noch entfernen. Leere Zeilen und Eintraege ohne bekannte
+ * Dimension zaehlen nicht.
+ *
+ * @param {Array|undefined} dimensions alle Dimensionen
+ * @param {Array} allocations Verteilung der Zeile
+ * @param {object} valuesById Werte nach ID
+ * @return {Array<{entry: object, dimension: object|undefined, value: object|undefined}>}
+ */
+export function inactiveEntries(dimensions, allocations, valuesById) {
+	if (!(dimensions || []).length) { return [] }
+	const active = new Set(activeOf(dimensions).map((d) => d.id))
+	return (allocations || [])
+		.filter((a) => a.costCenterId)
+		.filter((a) => {
+			const dimensionId = dimensionOfEntry(a, valuesById)
+			return dimensionId !== 0 && !active.has(dimensionId)
+		})
+		.map((entry) => ({
+			entry,
+			dimension: dimensions.find((d) => d.id === dimensionOfEntry(entry, valuesById)),
+			value: valuesById[entry.costCenterId],
+		}))
+}
+
+/**
+ * Inaktive Dimensionen, denen an der Zeile mehr zugeordnet ist, als sie
+ * hergibt. Speichern geht erst, wenn ein Eintrag entfernt ist.
+ *
+ * @param {number} lineAmountEuro Betrag der Zeile
+ * @param {Array|undefined} dimensions alle Dimensionen
+ * @param {Array} allocations Verteilung der Zeile
+ * @param {object} valuesById Werte nach ID
+ * @return {Array} Dimensionen (unbekannte als { id })
+ */
+export function overflowingInactive(lineAmountEuro, dimensions, allocations, valuesById) {
+	const groups = {}
+	for (const { entry, dimension } of inactiveEntries(dimensions, allocations, valuesById)) {
+		const id = dimensionOfEntry(entry, valuesById)
+		if (!groups[id]) { groups[id] = { dimension: dimension ?? { id }, entries: [] } }
+		groups[id].entries.push(entry)
+	}
+	return Object.values(groups)
+		.filter((g) => allocatedCents(g.entries) > cents(lineAmountEuro))
+		.map((g) => g.dimension)
+}
+
+/**
+ * Auswahl im Editor einer Dimension: ihre aktiven Werte, dazu inaktive, die
+ * an der Zeile schon zugeordnet sind; nach Kuerzel. In der Ersatzdimension
+ * alle aktiven Werte (wie vor dem Umbau).
+ *
+ * @param {object} dimension Dimension (oder FALLBACK_DIMENSION)
+ * @param {Array} rows Ausschnitt des Editors
+ * @param {Array} values alle Werte
+ * @param {object} valuesById Werte nach ID
+ * @return {Array}
+ */
+export function editorOptions(dimension, rows, values, valuesById) {
+	const belongs = (v) => dimension.id === null || v.dimensionId === dimension.id
+	const list = (values || []).filter((v) => v.active && belongs(v))
+	for (const row of rows || []) {
+		const value = valuesById[row.costCenterId]
+		if (value && belongs(value) && !list.includes(value)) { list.push(value) }
+	}
+	return list.sort((a, b) => String(a.code).localeCompare(String(b.code), 'de', { numeric: true }))
+}
+
+/**
+ * Auswahl eines Vorgabefeldes: die angebotenen Werte, dazu der gespeicherte,
+ * falls er nicht (mehr) darunter ist - sonst zeigte das Feld ihn nicht an.
+ *
+ * @param {Array} values angebotene Werte
+ * @param {number|null} storedId gespeicherter Wert
+ * @param {object} valuesById Werte nach ID
+ * @return {Array}
+ */
+export function withStoredValue(values, storedId, valuesById) {
+	const list = [...(values || [])]
+	const stored = valuesById[storedId]
+	if (stored && !list.some((v) => v.id === stored.id)) { list.push(stored) }
+	return list
+}
+
+/**
+ * Texte des Editors einer Dimension. Die unbenannte Standarddimension behaelt
+ * die bisherigen Schluessel; jede andere nennt sich beim Namen (als Nutzerdatum
+ * per tRaw eingesetzt).
+ *
+ * @param {object} dimension Dimension (oder FALLBACK_DIMENSION)
+ * @return {object} Funktionen, die je den fertigen Text liefern
+ */
+export function editorTexts(dimension) {
+	if (keepsOldTexts(dimension)) {
+		return {
+			rowLabel: (n) => t('Kostenstelle {n}', { n }),
+			choose: () => t('– Kostenstelle wählen –'),
+			rowAmount: (n) => t('Betrag für Kostenstelle {n}', { n }),
+			rowRemove: (n) => t('Kostenstelle {n} entfernen', { n }),
+			add: () => t('+ Kostenstelle'),
+			missing: () => t('Einem Betrag fehlt die Kostenstelle.'),
+			amount: () => t('Jede Kostenstelle braucht einen Betrag größer als 0.'),
+			duplicate: () => t('Jede Kostenstelle nur einmal je Zeile.'),
+			rest: (amount) => t('Rest ohne Kostenstelle: {amount}', { amount }),
+			required: (amount) => t('Für dieses Konto ist eine Kostenstelle vorgesehen; {amount} sind noch nicht zugeordnet.', { amount }),
+		}
+	}
+	const label = dimensionLabel(dimension)
+	return {
+		rowLabel: (n) => tRaw('{label} {n}', { label }, { n }),
+		choose: () => tRaw('– {label} wählen –', { label }),
+		rowAmount: (n) => tRaw('Betrag für {label} {n}', { label }, { n }),
+		rowRemove: (n) => tRaw('{label} {n} entfernen', { label }, { n }),
+		add: () => tRaw('+ {label}', { label }),
+		missing: () => tRaw('Einem Betrag fehlt die Angabe „{label}“.', { label }),
+		amount: () => tRaw('Jeder Eintrag „{label}“ braucht einen Betrag größer als 0.', { label }),
+		duplicate: () => tRaw('Jeden Eintrag „{label}“ nur einmal je Zeile.', { label }),
+		rest: (amount) => tRaw('Rest ohne {name}: {amount}', { name: label }, { amount }),
+		required: (amount) => tRaw('Für dieses Konto ist die Angabe „{label}“ vorgesehen; {amount} sind noch nicht zugeordnet.', { label }, { amount }),
+	}
+}
+
+/**
+ * Sichtbare Beschriftung und Screenreader-Beschriftung des Feldes einer
+ * Dimension. Der Buchungsdialog nennt bei mehreren Zeilen das Konto
+ * (`account`), der Aufteilen-Dialog die Zeilennummer nur fuer den Screenreader
+ * (`row`) - genau wie vor dem Umbau.
+ *
+ * @param {object} dimension Dimension (oder FALLBACK_DIMENSION)
+ * @param {{account?: string, row?: number}} context Konto bzw. Zeilennummer
+ * @return {{visible: string, aria: string}}
+ */
+export function lineLabels(dimension, { account = '', row = 0 } = {}) {
+	if (keepsOldTexts(dimension)) {
+		if (account) {
+			const text = tRaw('Kostenstelle für {account}', { account })
+			return { visible: text, aria: text }
+		}
+		return { visible: t('Kostenstelle'), aria: row ? t('Kostenstelle Zeile {n}', { n: row }) : t('Kostenstelle') }
+	}
+	const label = dimensionLabel(dimension)
+	if (account) {
+		const text = tRaw('{label} für {account}', { label, account })
+		return { visible: text, aria: text }
+	}
+	return { visible: label, aria: row ? tRaw('{label} Zeile {n}', { label }, { n: row }) : label }
+}
+
+/**
+ * Beschriftung des Schalters „Kostenstelle verpflichtend“ am Konto (gilt nur
+ * fuer die Standarddimension).
+ *
+ * @param {object|null} defaultDimension Standarddimension (null = nicht geladen)
+ * @return {string}
+ */
+export function requiredSwitchLabel(defaultDimension) {
+	if (keepsOldTexts(defaultDimension)) { return t('Kostenstelle verpflichtend') }
+	return tRaw('{label} verpflichtend', { label: dimensionLabel(defaultDimension) })
+}
+
+/**
+ * Screenreader-Beschriftung des Vorgabefeldes eines Regelteils.
+ *
+ * @param {object|null} defaultDimension Standarddimension (null = nicht geladen)
+ * @param {number} n Nummer des Anteils
+ * @return {string}
+ */
+export function partSelectLabel(defaultDimension, n) {
+	if (keepsOldTexts(defaultDimension)) { return t('Kostenstelle Anteil {n}', { n }) }
+	return tRaw('{label} Anteil {n}', { label: dimensionLabel(defaultDimension) }, { n })
+}

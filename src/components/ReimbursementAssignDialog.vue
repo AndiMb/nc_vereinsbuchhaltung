@@ -52,12 +52,11 @@
 					</label>
 					<!-- Kostenstelle des Aufwands (Issue #333): nur bei eingeschaltetem Modul, freiwillig -->
 					<div v-if="costCentersEnabled && account" class="vbh-reimb-alloc">
-						<span class="vbh-allocline-label">{{ t('Kostenstelle') }}</span>
-						<AllocationEditor
+						<LineDimensions
 							v-model="allocations"
 							:lineAmount="amountEuro"
-							:label="t('Kostenstelle')"
-							:required="!!accountsById[account.id]?.costCenterRequired" />
+							:required="!!accountsById[account.id]?.costCenterRequired"
+							idPrefix="vbh-reimb-alloc" />
 					</div>
 					<p class="vbh-hint vbh-hint--info" role="note">
 						{{ t('Der Umsatz wird auf dieses Konto gebucht, die Auslage gilt als ausgezahlt und die Belege hängen an der Buchung.') }}
@@ -90,7 +89,7 @@ import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import NcModal from '@nextcloud/vue/components/NcModal'
 import NcSelect from '@nextcloud/vue/components/NcSelect'
-import AllocationEditor from './AllocationEditor.vue'
+import LineDimensions from './LineDimensions.vue'
 import api from '../api.js'
 import { useAccounts } from '../composables/useAccounts.js'
 import { useBookingCostCenters } from '../composables/useBookingCostCenters.js'
@@ -107,7 +106,7 @@ import { errMsg, formatDate, formatMoney } from '../lib/format.js'
  */
 export default {
 	name: 'ReimbursementAssignDialog',
-	components: { AllocationEditor, NcButton, NcEmptyContent, NcLoadingIcon, NcModal, NcSelect },
+	components: { LineDimensions, NcButton, NcEmptyContent, NcLoadingIcon, NcModal, NcSelect },
 
 	props: {
 		/** Der Kontoumsatz (Abgang). */
@@ -121,7 +120,7 @@ export default {
 	setup() {
 		const accounts = useAccounts()
 		const costCenters = useBookingCostCenters()
-		return { accountsSorted: accounts.accountsSorted, accountsById: accounts.accountsById, costCentersEnabled: toRef(costCenters.state, 'enabled') }
+		return { accountsSorted: accounts.accountsSorted, accountsById: accounts.accountsById, costCentersEnabled: toRef(costCenters.state, 'enabled'), bookingCostCentersById: costCenters.bookingCostCentersById }
 	},
 
 	data() {
@@ -138,7 +137,7 @@ export default {
 		/** Betrag des Umsatzes in Euro – Obergrenze der Verteilung. */
 		amountEuro() { return Math.abs(this.tx.amountCents) / 100 },
 
-		allocationProblem() { return this.costCentersEnabled ? allocationError(this.amountEuro, this.allocations) : null },
+		allocationProblem() { return this.costCentersEnabled ? allocationError(this.amountEuro, this.allocations, this.bookingCostCentersById) : null },
 	},
 
 	async mounted() {

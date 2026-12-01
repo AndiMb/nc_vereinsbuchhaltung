@@ -5105,5 +5105,22 @@ OC.L10N.register("vereinsbuchhaltung", {
 	"Name von {label} {code}": "Name of {label} {code}",
 	"{label} {code} aktiv": "{label} {code} active",
 	"{label} {code} löschen": "Delete {label} {code}",
-	"Ein inaktiver Eintrag steht beim Buchen nicht mehr zur Auswahl; seine bisherigen Beträge bleiben im Bericht. Löschen geht nur, solange ihm noch kein Betrag zugeordnet ist.": "An inactive entry is no longer offered when booking; its previous amounts stay in the report. It can only be deleted as long as no amount is assigned to it."
+	"Ein inaktiver Eintrag steht beim Buchen nicht mehr zur Auswahl; seine bisherigen Beträge bleiben im Bericht. Löschen geht nur, solange ihm noch kein Betrag zugeordnet ist.": "An inactive entry is no longer offered when booking; its previous amounts stay in the report. It can only be deleted as long as no amount is assigned to it.",
+	"{label}: {value} {amount}": "{label}: {value} {amount}",
+	"{value} entfernen": "Remove {value}",
+	"{name} ist mehr zugeordnet, als die Zeile hergibt. Entfernen Sie den Eintrag, um zu speichern.": "More is assigned to {name} than the line amount allows. Remove the entry to save.",
+	"{label} {n}": "{label} {n}",
+	"– {label} wählen –": "– choose {label} –",
+	"Betrag für {label} {n}": "Amount for {label} {n}",
+	"{label} {n} entfernen": "Remove {label} {n}",
+	"+ {label}": "+ {label}",
+	"Einem Betrag fehlt die Angabe „{label}“.": "An amount is missing its “{label}”.",
+	"Jeder Eintrag „{label}“ braucht einen Betrag größer als 0.": "Every “{label}” entry needs an amount greater than 0.",
+	"Jeden Eintrag „{label}“ nur einmal je Zeile.": "Each “{label}” entry only once per line.",
+	"Rest ohne {name}: {amount}": "Remainder without {name}: {amount}",
+	"Für dieses Konto ist die Angabe „{label}“ vorgesehen; {amount} sind noch nicht zugeordnet.": "This account expects “{label}”; {amount} is not yet assigned.",
+	"{label} für {account}": "{label} for {account}",
+	"{label} Zeile {n}": "{label} line {n}",
+	"{label} verpflichtend": "{label} required",
+	"{label} Anteil {n}": "{label} share {n}"
 }, "nplurals=2; plural=(n != 1);");
