@@ -21,15 +21,24 @@ use OCP\AppFramework\Db\Entity;
  * @method void setName(string $name)
  * @method bool getActive()
  * @method void setActive(bool $active)
+ * @method int|null getDimensionId()
+ * @method void setDimensionId(?int $dimensionId)
  */
 class BookingCostCenter extends Entity implements \JsonSerializable {
 	protected $userId;
 	protected $code;
 	protected $name;
 	protected $active = true;
+	protected $dimensionId;
 
 	public function __construct() {
 		$this->addType('active', 'boolean');
+		$this->addType('dimensionId', 'integer');
+	}
+
+	/** Dimension des Werts; `NULL` zählt zur Standarddimension (#354). */
+	public function dimensionIdOr(int $default): int {
+		return $this->dimensionId === null ? $default : (int)$this->dimensionId;
 	}
 
 	public function getId(): int {

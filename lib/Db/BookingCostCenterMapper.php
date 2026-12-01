@@ -48,6 +48,32 @@ class BookingCostCenterMapper extends QBMapper {
 		return $rows[0] ?? null;
 	}
 
+	/**
+	 * Ordnet alle Werte ohne Dimension der angegebenen zu (#354).
+	 *
+	 * @return int Zahl der geänderten Zeilen
+	 */
+	public function attachOrphans(string $userId, int $dimensionId): int {
+		$qb = $this->db->getQueryBuilder();
+		$qb->update($this->getTableName())
+			->set('dimension_id', $qb->createNamedParameter($dimensionId, IQueryBuilder::PARAM_INT))
+			->where($qb->expr()->eq('user_id', $qb->createNamedParameter($userId)))
+			->andWhere($qb->expr()->isNull('dimension_id'));
+		return $qb->executeStatement();
+	}
+
+	public function countByDimension(int $dimensionId, string $userId): int {
+		$qb = $this->db->getQueryBuilder();
+		$qb->select($qb->func()->count('*', 'n'))
+			->from($this->getTableName())
+			->where($qb->expr()->eq('user_id', $qb->createNamedParameter($userId)))
+			->andWhere($qb->expr()->eq('dimension_id', $qb->createNamedParameter($dimensionId, IQueryBuilder::PARAM_INT)));
+		$result = $qb->executeQuery();
+		$count = (int)$result->fetchOne();
+		$result->closeCursor();
+		return $count;
+	}
+
 	public function deleteAllForUser(string $userId): void {
 		$qb = $this->db->getQueryBuilder();
 		$qb->delete($this->getTableName())

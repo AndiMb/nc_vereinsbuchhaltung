@@ -15,6 +15,7 @@ use OCA\Vereinsbuchhaltung\Db\CostCenterBudgetMapper;
 use OCA\Vereinsbuchhaltung\Db\CostCenterMapper;
 use OCA\Vereinsbuchhaltung\Db\DebitBatchMapper;
 use OCA\Vereinsbuchhaltung\Db\DebitItemMapper;
+use OCA\Vereinsbuchhaltung\Db\DimensionMapper;
 use OCA\Vereinsbuchhaltung\Db\DonationMapper;
 use OCA\Vereinsbuchhaltung\Db\DunningNoticeMapper;
 use OCA\Vereinsbuchhaltung\Db\IncomingPaymentRejectionMapper;
@@ -93,6 +94,8 @@ class ResetServiceTest extends TestCase {
 		'vbh_accounts',
 		'vbh_costcenters',
 		'vbh_booking_cc',
+		// Buchungsdimensionen (#354): gehen mit ihren Werten.
+		'vbh_dimensions',
 		'vbh_budgets',
 		'vbh_budget_snapshots',
 		'vbh_budget_snap_items',
@@ -349,6 +352,7 @@ class ResetServiceTest extends TestCase {
 			new ContributionGroupMapper($this->db),
 			new CostCenterBudgetMapper($this->db),
 			new DonationMapper($this->db),
+			new DimensionMapper($this->db),
 		);
 	}
 

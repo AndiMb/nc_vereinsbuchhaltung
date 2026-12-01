@@ -13,6 +13,7 @@ use OCA\Vereinsbuchhaltung\Db\BudgetMapper;
 use OCA\Vereinsbuchhaltung\Db\ContributionGroupMapper;
 use OCA\Vereinsbuchhaltung\Db\CostCenterBudgetMapper;
 use OCA\Vereinsbuchhaltung\Db\CostCenterMapper;
+use OCA\Vereinsbuchhaltung\Db\DimensionMapper;
 use OCA\Vereinsbuchhaltung\Db\DonationMapper;
 use OCA\Vereinsbuchhaltung\Db\IncomingPaymentRejectionMapper;
 use OCA\Vereinsbuchhaltung\Db\InvoiceBatchMapper;
@@ -76,6 +77,7 @@ class ResetService {
 		private ContributionGroupMapper $contributionGroups,
 		private CostCenterBudgetMapper $costCenterBudgets,
 		private ?DonationMapper $donations = null,
+		private ?DimensionMapper $dimensions = null,
 	) {
 	}
 
@@ -116,6 +118,9 @@ class ResetService {
 			// Budget je Kostenstelle (Issue #335): Kostenstellen und Geschäftsjahre gehen beide.
 			$this->costCenterBudgets->deleteAll();
 			$this->bookingCostCenters->deleteAllForUser($userId);
+			// Dimensionen (#354): die Werte gehen eben; der nächste Abruf legt die
+			// Standarddimension wie in einem frischen Verein neu an.
+			$this->dimensions?->deleteAllForUser($userId);
 			// Beitragsgruppen bleiben stehen; ihre Vorgabe-Kostenstelle (Issue #333)
 			// zeigte sonst auf eine gelöschte – oder später auf eine fremde, neue.
 			$this->contributionGroups->clearBookingCostCenters();

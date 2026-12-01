@@ -51,6 +51,7 @@ final class BackupSchema {
 			// Buchhaltung
 			'vbh_periods' => $plain,
 			'vbh_costcenters' => $plain,
+			'vbh_dimensions' => $plain,
 			'vbh_booking_cc' => $plain,
 			'vbh_accounts' => $plain,
 			'vbh_bank_tx' => ['encrypted' => ['counterparty_iban'], 'replace' => []],
