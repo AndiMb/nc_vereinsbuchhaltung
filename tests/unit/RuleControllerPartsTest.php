@@ -34,6 +34,8 @@ use PHPUnit\Framework\TestCase;
 class RuleControllerPartsTest extends TestCase {
 
 	private const SEN = 3;
+	/** Wert einer zweiten Dimension */
+	private const TRAEGER = 4;
 
 	private bool $enabled = true;
 	/** @var list<list<array{0:int, 1:int, 2:?int, 3:int}>> jeder replaceForRule()-Aufruf: [Konto, Cent, Kostenstelle, Reihenfolge] je Anteil */
@@ -62,7 +64,9 @@ class RuleControllerPartsTest extends TestCase {
 		$costCenters->method('findAll')->willReturnCallback(static function (): array {
 			$cc = new BookingCostCenter();
 			$cc->setId(self::SEN);
-			return [$cc];
+			$other = new BookingCostCenter();
+			$other->setId(self::TRAEGER);
+			return [$cc, $other];
 		});
 		$settings = $this->createMock(CostCenterSettings::class);
 		$settings->method('isEnabled')->willReturnCallback(fn (): bool => $this->enabled);
@@ -74,7 +78,8 @@ class RuleControllerPartsTest extends TestCase {
 		$default->setIsDefault(true);
 		$dimensions = $this->createMock(DimensionService::class);
 		$dimensions->method('ensureDefault')->willReturn($default);
-		$dimensions->method('valueDimensions')->willReturn([self::SEN => 1]);
+		$dimensions->method('valueDimensions')->willReturn([self::SEN => 1, self::TRAEGER => 2]);
+		$dimensions->method('label')->willReturn('Kostenstellen');
 		$parts = $this->createMock(RulePartMapper::class);
 		$parts->method('replaceForRule')->willReturnCallback(function (string $userId, int $ruleId, array $list): array {
 			$this->replaced[] = array_map(static fn (RulePart $p): array => [
@@ -147,6 +152,15 @@ class RuleControllerPartsTest extends TestCase {
 
 		$this->assertSame(Http::STATUS_BAD_REQUEST, $response->getStatus());
 		$this->assertSame('Ungültiger Anteil (Konto oder Betrag fehlt).', $this->json($response)['message']);
+		$this->assertSame([], $this->replaced);
+	}
+
+	public function testKostenstelleImTeilAusAndererDimensionWirdAbgelehnt(): void {
+		$parts = [['accountId' => 10, 'amount' => 5, 'costCenterId' => self::TRAEGER]];
+		$response = $this->controller(['parts' => $parts])->create('purpose', 'Beitrag', 5, 0, null, $parts);
+
+		$this->assertSame(Http::STATUS_BAD_REQUEST, $response->getStatus());
+		$this->assertSame('Vorgaben sind vorerst nur für „%1$s“ möglich.', $this->json($response)['message']);
 		$this->assertSame([], $this->replaced);
 	}
 

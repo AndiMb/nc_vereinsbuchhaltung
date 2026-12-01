@@ -126,6 +126,14 @@ class CostCenterDefaults {
 		if (!in_array($costCenterId, $this->knownIds($userId), true)) {
 			return 'unknown';
 		}
+		return $this->dimensionError($userId, $costCenterId);
+	}
+
+	/**
+	 * Hinweistext, wenn der Wert nicht zur Standarddimension gehört, sonst null.
+	 * Für Stammdaten, die den Wert selbst auf Bekanntheit prüfen.
+	 */
+	public function dimensionError(string $userId, int $costCenterId): ?string {
 		$defaultDimension = $this->dimensions->ensureDefault($userId);
 		if (($this->dimensions->valueDimensions($userId)[$costCenterId] ?? null) !== $defaultDimension->getId()) {
 			return $this->l10n->t('Vorgaben sind vorerst nur für „%1$s“ möglich.', [$this->dimensions->label($defaultDimension)]);

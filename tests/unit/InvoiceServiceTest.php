@@ -6,7 +6,10 @@ namespace OCA\Vereinsbuchhaltung\Tests\Unit;
 
 use OCA\Vereinsbuchhaltung\Db\Account;
 use OCA\Vereinsbuchhaltung\Db\AccountMapper;
+use OCA\Vereinsbuchhaltung\Db\BookingCostCenter;
+use OCA\Vereinsbuchhaltung\Db\BookingCostCenterMapper;
 use OCA\Vereinsbuchhaltung\Db\Debtor;
+use OCA\Vereinsbuchhaltung\Db\Dimension;
 use OCA\Vereinsbuchhaltung\Db\DebtorMapper;
 use OCA\Vereinsbuchhaltung\Db\Invoice;
 use OCA\Vereinsbuchhaltung\Db\InvoiceDocumentMapper;
@@ -16,10 +19,14 @@ use OCA\Vereinsbuchhaltung\Db\InvoiceMapper;
 use OCA\Vereinsbuchhaltung\Db\InvoicePaymentMapper;
 use OCA\Vereinsbuchhaltung\Db\OpenItem;
 use OCA\Vereinsbuchhaltung\Db\OpenItemMapper;
+use OCA\Vereinsbuchhaltung\Db\RuleMapper;
 use OCA\Vereinsbuchhaltung\Db\TransactionRunner;
 use OCA\Vereinsbuchhaltung\Exception\ConflictException;
 use OCA\Vereinsbuchhaltung\Exception\InvoiceNotIssuableException;
 use OCA\Vereinsbuchhaltung\Service\AuditService;
+use OCA\Vereinsbuchhaltung\Service\CostCenter\CostCenterDefaults;
+use OCA\Vereinsbuchhaltung\Service\CostCenter\DimensionService;
+use OCA\Vereinsbuchhaltung\Service\CostCenterSettings;
 use OCA\Vereinsbuchhaltung\Service\FolderPathValidator;
 use OCA\Vereinsbuchhaltung\Service\InvoiceBankAccountService;
 use OCA\Vereinsbuchhaltung\Service\InvoiceService;
@@ -52,6 +59,7 @@ class InvoiceServiceTest extends TestCase {
 	private array $config = [];
 	private bool $claimSucceeds = true;
 	private int $nextNumber = 1;
+	private ?CostCenterDefaults $costCenterDefaults = null;
 
 	private AuditService&MockObject $audit;
 	private DebtorMapper&MockObject $debtors;
@@ -177,7 +185,8 @@ class InvoiceServiceTest extends TestCase {
 			$session,
 			ClubClockStub::system(),
 			ClubCurrencyStub::of($this),
-			$l10n);
+			$l10n,
+			$this->costCenterDefaults);
 	}
 
 	/** @return array<string, mixed> */
@@ -209,6 +218,52 @@ class InvoiceServiceTest extends TestCase {
 		$this->assertCount(2, $this->lineRows[(int)$invoice->getId()]);
 		$this->assertSame(1, $this->lineRows[(int)$invoice->getId()][0]->getPosition());
 		$this->assertSame(Invoice::TAX_SMALL_BUSINESS, $invoice->getTaxMode());
+	}
+
+	/** Zwei Werte: 3 in der Standarddimension, 4 in einer zweiten. */
+	private function withCostCenters(): void {
+		$settings = $this->createMock(CostCenterSettings::class);
+		$settings->method('isEnabled')->willReturn(true);
+		$values = [];
+		foreach ([3, 4] as $id) {
+			$cc = new BookingCostCenter();
+			$cc->setId($id);
+			$cc->setActive(true);
+			$values[] = $cc;
+		}
+		$mapper = $this->createMock(BookingCostCenterMapper::class);
+		$mapper->method('findAll')->willReturn($values);
+		$default = new Dimension();
+		$default->setId(1);
+		$default->setActive(true);
+		$default->setIsDefault(true);
+		$dimensions = $this->createMock(DimensionService::class);
+		$dimensions->method('ensureDefault')->willReturn($default);
+		$dimensions->method('valueDimensions')->willReturn([3 => 1, 4 => 2]);
+		$dimensions->method('label')->willReturn('Kostenstellen');
+		$l10n = $this->createMock(IL10N::class);
+		$l10n->method('t')->willReturnCallback(static fn (string $text, $params = []) => vsprintf($text, (array)$params));
+		$this->costCenterDefaults = new CostCenterDefaults($settings, $mapper, $this->createMock(AccountMapper::class), $this->createMock(RuleMapper::class), $dimensions, $l10n);
+	}
+
+	public function testZeileMitWertDerStandarddimensionWirdAngenommen(): void {
+		$this->withCostCenters();
+		$data = $this->draftData();
+		$data['lines'][0]['bookingCostCenterId'] = 3;
+
+		$invoice = $this->service()->createDraft($data);
+
+		$this->assertSame(3, $this->lineRows[(int)$invoice->getId()][0]->getBookingCostCenterId());
+	}
+
+	public function testZeileMitWertAndererDimensionWirdAbgelehnt(): void {
+		$this->withCostCenters();
+		$data = $this->draftData();
+		$data['lines'][0]['bookingCostCenterId'] = 4;
+
+		$this->expectException(\InvalidArgumentException::class);
+		$this->expectExceptionMessage('Vorgaben sind vorerst nur für „Kostenstellen“ möglich.');
+		$this->service()->createDraft($data);
 	}
 
 	public function testPositionenOhneSteuerausweisSindBefreit(): void {
