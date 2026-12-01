@@ -7,7 +7,14 @@
 // Eine Verteilung ist eine Liste [{ costCenterId, amount }] mit Betraegen in
 // Euro. Im Formular liegt sie je Konto: { [accountId]: [...] } - ein Konto
 // kommt in einer Buchung nur einmal vor.
+//
+// Die Liste ist flach ueber alle Dimensionen (Issue #354): jeder Wert gehoert
+// zu genau einer Dimension (valuesById[id].dimensionId), und die Regeln
+// "Summe hoechstens Zeilenbetrag" und "folgt dem Betrag" gelten je Dimension.
+// 100 EUR ganz auf "Jugend" UND ganz auf "Sommerfest" ist daher gueltig.
 
+import { dimensionLabel } from './dimensions.js'
+import { formatMoney } from './format.js'
 import { splitSideOf } from './split.js'
 
 const cents = (euro) => Math.round(Number(euro || 0) * 100)
@@ -15,6 +22,8 @@ const cents = (euro) => Math.round(Number(euro || 0) * 100)
 /**
  * Summe einer Verteilung in Cent. Gerechnet wird je Eintrag in Cent, damit
  * 33,33 + 33,33 + 33,34 wirklich 100 ergibt.
+ *
+ * Arbeitet auf dem Ausschnitt einer Dimension (so ruft sie der AllocationEditor).
  *
  * @param {Array<{amount: number}>} allocations Verteilung
  * @return {number} Summe in Cent
@@ -24,7 +33,8 @@ export function allocatedCents(allocations) {
 }
 
 /**
- * Was von der Zeile keiner Kostenstelle zugeordnet ist.
+ * Was von der Zeile keiner Kostenstelle zugeordnet ist (im Ausschnitt einer
+ * Dimension).
  *
  * @param {number} lineAmountEuro Betrag der Buchungszeile
  * @param {Array} allocations Verteilung
@@ -37,14 +47,50 @@ export function remainderEuro(lineAmountEuro, allocations) {
 const isBlank = (a) => !a.costCenterId && !cents(a.amount)
 
 /**
+ * Die Verteilung nach Dimension gruppiert. Eintraege ohne bekannten Wert
+ * (noch nichts gewaehlt, unbekannte ID) liegen unter Schluessel 0.
+ *
+ * @param {Array<{costCenterId: number}>} allocations Verteilung
+ * @param {object} valuesById Kostenstellenwerte nach ID (mit dimensionId)
+ * @return {{[dimensionId: number]: Array}}
+ */
+export function byDimension(allocations, valuesById) {
+	const groups = {}
+	for (const a of allocations || []) {
+		const key = valuesById[a.costCenterId]?.dimensionId ?? 0
+		if (!groups[key]) { groups[key] = [] }
+		groups[key].push(a)
+	}
+	return groups
+}
+
+/**
+ * Ersetzt die Eintraege einer Dimension durch `part`; die uebrigen bleiben in
+ * ihrer Reihenfolge, `part` steht am Ende.
+ *
+ * @param {Array} allocations Verteilung ueber alle Dimensionen
+ * @param {number} dimensionId Dimension, deren Ausschnitt ersetzt wird
+ * @param {Array} part neuer Ausschnitt dieser Dimension
+ * @param {object} valuesById Kostenstellenwerte nach ID
+ * @return {Array}
+ */
+export function mergeDimension(allocations, dimensionId, part, valuesById) {
+	const others = (allocations || []).filter((a) => (valuesById[a.costCenterId]?.dimensionId ?? 0) !== dimensionId)
+	return [...others, ...(part || [])]
+}
+
+/**
  * Erster Fehler einer Verteilung, in der Reihenfolge, in der man ihn behebt.
- * Ganz leere Zeilen (noch nichts gewaehlt) zaehlen nicht.
+ * Ganz leere Zeilen (noch nichts gewaehlt) zaehlen nicht. missing, amount und
+ * duplicate gelten fuer die ganze Liste, exceeds je Dimension.
  *
  * @param {number} lineAmountEuro Betrag der Buchungszeile
  * @param {Array} allocations Verteilung
+ * @param {object} valuesById Kostenstellenwerte nach ID (Pflicht)
  * @return {null|'missing'|'amount'|'duplicate'|'exceeds'} Fehlercode
  */
-export function allocationError(lineAmountEuro, allocations) {
+export function allocationError(lineAmountEuro, allocations, valuesById) {
+	if (!valuesById) { throw new TypeError('allocationError: valuesById fehlt') }
 	const rows = (allocations || []).filter((a) => !isBlank(a))
 	const seen = new Set()
 	for (const a of rows) {
@@ -53,13 +99,15 @@ export function allocationError(lineAmountEuro, allocations) {
 		if (seen.has(a.costCenterId)) { return 'duplicate' }
 		seen.add(a.costCenterId)
 	}
-	if (allocatedCents(rows) > cents(lineAmountEuro)) { return 'exceeds' }
+	for (const part of Object.values(byDimension(rows, valuesById))) {
+		if (allocatedCents(part) > cents(lineAmountEuro)) { return 'exceeds' }
+	}
 	return null
 }
 
 /**
  * Genau eine Kostenstelle ueber den ganzen Zeilenbetrag - der Normalfall,
- * den das einfache Auswahlfeld abbildet.
+ * den das einfache Auswahlfeld abbildet (im Ausschnitt einer Dimension).
  *
  * @param {number} lineAmountEuro Betrag der Buchungszeile
  * @param {Array} allocations Verteilung
@@ -72,22 +120,27 @@ export function isSingleFull(lineAmountEuro, allocations) {
 }
 
 /**
- * Aendert sich der Zeilenbetrag, wandert die eine Kostenstelle ueber den
- * ganzen Betrag mit. Eine bewusste Aufteilung bleibt dagegen stehen - passt
- * sie nicht mehr, meldet das allocationError().
+ * Aendert sich der Zeilenbetrag, wandert je Dimension die eine Kostenstelle
+ * ueber den ganzen Betrag mit. Eine bewusste Aufteilung bleibt dagegen stehen -
+ * passt sie nicht mehr, meldet das allocationError().
  *
  * @param {number} oldAmountEuro bisheriger Zeilenbetrag
  * @param {number} newAmountEuro neuer Zeilenbetrag
  * @param {Array} allocations Verteilung
+ * @param {object} valuesById Kostenstellenwerte nach ID
  * @return {Array} dieselbe Liste oder die mitgezogene
  */
-export function followAmount(oldAmountEuro, newAmountEuro, allocations) {
+export function followAmount(oldAmountEuro, newAmountEuro, allocations, valuesById) {
 	// Unveraenderter Betrag: dieselbe Liste zurueck, nicht eine gleiche neue -
 	// sonst gaelte das Formular als geaendert und der Watcher im Dialog liefe
 	// ohne Ende.
 	if (cents(oldAmountEuro) === cents(newAmountEuro)) { return allocations }
-	if (!isSingleFull(oldAmountEuro, allocations)) { return allocations }
-	return [{ ...allocations[0], amount: Number(newAmountEuro || 0) }]
+	const moving = new Set()
+	for (const part of Object.values(byDimension(allocations, valuesById))) {
+		if (isSingleFull(oldAmountEuro, part)) { moving.add(part[0]) }
+	}
+	if (!moving.size) { return allocations }
+	return allocations.map((a) => (moving.has(a) ? { ...a, amount: Number(newAmountEuro || 0) } : a))
 }
 
 /**
@@ -157,8 +210,9 @@ export function carryingLines(lines, accountsById) {
  * Haelt die Verteilungen des Formulars zu den Zeilen passend, wenn sich
  * Konten oder Betraege aendern:
  *
- * - wechselt genau eine Zeile ihr Konto, zieht ihre Verteilung mit um (die
- *   Mannschaft bleibt dieselbe, nur die Kostenart aendert sich);
+ * - wechselt genau eine Zeile ihr Konto, zieht ihre Verteilung (aller
+ *   Dimensionen) mit um (die Mannschaft bleibt dieselbe, nur die Kostenart
+ *   aendert sich);
  * - faellt eine Zeile weg oder traegt sie keine Kostenstelle mehr, wird ihre
  *   Verteilung verworfen;
  * - aendert sich ein Betrag, greift followAmount().
@@ -169,9 +223,10 @@ export function carryingLines(lines, accountsById) {
  * @param {Array<{accountId: number, amount: number}>} prevLines tragende Zeilen vorher
  * @param {Array<{accountId: number, amount: number}>} nextLines tragende Zeilen jetzt
  * @param {object} allocations { [accountId]: Verteilung }
+ * @param {object} valuesById Kostenstellenwerte nach ID
  * @return {object} Verteilungen, passend zu nextLines
  */
-export function syncAllocations(prevLines, nextLines, allocations) {
+export function syncAllocations(prevLines, nextLines, allocations, valuesById) {
 	const current = allocations || {}
 	const prevIds = prevLines.map((l) => l.accountId)
 	const nextIds = nextLines.map((l) => l.accountId)
@@ -186,7 +241,7 @@ export function syncAllocations(prevLines, nextLines, allocations) {
 		const before = current[sourceId]
 		if (!before || !before.length) { continue }
 		const prevLine = prevLines.find((l) => l.accountId === sourceId)
-		const after = prevLine ? followAmount(prevLine.amount, line.amount, before) : before
+		const after = prevLine ? followAmount(prevLine.amount, line.amount, before, valuesById) : before
 		out[line.accountId] = after
 		if (after !== before || sourceId !== line.accountId) { changed = true }
 	}
@@ -201,11 +256,12 @@ export function syncAllocations(prevLines, nextLines, allocations) {
  *
  * @param {Array<{accountId: number, amount: number}>} lines tragende Zeilen
  * @param {object} allocations { [accountId]: Verteilung }
+ * @param {object} valuesById Kostenstellenwerte nach ID
  * @return {{accountId: number, error: string}|null}
  */
-export function firstAllocationError(lines, allocations) {
+export function firstAllocationError(lines, allocations, valuesById) {
 	for (const line of lines) {
-		const error = allocationError(line.amount, (allocations || {})[line.accountId])
+		const error = allocationError(line.amount, (allocations || {})[line.accountId], valuesById)
 		if (error) { return { accountId: line.accountId, error } }
 	}
 	return null
@@ -232,7 +288,8 @@ export function withAllocations(payloadLines, allocations, carryingIds) {
  * Was auf einem Pflichtkonto (Kennzeichen "Kostenstelle verpflichtend",
  * Issue #334) noch keiner Kostenstelle zugeordnet ist. Grundlage eines
  * Hinweises, nie einer Sperre. 0 ohne Kennzeichen, bei voller Zuordnung und
- * bei Ueberverteilung (die meldet allocationError()).
+ * bei Ueberverteilung (die meldet allocationError()). Arbeitet auf dem
+ * Ausschnitt einer Dimension.
  *
  * @param {number} lineAmountEuro Betrag der Buchungszeile
  * @param {Array} allocations Verteilung
@@ -248,32 +305,58 @@ export function requiredRemainder(lineAmountEuro, allocations, account) {
 /**
  * Die Vorgabe-Kostenstelle (z. B. einer Importregel) als Verteilung ueber
  * den ganzen Betrag - oder undefined, wenn sie nicht anwendbar ist: keine
- * Vorgabe, Kostenstelle unbekannt oder inaktiv, Konto traegt keine. Mit
- * undefined bleibt der Request wie ohne die Funktion.
+ * Vorgabe, Kostenstelle unbekannt oder inaktiv, ihre Dimension fehlt oder ist
+ * inaktiv, Konto traegt keine. Mit undefined bleibt der Request wie ohne die
+ * Funktion.
  *
  * @param {number|null} costCenterId Vorgabe
  * @param {number} amountEuro Betrag der Zeile
  * @param {object|undefined} account Konto der Zeile
- * @param {object} costCentersById Kostenstellen nach ID
+ * @param {object} valuesById Kostenstellenwerte nach ID
+ * @param {object} dimensionsById Dimensionen nach ID
  * @return {Array<{costCenterId: number, amount: number}>|undefined}
  */
-export function defaultAllocation(costCenterId, amountEuro, account, costCentersById) {
+export function defaultAllocation(costCenterId, amountEuro, account, valuesById, dimensionsById) {
 	if (!costCenterId || !(cents(amountEuro) > 0)) { return undefined }
-	if (!costCentersById[costCenterId]?.active) { return undefined }
+	const value = valuesById[costCenterId]
+	if (!value?.active) { return undefined }
+	if (!dimensionsById?.[value.dimensionId]?.active) { return undefined }
 	if (account?.type !== 'income' && account?.type !== 'expense') { return undefined }
 	return [{ costCenterId, amount: cents(amountEuro) / 100 }]
 }
 
 /**
- * Kurzform fuer die Buchungsliste: das Kuerzel, bei mehreren "SEN +1".
+ * Kurzform fuer die Buchungsliste, je Dimension mit Zuordnung ein Eintrag in
+ * der Reihenfolge der Dimensionen: das Kuerzel, bei mehreren "JUG +1". Der
+ * Titel nennt jeden Eintrag mit Dimension, Name und Betrag.
  *
- * @param {Array<{costCenterId: number}>} allocations Verteilung
- * @param {object} costCentersById Kostenstellen nach ID
- * @return {string} leer ohne Verteilung
+ * @param {Array<{costCenterId: number, amount: number}>} allocations Verteilung
+ * @param {object} valuesById Kostenstellenwerte nach ID
+ * @param {Array} dimensions Dimensionen (mit sortOrder)
+ * @return {Array<{dimensionId: number, text: string, title: string}>} leer ohne Verteilung
  */
-export function allocationSummary(allocations, costCentersById) {
-	const list = allocations || []
-	if (!list.length) { return '' }
-	const first = costCentersById[list[0].costCenterId]?.code ?? `#${list[0].costCenterId}`
-	return list.length === 1 ? first : `${first} +${list.length - 1}`
+export function allocationBadges(allocations, valuesById, dimensions) {
+	const groups = byDimension(allocations, valuesById)
+	const known = [...(dimensions || [])].sort((a, b) => a.sortOrder - b.sortOrder)
+	const knownIds = new Set(known.map((d) => d.id))
+	// Eintraege, deren Dimension nicht (mehr) in der Liste steht, kommen ans Ende.
+	const unknown = Object.keys(groups).map(Number).filter((id) => !knownIds.has(id)).sort((a, b) => a - b).map((id) => ({ id }))
+	const badges = []
+	for (const dimension of [...known, ...unknown]) {
+		const part = groups[dimension.id]
+		if (!part?.length) { continue }
+		const first = valuesById[part[0].costCenterId]?.code ?? `#${part[0].costCenterId}`
+		const label = dimensionLabel(dimension)
+		badges.push({
+			dimensionId: dimension.id,
+			text: part.length === 1 ? first : `${first} +${part.length - 1}`,
+			title: part
+				.map((a) => {
+					const value = valuesById[a.costCenterId]
+					return `${label}: ${value?.name ?? value?.code ?? `#${a.costCenterId}`} ${formatMoney(a.amount)}`
+				})
+				.join(' · '),
+		})
+	}
+	return badges
 }

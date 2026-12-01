@@ -3,6 +3,7 @@ import { computed, reactive } from 'vue'
 import api from '../api.js'
 import { errMsg } from '../lib/format.js'
 import { t } from '../lib/l10n.js'
+import { useDimensions } from './useDimensions.js'
 
 /**
  * Kostenstellen an der Buchungszeile (Issue #7): geteilter Zustand für
@@ -32,6 +33,19 @@ const bookingCostCentersById = computed(() => {
 /** Nur diese stehen für eine neue Zuordnung zur Auswahl. */
 const activeBookingCostCenters = computed(() => state.bookingCostCenters.filter((cc) => cc.active))
 
+const { defaultDimension, loadDimensions, clearDimensions } = useDimensions()
+
+/** Aktive Werte einer Dimension - die Auswahl für eine neue Zuordnung. */
+function valuesOf(dimensionId) {
+	return state.bookingCostCenters.filter((cc) => cc.active && cc.dimensionId === dimensionId)
+}
+
+/** Aktive Werte der aktiven Standarddimension (der Normalfall: nur diese eine), sonst leer. */
+const defaultDimensionValues = computed(() => {
+	const dimension = defaultDimension.value
+	return dimension?.active ? valuesOf(dimension.id) : []
+})
+
 /** @return {Promise<Array|null>} die geladenen Kostenstellen, oder null bei Fehler (bereits als Toast gemeldet) */
 async function loadBookingCostCenters() {
 	try {
@@ -55,11 +69,13 @@ function setBookingCostCentersEnabled(enabled) {
 	state.known = true
 	if (state.enabled) {
 		loadBookingCostCenters()
+		loadDimensions()
 	} else {
 		state.bookingCostCenters = []
+		clearDimensions()
 	}
 }
 
 export function useBookingCostCenters() {
-	return { state, bookingCostCentersById, activeBookingCostCenters, loadBookingCostCenters, setBookingCostCentersEnabled }
+	return { state, bookingCostCentersById, activeBookingCostCenters, defaultDimensionValues, valuesOf, loadBookingCostCenters, setBookingCostCentersEnabled }
 }
