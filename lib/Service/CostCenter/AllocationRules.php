@@ -61,16 +61,22 @@ final class AllocationRules {
 	/**
 	 * Prüft die Verteilungen aller Zeilen, die eine angeben.
 	 *
+	 * Die Summe der Anteile darf den Zeilenbetrag je Dimension nicht
+	 * übersteigen: 100 € können zugleich vollständig auf eine Kostenstelle und
+	 * vollständig auf einen Kostenträger gehen.
+	 *
 	 * @param list<array<string, mixed>> $lines
 	 * @param array<int, string> $accountTypes Konto-ID => Kontotyp
-	 * @param list<int> $knownIds alle Kostenstellen des Bestands
+	 * @param list<int> $knownIds alle Werte des Bestands
 	 * @param list<int> $activeIds die davon aktiven
-	 * @param array<int, list<int>> $previous Konto-ID => bisher an dieser Zeile
-	 *                                        zugeordnete Kostenstellen; eine inzwischen deaktivierte bleibt dort gültig
+	 * @param list<int> $previousIds Werte, die vor der Änderung an irgendeiner Zeile
+	 *                               des Buchungssatzes hingen; ein inzwischen deaktivierter bleibt gültig
+	 * @param array<int, int> $dimensionOf Wert-ID => Dimensions-ID; fehlt ein Wert, gilt Dimension 0
+	 * @param list<int> $inactiveDimensionIds deaktivierte Dimensionen
 	 * @return array{code:string, line:int, params?:array<string, int>}|null
 	 *                                                                       erster Fehler mit dem Index der Zeile, oder null
 	 */
-	public static function validate(array $lines, array $accountTypes, array $knownIds, array $activeIds, array $previous = []): ?array {
+	public static function validate(array $lines, array $accountTypes, array $knownIds, array $activeIds, array $previousIds = [], array $dimensionOf = [], array $inactiveDimensionIds = []): ?array {
 		foreach (array_values($lines) as $index => $line) {
 			if (!array_key_exists('allocations', $line)) {
 				continue;
@@ -84,7 +90,8 @@ final class AllocationRules {
 				return ['code' => 'alloc_account_type', 'line' => $index];
 			}
 			$seen = [];
-			$sum = 0;
+			/** @var array<int, int> $sums Summe je Dimension */
+			$sums = [];
 			foreach ($allocations as $allocation) {
 				$costCenterId = (int)$allocation['costCenterId'];
 				$amount = (int)$allocation['amountCents'];
@@ -98,19 +105,25 @@ final class AllocationRules {
 					return ['code' => 'alloc_duplicate', 'line' => $index];
 				}
 				$seen[$costCenterId] = true;
-				if (!in_array($costCenterId, $activeIds, true)
-					&& !in_array($costCenterId, $previous[$accountId] ?? [], true)) {
+				$wasAssigned = in_array($costCenterId, $previousIds, true);
+				if (!in_array($costCenterId, $activeIds, true) && !$wasAssigned) {
 					return ['code' => 'alloc_inactive', 'line' => $index];
 				}
-				$sum += $amount;
+				$dimensionId = $dimensionOf[$costCenterId] ?? 0;
+				if (in_array($dimensionId, $inactiveDimensionIds, true) && !$wasAssigned) {
+					return ['code' => 'alloc_dimension_inactive', 'line' => $index, 'params' => ['dimension' => $dimensionId]];
+				}
+				$sums[$dimensionId] = ($sums[$dimensionId] ?? 0) + $amount;
 			}
 			$lineAmount = (int)$line['debitCents'] + (int)$line['creditCents'];
-			if ($sum > $lineAmount) {
-				return [
-					'code' => 'alloc_exceeds_line',
-					'line' => $index,
-					'params' => ['allocated' => $sum, 'line' => $lineAmount],
-				];
+			foreach ($sums as $dimensionId => $sum) {
+				if ($sum > $lineAmount) {
+					return [
+						'code' => 'alloc_exceeds_line',
+						'line' => $index,
+						'params' => ['allocated' => $sum, 'line' => $lineAmount, 'dimension' => $dimensionId],
+					];
+				}
 			}
 		}
 		return null;
@@ -151,20 +164,21 @@ final class AllocationRules {
 	}
 
 	/**
-	 * Bisherige Zuordnung je Konto, für die Ausnahme bei deaktivierten
-	 * Kostenstellen in {@see validate()}.
+	 * Die Werte, die vor der Änderung an irgendeiner Zeile des Buchungssatzes
+	 * hingen, für die Ausnahme bei deaktivierten Werten in {@see validate()}.
+	 * Nicht je Konto: wer die Zeile auf ein anderes Konto umlegt, behält den
+	 * Wert.
 	 *
 	 * @param list<array<string, mixed>> $oldLines
-	 * @return array<int, list<int>>
+	 * @return list<int> eindeutig
 	 */
 	public static function previousOf(array $oldLines): array {
-		$previous = [];
+		$ids = [];
 		foreach ($oldLines as $old) {
-			$ids = array_map(static fn (array $a): int => (int)$a['costCenterId'], $old['allocations'] ?? []);
-			if ($ids !== []) {
-				$previous[(int)$old['accountId']] = array_values($ids);
+			foreach ($old['allocations'] ?? [] as $allocation) {
+				$ids[(int)$allocation['costCenterId']] = true;
 			}
 		}
-		return $previous;
+		return array_keys($ids);
 	}
 }

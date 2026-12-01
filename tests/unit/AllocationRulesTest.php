@@ -43,9 +43,15 @@ class AllocationRulesTest extends TestCase {
 		return $line;
 	}
 
-	/** @param list<array<string, mixed>> $lines */
-	private function validate(array $lines, array $previous = []): ?array {
-		return AllocationRules::validate($lines, self::TYPES, self::KNOWN, self::ACTIVE, $previous);
+	/**
+	 * @param list<array<string, mixed>> $lines
+	 * @param list<int> $previous
+	 * @param array<int, int> $dimensionOf
+	 * @param list<int> $inactiveDimensions
+	 * @param list<int>|null $active null = ACTIVE
+	 */
+	private function validate(array $lines, array $previous = [], array $dimensionOf = [], array $inactiveDimensions = [], ?array $active = null): ?array {
+		return AllocationRules::validate($lines, self::TYPES, self::KNOWN, $active ?? self::ACTIVE, $previous, $dimensionOf, $inactiveDimensions);
 	}
 
 	// ---- validate ----
@@ -71,7 +77,7 @@ class AllocationRulesTest extends TestCase {
 		]);
 		$this->assertSame('alloc_exceeds_line', $error['code'] ?? null);
 		$this->assertSame(0, $error['line'] ?? null);
-		$this->assertSame(['allocated' => 100001, 'line' => 100000], $error['params'] ?? null);
+		$this->assertSame(['allocated' => 100001, 'line' => 100000, 'dimension' => 0], $error['params'] ?? null);
 	}
 
 	public function testTeilverteilungIstGueltig(): void {
@@ -158,19 +164,64 @@ class AllocationRulesTest extends TestCase {
 				$this->line(self::AUSRUESTUNG, 100000, 0, [[self::ALT, 100000]]),
 				$this->line(self::BANK, 0, 100000),
 			],
-			[self::AUSRUESTUNG => [self::ALT]],
+			[self::ALT],
 		));
 	}
 
-	public function testInaktiveAufAndererZeileBisherZugeordnetGiltNicht(): void {
-		$error = $this->validate(
+	public function testInaktiveBisherAufAndererZeileDesBuchungssatzesBleibtGueltig(): void {
+		$this->assertNull($this->validate(
 			[
 				$this->line(self::AUSRUESTUNG, 100000, 0, [[self::ALT, 100000]]),
 				$this->line(self::BANK, 0, 100000),
 			],
-			[5400 => [self::ALT]],
-		);
-		$this->assertSame('alloc_inactive', $error['code'] ?? null);
+			[self::ALT],
+		));
+	}
+
+	// ---- Dimensionen ----
+
+	private const DIM_OF = [self::SEN => 1, self::AJU => 1, self::ALT => 2];
+	private const ALL_ACTIVE = [self::SEN, self::AJU, self::ALT];
+
+	public function testZweiDimensionenJeVollIstGueltig(): void {
+		$this->assertNull($this->validate([
+			$this->line(self::AUSRUESTUNG, 10000, 0, [[self::SEN, 10000], [self::ALT, 10000]]),
+			$this->line(self::BANK, 0, 10000),
+		], [], self::DIM_OF, [], self::ALL_ACTIVE));
+	}
+
+	public function testSummeJeDimensionUeberZeilenbetrag(): void {
+		$error = $this->validate([
+			$this->line(self::AUSRUESTUNG, 10000, 0, [[self::SEN, 6000], [self::AJU, 6000], [self::ALT, 10000]]),
+			$this->line(self::BANK, 0, 10000),
+		], [], self::DIM_OF, [], self::ALL_ACTIVE);
+		$this->assertSame('alloc_exceeds_line', $error['code'] ?? null);
+		$this->assertSame(['allocated' => 12000, 'line' => 10000, 'dimension' => 1], $error['params'] ?? null);
+	}
+
+	public function testWertOhneEintragInDimensionOfZaehltZuDimensionNull(): void {
+		$error = $this->validate([
+			$this->line(self::AUSRUESTUNG, 10000, 0, [[self::SEN, 6000], [self::AJU, 6000]]),
+			$this->line(self::BANK, 0, 10000),
+		], [], []);
+		$this->assertSame('alloc_exceeds_line', $error['code'] ?? null);
+		$this->assertSame(0, $error['params']['dimension'] ?? null);
+	}
+
+	public function testWertInaktiverDimensionNeuZugeordnet(): void {
+		$error = $this->validate([
+			$this->line(self::AUSRUESTUNG, 10000, 0, [[self::ALT, 100]]),
+			$this->line(self::BANK, 0, 10000),
+		], [], self::DIM_OF, [2], self::ALL_ACTIVE);
+		$this->assertSame('alloc_dimension_inactive', $error['code'] ?? null);
+		$this->assertSame(['dimension' => 2], $error['params'] ?? null);
+	}
+
+	public function testWertInaktiverDimensionBereitsZugeordnetBleibtGueltig(): void {
+		$this->assertNull($this->validate([
+			$this->line(self::AUSRUESTUNG, 10000, 0, [[self::ALT, 100]]),
+			$this->line(self::BANK, 0, 10000),
+		], [self::ALT], self::DIM_OF, [2], self::ALL_ACTIVE));
 	}
 
 	public function testFehlerNenntDenZeilenindex(): void {
@@ -272,12 +323,29 @@ class AllocationRulesTest extends TestCase {
 		$this->assertSame(0, $new[0]['creditCents']);
 	}
 
+	public function testUebernahmeUeberZweiDimensionen(): void {
+		$old = [
+			$this->line(self::AUSRUESTUNG, 10000, 0, [[self::SEN, 10000], [self::ALT, 10000]]),
+			$this->line(self::BANK, 0, 10000, []),
+		];
+		$new = AllocationRules::carryOver($old, [
+			$this->line(self::AUSRUESTUNG, 10000, 0),
+			$this->line(self::BANK, 0, 10000),
+		]);
+		$this->assertSame([
+			['costCenterId' => self::SEN, 'amountCents' => 10000],
+			['costCenterId' => self::ALT, 'amountCents' => 10000],
+		], $new[0]['allocations']);
+	}
+
 	// ---- previousOf ----
 
-	public function testPreviousOfNenntDieBisherigenKostenstellenJeKonto(): void {
+	public function testPreviousOfNenntDieBisherigenWerteAllerZeilenEindeutig(): void {
+		$old = $this->old();
+		$old[1] = $this->line(self::BANK, 0, 100000, [[self::AJU, 1]]);
 		$this->assertSame(
-			[self::AUSRUESTUNG => [self::SEN, self::AJU]],
-			AllocationRules::previousOf($this->old()),
+			[self::SEN, self::AJU],
+			AllocationRules::previousOf($old),
 		);
 	}
 }
