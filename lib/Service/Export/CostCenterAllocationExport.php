@@ -53,7 +53,7 @@ class CostCenterAllocationExport {
 
 		$h = PrintableReportPage::printHint($this->l10n->t('Zum Drucken oder Als-PDF-Speichern: <strong>Strg+P</strong> (Mac: ⌘P) im Browser.'));
 		$h .= PrintableReportPage::header(null, $clubName, $heading, $meta);
-		$h .= $this->requiredOpenSection($report['requiredOpen'] ?? []);
+		$h .= $this->requiredOpenSection($dimension, $report['requiredOpen'] ?? []);
 
 		foreach ($report['centers'] as $center) {
 			$title = trim($center['code'] . ' – ' . $center['name'], ' –');
@@ -83,7 +83,8 @@ class CostCenterAllocationExport {
 
 	/**
 	 * Format: Kostenstelle;Art;Konto-Nr.;Konto;Betrag (EUR), dazu die Schlusszeile "Gesamt".
-	 * Bei einer benannten Dimension heißt die erste Spalte wie sie (#354).
+	 * Bei einer benannten Dimension heißen die erste Spalte (Einzahl) und die
+	 * Datei (Mehrzahl) wie sie (#354); die unbenannte bleibt zeichengleich.
 	 *
 	 * @param int|null $dimensionId `null` = Standarddimension
 	 * @throws DoesNotExistException bei unbekannter Dimension
@@ -92,7 +93,7 @@ class CostCenterAllocationExport {
 		$dimension = $this->dimensions->resolve($userId, $dimensionId);
 		$report = $this->report->report($userId, $periodId, $dimensionId);
 		$csv = self::BOM;
-		$csv .= CsvFormatter::line([$this->isNamed($dimension) ? $this->dimensions->csvLabel($dimension) : 'Kostenstelle', 'Art', 'Konto-Nr.', 'Konto', 'Betrag (' . $this->currency->code() . ')']);
+		$csv .= CsvFormatter::line([$this->isNamed($dimension) ? $this->dimensions->label($dimension, false) : 'Kostenstelle', 'Art', 'Konto-Nr.', 'Konto', 'Betrag (' . $this->currency->code() . ')']);
 
 		// Pflichtkonten mit offenem Betrag (Issue #334) vorweg.
 		foreach ($report['requiredOpen'] ?? [] as $row) {
@@ -121,7 +122,8 @@ class CostCenterAllocationExport {
 		$slug = PeriodService::isSelected($periodId)
 			? AttachmentArchive::slug($this->periods->find($userId, (int)$periodId)->getLabel())
 			: 'alle_zeitraeume';
-		return new CsvFile($csv, 'kostenstellen_' . $slug . '.csv');
+		$prefix = $this->isNamed($dimension) ? AttachmentArchive::slug((string)$dimension->getName()) : 'kostenstellen';
+		return new CsvFile($csv, $prefix . '_' . $slug . '.csv');
 	}
 
 	private function isNamed(Dimension $dimension): bool {
@@ -181,15 +183,19 @@ class CostCenterAllocationExport {
 
 	/**
 	 * Abschnitt „Pflichtkonten mit offenem Betrag“ (Issue #334); leer, wenn es keine gibt.
+	 * Eine umbenannte Standarddimension nennt sich im Text beim Namen (#354).
 	 *
 	 * @param list<array{accountId:int, number:string, name:string, amountCents:int, kind:string}> $rows
 	 */
-	private function requiredOpenSection(array $rows): string {
+	private function requiredOpenSection(Dimension $dimension, array $rows): string {
 		if ($rows === []) {
 			return '';
 		}
+		$text = $this->isNamed($dimension)
+			? $this->l10n->t('Für diese Konten ist die Angabe „%1$s“ vorgesehen. Die genannten Beträge sind noch nicht zugeordnet.', [$this->dimensions->label($dimension, false)])
+			: $this->l10n->t('Für diese Konten ist eine Kostenstelle vorgesehen. Die genannten Beträge sind noch keiner Kostenstelle zugeordnet.');
 		$h = '<section><h2>' . PrintableReportPage::escape($this->l10n->t('Pflichtkonten mit offenem Betrag')) . '</h2>'
-			. '<p>' . PrintableReportPage::escape($this->l10n->t('Für diese Konten ist eine Kostenstelle vorgesehen. Die genannten Beträge sind noch keiner Kostenstelle zugeordnet.')) . '</p><table>';
+			. '<p>' . PrintableReportPage::escape($text) . '</p><table>';
 		foreach ($rows as $row) {
 			$h .= '<tr><td class="nr">' . PrintableReportPage::escape($row['number']) . '</td>'
 				. '<td>' . PrintableReportPage::escape($row['name']) . '</td>'

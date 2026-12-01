@@ -24,6 +24,9 @@ use PHPUnit\Framework\TestCase;
  */
 class CostCenterAllocationExportTest extends TestCase {
 
+	/** Ein Pflichtkonto mit offenem Betrag (Issue #334), für den Abschnitt vorweg. */
+	private bool $requiredOpen = false;
+
 	/** @return array<string, mixed> */
 	private function report(bool $reconciled = true, bool $planned = false): array {
 		$row = static fn (int $id, string $name, int $cents): array => ['accountId' => $id, 'number' => (string)$id, 'name' => $name, 'amountCents' => $cents];
@@ -47,7 +50,8 @@ class CostCenterAllocationExportTest extends TestCase {
 			'total' => ['incomeCents' => 30000, 'expenseCents' => 223456, 'resultCents' => -193456],
 			'ledgerResultCents' => $reconciled ? -193456 : -200000,
 			'reconciled' => $reconciled,
-		] + ($planned ? ['planned' => true] : []);
+		] + ($planned ? ['planned' => true] : [])
+			+ ($this->requiredOpen ? ['requiredOpen' => [['accountId' => 5400, 'number' => '5400', 'name' => 'Miete', 'amountCents' => 123456, 'kind' => 'expense']]] : []);
 	}
 
 	/** Die Standarddimension, unbenannt oder mit eigenem Namen (Mehrzahl, Einzahl). */
@@ -169,7 +173,16 @@ class CostCenterAllocationExportTest extends TestCase {
 		$this->assertSame(['Kostenstelle', 'Art', 'Konto-Nr.', 'Konto', 'Betrag (EUR)'], $this->csvRows($this->export())[0]);
 	}
 
-	public function testKopfspalteBeiAndererDimensionIstIhrName(): void {
+	public function testKopfspalteBeiAndererDimensionIstIhreEinzahl(): void {
+		$export = $this->export(true, false, $this->dimensions('Projekte', 'Projekt'));
+		$rows = $this->csvRows($export);
+
+		// Wie „Kostenstelle“ bei der unbenannten: die Spalte nennt, was in jeder Zeile steht.
+		$this->assertSame(['Projekt', 'Art', 'Konto-Nr.', 'Konto', 'Betrag (EUR)'], $rows[0]);
+		$this->assertContains(['Ohne Projekt', 'Ausgabe', '5400', 'Miete', '1.234,56'], $rows);
+	}
+
+	public function testKopfspalteBeiAndererDimension(): void {
 		$export = $this->export(true, false, $this->dimensions('Kostenträger', 'Kostenträger'));
 		$rows = $this->csvRows($export);
 
@@ -190,5 +203,28 @@ class CostCenterAllocationExportTest extends TestCase {
 		$this->assertSame($html, $this->export()->html('u', null, 1));
 		$this->assertSame($this->csvRows($this->export()), $this->csvRows($this->export(true, false, $this->dimensions())));
 		$this->assertContains(['Ohne Kostenstelle', 'Ausgabe', '5400', 'Miete', '1.234,56'], $this->csvRows($this->export()));
+	}
+
+	/** Der Dateiname bleibt bei der unbenannten Standarddimension; sonst nennt er die Dimension. */
+	public function testDateinameJeDimension(): void {
+		$this->assertSame('kostenstellen_alle_zeitraeume.csv', $this->export()->csv('u', null)->fileName);
+		$this->assertSame('Projekte_alle_zeitraeume.csv', $this->export(true, false, $this->dimensions('Projekte', 'Projekt'))->csv('u', null, 1)->fileName);
+		// Dieselben Regeln wie für den Zeitraum: nur A-Z, a-z, 0-9, _ und -.
+		$this->assertSame('Kosten-tr-ger_alle_zeitraeume.csv', $this->export(true, false, $this->dimensions('Kosten träger', 'Kostenträger'))->csv('u', null, 1)->fileName);
+	}
+
+	public function testPflichtkontenTextBleibtBeiUnbenannterStandarddimension(): void {
+		$this->requiredOpen = true;
+		$html = $this->export()->html('u', null);
+		$this->assertStringContainsString('<p>Für diese Konten ist eine Kostenstelle vorgesehen. Die genannten Beträge sind noch keiner Kostenstelle zugeordnet.</p>', $html);
+		$this->assertContains(['Pflichtkonto offen', 'Ausgabe', '5400', 'Miete', '1.234,56'], $this->csvRows($this->export()));
+	}
+
+	/** Umbenannte Standarddimension („Abteilungen“): der Pflichtkonten-Text nennt sie beim Namen. */
+	public function testPflichtkontenTextNenntDieUmbenannteStandarddimension(): void {
+		$this->requiredOpen = true;
+		$html = $this->export(true, false, $this->dimensions('Abteilungen', 'Abteilung'))->html('u', null);
+		$this->assertStringContainsString('<p>Für diese Konten ist die Angabe „Abteilung“ vorgesehen. Die genannten Beträge sind noch nicht zugeordnet.</p>', $html);
+		$this->assertStringNotContainsString('Kostenstelle', $html);
 	}
 }

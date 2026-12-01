@@ -5158,5 +5158,6 @@ OC.L10N.register("vereinsbuchhaltung", {
 	"Jeder Anteil braucht einen Betrag größer als 0.": "Each share needs an amount greater than 0.",
 	"Mindestens eine Dimension muss aktiv bleiben.": "At least one dimension must remain active.",
 	"Eine Bezeichnung darf höchstens %1$s Zeichen lang sein.": "A name may be at most %1$s characters long.",
-	"Die Reihenfolge ist ungültig.": "The order is invalid."
+	"Die Reihenfolge ist ungültig.": "The order is invalid.",
+	"Für diese Konten ist die Angabe „%1$s“ vorgesehen. Die genannten Beträge sind noch nicht zugeordnet.": "These accounts call for “%1$s”. The amounts listed are not assigned yet."
 }, "nplurals=2; plural=(n != 1);");

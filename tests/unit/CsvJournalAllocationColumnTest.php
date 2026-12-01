@@ -7,12 +7,15 @@ namespace OCA\Vereinsbuchhaltung\Tests\Unit;
 use OCA\Vereinsbuchhaltung\Db\Account;
 use OCA\Vereinsbuchhaltung\Db\AccountMapper;
 use OCA\Vereinsbuchhaltung\Db\BookingCostCenter;
+use OCA\Vereinsbuchhaltung\Db\BookingCostCenterMapper;
 use OCA\Vereinsbuchhaltung\Db\Dimension;
+use OCA\Vereinsbuchhaltung\Db\DimensionMapper;
 use OCA\Vereinsbuchhaltung\Db\Journal;
 use OCA\Vereinsbuchhaltung\Db\JournalLine;
 use OCA\Vereinsbuchhaltung\Db\JournalLineMapper;
 use OCA\Vereinsbuchhaltung\Db\JournalMapper;
 use OCA\Vereinsbuchhaltung\Service\AccountStatementService;
+use OCA\Vereinsbuchhaltung\Service\AuditService;
 use OCA\Vereinsbuchhaltung\Service\BudgetOverviewService;
 use OCA\Vereinsbuchhaltung\Service\CostCenter\DimensionService;
 use OCA\Vereinsbuchhaltung\Service\CostCenter\LineAllocationWriter;
@@ -21,6 +24,7 @@ use OCA\Vereinsbuchhaltung\Service\Export\CsvExportService;
 use OCA\Vereinsbuchhaltung\Service\PeriodService;
 use OCA\Vereinsbuchhaltung\Service\ReportService;
 use OCA\Vereinsbuchhaltung\Tests\Unit\Support\ClubCurrencyStub;
+use OCP\IL10N;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -139,8 +143,11 @@ class CsvJournalAllocationColumnTest extends TestCase {
 		return array_values(array_filter(preg_split('/\r?\n/', $content) ?: [], static fn (string $l): bool => $l !== ''));
 	}
 
-	/** @return list<string> die Zeilen der Datei ohne BOM */
-	private function export(?bool $enabled): array {
+	/**
+	 * @param DimensionService|null $dimensions Dimensionsdienst wie im Betrieb; ohne ihn gilt der Bestand als eine Dimension
+	 * @return list<string> die Zeilen der Datei ohne BOM
+	 */
+	private function export(?bool $enabled, ?DimensionService $dimensions = null): array {
 		$accounts = $this->createMock(AccountMapper::class);
 		$accounts->method('findAll')->willReturn([
 			$this->account(5300, 'Ausrüstung'),
@@ -177,6 +184,9 @@ class CsvJournalAllocationColumnTest extends TestCase {
 				$writer->expects($this->never())->method('forJournals');
 			}
 			$extra = [$settings, $writer];
+			if ($dimensions !== null) {
+				$extra[] = $dimensions;
+			}
 		}
 
 		$csv = new CsvExportService(
@@ -286,5 +296,39 @@ class CsvJournalAllocationColumnTest extends TestCase {
 		$trikots = str_getcsv($rows[1], ';');
 		$this->assertSame('JUG 100,00 | SOFE 100,00', $trikots[9]);
 		$this->assertSame('', $trikots[10]);
+	}
+
+	/**
+	 * Der Weg, den der Betrieb nimmt: echter DimensionService, im Bestand genau
+	 * die unbenannte Standarddimension (#354). Die Datei muss Zeichen für
+	 * Zeichen dieselbe sein wie ohne Dimensionsdienst – Kopf „Kostenstellen“
+	 * als letzte Spalte, gleiche Spaltenzahl, gleiche Zeilen.
+	 */
+	public function testEineUnbenannteStandarddimensionIstZeichengleichZumBisherigenJournal(): void {
+		$default = $this->dimension(1, null, 0, true, true);
+		$dimensionMapper = $this->createMock(DimensionMapper::class);
+		$dimensionMapper->method('findDefaults')->willReturn([$default]);
+		$dimensionMapper->method('findAll')->willReturn([$default]);
+		$dimensionMapper->expects($this->never())->method('insert');
+		// Ein Wert mit Dimension, einer noch ohne (NULL, etwa aus einer Sicherung).
+		$sen = $this->costCenter(3, 'SEN');
+		$sen->setDimensionId(1);
+		$values = $this->createMock(BookingCostCenterMapper::class);
+		$values->method('findAll')->willReturn([$sen, $this->costCenter(5, 'AJU')]);
+		// Die Überschrift darf nicht durch die Übersetzung laufen.
+		$l10n = $this->createMock(IL10N::class);
+		$l10n->method('t')->willReturnCallback(static fn (string $text): string => 'übersetzt: ' . $text);
+		$settings = $this->createMock(CostCenterSettings::class);
+		$settings->method('isEnabled')->willReturn(true);
+		$service = new DimensionService($dimensionMapper, $values, $l10n, $settings, $this->createMock(AuditService::class));
+
+		$withService = $this->export(true, $service);
+		$legacy = $this->export(true);
+
+		$this->assertSame([...self::HEAD, 'Kostenstellen'], str_getcsv($withService[0], ';'));
+		$this->assertSame($legacy, $withService);
+		foreach ($withService as $row) {
+			$this->assertCount(10, str_getcsv($row, ';'));
+		}
 	}
 }
