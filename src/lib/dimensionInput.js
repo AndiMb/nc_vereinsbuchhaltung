@@ -7,7 +7,7 @@
 // aus wie vor dem Umbau - dieselben Texte, dieselben Schluessel.
 
 import { allocatedCents, byDimension, dimensionOfEntry, mergeDimension } from './allocation.js'
-import { activeOf, dimensionLabel, isUnnamedDefault } from './dimensions.js'
+import { activeOf, dimensionLabel, hasMultiple, isUnnamedDefault } from './dimensions.js'
 import { t, tRaw } from './l10n.js'
 
 const cents = (euro) => Math.round(Number(euro || 0) * 100)
@@ -242,4 +242,58 @@ export function requiredSwitchLabel(defaultDimension) {
 export function partSelectLabel(defaultDimension, n) {
 	if (keepsOldTexts(defaultDimension)) { return t('Kostenstelle Anteil {n}', { n }) }
 	return tRaw('{label} Anteil {n}', { label: dimensionLabel(defaultDimension) }, { n })
+}
+
+/**
+ * Meldung beim Speichern, wenn eine Verteilung nicht passt. Im Bestand mit nur
+ * der unbenannten Standarddimension (oder ohne geladene Dimensionen) der
+ * bisherige Satz; sonst nennt sie die betroffene Dimension, und laesst die sich
+ * nicht erkennen, bleibt sie neutral.
+ *
+ * @param {Array|undefined} dimensions alle Dimensionen
+ * @param {number|null} dimensionId betroffene Dimension (allocationErrorDimension)
+ * @param {'line'|'section'} where Aufteilen-Dialog (Zeile) oder Buchungsdialog (Abschnitt)
+ * @return {string}
+ */
+export function allocationProblemText(dimensions, dimensionId, where) {
+	const list = dimensions || []
+	if (!hasMultiple(list) && (!list.length || isUnnamedDefault(list[0]))) {
+		return where === 'section'
+			? t('Die Verteilung auf Kostenstellen passt noch nicht – bitte im Abschnitt „Kostenstelle“ korrigieren.')
+			: t('Die Verteilung auf Kostenstellen passt noch nicht – bitte in der betroffenen Zeile korrigieren.')
+	}
+	const dimension = list.find((d) => d.id === dimensionId)
+	if (!dimension) { return t('Die Verteilung passt noch nicht – bitte in der betroffenen Zeile korrigieren.') }
+	const name = dimensionLabel(dimension, true)
+	return where === 'section'
+		? tRaw('Die Verteilung auf {name} passt noch nicht – bitte im Abschnitt „{label}“ korrigieren.', { name, label: dimensionLabel(dimension) })
+		: tRaw('Die Verteilung auf {name} passt noch nicht – bitte in der betroffenen Zeile korrigieren.', { name })
+}
+
+/**
+ * Hinweis unter dem Schalter „… verpflichtend“ am Konto (gilt nur fuer die
+ * Standarddimension).
+ *
+ * @param {object|null} defaultDimension Standarddimension (null = nicht geladen)
+ * @return {string}
+ */
+export function requiredHint(defaultDimension) {
+	if (keepsOldTexts(defaultDimension)) {
+		return t('Beim Buchen auf dieses Konto erinnert die App an die Kostenstelle; der Bericht „Kostenstellen“ listet nicht zugeordnete Beträge. Speichern bleibt immer möglich.')
+	}
+	return tRaw('Beim Buchen auf dieses Konto erinnert die App an die Angabe „{label}“; die Auswertung listet nicht zugeordnete Beträge. Speichern bleibt immer möglich.', { label: dimensionLabel(defaultDimension) })
+}
+
+/**
+ * Hinweis unter der Vorgabe einer Beitragsgruppe (gilt nur fuer die
+ * Standarddimension).
+ *
+ * @param {object|null} defaultDimension Standarddimension (null = nicht geladen)
+ * @return {string}
+ */
+export function contributionDefaultHint(defaultDimension) {
+	if (keepsOldTexts(defaultDimension)) {
+		return t('Beiträge dieser Gruppe werden beim Verbuchen des Einzugs dieser Kostenstelle zugeordnet.')
+	}
+	return tRaw('Beiträge dieser Gruppe werden beim Verbuchen des Einzugs dem hier gewählten Eintrag „{label}“ zugeordnet.', { label: dimensionLabel(defaultDimension) })
 }

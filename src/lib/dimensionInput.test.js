@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
+	allocationProblemText,
+	contributionDefaultHint,
 	editorDimensions,
 	editorOptions,
 	editorPart,
@@ -10,6 +12,7 @@ import {
 	mergeEditorPart,
 	overflowingInactive,
 	partSelectLabel,
+	requiredHint,
 	requiredSwitchLabel,
 	withStoredValue,
 } from './dimensionInput.js'
@@ -223,5 +226,47 @@ describe('requiredSwitchLabel / partSelectLabel', () => {
 		const renamed = { ...KST, name: 'Abteilungen', singular: 'Abteilung' }
 		expect(requiredSwitchLabel(renamed)).toBe('Abteilung verpflichtend')
 		expect(partSelectLabel(renamed, 3)).toBe('Abteilung Anteil 3')
+	})
+})
+
+describe('allocationProblemText', () => {
+	const unnamedOnly = [KST]
+	const renamedOnly = [{ ...KST, name: 'Abteilungen', singular: 'Abteilung' }]
+
+	it('behaelt im Bestand mit nur der unbenannten Standarddimension die bisherigen Texte', () => {
+		for (const dims of [unnamedOnly, [], undefined]) {
+			expect(allocationProblemText(dims, 1, 'line')).toBe('Die Verteilung auf Kostenstellen passt noch nicht – bitte in der betroffenen Zeile korrigieren.')
+			expect(allocationProblemText(dims, 1, 'section')).toBe('Die Verteilung auf Kostenstellen passt noch nicht – bitte im Abschnitt „Kostenstelle“ korrigieren.')
+		}
+	})
+
+	it('nennt bei mehreren Dimensionen die betroffene', () => {
+		expect(allocationProblemText([KST, KTR], 2, 'line')).toBe('Die Verteilung auf Kostenträger passt noch nicht – bitte in der betroffenen Zeile korrigieren.')
+		expect(allocationProblemText([KST, PRJ], 3, 'section')).toBe('Die Verteilung auf Projekte passt noch nicht – bitte im Abschnitt „Projekt“ korrigieren.')
+		expect(allocationProblemText(renamedOnly, 1, 'line')).toBe('Die Verteilung auf Abteilungen passt noch nicht – bitte in der betroffenen Zeile korrigieren.')
+	})
+
+	it('wird neutral, wenn die Dimension nicht erkennbar ist', () => {
+		for (const where of ['line', 'section']) {
+			expect(allocationProblemText([KST, KTR], null, where)).toBe('Die Verteilung passt noch nicht – bitte in der betroffenen Zeile korrigieren.')
+			expect(allocationProblemText([KST, KTR], 99, where)).toBe('Die Verteilung passt noch nicht – bitte in der betroffenen Zeile korrigieren.')
+		}
+	})
+})
+
+describe('requiredHint / contributionDefaultHint', () => {
+	it('bleiben ohne oder bei unbenannter Standarddimension wie bisher', () => {
+		for (const d of [null, KST]) {
+			expect(requiredHint(d)).toBe('Beim Buchen auf dieses Konto erinnert die App an die Kostenstelle; der Bericht „Kostenstellen“ listet nicht zugeordnete Beträge. Speichern bleibt immer möglich.')
+			expect(contributionDefaultHint(d)).toBe('Beiträge dieser Gruppe werden beim Verbuchen des Einzugs dieser Kostenstelle zugeordnet.')
+		}
+	})
+
+	it('nennen eine umbenannte Standarddimension beim Namen', () => {
+		const renamed = { ...KST, name: 'Abteilungen', singular: 'Abteilung' }
+		for (const text of [requiredHint(renamed), contributionDefaultHint(renamed)]) {
+			expect(text).toContain('Abteilung')
+			expect(text).not.toContain('Kostenstelle')
+		}
 	})
 })

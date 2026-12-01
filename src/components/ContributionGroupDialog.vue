@@ -95,7 +95,7 @@
 				</label>
 			</div>
 			<p v-if="costCentersEnabled" class="vbh-hint">
-				{{ t('Beiträge dieser Gruppe werden beim Verbuchen des Einzugs dieser Kostenstelle zugeordnet.') }}
+				{{ contributionDefaultHint(defaultDimension) }}
 			</p>
 			<div class="vbh-modal-actions">
 				<NcButton variant="tertiary" @click="$emit('close')">
@@ -118,7 +118,7 @@ import AmountInput from './AmountInput.vue'
 import { useBookingCostCenters } from '../composables/useBookingCostCenters.js'
 import { useDimensions } from '../composables/useDimensions.js'
 import { currencySymbol } from '../lib/clubCurrency.js'
-import { withStoredValue } from '../lib/dimensionInput.js'
+import { contributionDefaultHint, withStoredValue } from '../lib/dimensionInput.js'
 import { dimensionLabel } from '../lib/dimensions.js'
 import { intervalLabel } from '../lib/frequency.js'
 import { focusOnOpen } from '../lib/modalFocus.js'
@@ -192,6 +192,7 @@ export default {
 	},
 
 	methods: {
+		contributionDefaultHint,
 		currencySymbol,
 		dimensionLabel,
 		intervalLabel,

@@ -124,6 +124,31 @@ export function allocationError(lineAmountEuro, allocations, valuesById) {
 }
 
 /**
+ * Die Dimension, in der allocationError() den ersten Fehler findet - fuer
+ * eine Meldung, die die betroffene Dimension nennt. Gleiche Reihenfolge wie
+ * dort; null ohne Fehler oder wenn sich keine Dimension erkennen laesst
+ * (fehlender Wert in einer unmarkierten Zeile).
+ *
+ * @param {number} lineAmountEuro Betrag der Buchungszeile
+ * @param {Array} allocations Verteilung
+ * @param {object} valuesById Kostenstellenwerte nach ID
+ * @return {number|null} ID der Dimension
+ */
+export function allocationErrorDimension(lineAmountEuro, allocations, valuesById) {
+	const rows = (allocations || []).filter((a) => !isBlank(a))
+	const known = (id) => (id ? id : null)
+	const seen = new Set()
+	for (const a of rows) {
+		if (!a.costCenterId || !(cents(a.amount) > 0) || seen.has(a.costCenterId)) { return known(dimensionOfEntry(a, valuesById)) }
+		seen.add(a.costCenterId)
+	}
+	for (const [id, part] of Object.entries(byDimension(rows, valuesById))) {
+		if (allocatedCents(part) > cents(lineAmountEuro)) { return known(Number(id)) }
+	}
+	return null
+}
+
+/**
  * Genau eine Kostenstelle ueber den ganzen Zeilenbetrag - der Normalfall,
  * den das einfache Auswahlfeld abbildet (im Ausschnitt einer Dimension).
  *
@@ -327,6 +352,11 @@ export function requiredRemainder(lineAmountEuro, allocations, account) {
  * inaktiv, Konto traegt keine. Mit undefined bleibt der Request wie ohne die
  * Funktion.
  *
+ * Sind die Dimensionen nicht geladen (leere oder fehlende Liste: Request noch
+ * unterwegs oder gescheitert), entfaellt die Pruefung der Dimension - sonst
+ * ginge die Vorgabe im Bestand mit nur einer Dimension still verloren; der
+ * Server wendet sie beim Zuordnen nicht von sich aus an.
+ *
  * @param {number|null} costCenterId Vorgabe
  * @param {number} amountEuro Betrag der Zeile
  * @param {object|undefined} account Konto der Zeile
@@ -338,7 +368,8 @@ export function defaultAllocation(costCenterId, amountEuro, account, valuesById,
 	if (!costCenterId || !(cents(amountEuro) > 0)) { return undefined }
 	const value = valuesById[costCenterId]
 	if (!value?.active) { return undefined }
-	if (!dimensionsById?.[value.dimensionId]?.active) { return undefined }
+	const dimensionsLoaded = Object.keys(dimensionsById || {}).length > 0
+	if (dimensionsLoaded && !dimensionsById[value.dimensionId]?.active) { return undefined }
 	if (account?.type !== 'income' && account?.type !== 'expense') { return undefined }
 	return [{ costCenterId, amount: cents(amountEuro) / 100 }]
 }

@@ -111,7 +111,7 @@
 				</NcCheckboxRadioSwitch>
 			</div>
 			<p v-if="showCostCenterRequired && form.costCenterRequired" class="vbh-hint">
-				{{ t('Beim Buchen auf dieses Konto erinnert die App an die Kostenstelle; der Bericht „Kostenstellen“ listet nicht zugeordnete Beträge. Speichern bleibt immer möglich.') }}
+				{{ requiredHint(defaultDimension) }}
 			</p>
 			<div v-if="showCostCenter" class="vbh-form">
 				<label class="vbh-grow">{{ t('Auswertungsgruppe') }}
@@ -178,7 +178,7 @@ import { useBookingCostCenters } from '../composables/useBookingCostCenters.js'
 import { useCostCenters } from '../composables/useCostCenters.js'
 import { useDimensions } from '../composables/useDimensions.js'
 import { accountFilterBy, accountOption } from '../lib/accountLabel.js'
-import { requiredSwitchLabel } from '../lib/dimensionInput.js'
+import { requiredHint, requiredSwitchLabel } from '../lib/dimensionInput.js'
 import { focusOnOpen } from '../lib/modalFocus.js'
 
 /**
@@ -275,6 +275,7 @@ export default {
 	},
 
 	methods: {
+		requiredHint,
 		requiredSwitchLabel,
 
 		// Suchfilter fuer das Konto-Dropdown (Ziffern = Praefix der Kontonummer),

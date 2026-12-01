@@ -514,10 +514,11 @@ import { useSync } from './composables/useSync.js'
 import { useTasks } from './composables/useTasks.js'
 import { buildWhatsNewEntries, filterWhatsNewEntries, whatsNewBootAction } from './data/whatsNew.js'
 import { accountLabel, accountOption } from './lib/accountLabel.js'
-import { allocationError, bookingLines, carryingLines, defaultAllocation, firstAllocationError, toPayload, withAllocations } from './lib/allocation.js'
+import { allocationError, allocationErrorDimension, bookingLines, carryingLines, defaultAllocation, firstAllocationError, toPayload, withAllocations } from './lib/allocation.js'
 import { takeBootState } from './lib/bootState.js'
 import { setClubCurrency } from './lib/clubCurrency.js'
 import { clubToday, setClubTimeZone } from './lib/clubTime.js'
+import { allocationProblemText } from './lib/dimensionInput.js'
 import { amountClass, budgetDiffClass, errMsg, formatDate, formatDateTime, formatMoney, typeLabel } from './lib/format.js'
 import { createHeaderCollapse } from './lib/headerCollapse.js'
 import { parseDateParam } from './lib/journalDateFilter.js'
@@ -656,6 +657,7 @@ export default {
 			bookingCostCentersById: bookingCostCenters.bookingCostCentersById,
 			// Dimensionen (Issue #354): Vorgaben greifen nur in einer aktiven Dimension
 			dimensionsById: useDimensions().dimensionsById,
+			bookingDimensions: toRef(useDimensions().state, 'dimensions'),
 			// Regeln: geteilter Zustand (useRules.js), seit dem Umzug der Pflege
 			// nach RulesPanel.vue (Unterreiter „Regeln" von BookingsTab.vue) hier
 			// nur noch fuer computeSuggestion()/createRuleFromTx() gebraucht.
@@ -2335,8 +2337,10 @@ export default {
 			if (rows.length < 2) { showError(this.t('Eine Aufteilung braucht mindestens zwei Zeilen.')); return }
 			if (rows.some((p) => !p.accountId)) { showError(this.t('Jeder Zeile der Aufteilung fehlt noch ein Konto.')); return }
 			if (rows.some((p) => !(Number(p.amount) > 0))) { showError(this.t('Jede Zeile der Aufteilung braucht einen Betrag größer als 0.')); return }
-			if (this.costCentersEnabled && rows.some((p) => allocationError(Number(p.amount), p.allocations, this.bookingCostCentersById))) {
-				showError(this.t('Die Verteilung auf Kostenstellen passt noch nicht – bitte in der betroffenen Zeile korrigieren.'))
+			const faulty = this.costCentersEnabled ? rows.find((p) => allocationError(Number(p.amount), p.allocations, this.bookingCostCentersById)) : null
+			if (faulty) {
+				const dimensionId = allocationErrorDimension(Number(faulty.amount), faulty.allocations, this.bookingCostCentersById)
+				showError(allocationProblemText(this.bookingDimensions, dimensionId, 'line'))
 				return
 			}
 			const total = Math.abs(tx.amountCents || 0) / 100
@@ -3070,7 +3074,9 @@ export default {
 			const carrying = carryingLines(bookingLines(f, this.bookingMode), this.accountsById)
 			const problem = firstAllocationError(carrying, f.allocations, this.bookingCostCentersById)
 			if (problem) {
-				showError(this.t('Die Verteilung auf Kostenstellen passt noch nicht – bitte im Abschnitt „Kostenstelle“ korrigieren.'))
+				const line = carrying.find((l) => l.accountId === problem.accountId)
+				const dimensionId = allocationErrorDimension(line?.amount, (f.allocations || {})[problem.accountId], this.bookingCostCentersById)
+				showError(allocationProblemText(this.bookingDimensions, dimensionId, 'section'))
 				return null
 			}
 			const lines = payload.lines ?? [

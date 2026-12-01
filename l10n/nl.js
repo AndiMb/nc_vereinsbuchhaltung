@@ -5122,5 +5122,10 @@ OC.L10N.register("vereinsbuchhaltung", {
 	"{label} für {account}": "{label} voor {account}",
 	"{label} Zeile {n}": "{label} regel {n}",
 	"{label} verpflichtend": "{label} verplicht",
-	"{label} Anteil {n}": "{label} aandeel {n}"
+	"{label} Anteil {n}": "{label} aandeel {n}",
+	"Die Verteilung passt noch nicht – bitte in der betroffenen Zeile korrigieren.": "De verdeling klopt nog niet – corrigeer deze in de betreffende regel.",
+	"Die Verteilung auf {name} passt noch nicht – bitte im Abschnitt „{label}“ korrigieren.": "De verdeling over {name} klopt nog niet – corrigeer deze in het onderdeel „{label}”.",
+	"Die Verteilung auf {name} passt noch nicht – bitte in der betroffenen Zeile korrigieren.": "De verdeling over {name} klopt nog niet – corrigeer deze in de betreffende regel.",
+	"Beim Buchen auf dieses Konto erinnert die App an die Angabe „{label}“; die Auswertung listet nicht zugeordnete Beträge. Speichern bleibt immer möglich.": "Bij het boeken op deze rekening herinnert de app aan „{label}”; het rapport toont niet-toegewezen bedragen. Opslaan blijft altijd mogelijk.",
+	"Beiträge dieser Gruppe werden beim Verbuchen des Einzugs dem hier gewählten Eintrag „{label}“ zugeordnet.": "Bijdragen van deze groep worden bij het boeken van de incasso toegewezen aan het hier gekozen item „{label}”."
 }, "nplurals=2; plural=(n != 1);");

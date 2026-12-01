@@ -3,6 +3,7 @@ import {
 	allocatedCents,
 	allocationBadges,
 	allocationError,
+	allocationErrorDimension,
 	bookingLines,
 	byDimension,
 	carryingLines,
@@ -511,8 +512,41 @@ describe('defaultAllocation', () => {
 		expect(defaultAllocation(null, 120, { type: 'income' }, byId, dims)).toBeUndefined()
 	})
 
+	it('wendet die Vorgabe ohne geladene Dimensionen an wie vor Issue #354', () => {
+		// /dimensions noch unterwegs oder gescheitert: die Kostenstelle der Regel
+		// darf beim Uebernehmen nicht still verloren gehen.
+		expect(defaultAllocation(SEN, 120, { type: 'expense' }, byId, {})).toEqual([{ costCenterId: SEN, amount: 120 }])
+		expect(defaultAllocation(SEN, 120, { type: 'expense' }, byId, undefined)).toEqual([{ costCenterId: SEN, amount: 120 }])
+	})
+
+	it('prueft ohne geladene Dimensionen weiter Wert und Konto', () => {
+		expect(defaultAllocation(AJU, 120, { type: 'expense' }, byId, {})).toBeUndefined()
+		expect(defaultAllocation(SEN, 120, { type: 'asset' }, byId, {})).toBeUndefined()
+	})
+
 	it('liefert undefined ohne Betrag', () => {
 		expect(defaultAllocation(SEN, 0, { type: 'income' }, byId, dims)).toBeUndefined()
+	})
+})
+
+describe('allocationErrorDimension', () => {
+	// Welche Dimension die Fehlermeldung beim Speichern nennen soll (Issue #354).
+	it('nennt die Dimension, die zu viel verteilt', () => {
+		expect(allocationErrorDimension(100, [{ costCenterId: SEN, amount: 100 }, { costCenterId: SOFE, amount: 120 }], VALUES)).toBe(2)
+	})
+
+	it('nennt die Dimension des Eintrags ohne Betrag oder doppelt', () => {
+		expect(allocationErrorDimension(100, [{ costCenterId: SOFE, amount: 0 }], VALUES)).toBe(2)
+		expect(allocationErrorDimension(100, [{ costCenterId: SEN, amount: 10 }, { costCenterId: SEN, amount: 10 }], VALUES)).toBe(1)
+	})
+
+	it('nennt bei fehlendem Wert die Dimension der markierten Zeile', () => {
+		expect(allocationErrorDimension(100, [{ costCenterId: null, amount: 10, dimensionId: 2 }], VALUES)).toBe(2)
+	})
+
+	it('liefert null ohne Fehler oder ohne erkennbare Dimension', () => {
+		expect(allocationErrorDimension(100, [{ costCenterId: SEN, amount: 100 }], VALUES)).toBeNull()
+		expect(allocationErrorDimension(100, [{ costCenterId: null, amount: 10 }], VALUES)).toBeNull()
 	})
 })
 

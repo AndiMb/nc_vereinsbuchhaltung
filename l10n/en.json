@@ -5123,7 +5123,12 @@
         "{label} für {account}": "{label} for {account}",
         "{label} Zeile {n}": "{label} line {n}",
         "{label} verpflichtend": "{label} required",
-        "{label} Anteil {n}": "{label} share {n}"
+        "{label} Anteil {n}": "{label} share {n}",
+        "Die Verteilung passt noch nicht – bitte in der betroffenen Zeile korrigieren.": "The allocation does not fit yet – please correct it in the affected line.",
+        "Die Verteilung auf {name} passt noch nicht – bitte im Abschnitt „{label}“ korrigieren.": "The allocation to {name} does not fit yet – please correct it in the “{label}” section.",
+        "Die Verteilung auf {name} passt noch nicht – bitte in der betroffenen Zeile korrigieren.": "The allocation to {name} does not fit yet – please correct it in the affected line.",
+        "Beim Buchen auf dieses Konto erinnert die App an die Angabe „{label}“; die Auswertung listet nicht zugeordnete Beträge. Speichern bleibt immer möglich.": "When booking to this account, the app reminds you of “{label}”; the report lists unassigned amounts. Saving is always possible.",
+        "Beiträge dieser Gruppe werden beim Verbuchen des Einzugs dem hier gewählten Eintrag „{label}“ zugeordnet.": "Contributions of this group are assigned to the “{label}” entry chosen here when the collection is booked."
     },
     "pluralForm": "nplurals=2; plural=(n != 1);"
 }
