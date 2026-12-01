@@ -77,32 +77,32 @@
 									class="vbh-short"
 									maxlength="8"
 									:disabled="!canWrite"
-									:aria-label="tRaw('Kürzel der Kostenstelle {name}', { name: cc.name })"
-									@change="change(cc, { code: $event.target.value.trim() }, $event, 'code')">
+									:aria-label="textsOf(d).ariaCode(cc.name)"
+									@change="change(cc, d, { code: $event.target.value.trim() }, $event, 'code')">
 							</td>
 							<td>
 								<input
 									:value="cc.name"
 									class="vbh-rename"
 									:disabled="!canWrite"
-									:aria-label="tRaw('Name der Kostenstelle {code}', { code: cc.code })"
-									@change="change(cc, { name: $event.target.value.trim() }, $event, 'name')">
+									:aria-label="textsOf(d).ariaName(cc.code)"
+									@change="change(cc, d, { name: $event.target.value.trim() }, $event, 'name')">
 							</td>
 							<td>
 								<input
 									type="checkbox"
 									:checked="cc.active"
 									:disabled="!canWrite"
-									:aria-label="tRaw('Kostenstelle {code} aktiv', { code: cc.code })"
-									@change="change(cc, { active: $event.target.checked }, $event, 'active')">
+									:aria-label="textsOf(d).ariaActive(cc.code)"
+									@change="change(cc, d, { active: $event.target.checked }, $event, 'active')">
 							</td>
 							<td class="nowrap">
 								<NcButton
 									v-if="canWrite"
 									variant="error"
 									size="small"
-									:aria-label="tRaw('Kostenstelle {code} löschen', { code: cc.code })"
-									@click="remove(cc)">
+									:aria-label="textsOf(d).ariaDelete(cc.code)"
+									@click="remove(cc, d)">
 									{{ t('Löschen') }}
 								</NcButton>
 							</td>
@@ -111,7 +111,7 @@
 				</table>
 			</div>
 			<p v-else class="vbh-empty">
-				{{ multiple ? t('Noch kein Eintrag angelegt.') : t('Noch keine Kostenstelle angelegt.') }}
+				{{ textsOf(d).empty() }}
 			</p>
 		</section>
 
@@ -125,7 +125,7 @@
 		</div>
 
 		<p v-if="bookingCostCenters.length" class="vbh-hint">
-			{{ t('Eine inaktive Kostenstelle steht beim Buchen nicht mehr zur Auswahl; ihre bisherigen Beträge bleiben im Bericht. Löschen geht nur, solange ihr noch kein Betrag zugeordnet ist.') }}
+			{{ inactiveHint(dimensionState.dimensions) }}
 		</p>
 
 		<DimensionDialog
@@ -146,7 +146,7 @@ import { useAuth } from '../composables/useAuth.js'
 import { useBookingCostCenters } from '../composables/useBookingCostCenters.js'
 import { useConfirm } from '../composables/useConfirm.js'
 import { useDimensions } from '../composables/useDimensions.js'
-import { dimensionLabel, swapWithNeighbour } from '../lib/dimensions.js'
+import { dimensionLabel, inactiveHint, swapWithNeighbour, valueTexts } from '../lib/dimensions.js'
 import { errMsg } from '../lib/format.js'
 
 /** Höchstzahl der Dimensionen je Bestand (wie DimensionService::MAX). */
@@ -182,6 +182,7 @@ export default {
 			askConfirm: useConfirm().askConfirm,
 			drafts: reactive({}),
 			MAX_DIMENSIONS,
+			inactiveHint,
 		}
 	},
 
@@ -211,6 +212,11 @@ export default {
 		errMsg,
 		dimensionLabel,
 
+		/** Texte für die Werte einer Dimension (siehe valueTexts). */
+		textsOf(d) {
+			return valueTexts(d)
+		},
+
 		/** Lädt, was der Rest der App liest: `valueCount` und die Werte je Dimension hängen an beidem. */
 		async refresh() {
 			await Promise.all([this.loadDimensions(), this.loadBookingCostCenters()])
@@ -236,8 +242,8 @@ export default {
 				draft.name = ''
 				await this.refresh()
 				this.$emit('changed')
-				showSuccess(this.t('Kostenstelle angelegt.'))
-			} catch (e) { showError(this.errMsg(e, this.t('Kostenstelle konnte nicht angelegt werden'))) } finally { this.saving = false }
+				showSuccess(this.textsOf(d).created())
+			} catch (e) { showError(this.errMsg(e, this.textsOf(d).createFailed())) } finally { this.saving = false }
 		},
 
 		/**
@@ -245,11 +251,12 @@ export default {
 		 * Scheitert das Speichern, springt das Feld auf den bisherigen Wert zurück.
 		 *
 		 * @param {object} cc die Kostenstelle
+		 * @param {object} d ihre Dimension
 		 * @param {object} patch geänderte Felder
 		 * @param {Event} event change-Event des Eingabefelds
 		 * @param {string} field 'code', 'name' oder 'active'
 		 */
-		async change(cc, patch, event, field) {
+		async change(cc, d, patch, event, field) {
 			const next = { code: cc.code, name: cc.name, active: cc.active, ...patch }
 			if (next.code === cc.code && next.name === cc.name && next.active === cc.active) { return }
 			try {
@@ -257,18 +264,18 @@ export default {
 				await this.refresh()
 				this.$emit('changed')
 			} catch (e) {
-				showError(this.errMsg(e, this.t('Kostenstelle konnte nicht gespeichert werden')))
+				showError(this.errMsg(e, this.textsOf(d).saveFailed()))
 				if (field === 'active') { event.target.checked = cc.active } else { event.target.value = cc[field] }
 			}
 		},
 
-		async remove(cc) {
-			if (!await this.askConfirm(this.t('Kostenstelle löschen'), this.tRaw('Kostenstelle „{code} {name}" löschen?', { code: cc.code, name: cc.name }))) { return }
+		async remove(cc, d) {
+			if (!await this.askConfirm(this.textsOf(d).deleteTitle(), this.textsOf(d).deleteConfirm(cc.code, cc.name))) { return }
 			try {
 				await api.deleteBookingCostCenter(cc.id)
 				await this.refresh()
 				this.$emit('changed')
-				showSuccess(this.t('Kostenstelle gelöscht.'))
+				showSuccess(this.textsOf(d).deleted())
 			} catch (e) { showError(this.errMsg(e, this.t('Löschen fehlgeschlagen'))) }
 		},
 

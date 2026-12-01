@@ -71,3 +71,58 @@ export function swapWithNeighbour(dimensions, id, direction) {
 		{ id: neighbour.id, sortOrder: moved.sortOrder },
 	]
 }
+
+/**
+ * Texte rund um die Werte einer Dimension (Anlegen, Speichern, Löschen,
+ * Beschriftungen). Die unbenannte Standarddimension behält die bisherigen
+ * Kostenstellen-Texte; jede andere Dimension nennt sich beim Namen, den der
+ * Verein ihr gegeben hat.
+ *
+ * @param {object} dimension Dimension aus der API
+ * @return {object} Funktionen, die je den fertigen Text liefern
+ */
+export function valueTexts(dimension) {
+	if (isUnnamedDefault(dimension)) {
+		return {
+			created: () => t('Kostenstelle angelegt.'),
+			createFailed: () => t('Kostenstelle konnte nicht angelegt werden'),
+			saveFailed: () => t('Kostenstelle konnte nicht gespeichert werden'),
+			deleteTitle: () => t('Kostenstelle löschen'),
+			deleteConfirm: (code, name) => t('Kostenstelle „{code} {name}" löschen?', { code, name }),
+			deleted: () => t('Kostenstelle gelöscht.'),
+			ariaCode: (name) => t('Kürzel der Kostenstelle {name}', { name }),
+			ariaName: (code) => t('Name der Kostenstelle {code}', { code }),
+			ariaActive: (code) => t('Kostenstelle {code} aktiv', { code }),
+			ariaDelete: (code) => t('Kostenstelle {code} löschen', { code }),
+			empty: () => t('Noch keine Kostenstelle angelegt.'),
+		}
+	}
+	const label = dimensionLabel(dimension)
+	return {
+		created: () => t('{label} angelegt.', { label }),
+		createFailed: () => t('{label} konnte nicht angelegt werden', { label }),
+		saveFailed: () => t('{label} konnte nicht gespeichert werden', { label }),
+		deleteTitle: () => t('{label} löschen', { label }),
+		deleteConfirm: (code, name) => t('{label} „{code} {name}" löschen?', { label, code, name }),
+		deleted: () => t('{label} gelöscht.', { label }),
+		ariaCode: (name) => t('Kürzel von {label} {name}', { label, name }),
+		ariaName: (code) => t('Name von {label} {code}', { label, code }),
+		ariaActive: (code) => t('{label} {code} aktiv', { label, code }),
+		ariaDelete: (code) => t('{label} {code} löschen', { label, code }),
+		empty: () => t('Noch kein Eintrag angelegt.'),
+	}
+}
+
+/**
+ * Hinweis unter den Werte-Tabellen zu inaktiven Einträgen. Der bisherige Satz
+ * gilt nur für den Bestand mit genau der unbenannten Standarddimension.
+ *
+ * @param {Array} dimensions alle Dimensionen
+ * @return {string}
+ */
+export function inactiveHint(dimensions) {
+	if ((dimensions || []).length === 1 && isUnnamedDefault(dimensions[0])) {
+		return t('Eine inaktive Kostenstelle steht beim Buchen nicht mehr zur Auswahl; ihre bisherigen Beträge bleiben im Bericht. Löschen geht nur, solange ihr noch kein Betrag zugeordnet ist.')
+	}
+	return t('Ein inaktiver Eintrag steht beim Buchen nicht mehr zur Auswahl; seine bisherigen Beträge bleiben im Bericht. Löschen geht nur, solange ihm noch kein Betrag zugeordnet ist.')
+}

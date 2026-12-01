@@ -5095,7 +5095,18 @@
         "Kostenträger": "Kostendragers",
         "Dimension angelegt.": "Dimensie aangemaakt.",
         "Dimension konnte nicht angelegt werden": "Dimensie kon niet worden aangemaakt",
-        "Neben Kostenstellen lassen sich weitere Dimensionen anlegen, etwa Kostenträger für Projekte und Veranstaltungen.": "Naast kostenplaatsen kunt u verdere dimensies aanmaken, bijvoorbeeld kostendragers voor projecten en evenementen."
+        "Neben Kostenstellen lassen sich weitere Dimensionen anlegen, etwa Kostenträger für Projekte und Veranstaltungen.": "Naast kostenplaatsen kunt u verdere dimensies aanmaken, bijvoorbeeld kostendragers voor projecten en evenementen.",
+        "{label} angelegt.": "{label} aangemaakt.",
+        "{label} konnte nicht angelegt werden": "{label} kon niet worden aangemaakt",
+        "{label} konnte nicht gespeichert werden": "{label} kon niet worden opgeslagen",
+        "{label} löschen": "{label} verwijderen",
+        "{label} „{code} {name}\" löschen?": "{label} ‘{code} {name}’ verwijderen?",
+        "{label} gelöscht.": "{label} verwijderd.",
+        "Kürzel von {label} {name}": "Code van {label} {name}",
+        "Name von {label} {code}": "Naam van {label} {code}",
+        "{label} {code} aktiv": "{label} {code} actief",
+        "{label} {code} löschen": "{label} {code} verwijderen",
+        "Ein inaktiver Eintrag steht beim Buchen nicht mehr zur Auswahl; seine bisherigen Beträge bleiben im Bericht. Löschen geht nur, solange ihm noch kein Betrag zugeordnet ist.": "Een inactief item is bij het boeken niet meer te kiezen; de bestaande bedragen blijven in het rapport. Verwijderen kan alleen zolang er nog geen bedrag aan is toegewezen."
     },
     "pluralForm": "nplurals=2; plural=(n != 1);"
 }

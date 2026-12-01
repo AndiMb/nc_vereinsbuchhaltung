@@ -5095,7 +5095,18 @@
         "Kostenträger": "Cost units",
         "Dimension angelegt.": "Dimension created.",
         "Dimension konnte nicht angelegt werden": "Dimension could not be created",
-        "Neben Kostenstellen lassen sich weitere Dimensionen anlegen, etwa Kostenträger für Projekte und Veranstaltungen.": "Besides cost centres you can create further dimensions, for example cost units for projects and events."
+        "Neben Kostenstellen lassen sich weitere Dimensionen anlegen, etwa Kostenträger für Projekte und Veranstaltungen.": "Besides cost centres you can create further dimensions, for example cost units for projects and events.",
+        "{label} angelegt.": "{label} created.",
+        "{label} konnte nicht angelegt werden": "{label} could not be created",
+        "{label} konnte nicht gespeichert werden": "{label} could not be saved",
+        "{label} löschen": "Delete {label}",
+        "{label} „{code} {name}\" löschen?": "Delete {label} “{code} {name}”?",
+        "{label} gelöscht.": "{label} deleted.",
+        "Kürzel von {label} {name}": "Code of {label} {name}",
+        "Name von {label} {code}": "Name of {label} {code}",
+        "{label} {code} aktiv": "{label} {code} active",
+        "{label} {code} löschen": "Delete {label} {code}",
+        "Ein inaktiver Eintrag steht beim Buchen nicht mehr zur Auswahl; seine bisherigen Beträge bleiben im Bericht. Löschen geht nur, solange ihm noch kein Betrag zugeordnet ist.": "An inactive entry is no longer offered when booking; its previous amounts stay in the report. It can only be deleted as long as no amount is assigned to it."
     },
     "pluralForm": "nplurals=2; plural=(n != 1);"
 }

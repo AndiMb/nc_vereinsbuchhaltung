@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { activeOf, dimensionLabel, hasMultiple, isUnnamedDefault, swapWithNeighbour } from './dimensions.js'
+import { activeOf, dimensionLabel, hasMultiple, inactiveHint, isUnnamedDefault, swapWithNeighbour, valueTexts } from './dimensions.js'
 
 // Dimensionen der Buchungszeile (Issue #354): Kostenstellen, Kostenträger, ...
 // Die Standarddimension heißt, solange niemand sie umbenennt, wie bisher.
@@ -76,5 +76,50 @@ describe('swapWithNeighbour', () => {
 		const same = [{ id: 1, sortOrder: 0 }, { id: 2, sortOrder: 0 }]
 		const [moved, other] = swapWithNeighbour(same, 2, -1)
 		expect(moved.sortOrder).toBeLessThan(other.sortOrder)
+	})
+})
+
+describe('valueTexts', () => {
+	const unnamed = { id: 1, name: null, singular: null, isDefault: true }
+	const projects = { id: 2, name: 'Projekte', singular: 'Projekt', isDefault: false }
+	const renamedDefault = { id: 1, name: 'Abteilungen', singular: 'Abteilung', isDefault: true }
+
+	it('behält für die unbenannte Standarddimension die bisherigen Texte', () => {
+		const x = valueTexts(unnamed)
+		expect(x.created()).toBe('Kostenstelle angelegt.')
+		expect(x.createFailed()).toBe('Kostenstelle konnte nicht angelegt werden')
+		expect(x.saveFailed()).toBe('Kostenstelle konnte nicht gespeichert werden')
+		expect(x.deleteTitle()).toBe('Kostenstelle löschen')
+		expect(x.deleteConfirm('SEN', 'Senioren')).toBe('Kostenstelle „SEN Senioren" löschen?')
+		expect(x.deleted()).toBe('Kostenstelle gelöscht.')
+		expect(x.ariaCode('Senioren')).toBe('Kürzel der Kostenstelle Senioren')
+		expect(x.ariaName('SEN')).toBe('Name der Kostenstelle SEN')
+		expect(x.ariaActive('SEN')).toBe('Kostenstelle SEN aktiv')
+		expect(x.ariaDelete('SEN')).toBe('Kostenstelle SEN löschen')
+		expect(x.empty()).toBe('Noch keine Kostenstelle angelegt.')
+	})
+
+	it('nennt bei anderen und umbenannten Dimensionen deren Bezeichnung', () => {
+		for (const d of [projects, renamedDefault]) {
+			const label = d.singular
+			const x = valueTexts(d)
+			for (const text of [x.created(), x.createFailed(), x.saveFailed(), x.deleteTitle(), x.deleteConfirm('A', 'B'), x.deleted(), x.ariaCode('B'), x.ariaName('A'), x.ariaActive('A'), x.ariaDelete('A')]) {
+				expect(text).toContain(label)
+				expect(text).not.toContain('Kostenstelle')
+			}
+		}
+		expect(valueTexts(projects).deleteConfirm('P1', 'Sommerfest')).toBe('Projekt „P1 Sommerfest" löschen?')
+	})
+})
+
+describe('inactiveHint', () => {
+	it('bleibt beim Bestand mit nur der unbenannten Standarddimension wie bisher', () => {
+		expect(inactiveHint([{ id: 1, name: null, isDefault: true }])).toContain('Eine inaktive Kostenstelle')
+	})
+
+	it('ist sonst neutral', () => {
+		const text = inactiveHint([{ id: 1, name: null, isDefault: true }, { id: 2, name: 'Projekte', isDefault: false }])
+		expect(text).not.toContain('Kostenstelle')
+		expect(inactiveHint([{ id: 1, name: 'Abteilungen', isDefault: true }])).not.toContain('Kostenstelle')
 	})
 })
