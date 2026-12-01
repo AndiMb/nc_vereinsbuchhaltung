@@ -9,11 +9,14 @@ use OCA\Vereinsbuchhaltung\Db\Account;
 use OCA\Vereinsbuchhaltung\Db\AccountMapper;
 use OCA\Vereinsbuchhaltung\Db\BookingCostCenter;
 use OCA\Vereinsbuchhaltung\Db\BookingCostCenterMapper;
+use OCA\Vereinsbuchhaltung\Db\Dimension;
 use OCA\Vereinsbuchhaltung\Db\Rule;
 use OCA\Vereinsbuchhaltung\Db\RuleMapper;
 use OCA\Vereinsbuchhaltung\Db\RulePart;
 use OCA\Vereinsbuchhaltung\Db\RulePartMapper;
 use OCA\Vereinsbuchhaltung\Db\TransactionRunner;
+use OCA\Vereinsbuchhaltung\Service\CostCenter\CostCenterDefaults;
+use OCA\Vereinsbuchhaltung\Service\CostCenter\DimensionService;
 use OCA\Vereinsbuchhaltung\Service\CostCenterSettings;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Http;
@@ -56,16 +59,22 @@ class RuleControllerPartsTest extends TestCase {
 		$mapper->method('update')->willReturnArgument(0);
 		$mapper->method('find')->willReturn($stored);
 		$costCenters = $this->createMock(BookingCostCenterMapper::class);
-		$costCenters->method('find')->willReturnCallback(static function (int $id): BookingCostCenter {
-			if ($id !== self::SEN) {
-				throw new DoesNotExistException('keine Kostenstelle');
-			}
-			return new BookingCostCenter();
+		$costCenters->method('findAll')->willReturnCallback(static function (): array {
+			$cc = new BookingCostCenter();
+			$cc->setId(self::SEN);
+			return [$cc];
 		});
 		$settings = $this->createMock(CostCenterSettings::class);
 		$settings->method('isEnabled')->willReturnCallback(fn (): bool => $this->enabled);
 		$l10n = $this->createMock(IL10N::class);
 		$l10n->method('t')->willReturnArgument(0);
+		$default = new Dimension();
+		$default->setId(1);
+		$default->setActive(true);
+		$default->setIsDefault(true);
+		$dimensions = $this->createMock(DimensionService::class);
+		$dimensions->method('ensureDefault')->willReturn($default);
+		$dimensions->method('valueDimensions')->willReturn([self::SEN => 1]);
 		$parts = $this->createMock(RulePartMapper::class);
 		$parts->method('replaceForRule')->willReturnCallback(function (string $userId, int $ruleId, array $list): array {
 			$this->replaced[] = array_map(static fn (RulePart $p): array => [
@@ -82,7 +91,8 @@ class RuleControllerPartsTest extends TestCase {
 		});
 		$transaction = $this->createMock(TransactionRunner::class);
 		$transaction->method('run')->willReturnCallback(static fn (callable $work) => $work());
-		return new RuleController($request, $mapper, $l10n, $costCenters, $settings, $parts, $accounts, $transaction);
+		$defaults = new CostCenterDefaults($settings, $costCenters, $accounts, $this->createMock(RuleMapper::class), $dimensions, $l10n);
+		return new RuleController($request, $mapper, $l10n, $defaults, $parts, $accounts, $transaction);
 	}
 
 	/** @return array<string, mixed> */

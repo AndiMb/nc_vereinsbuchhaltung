@@ -10,6 +10,7 @@ use OCA\Vereinsbuchhaltung\Db\ContributionGroupMapper;
 use OCA\Vereinsbuchhaltung\Db\InvoiceLineMapper;
 use OCA\Vereinsbuchhaltung\Db\RuleMapper;
 use OCA\Vereinsbuchhaltung\Service\CostCenterSettings;
+use OCP\IL10N;
 
 /**
  * Vorgabe-Kostenstellen aus Stammdaten (Importregeln, später Rechnungszeilen
@@ -20,6 +21,9 @@ use OCA\Vereinsbuchhaltung\Service\CostCenterSettings;
  * `null` heraus. Für den {@see LineAllocationWriter} heißt das "nichts
  * gesagt"; die Buchung entsteht ohne Kostenstelle. Kein Import, keine
  * Zahlung und kein Einzug soll an einer Kostenstelle scheitern.
+ *
+ * Vorgaben tragen vorerst genau einen Wert und gelten daher nur für Werte der
+ * Standarddimension; ist diese inaktiv, ist nichts nutzbar.
  *
  * Außerdem die Gegenrichtung: wo eine Kostenstelle als Vorgabe eingetragen
  * ist ({@see usage()}), damit sie nicht gelöscht wird, solange etwas auf sie
@@ -35,6 +39,8 @@ class CostCenterDefaults {
 		private BookingCostCenterMapper $costCenters,
 		private AccountMapper $accounts,
 		private RuleMapper $rules,
+		private DimensionService $dimensions,
+		private IL10N $l10n,
 		private ?InvoiceLineMapper $invoiceLines = null,
 		private ?ContributionGroupMapper $contributionGroups = null,
 	) {
@@ -71,8 +77,9 @@ class CostCenterDefaults {
 	}
 
 	/**
-	 * Kostenstellen, die sich neu zuordnen lassen: die aktiven, und nur bei
-	 * eingeschaltetem Modul.
+	 * Kostenstellen, die sich neu zuordnen lassen: die aktiven Werte der
+	 * Standarddimension, und nur bei eingeschaltetem Modul und aktiver
+	 * Standarddimension.
 	 *
 	 * @return list<int>
 	 */
@@ -82,9 +89,13 @@ class CostCenterDefaults {
 		}
 		if (!isset($this->usable[$userId])) {
 			$ids = [];
-			foreach ($this->costCenters->findAll($userId) as $costCenter) {
-				if ($costCenter->isActive()) {
-					$ids[] = $costCenter->getId();
+			$defaultDimension = $this->dimensions->ensureDefault($userId);
+			if ($defaultDimension->isActive()) {
+				$dimensionOf = $this->dimensions->valueDimensions($userId);
+				foreach ($this->costCenters->findAll($userId) as $costCenter) {
+					if ($costCenter->isActive() && ($dimensionOf[$costCenter->getId()] ?? null) === $defaultDimension->getId()) {
+						$ids[] = $costCenter->getId();
+					}
 				}
 			}
 			$this->usable[$userId] = $ids;
@@ -105,18 +116,26 @@ class CostCenterDefaults {
 	/**
 	 * Ob sich die Kostenstelle als Vorgabe in Stammdaten eintragen lässt.
 	 *
-	 * @return string|null Fehlercode `disabled` (Modul aus) oder `unknown`, sonst null
+	 * @return string|null Fehlercode `disabled` (Modul aus) oder `unknown`; bei einem Wert einer
+	 *                     anderen Dimension der fertige Hinweistext; sonst null
 	 */
 	public function assignableError(string $userId, int $costCenterId): ?string {
 		if (!$this->settings->isEnabled()) {
 			return 'disabled';
 		}
-		return in_array($costCenterId, $this->knownIds($userId), true) ? null : 'unknown';
+		if (!in_array($costCenterId, $this->knownIds($userId), true)) {
+			return 'unknown';
+		}
+		$defaultDimension = $this->dimensions->ensureDefault($userId);
+		if (($this->dimensions->valueDimensions($userId)[$costCenterId] ?? null) !== $defaultDimension->getId()) {
+			return $this->l10n->t('Vorgaben sind vorerst nur für „%1$s“ möglich.', [$this->dimensions->label($defaultDimension)]);
+		}
+		return null;
 	}
 
 	/**
 	 * Nachschlagetabelle für Importe: Kürzel oder Name (klein) => ID, nur
-	 * nutzbare Kostenstellen. Das Kürzel geht dem Namen vor. null bei
+	 * nutzbare Kostenstellen der Standarddimension. Das Kürzel geht dem Namen vor. null bei
 	 * ausgeschaltetem Modul – der Aufrufer verhält sich dann wie zuvor.
 	 *
 	 * @return array<string, int>|null
@@ -125,7 +144,8 @@ class CostCenterDefaults {
 		if (!$this->settings->isEnabled()) {
 			return null;
 		}
-		$active = array_filter($this->costCenters->findAll($userId), static fn ($costCenter): bool => $costCenter->isActive());
+		$usable = $this->usableIds($userId);
+		$active = array_filter($this->costCenters->findAll($userId), static fn ($costCenter): bool => in_array($costCenter->getId(), $usable, true));
 		$map = [];
 		foreach ($active as $costCenter) {
 			$map[mb_strtolower(trim((string)$costCenter->getName()))] = $costCenter->getId();

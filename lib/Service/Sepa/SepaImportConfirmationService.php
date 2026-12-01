@@ -544,7 +544,8 @@ class SepaImportConfirmationService {
 		// Vorgabe-Kostenstelle der Beitragsgruppe (Issue #333); null = nichts gesagt.
 		$amountCents = abs($tx->getAmountCents());
 		$costCenterId = $this->costCenterOf($openItem, $accountId, $amountCents);
-		$allocations = $costCenterId !== null ? [['costCenterId' => $costCenterId, 'amountCents' => $amountCents]] : null;
+		$usable = $this->costCenterDefaults?->usableIds(Application::BOOK) ?? [];
+		$allocations = $costCenterId !== null && in_array($costCenterId, $usable, true) ? [['costCenterId' => $costCenterId, 'amountCents' => $amountCents]] : null;
 
 		return $this->transaction->run(function () use ($tx, $openItem, $accountId, $allocations): OpenItem {
 			$tx = $this->bookingService->assign($tx, $accountId, $allocations);
