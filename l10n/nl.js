@@ -5126,6 +5126,18 @@ OC.L10N.register("vereinsbuchhaltung", {
 	"Die Verteilung passt noch nicht – bitte in der betroffenen Zeile korrigieren.": "De verdeling klopt nog niet – corrigeer deze in de betreffende regel.",
 	"Die Verteilung auf {name} passt noch nicht – bitte im Abschnitt „{label}“ korrigieren.": "De verdeling over {name} klopt nog niet – corrigeer deze in het onderdeel „{label}”.",
 	"Die Verteilung auf {name} passt noch nicht – bitte in der betroffenen Zeile korrigieren.": "De verdeling over {name} klopt nog niet – corrigeer deze in de betreffende regel.",
-	"Beim Buchen auf dieses Konto erinnert die App an die Angabe „{label}“; die Auswertung listet nicht zugeordnete Beträge. Speichern bleibt immer möglich.": "Bij het boeken op deze rekening herinnert de app aan „{label}”; het rapport toont niet-toegewezen bedragen. Opslaan blijft altijd mogelijk.",
-	"Beiträge dieser Gruppe werden beim Verbuchen des Einzugs dem hier gewählten Eintrag „{label}“ zugeordnet.": "Bijdragen van deze groep worden bij het boeken van de incasso toegewezen aan het hier gekozen item „{label}”."
+	"Beim Buchen auf dieses Konto erinnert die App an die Angabe „{label}“; der Bericht listet nicht zugeordnete Beträge. Speichern bleibt immer möglich.": "Bij het boeken op deze rekening herinnert de app aan „{label}”; het rapport toont niet-toegewezen bedragen. Opslaan blijft altijd mogelijk.",
+	"Beiträge dieser Gruppe werden beim Verbuchen des Einzugs dem hier gewählten Eintrag „{label}“ zugeordnet.": "Bijdragen van deze groep worden bij het boeken van de incasso toegewezen aan het hier gekozen item „{label}”.",
+	"Auswertung nach": "Rapport per",
+	"Kostenstellen und Dimensionen": "Kostenplaatsen en dimensies",
+	"Ohne {label}": "Zonder {label}",
+	"Einnahmen, Ausgaben und Ergebnis je {label} – nach den Beträgen, die beim Buchen zugeordnet wurden. Was keinem Eintrag zugeordnet ist, steht unter „{without}“.": "Inkomsten, uitgaven en resultaat per {label} – op basis van de bedragen die bij het boeken zijn toegewezen. Wat aan geen enkel item is toegewezen, staat onder „{without}”.",
+	"Für diese Konten ist die Angabe „{label}“ vorgesehen. Die Beträge sind noch nicht zugeordnet – ein Klick auf das Konto führt zu den Buchungen.": "Voor deze rekeningen is „{label}” voorzien. De bedragen zijn nog niet toegewezen – een klik op de rekening leidt naar de boekingen.",
+	"Noch keine Beträge der Dimension „{name}“ zugeordnet.": "Nog geen bedragen toegewezen aan de dimensie „{name}”.",
+	"{name}:": "{name}:",
+	"{name} auswählen": "{name} kiezen",
+	"Druckfertiger Bericht je {label} (öffnet in neuem Tab, dort drucken oder als PDF speichern)": "Afdrukklaar rapport per {label} (opent in een nieuw tabblad, daar afdrukken of als pdf opslaan)",
+	"Bericht je {label} als CSV exportieren": "Rapport per {label} als CSV exporteren",
+	"Je Eintrag „{label}“ ein Planwert für die Einnahmen und einer für die Ausgaben des Geschäftsjahres. Gespeichert wird beim Verlassen des Feldes; ein leeres Feld heißt: kein Plan.": "Per item „{label}” één plan voor de inkomsten en één voor de uitgaven van het boekjaar. Opgeslagen wordt zodra u het veld verlaat; een leeg veld betekent: geen plan.",
+	"Es gibt noch keinen aktiven Eintrag in „{name}“.": "Er is nog geen actief item in „{name}”."
 }, "nplurals=2; plural=(n != 1);");

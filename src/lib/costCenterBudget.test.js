@@ -57,4 +57,31 @@ describe('budgetRows', () => {
 		expect(rows.find((r) => r.code === 'SEN')).toMatchObject({ id: 3, name: 'Senioren', active: true, income: 2500, expense: 1800 })
 		expect(rows.find((r) => r.code === 'AJU')).toMatchObject({ income: 0, expense: 0 })
 	})
+
+	describe('je Dimension (Issue #354)', () => {
+		const mixed = [
+			{ id: 3, code: 'SEN', name: 'Senioren', active: true, dimensionId: 1 },
+			{ id: 9, code: 'ALT', name: 'Alte Herren', active: false, dimensionId: 1 },
+			{ id: 21, code: 'SOFE', name: 'Sommerfest', active: true, dimensionId: 2 },
+			{ id: 22, code: 'WEIH', name: 'Weihnachtsfeier', active: false, dimensionId: 2 },
+		]
+		const plans = [
+			{ costCenterId: 9, incomeCents: 0, expenseCents: 50000 },
+			{ costCenterId: 22, incomeCents: 10000, expenseCents: 0 },
+		]
+
+		it('nimmt nur Werte der gewählten Dimension', () => {
+			expect(budgetRows(mixed, plans, 1).map((r) => r.code)).toEqual(['ALT', 'SEN'])
+			expect(budgetRows(mixed, plans, 2).map((r) => r.code)).toEqual(['SOFE', 'WEIH'])
+		})
+
+		it('behält die Regel für inaktive Werte: nur mit Planwert', () => {
+			expect(budgetRows(mixed, [], 1).map((r) => r.code)).toEqual(['SEN'])
+		})
+
+		it('filtert nicht ohne Dimension', () => {
+			expect(budgetRows(mixed, plans).map((r) => r.code)).toEqual(['ALT', 'SEN', 'SOFE', 'WEIH'])
+			expect(budgetRows(mixed, plans, null).map((r) => r.code)).toEqual(['ALT', 'SEN', 'SOFE', 'WEIH'])
+		})
+	})
 })

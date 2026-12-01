@@ -10,7 +10,7 @@
 				{{ tRaw('Budget planen – {period}', { period: periodLabel }) }}
 			</h2>
 			<p class="vbh-hint">
-				{{ t('Je Kostenstelle ein Planwert für die Einnahmen und einer für die Ausgaben des Geschäftsjahres. Gespeichert wird beim Verlassen des Feldes; ein leeres Feld heißt: kein Plan.') }}
+				{{ texts.hint }}
 			</p>
 
 			<NcLoadingIcon v-if="loading" :name="t('Planwerte werden geladen')" :size="32" />
@@ -18,7 +18,7 @@
 				{{ loadError }}
 			</p>
 			<p v-else-if="!rows.length" class="vbh-empty">
-				{{ t('Es gibt noch keine aktive Kostenstelle.') }}
+				{{ texts.empty }}
 			</p>
 			<div v-else class="vbh-tablecard">
 				<table class="vbh-table vbh-stack">
@@ -91,7 +91,9 @@ import NcModal from '@nextcloud/vue/components/NcModal'
 import AmountInput from './AmountInput.vue'
 import api from '../api.js'
 import { useBookingCostCenters } from '../composables/useBookingCostCenters.js'
+import { useDimensions } from '../composables/useDimensions.js'
 import { budgetRows } from '../lib/costCenterBudget.js'
+import { budgetTexts } from '../lib/dimensionDisplay.js'
 import { errMsg } from '../lib/format.js'
 
 /**
@@ -99,6 +101,9 @@ import { errMsg } from '../lib/format.js'
  * Kostenstelle in einem Geschäftsjahr. Jede Zeile speichert für sich, sobald
  * ein Feld verlassen wird; ein Fehler steht unter seiner Zeile. `changed`
  * meldet jede gespeicherte Änderung, damit der Bericht neu lädt.
+ *
+ * Geplant wird je Wert und damit je Dimension (Issue #354): `dimensionId` ist
+ * die Dimension, die der Bericht gerade zeigt; die Zeilen sind nur ihre Werte.
  */
 export default {
 	name: 'CostCenterBudgetDialog',
@@ -107,22 +112,28 @@ export default {
 	props: {
 		periodId: { type: [Number, String], required: true },
 		periodLabel: { type: String, default: '' },
+		// Die Dimension, für die geplant wird; null = nicht bekannt (alle Werte)
+		dimensionId: { type: Number, default: null },
 	},
 
 	emits: ['changed', 'close'],
 
 	setup() {
-		return { costCenters: useBookingCostCenters().state }
+		return { costCenters: useBookingCostCenters().state, dimensionsById: useDimensions().dimensionsById }
 	},
 
 	data() {
 		return { loading: true, loadError: '', rows: [], errors: {}, queue: Promise.resolve() }
 	},
 
+	computed: {
+		texts() { return budgetTexts(this.dimensionsById[this.dimensionId] ?? null) },
+	},
+
 	async mounted() {
 		try {
-			const { data } = await api.costCenterBudgets(this.periodId)
-			this.rows = budgetRows(this.costCenters.bookingCostCenters, data)
+			const { data } = await api.costCenterBudgets(this.periodId, this.dimensionId)
+			this.rows = budgetRows(this.costCenters.bookingCostCenters, data, this.dimensionId)
 		} catch (e) {
 			this.loadError = errMsg(e, this.t('Die Planwerte konnten nicht geladen werden.'))
 		} finally {

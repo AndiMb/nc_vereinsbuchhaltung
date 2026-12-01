@@ -5127,8 +5127,20 @@
         "Die Verteilung passt noch nicht – bitte in der betroffenen Zeile korrigieren.": "The allocation does not fit yet – please correct it in the affected line.",
         "Die Verteilung auf {name} passt noch nicht – bitte im Abschnitt „{label}“ korrigieren.": "The allocation to {name} does not fit yet – please correct it in the “{label}” section.",
         "Die Verteilung auf {name} passt noch nicht – bitte in der betroffenen Zeile korrigieren.": "The allocation to {name} does not fit yet – please correct it in the affected line.",
-        "Beim Buchen auf dieses Konto erinnert die App an die Angabe „{label}“; die Auswertung listet nicht zugeordnete Beträge. Speichern bleibt immer möglich.": "When booking to this account, the app reminds you of “{label}”; the report lists unassigned amounts. Saving is always possible.",
-        "Beiträge dieser Gruppe werden beim Verbuchen des Einzugs dem hier gewählten Eintrag „{label}“ zugeordnet.": "Contributions of this group are assigned to the “{label}” entry chosen here when the collection is booked."
+        "Beim Buchen auf dieses Konto erinnert die App an die Angabe „{label}“; der Bericht listet nicht zugeordnete Beträge. Speichern bleibt immer möglich.": "When booking to this account, the app reminds you of “{label}”; the report lists unassigned amounts. Saving is always possible.",
+        "Beiträge dieser Gruppe werden beim Verbuchen des Einzugs dem hier gewählten Eintrag „{label}“ zugeordnet.": "Contributions of this group are assigned to the “{label}” entry chosen here when the collection is booked.",
+        "Auswertung nach": "Report by",
+        "Kostenstellen und Dimensionen": "Cost centres and dimensions",
+        "Ohne {label}": "Without {label}",
+        "Einnahmen, Ausgaben und Ergebnis je {label} – nach den Beträgen, die beim Buchen zugeordnet wurden. Was keinem Eintrag zugeordnet ist, steht unter „{without}“.": "Income, expenses and result per {label} – based on the amounts assigned when booking. Anything not assigned to an entry is listed under “{without}”.",
+        "Für diese Konten ist die Angabe „{label}“ vorgesehen. Die Beträge sind noch nicht zugeordnet – ein Klick auf das Konto führt zu den Buchungen.": "These accounts call for “{label}”. The amounts are not assigned yet – click the account to see its bookings.",
+        "Noch keine Beträge der Dimension „{name}“ zugeordnet.": "No amounts assigned to the dimension “{name}” yet.",
+        "{name}:": "{name}:",
+        "{name} auswählen": "Select {name}",
+        "Druckfertiger Bericht je {label} (öffnet in neuem Tab, dort drucken oder als PDF speichern)": "Print-ready report per {label} (opens in a new tab, print or save as PDF there)",
+        "Bericht je {label} als CSV exportieren": "Export report per {label} as CSV",
+        "Je Eintrag „{label}“ ein Planwert für die Einnahmen und einer für die Ausgaben des Geschäftsjahres. Gespeichert wird beim Verlassen des Feldes; ein leeres Feld heißt: kein Plan.": "One planned value for income and one for expenses of the financial year per “{label}” entry. It is saved when you leave the field; an empty field means: no plan.",
+        "Es gibt noch keinen aktiven Eintrag in „{name}“.": "There is no active entry in “{name}” yet."
     },
     "pluralForm": "nplurals=2; plural=(n != 1);"
 }

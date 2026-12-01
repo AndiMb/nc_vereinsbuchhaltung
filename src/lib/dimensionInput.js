@@ -281,7 +281,7 @@ export function requiredHint(defaultDimension) {
 	if (keepsOldTexts(defaultDimension)) {
 		return t('Beim Buchen auf dieses Konto erinnert die App an die Kostenstelle; der Bericht „Kostenstellen“ listet nicht zugeordnete Beträge. Speichern bleibt immer möglich.')
 	}
-	return tRaw('Beim Buchen auf dieses Konto erinnert die App an die Angabe „{label}“; die Auswertung listet nicht zugeordnete Beträge. Speichern bleibt immer möglich.', { label: dimensionLabel(defaultDimension) })
+	return tRaw('Beim Buchen auf dieses Konto erinnert die App an die Angabe „{label}“; der Bericht listet nicht zugeordnete Beträge. Speichern bleibt immer möglich.', { label: dimensionLabel(defaultDimension) })
 }
 
 /**
