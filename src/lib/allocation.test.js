@@ -7,6 +7,7 @@ import {
 	byDimension,
 	carryingLines,
 	defaultAllocation,
+	dimensionOfEntry,
 	firstAllocationError,
 	followAmount,
 	isSingleFull,
@@ -383,7 +384,7 @@ describe('byDimension / mergeDimension', () => {
 	it('ersetzt nur die Einträge der einen Dimension', () => {
 		const merged = mergeDimension([{ costCenterId: SEN, amount: 100 }, { costCenterId: SOFE, amount: 100 }], 1, [{ costCenterId: AJU, amount: 100 }], VALUES)
 		expect(merged).toHaveLength(2)
-		expect(merged).toContainEqual({ costCenterId: AJU, amount: 100 })
+		expect(merged).toContainEqual({ costCenterId: AJU, amount: 100, dimensionId: 1 })
 		expect(merged).toContainEqual({ costCenterId: SOFE, amount: 100 })
 		expect(merged).not.toContainEqual({ costCenterId: SEN, amount: 100 })
 	})
@@ -395,6 +396,82 @@ describe('byDimension / mergeDimension', () => {
 
 	it('leert eine Dimension mit leerem Ausschnitt', () => {
 		expect(mergeDimension([{ costCenterId: SOFE, amount: 100 }], 2, [], VALUES)).toEqual([])
+	})
+})
+
+describe('leere Zeilen behalten ihre Dimension', () => {
+	const blank = { costCenterId: null, amount: null }
+
+	it('dimensionOfEntry: Wert vor Markierung vor 0', () => {
+		expect(dimensionOfEntry({ costCenterId: SOFE, dimensionId: 1 }, VALUES)).toBe(2)
+		expect(dimensionOfEntry({ costCenterId: null, dimensionId: 2 }, VALUES)).toBe(2)
+		expect(dimensionOfEntry({ costCenterId: 99, dimensionId: 2 }, VALUES)).toBe(2)
+		expect(dimensionOfEntry({ costCenterId: null }, VALUES)).toBe(0)
+	})
+
+	it('eine über mergeDimension hinzugefügte leere Zeile liegt wieder in ihrer Dimension', () => {
+		const list = [{ costCenterId: SEN, amount: 100 }, { costCenterId: SOFE, amount: 100 }]
+		const result = mergeDimension(list, 1, [...byDimension(list, VALUES)[1], blank], VALUES)
+		const grouped = byDimension(result, VALUES)
+		expect(grouped[1]).toHaveLength(2)
+		expect(grouped[0]).toBeUndefined()
+		expect(grouped[2]).toEqual([{ costCenterId: SOFE, amount: 100 }])
+	})
+
+	it('wiederholtes Zusammenführen häuft keine Zeilen an', () => {
+		let list = [{ costCenterId: SOFE, amount: 100 }]
+		list = mergeDimension(list, 1, [blank], VALUES)
+		list = mergeDimension(list, 1, byDimension(list, VALUES)[1], VALUES)
+		list = mergeDimension(list, 1, byDimension(list, VALUES)[1], VALUES)
+		expect(list).toHaveLength(2)
+	})
+
+	it('behält die Objekte, die schon die richtige Markierung tragen, und die anderer Dimensionen', () => {
+		const other = { costCenterId: SOFE, amount: 100 }
+		const first = mergeDimension([other], 1, [blank], VALUES)
+		const again = mergeDimension(first, 1, byDimension(first, VALUES)[1], VALUES)
+		expect(again[0]).toBe(other)
+		expect(again[1]).toBe(first[1])
+	})
+
+	it('eine halb ausgefüllte Zeile erscheint in ihrer Dimension und meldet missing', () => {
+		const list = mergeDimension([], 2, [{ costCenterId: null, amount: 50 }], VALUES)
+		expect(byDimension(list, VALUES)[2]).toHaveLength(1)
+		expect(allocationError(100, list, VALUES)).toBe('missing')
+	})
+
+	it('der Wert schlägt die Markierung', () => {
+		const list = [{ costCenterId: SOFE, amount: 100, dimensionId: 1 }]
+		expect(byDimension(list, VALUES)[2]).toHaveLength(1)
+		expect(byDimension(list, VALUES)[1]).toBeUndefined()
+	})
+
+	it('toPayload lässt die Markierung weg', () => {
+		expect(toPayload([{ costCenterId: SEN, amount: 5, dimensionId: 1 }, { ...blank, dimensionId: 1 }])).toEqual([{ costCenterId: SEN, amount: 5 }])
+		expect(Object.keys(toPayload([{ costCenterId: SEN, amount: 5, dimensionId: 1 }])[0])).toEqual(['costCenterId', 'amount'])
+	})
+
+	it('followAmount: leere Zeile neben der vollen Zuordnung verhindert das Mitziehen wie bisher', () => {
+		// Gleiche Regel wie zuvor: "genau ein Eintrag" - eine zweite (leere) Zeile
+		// in derselben Dimension macht aus der Zuordnung keine einzelne.
+		const list = [{ costCenterId: SEN, amount: 100, dimensionId: 1 }, { ...blank, dimensionId: 1 }, { costCenterId: SOFE, amount: 100 }]
+		const result = followAmount(100, 80, list, VALUES)
+		expect(result.map((a) => a.amount)).toEqual([100, null, 80])
+		const same = followAmount(100, 100, list, VALUES)
+		expect(same).toBe(list)
+		const untouched = [{ costCenterId: SEN, amount: 100, dimensionId: 1 }, { ...blank, dimensionId: 1 }]
+		expect(followAmount(100, 80, untouched, VALUES)).toBe(untouched)
+	})
+
+	it('allocationError nutzt für unbekannte, markierte Werte die Markierung', () => {
+		const list = [{ costCenterId: 77, amount: 60, dimensionId: 2 }, { costCenterId: 78, amount: 60, dimensionId: 2 }]
+		expect(allocationError(100, list, VALUES)).toBe('exceeds')
+		const split = [{ costCenterId: 77, amount: 60, dimensionId: 2 }, { costCenterId: 78, amount: 60, dimensionId: 1 }]
+		expect(allocationError(100, split, VALUES)).toBeNull()
+	})
+
+	it('allocationBadges überspringt leere Zeilen', () => {
+		expect(allocationBadges([{ ...blank, dimensionId: 1 }], VALUES, DIMENSIONS)).toEqual([])
 	})
 })
 

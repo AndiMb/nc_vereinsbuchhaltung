@@ -47,8 +47,22 @@ export function remainderEuro(lineAmountEuro, allocations) {
 const isBlank = (a) => !a.costCenterId && !cents(a.amount)
 
 /**
- * Die Verteilung nach Dimension gruppiert. Eintraege ohne bekannten Wert
- * (noch nichts gewaehlt, unbekannte ID) liegen unter Schluessel 0.
+ * Die Dimension eines Eintrags: die seines Wertes, soweit bekannt; sonst die
+ * eigene Markierung `dimensionId` (leere Zeile, die ein Dimensions-Editor
+ * angelegt hat, bevor ein Wert gewaehlt ist); sonst 0. Die Markierung geht nie
+ * an die API (toPayload).
+ *
+ * @param {{costCenterId: number|null, dimensionId?: number}} entry Eintrag der Verteilung
+ * @param {object} valuesById Kostenstellenwerte nach ID (mit dimensionId)
+ * @return {number}
+ */
+export function dimensionOfEntry(entry, valuesById) {
+	return valuesById[entry.costCenterId]?.dimensionId ?? entry.dimensionId ?? 0
+}
+
+/**
+ * Die Verteilung nach Dimension gruppiert (siehe dimensionOfEntry; ohne
+ * Wert und ohne Markierung liegt ein Eintrag unter Schluessel 0).
  *
  * @param {Array<{costCenterId: number}>} allocations Verteilung
  * @param {object} valuesById Kostenstellenwerte nach ID (mit dimensionId)
@@ -57,7 +71,7 @@ const isBlank = (a) => !a.costCenterId && !cents(a.amount)
 export function byDimension(allocations, valuesById) {
 	const groups = {}
 	for (const a of allocations || []) {
-		const key = valuesById[a.costCenterId]?.dimensionId ?? 0
+		const key = dimensionOfEntry(a, valuesById)
 		if (!groups[key]) { groups[key] = [] }
 		groups[key].push(a)
 	}
@@ -66,7 +80,10 @@ export function byDimension(allocations, valuesById) {
 
 /**
  * Ersetzt die Eintraege einer Dimension durch `part`; die uebrigen bleiben in
- * ihrer Reihenfolge, `part` steht am Ende.
+ * ihrer Reihenfolge (und als dieselben Objekte), `part` steht am Ende. Jeder
+ * Eintrag von `part` wird mit `dimensionId` markiert (traegt er sie schon,
+ * bleibt das Objekt dasselbe), damit auch leere Zeilen in ihrer Dimension
+ * bleiben.
  *
  * @param {Array} allocations Verteilung ueber alle Dimensionen
  * @param {number} dimensionId Dimension, deren Ausschnitt ersetzt wird
@@ -75,8 +92,9 @@ export function byDimension(allocations, valuesById) {
  * @return {Array}
  */
 export function mergeDimension(allocations, dimensionId, part, valuesById) {
-	const others = (allocations || []).filter((a) => (valuesById[a.costCenterId]?.dimensionId ?? 0) !== dimensionId)
-	return [...others, ...(part || [])]
+	const others = (allocations || []).filter((a) => dimensionOfEntry(a, valuesById) !== dimensionId)
+	const stamped = (part || []).map((a) => (a.dimensionId === dimensionId ? a : { ...a, dimensionId }))
+	return [...others, ...stamped]
 }
 
 /**
@@ -343,8 +361,8 @@ export function allocationBadges(allocations, valuesById, dimensions) {
 	const unknown = Object.keys(groups).map(Number).filter((id) => !knownIds.has(id)).sort((a, b) => a - b).map((id) => ({ id }))
 	const badges = []
 	for (const dimension of [...known, ...unknown]) {
-		const part = groups[dimension.id]
-		if (!part?.length) { continue }
+		const part = (groups[dimension.id] || []).filter((a) => a.costCenterId)
+		if (!part.length) { continue }
 		const first = valuesById[part[0].costCenterId]?.code ?? `#${part[0].costCenterId}`
 		const label = dimensionLabel(dimension)
 		badges.push({
