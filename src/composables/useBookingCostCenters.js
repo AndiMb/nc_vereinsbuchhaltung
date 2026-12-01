@@ -65,23 +65,35 @@ async function loadBookingCostCenters() {
 }
 
 /**
+ * Lädt Dimensionen und Werte nacheinander, Dimensionen zuerst. Beide Abrufe
+ * legen am Server bei Bedarf die Standarddimension an; gleichzeitig gestellt,
+ * konnten daraus zwei werden (Issue #354).
+ *
+ * @return {Promise<void>}
+ */
+async function loadBookingCostCenterData() {
+	await loadDimensions()
+	await loadBookingCostCenters()
+}
+
+/**
  * Übernimmt den Schalter aus den Einstellungen und lädt die Liste, sobald
  * die Funktion eingeschaltet ist.
  *
  * @param {boolean} enabled Wert von `cost_centers_enabled`
+ * @return {Promise<void>} erfüllt, wenn geladen (oder geleert) ist
  */
 function setBookingCostCentersEnabled(enabled) {
 	state.enabled = !!enabled
 	state.known = true
 	if (state.enabled) {
-		loadBookingCostCenters()
-		loadDimensions()
-	} else {
-		state.bookingCostCenters = []
-		clearDimensions()
+		return loadBookingCostCenterData()
 	}
+	state.bookingCostCenters = []
+	clearDimensions()
+	return Promise.resolve()
 }
 
 export function useBookingCostCenters() {
-	return { state, bookingCostCentersById, activeBookingCostCenters, defaultDimensionValues, valuesOf, loadBookingCostCenters, setBookingCostCentersEnabled }
+	return { state, bookingCostCentersById, activeBookingCostCenters, defaultDimensionValues, valuesOf, loadBookingCostCenters, loadBookingCostCenterData, setBookingCostCentersEnabled }
 }

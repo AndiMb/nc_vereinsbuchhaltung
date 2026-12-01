@@ -177,8 +177,7 @@ export default {
 			...toRefs(costCenters.state),
 			dimensionState: dimensions.state,
 			multiple: dimensions.multiple,
-			loadDimensions: dimensions.loadDimensions,
-			loadBookingCostCenters: costCenters.loadBookingCostCenters,
+			loadBookingCostCenterData: costCenters.loadBookingCostCenterData,
 			askConfirm: useConfirm().askConfirm,
 			drafts: reactive({}),
 			MAX_DIMENSIONS,
@@ -217,9 +216,12 @@ export default {
 			return valueTexts(d)
 		},
 
-		/** Lädt, was der Rest der App liest: `valueCount` und die Werte je Dimension hängen an beidem. */
+		/**
+		 * Lädt, was der Rest der App liest: `valueCount` und die Werte je Dimension
+		 * hängen an beidem. Nacheinander, nicht parallel (siehe loadBookingCostCenterData).
+		 */
 		async refresh() {
-			await Promise.all([this.loadDimensions(), this.loadBookingCostCenters()])
+			await this.loadBookingCostCenterData()
 		},
 
 		/** Eingabefelder „Neuer Wert“ je Dimension. */

@@ -151,7 +151,8 @@ class DimensionService {
 				'sortOrder' => $dimension->getSortOrder(),
 				'active' => $dimension->isActive(),
 				'isDefault' => $dimension->isDefault(),
-				'valueCount' => $this->values->countByDimension($dimension->getId(), $userId),
+				// Werte ohne Dimension (NULL) gehören zur Standarddimension.
+				'valueCount' => $this->values->countByDimension($dimension->getId(), $userId, $dimension->isDefault()),
 			];
 		}
 		return $rows;
@@ -183,25 +184,36 @@ class DimensionService {
 	}
 
 	/**
-	 * Legt die Standarddimension an, falls es keine gibt, und ordnet ihr alle
-	 * Werte ohne Dimension zu. Wiederholbar ohne Wirkung.
+	 * Die Standarddimension des Bestands; gibt es keine, wird sie angelegt.
+	 *
+	 * Ohne eindeutigen Index können zwei gleichzeitige Abrufe je eine anlegen.
+	 * Deshalb wird nach dem Anlegen neu gelesen: die kleinste ID gilt, jede
+	 * weitere wird zusammengeführt (siehe mergeSurplusDefaults()). Dasselbe
+	 * heilt einen Bestand, in dem es schon mehrere gibt.
+	 *
+	 * Werte ohne Dimension (`NULL`) zählen beim Lesen ohnehin zu ihr; fest
+	 * zugeordnet werden sie nur, wenn sich hier etwas geändert hat – nicht bei
+	 * jedem Abruf.
 	 */
 	public function ensureDefault(string $userId): Dimension {
 		if (isset($this->defaults[$userId])) {
 			return $this->defaults[$userId];
 		}
-		$default = $this->mapper->findDefault($userId);
-		if ($default === null) {
-			$default = new Dimension();
-			$default->setUserId($userId);
-			$default->setName(null);
-			$default->setSingular(null);
-			$default->setSortOrder(0);
-			$default->setActive(true);
-			$default->setIsDefault(true);
-			$default = $this->mapper->insert($default);
+		$defaults = $this->mapper->findDefaults($userId);
+		$changed = false;
+		if ($defaults === []) {
+			$created = $this->mapper->insert(Dimension::unnamedDefault($userId));
+			$defaults = $this->mapper->findDefaults($userId) ?: [$created];
+			$changed = true;
 		}
-		$this->values->attachOrphans($userId, $default->getId());
+		$default = $defaults[0];
+		if (count($defaults) > 1) {
+			$this->mergeSurplusDefaults($userId, $default, array_slice($defaults, 1));
+			$changed = true;
+		}
+		if ($changed) {
+			$this->values->attachOrphans($userId, $default->getId());
+		}
 		return $this->defaults[$userId] = $default;
 	}
 
@@ -242,6 +254,29 @@ class DimensionService {
 	public function csvLabel(Dimension $dimension): string {
 		$name = $dimension->getName();
 		return $name !== null && $name !== '' ? $name : 'Kostenstellen';
+	}
+
+	/**
+	 * Überzählige Standarddimensionen: eine unbenannte gibt ihre Werte an die
+	 * gültige ab und verschwindet; eine schon umbenannte trägt Nutzerdaten und
+	 * bleibt als normale Dimension stehen.
+	 *
+	 * @param list<Dimension> $surplus
+	 */
+	private function mergeSurplusDefaults(string $userId, Dimension $canonical, array $surplus): void {
+		foreach ($surplus as $dimension) {
+			if ($this->isUnnamed($dimension)) {
+				$this->values->moveValues($userId, $dimension->getId(), $canonical->getId());
+				$this->mapper->delete($dimension);
+			} else {
+				$dimension->setIsDefault(false);
+				$this->mapper->update($dimension);
+			}
+		}
+	}
+
+	private function isUnnamed(Dimension $dimension): bool {
+		return ($dimension->getName() ?? '') === '' && ($dimension->getSingular() ?? '') === '';
 	}
 
 	/**

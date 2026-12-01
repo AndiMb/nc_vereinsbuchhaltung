@@ -378,7 +378,7 @@ class CostCenterAllocationReportTest extends TestCase {
 		$default = $this->dimension(self::STANDARD, null, true);
 		$traeger = $this->dimension(self::TRAEGER, 'Kostenträger', false);
 		$dimensionMapper = $this->createMock(DimensionMapper::class);
-		$dimensionMapper->method('findDefault')->willReturn($default);
+		$dimensionMapper->method('findDefaults')->willReturn([$default]);
 		$dimensionMapper->method('find')->willReturnCallback(static fn (int $id): Dimension => match ($id) {
 			self::STANDARD => $default,
 			self::TRAEGER => $traeger,

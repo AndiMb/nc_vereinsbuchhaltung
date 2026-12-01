@@ -185,7 +185,7 @@ class ResetServiceTest extends TestCase {
 
 	/**
 	 * Eine Datenbank, die nichts speichert, sondern jedes ausgeführte
-	 * DELETE/UPDATE mit Tabelle (und gesetzten Spalten) ins Log schreibt.
+	 * DELETE/UPDATE/INSERT mit Tabelle (und gesetzten Spalten) ins Log schreibt.
 	 */
 	private function recordingConnection(): IDBConnection&MockObject {
 		$expr = $this->createMock(IExpressionBuilder::class);
@@ -199,6 +199,14 @@ class ResetServiceTest extends TestCase {
 		});
 		$qb->method('update')->willReturnCallback(function (string $table) use ($qb) {
 			[$this->verb, $this->table, $this->sets] = ['UPDATE', $table, []];
+			return $qb;
+		});
+		$qb->method('insert')->willReturnCallback(function (string $table) use ($qb) {
+			[$this->verb, $this->table, $this->sets] = ['INSERT', $table, []];
+			return $qb;
+		});
+		$qb->method('setValue')->willReturnCallback(function (string $column, $value) use ($qb) {
+			$this->sets[] = $column . '=' . substr((string)$value, strlen('param:'));
 			return $qb;
 		});
 		$qb->method('set')->willReturnCallback(function (string $column, $value) use ($qb) {
@@ -428,7 +436,7 @@ class ResetServiceTest extends TestCase {
 		$begin = $this->position('BEGIN');
 		$commit = $this->position('COMMIT');
 		foreach ($this->log as $index => $entry) {
-			if (str_starts_with($entry, 'DELETE ') || str_starts_with($entry, 'UPDATE ')) {
+			if (str_starts_with($entry, 'DELETE ') || str_starts_with($entry, 'UPDATE ') || str_starts_with($entry, 'INSERT ')) {
 				$this->assertGreaterThan($begin, $index, "$entry läuft vor der Transaktion");
 				$this->assertLessThan($commit, $index, "$entry läuft nach dem Commit");
 			}
@@ -439,6 +447,23 @@ class ResetServiceTest extends TestCase {
 		// Der nächste Abruf legt die Standardvorlagen wieder an – aber erst,
 		// wenn feststeht, dass die alten Vorlagen wirklich weg sind.
 		$this->assertGreaterThan($commit, $this->position('AFTER_COMMIT report templates seeded'));
+	}
+
+	/**
+	 * Buchungsdimensionen (#354): die alten gehen mit ihren Werten, und im
+	 * selben Zug steht wieder genau eine unbenannte Standarddimension da – wie
+	 * in einem frischen Verein, ohne dass der nächste Abruf sie anlegen muss
+	 * (zwei gleichzeitige Abrufe legten sonst zwei an).
+	 */
+	public function testResetLegtDieStandarddimensionInDerTransaktionNeuAn(): void {
+		$this->service()->resetAll('admin');
+
+		$inserts = array_values(array_filter($this->log, static fn (string $entry): bool => str_starts_with($entry, 'INSERT ')));
+		$this->assertCount(1, $inserts, 'Genau eine neue Zeile: die Standarddimension. Log: ' . implode(', ', $this->log));
+		// Aktiv, Rang 0 und ohne Namen sind die Spaltenvorgaben; der Mapper schreibt sie nicht aus.
+		$this->assertSame('INSERT vbh_dimensions SET user_id=admin, is_default=1', $inserts[0]);
+		$this->assertGreaterThan($this->position('DELETE vbh_dimensions'), $this->position($inserts[0]));
+		$this->assertLessThan($this->position('COMMIT'), $this->position($inserts[0]));
 	}
 
 	/** Bricht ein Teil ab, ist die Transaktion zurückgerollt – und weder Dateien noch Einstellungen sind angefasst. */

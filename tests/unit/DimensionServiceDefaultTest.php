@@ -62,7 +62,7 @@ class DimensionServiceDefaultTest extends TestCase {
 	}
 
 	public function testEnsureDefaultLegtGenauEineAn(): void {
-		$this->mapper->method('findDefault')->willReturn(null);
+		$this->mapper->method('findDefaults')->willReturnOnConsecutiveCalls([], [$this->dimension(5, null, true)]);
 		$this->mapper->expects($this->once())->method('insert')
 			->with($this->callback(function (Dimension $d): bool {
 				$this->assertTrue($d->isDefault());
@@ -84,30 +84,135 @@ class DimensionServiceDefaultTest extends TestCase {
 		$this->assertSame(5, $result->getId());
 	}
 
-	public function testEnsureDefaultIstIdempotent(): void {
-		$this->mapper->method('findDefault')->willReturn($this->dimension(9, null, true));
+	/**
+	 * Eine vorhandene Standarddimension wird nur gelesen: kein Anlegen und kein
+	 * UPDATE auf die Werte – auch nicht bei jedem lesenden Abruf (Werte ohne
+	 * Dimension zählen beim Lesen ohnehin zu ihr).
+	 */
+	public function testEnsureDefaultIstIdempotentUndSchreibtNicht(): void {
+		$this->mapper->method('findDefaults')->willReturn([$this->dimension(9, null, true)]);
 		$this->mapper->expects($this->never())->method('insert');
-		$this->values->expects($this->once())->method('attachOrphans')->with('buchhaltung', 9)->willReturn(2);
+		$this->mapper->expects($this->never())->method('update');
+		$this->mapper->expects($this->never())->method('delete');
+		$this->values->expects($this->never())->method('attachOrphans');
+		$this->values->expects($this->never())->method('moveValues');
 
 		$this->assertSame(9, $this->service()->ensureDefault('buchhaltung')->getId());
 	}
 
 	public function testEnsureDefaultIstJeRequestZwischengespeichert(): void {
-		$this->mapper->expects($this->once())->method('findDefault')->willReturn($this->dimension(9, null, true));
+		$this->mapper->expects($this->once())->method('findDefaults')->willReturn([$this->dimension(9, null, true)]);
 		$service = $this->service();
 
 		$service->ensureDefault('buchhaltung');
 		$service->ensureDefault('buchhaltung');
 	}
 
+	/**
+	 * Zwei Abrufe legen gleichzeitig an (Einstellungen laden Werte und
+	 * Dimensionen parallel): wer nach dem Anlegen nicht die kleinste ID hat,
+	 * gibt seine Zeile auf – samt Werten, die schon an ihr hängen.
+	 */
+	public function testVerlorenerWettlaufGibtDieEigeneZeileAuf(): void {
+		$other = $this->dimension(4, null, true);
+		$this->mapper->method('findDefaults')->willReturnOnConsecutiveCalls(
+			[],
+			[$other, $this->dimension(5, null, true)],
+		);
+		$this->mapper->expects($this->once())->method('insert')->willReturnCallback(function (Dimension $d): Dimension {
+			$d->setId(5);
+			return $d;
+		});
+		$this->values->expects($this->once())->method('moveValues')->with('buchhaltung', 5, 4)->willReturn(0);
+		$this->mapper->expects($this->once())->method('delete')
+			->with($this->callback(static fn (Dimension $d): bool => $d->getId() === 5))
+			->willReturnArgument(0);
+		$this->mapper->expects($this->never())->method('update');
+		$this->values->expects($this->once())->method('attachOrphans')->with('buchhaltung', 4)->willReturn(0);
+
+		$this->assertSame(4, $this->service()->ensureDefault('buchhaltung')->getId());
+	}
+
+	/** Gewonnen: die eigene Zeile hat die kleinste ID und bleibt; die spätere fällt weg. */
+	public function testGewonnenerWettlaufBehaeltDieEigeneZeile(): void {
+		$this->mapper->method('findDefaults')->willReturnOnConsecutiveCalls(
+			[],
+			[$this->dimension(5, null, true), $this->dimension(6, null, true)],
+		);
+		$this->mapper->method('insert')->willReturnCallback(function (Dimension $d): Dimension {
+			$d->setId(5);
+			return $d;
+		});
+		$this->values->expects($this->once())->method('moveValues')->with('buchhaltung', 6, 5);
+		$this->mapper->expects($this->once())->method('delete')
+			->with($this->callback(static fn (Dimension $d): bool => $d->getId() === 6))
+			->willReturnArgument(0);
+
+		$this->assertSame(5, $this->service()->ensureDefault('buchhaltung')->getId());
+	}
+
+	/**
+	 * Schon beschädigter Bestand: mehrere unbenannte Standarddimensionen. Die
+	 * mit der kleinsten ID bleibt, die übrigen geben ihre Werte an sie ab und
+	 * verschwinden.
+	 */
+	public function testSelbstheilungFuehrtUnbenannteStandarddimensionenZusammen(): void {
+		$this->mapper->method('findDefaults')->willReturn([
+			$this->dimension(3, null, true),
+			$this->dimension(7, null, true),
+			$this->dimension(8, null, true),
+		]);
+		$this->mapper->expects($this->never())->method('insert');
+		$moved = [];
+		$this->values->expects($this->exactly(2))->method('moveValues')
+			->willReturnCallback(function (string $userId, int $from, int $to) use (&$moved): int {
+				$moved[] = [$userId, $from, $to];
+				return 1;
+			});
+		$deleted = [];
+		$this->mapper->expects($this->exactly(2))->method('delete')
+			->willReturnCallback(function (Dimension $d) use (&$deleted): Dimension {
+				$deleted[] = $d->getId();
+				return $d;
+			});
+		$this->values->expects($this->once())->method('attachOrphans')->with('buchhaltung', 3)->willReturn(0);
+
+		$this->assertSame(3, $this->service()->ensureDefault('buchhaltung')->getId());
+		$this->assertSame([['buchhaltung', 7, 3], ['buchhaltung', 8, 3]], $moved);
+		$this->assertSame([7, 8], $deleted);
+	}
+
+	/**
+	 * Eine überzählige Standarddimension, die schon umbenannt wurde, trägt
+	 * Nutzerdaten: sie bleibt als normale Dimension stehen, mit ihren Werten.
+	 */
+	public function testSelbstheilungStuftUmbenannteZurNormalenDimensionZurueck(): void {
+		$renamed = $this->dimension(7, 'Projekte', true);
+		$renamed->setSingular('Projekt');
+		$this->mapper->method('findDefaults')->willReturn([$this->dimension(3, null, true), $renamed]);
+		$this->mapper->expects($this->never())->method('delete');
+		$this->values->expects($this->never())->method('moveValues');
+		$this->mapper->expects($this->once())->method('update')
+			->with($this->callback(function (Dimension $d): bool {
+				$this->assertSame(7, $d->getId());
+				$this->assertFalse($d->isDefault());
+				$this->assertSame('Projekte', $d->getName());
+				$this->assertSame('Projekt', $d->getSingular());
+				return true;
+			}))
+			->willReturnArgument(0);
+
+		$this->assertSame(3, $this->service()->ensureDefault('buchhaltung')->getId());
+	}
+
 	public function testResolveOhneIdLiefertDieStandarddimension(): void {
-		$this->mapper->method('findDefault')->willReturn($this->dimension(1, null, true));
+		$this->mapper->method('findDefaults')->willReturn([$this->dimension(1, null, true)]);
 
 		$this->assertSame(1, $this->service()->resolve('buchhaltung', null)->getId());
 	}
 
 	public function testResolveUnbekannteIdWirftDoesNotExist(): void {
-		$this->mapper->method('findDefault')->willReturn($this->dimension(1, null, true));
+		$this->mapper->method('findDefaults')->willReturn([$this->dimension(1, null, true)]);
 		$this->mapper->method('find')->with(99, 'buchhaltung')->willThrowException(new DoesNotExistException(''));
 
 		$this->expectException(DoesNotExistException::class);
@@ -139,14 +244,14 @@ class DimensionServiceDefaultTest extends TestCase {
 	}
 
 	public function testValueDimensionsRechnetNullZurStandarddimension(): void {
-		$this->mapper->method('findDefault')->willReturn($this->dimension(1, null, true));
+		$this->mapper->method('findDefaults')->willReturn([$this->dimension(1, null, true)]);
 		$this->values->method('findAll')->willReturn([$this->value(3, 7), $this->value(4, null)]);
 
 		$this->assertSame([3 => 7, 4 => 1], $this->service()->valueDimensions('buchhaltung'));
 	}
 
 	public function testMultiple(): void {
-		$this->mapper->method('findDefault')->willReturn($this->dimension(1, null, true));
+		$this->mapper->method('findDefaults')->willReturn([$this->dimension(1, null, true)]);
 		$this->mapper->method('findAll')->willReturnOnConsecutiveCalls(
 			[$this->dimension(1, null, true)],
 			[$this->dimension(1, null, true), $this->dimension(2, 'Projekte', false, false)],
@@ -158,7 +263,7 @@ class DimensionServiceDefaultTest extends TestCase {
 	}
 
 	public function testInactiveIds(): void {
-		$this->mapper->method('findDefault')->willReturn($this->dimension(1, null, true));
+		$this->mapper->method('findDefaults')->willReturn([$this->dimension(1, null, true)]);
 		$this->mapper->method('findAll')->willReturn([
 			$this->dimension(1, null, true),
 			$this->dimension(2, 'A', false, false),

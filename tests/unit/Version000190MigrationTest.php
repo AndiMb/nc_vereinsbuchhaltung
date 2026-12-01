@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace OCA\Vereinsbuchhaltung\Tests\Unit;
 
+use OCA\Vereinsbuchhaltung\AppInfo\Application;
 use OCA\Vereinsbuchhaltung\Migration\Version000190Date20261201120000;
+use OCP\DB\IResult;
 use OCP\DB\ISchemaWrapper;
+use OCP\DB\QueryBuilder\IExpressionBuilder;
+use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\DB\Types;
 use OCP\IDBConnection;
 use OCP\Migration\IOutput;
@@ -73,6 +77,69 @@ class Version000190MigrationTest extends TestCase {
 			['vbh_dim_user', ['user_id']],
 			['vbh_bcc_dim', ['dimension_id']],
 		], $indexes);
+	}
+
+	/**
+	 * Der Nachlauf legt je Bestand die Standarddimension an und ordnet ihr alle
+	 * Werte ohne Dimension fest zu – unabhängig davon, ob später ein Abruf
+	 * vorbeikommt (der ordnet seit #354 nur noch zu, wenn er selbst anlegt).
+	 */
+	public function testNachlaufOrdnetAlteWerteDerNeuenStandarddimensionZu(): void {
+		$log = [];
+		$expr = $this->createMock(IExpressionBuilder::class);
+		$expr->method('eq')->willReturnCallback(static fn (string $column, $value): string => $column . '=' . $value);
+		$expr->method('isNull')->willReturnCallback(static fn (string $column): string => $column . ' IS NULL');
+		$qb = $this->createMock(IQueryBuilder::class);
+		$qb->method('expr')->willReturn($expr);
+		$qb->method('createNamedParameter')->willReturnCallback(static fn ($value): string => var_export($value, true));
+		foreach (['select', 'selectDistinct', 'from', 'orderBy', 'setMaxResults', 'values'] as $method) {
+			$qb->method($method)->willReturnSelf();
+		}
+		$qb->method('insert')->willReturnCallback(function (string $table) use ($qb, &$log) {
+			$log[] = 'INSERT ' . $table;
+			return $qb;
+		});
+		$qb->method('update')->willReturnCallback(function (string $table) use ($qb, &$log) {
+			$log[] = 'UPDATE ' . $table;
+			return $qb;
+		});
+		$qb->method('set')->willReturnCallback(function (string $column, string $value) use ($qb, &$log) {
+			$log[] = 'SET ' . $column . '=' . $value;
+			return $qb;
+		});
+		$qb->method('where')->willReturnCallback(function (string $condition) use ($qb, &$log) {
+			$log[] = 'WHERE ' . $condition;
+			return $qb;
+		});
+		$qb->method('andWhere')->willReturnCallback(function (string $condition) use ($qb, &$log) {
+			$log[] = 'AND ' . $condition;
+			return $qb;
+		});
+		$qb->method('executeQuery')->willReturnCallback(function () {
+			$result = $this->createMock(IResult::class);
+			// Ein Bestand mit alten Werten (erste Abfrage), noch ohne Standarddimension (zweite).
+			$result->method('fetch')->willReturnOnConsecutiveCalls(['user_id' => Application::BOOK], false);
+			$result->method('fetchOne')->willReturn(false);
+			return $result;
+		});
+		$qb->method('executeStatement')->willReturn(1);
+		$qb->method('getLastInsertId')->willReturn(7);
+		$db = $this->createMock(IDBConnection::class);
+		$db->method('getQueryBuilder')->willReturn($qb);
+		$schema = $this->createMock(ISchemaWrapper::class);
+		$schema->method('hasTable')->willReturn(true);
+
+		(new Version000190Date20261201120000($db))->postSchemaChange($this->createMock(IOutput::class), static fn () => $schema, []);
+
+		$this->assertSame(1, count(array_keys($log, 'INSERT vbh_dimensions', true)), 'Je Bestand genau eine Standarddimension.');
+		$update = array_search('UPDATE vbh_booking_cc', $log, true);
+		$this->assertNotFalse($update, 'Die alten Werte werden fest zugeordnet. Log: ' . implode(', ', $log));
+		$this->assertSame([
+			'UPDATE vbh_booking_cc',
+			'SET dimension_id=7',
+			'WHERE user_id=' . var_export(Application::BOOK, true),
+			'AND dimension_id IS NULL',
+		], array_slice($log, (int)$update, 4));
 	}
 
 	public function testZweiterLaufAendertNichts(): void {

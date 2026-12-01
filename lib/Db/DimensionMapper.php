@@ -41,16 +41,21 @@ class DimensionMapper extends QBMapper {
 		return $this->findEntity($qb);
 	}
 
-	public function findDefault(string $userId): ?Dimension {
+	/**
+	 * Alle Zeilen mit `is_default`, kleinste ID zuerst. Normal ist genau eine;
+	 * mehr entstehen nur, wenn zwei Abrufe gleichzeitig die erste anlegen
+	 * (es gibt keinen eindeutigen Index), siehe DimensionService::ensureDefault().
+	 *
+	 * @return list<Dimension>
+	 */
+	public function findDefaults(string $userId): array {
 		$qb = $this->db->getQueryBuilder();
 		$qb->select('*')
 			->from($this->getTableName())
 			->where($qb->expr()->eq('user_id', $qb->createNamedParameter($userId)))
 			->andWhere($qb->expr()->eq('is_default', $qb->createNamedParameter(true, IQueryBuilder::PARAM_BOOL)))
-			->orderBy('id', 'ASC')
-			->setMaxResults(1);
-		$rows = $this->findEntities($qb);
-		return $rows[0] ?? null;
+			->orderBy('id', 'ASC');
+		return array_values($this->findEntities($qb));
 	}
 
 	public function deleteAllForUser(string $userId): void {

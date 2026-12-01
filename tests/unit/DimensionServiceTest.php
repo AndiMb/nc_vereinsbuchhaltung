@@ -33,14 +33,9 @@ class DimensionServiceTest extends TestCase {
 		$this->mapper = $this->createMock(DimensionMapper::class);
 		$this->values = $this->createMock(BookingCostCenterMapper::class);
 		$this->audit = $this->createMock(AuditService::class);
-		$this->mapper->method('findDefault')->willReturnCallback(function (): ?Dimension {
-			foreach ($this->stored as $d) {
-				if ($d->isDefault()) {
-					return $d;
-				}
-			}
-			return null;
-		});
+		$this->mapper->method('findDefaults')->willReturnCallback(
+			fn (): array => array_values(array_filter($this->stored, static fn (Dimension $d): bool => $d->isDefault())),
+		);
 		$this->mapper->method('findAll')->willReturnCallback(fn (): array => $this->stored);
 		$this->mapper->method('find')->willReturnCallback(function (int $id): Dimension {
 			foreach ($this->stored as $d) {
@@ -194,10 +189,13 @@ class DimensionServiceTest extends TestCase {
 
 	public function testListWithCountsLiefertAnzahlJeDimension(): void {
 		$this->stored[] = $this->dimension(2, 'Projekte', 'Projekt', 1);
-		$this->values->method('countByDimension')->willReturnCallback(static fn (int $id): int => $id * 5);
+		// Werte ohne Dimension (NULL, etwa aus einer Sicherung) zählen bei der Standarddimension mit.
+		$this->values->method('countByDimension')->willReturnCallback(
+			static fn (int $id, string $userId, bool $withUnassigned = false): int => $id * 5 + ($withUnassigned ? 100 : 0),
+		);
 		$rows = $this->service()->listWithCounts('u');
 		$this->assertSame([
-			['id' => 1, 'name' => null, 'singular' => null, 'sortOrder' => 0, 'active' => true, 'isDefault' => true, 'valueCount' => 5],
+			['id' => 1, 'name' => null, 'singular' => null, 'sortOrder' => 0, 'active' => true, 'isDefault' => true, 'valueCount' => 105],
 			['id' => 2, 'name' => 'Projekte', 'singular' => 'Projekt', 'sortOrder' => 1, 'active' => true, 'isDefault' => false, 'valueCount' => 10],
 		], $rows);
 	}

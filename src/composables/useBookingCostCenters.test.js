@@ -11,6 +11,7 @@ vi.mock('../api.js', () => ({ default: {} }))
 
 const { useBookingCostCenters } = await import('./useBookingCostCenters.js')
 const { useDimensions } = await import('./useDimensions.js')
+const { default: api } = await import('../api.js')
 
 const SEN = { id: 10, dimensionId: 1, code: 'SEN', active: true }
 const OLD = { id: 11, dimensionId: 1, code: 'OLD', active: false }
@@ -36,5 +37,49 @@ describe('defaultDimensionValues', () => {
 		state.bookingCostCenters = [SEN, OLD, SOFE]
 		dimensions.dimensions = [{ id: 1, isDefault: true, active: false }, { id: 2, isDefault: false, active: true }]
 		expect(defaultDimensionValues.value).toEqual([])
+	})
+})
+
+// Beide Requests legen am Server bei Bedarf die Standarddimension an. Liefen
+// sie gleichzeitig, entstanden zwei (Issue #354) - deshalb nacheinander,
+// Dimensionen zuerst.
+describe('Laden von Dimensionen und Werten', () => {
+	const { setBookingCostCentersEnabled, loadBookingCostCenterData } = useBookingCostCenters()
+
+	function recordingApi() {
+		const calls = []
+		let finishDimensions
+		api.dimensions = vi.fn(() => {
+			calls.push('dimensions')
+			return new Promise((resolve) => { finishDimensions = () => resolve({ data: [{ id: 1, isDefault: true, active: true }] }) })
+		})
+		api.bookingCostCenters = vi.fn(() => {
+			calls.push('values')
+			return Promise.resolve({ data: [SEN] })
+		})
+		return { calls, finishDimensions: () => finishDimensions() }
+	}
+
+	it('fragt die Werte erst nach den Dimensionen an (Einstellungen geladen)', async () => {
+		const { calls, finishDimensions } = recordingApi()
+		const done = setBookingCostCentersEnabled(true)
+		await Promise.resolve()
+		await Promise.resolve()
+		expect(calls).toEqual(['dimensions'])
+		finishDimensions()
+		await done
+		expect(calls).toEqual(['dimensions', 'values'])
+		expect(useBookingCostCenters().state.bookingCostCenters).toEqual([SEN])
+	})
+
+	it('macht es beim Neuladen der Stammdaten ebenso', async () => {
+		const { calls, finishDimensions } = recordingApi()
+		const done = loadBookingCostCenterData()
+		await Promise.resolve()
+		await Promise.resolve()
+		expect(calls).toEqual(['dimensions'])
+		finishDimensions()
+		await done
+		expect(calls).toEqual(['dimensions', 'values'])
 	})
 })
