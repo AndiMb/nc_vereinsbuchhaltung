@@ -4,6 +4,7 @@
 			<h4>{{ t('Kostenstellen') }}</h4>
 			<p class="vbh-hint">
 				{{ t('Mit Kostenstellen ordnen Sie einzelne Beträge einer Abteilung, Mannschaft oder einem Projekt zu – auch anteilig: von 1.000 für Ausrüstung gehen 600 an die Senioren und 400 an die A-Junioren, auf demselben Konto. Ein eigener Bericht zeigt Einnahmen, Ausgaben und Ergebnis je Kostenstelle.') }}
+				{{ t('Neben Kostenstellen lassen sich weitere Dimensionen anlegen, etwa Kostenträger für Projekte und Veranstaltungen.') }}
 			</p>
 			<SettingsToggle
 				:modelValue="enabled"

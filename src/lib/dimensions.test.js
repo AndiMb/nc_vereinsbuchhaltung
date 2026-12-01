@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { activeOf, dimensionLabel, hasMultiple, isUnnamedDefault } from './dimensions.js'
+import { activeOf, dimensionLabel, hasMultiple, isUnnamedDefault, swapWithNeighbour } from './dimensions.js'
 
 // Dimensionen der Buchungszeile (Issue #354): Kostenstellen, Kostenträger, ...
 // Die Standarddimension heißt, solange niemand sie umbenennt, wie bisher.
@@ -48,5 +48,33 @@ describe('activeOf', () => {
 		]
 		expect(activeOf(list).map((d) => d.id)).toEqual([1, 3])
 		expect(list.map((d) => d.id)).toEqual([3, 2, 1])
+	})
+})
+
+describe('swapWithNeighbour', () => {
+	const dims = [
+		{ id: 3, sortOrder: 30 },
+		{ id: 1, sortOrder: 10 },
+		{ id: 2, sortOrder: 20 },
+	]
+
+	it('tauscht die Reihenfolge mit dem Nachbarn nach oben', () => {
+		expect(swapWithNeighbour(dims, 2, -1)).toEqual([{ id: 2, sortOrder: 10 }, { id: 1, sortOrder: 20 }])
+	})
+
+	it('tauscht die Reihenfolge mit dem Nachbarn nach unten', () => {
+		expect(swapWithNeighbour(dims, 2, 1)).toEqual([{ id: 2, sortOrder: 30 }, { id: 3, sortOrder: 20 }])
+	})
+
+	it('liefert null am Rand der Liste und bei unbekannter Dimension', () => {
+		expect(swapWithNeighbour(dims, 1, -1)).toBeNull()
+		expect(swapWithNeighbour(dims, 3, 1)).toBeNull()
+		expect(swapWithNeighbour(dims, 99, 1)).toBeNull()
+	})
+
+	it('trennt zwei Dimensionen mit gleichem sortOrder', () => {
+		const same = [{ id: 1, sortOrder: 0 }, { id: 2, sortOrder: 0 }]
+		const [moved, other] = swapWithNeighbour(same, 2, -1)
+		expect(moved.sortOrder).toBeLessThan(other.sortOrder)
 	})
 })

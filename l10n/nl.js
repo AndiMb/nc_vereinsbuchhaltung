@@ -5077,5 +5077,22 @@ OC.L10N.register("vereinsbuchhaltung", {
 	"Behoben: Die erste Forderung eines neuen Mitglieds entsteht rechtzeitig für den ersten Einzugstermin.": "Opgelost: de eerste vordering van een nieuw lid ontstaat op tijd voor de eerste incassodatum.",
 	"Hinweise auf neue Versionen": "Meldingen over nieuwe versies",
 	"Nach einem Update auf Neuerungen hinweisen": "Na een update op nieuwe functies wijzen",
-	"Nach einem Update zeigt die App Verwaltern, Buchhaltern und Revisoren einmal „Was ist neu?“, und Nextcloud meldet allen, die die App nutzen – auch Mitgliedern ohne Rolle –, dass die Vereinsbuchhaltung aktualisiert wurde. Ausgeschaltet entfällt beides für alle. Die Liste der Neuerungen bleibt über die Hilfe (?) erreichbar.": "Na een update toont de app beheerders, boekhouders en controleurs eenmalig “Wat is er nieuw?”, en Nextcloud meldt iedereen die de app gebruikt – ook leden zonder rol – dat Vereinsbuchhaltung is bijgewerkt. Uitgeschakeld vervalt beide voor iedereen. De lijst met wijzigingen blijft bereikbaar via Help (?)."
+	"Nach einem Update zeigt die App Verwaltern, Buchhaltern und Revisoren einmal „Was ist neu?“, und Nextcloud meldet allen, die die App nutzen – auch Mitgliedern ohne Rolle –, dass die Vereinsbuchhaltung aktualisiert wurde. Ausgeschaltet entfällt beides für alle. Die Liste der Neuerungen bleibt über die Hilfe (?) erreichbar.": "Na een update toont de app beheerders, boekhouders en controleurs eenmalig “Wat is er nieuw?”, en Nextcloud meldt iedereen die de app gebruikt – ook leden zonder rol – dat Vereinsbuchhaltung is bijgewerkt. Uitgeschakeld vervalt beide voor iedereen. De lijst met wijzigingen blijft bereikbaar via Help (?).",
+	"Deaktivieren": "Deactiveren",
+	"{singular} anlegen": "{singular} aanmaken",
+	"Noch kein Eintrag angelegt.": "Nog geen item aangemaakt.",
+	"Weitere Dimension anlegen": "Nog een dimensie aanmaken",
+	"Mehr als {max} Dimensionen sind nicht möglich.": "Meer dan {max} dimensies is niet mogelijk.",
+	"Dimension konnte nicht gespeichert werden": "Dimensie kon niet worden opgeslagen",
+	"Dimension löschen": "Dimensie verwijderen",
+	"Dimension „{name}\" löschen?": "Dimensie ‘{name}’ verwijderen?",
+	"Dimension gelöscht.": "Dimensie verwijderd.",
+	"Dimension umbenennen": "Dimensie hernoemen",
+	"Eine Dimension ist eine zusätzliche, unabhängige Zuordnung für jeden Betrag – zum Beispiel neben der Abteilung auch das Projekt.": "Een dimensie is een extra, onafhankelijke toewijzing voor elk bedrag – bijvoorbeeld naast de afdeling ook het project.",
+	"Bezeichnung (Mehrzahl)": "Naam (meervoud)",
+	"Bezeichnung (Einzahl)": "Naam (enkelvoud)",
+	"Kostenträger": "Kostendragers",
+	"Dimension angelegt.": "Dimensie aangemaakt.",
+	"Dimension konnte nicht angelegt werden": "Dimensie kon niet worden aangemaakt",
+	"Neben Kostenstellen lassen sich weitere Dimensionen anlegen, etwa Kostenträger für Projekte und Veranstaltungen.": "Naast kostenplaatsen kunt u verdere dimensies aanmaken, bijvoorbeeld kostendragers voor projecten en evenementen."
 }, "nplurals=2; plural=(n != 1);");

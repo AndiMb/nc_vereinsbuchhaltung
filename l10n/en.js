@@ -5077,5 +5077,22 @@ OC.L10N.register("vereinsbuchhaltung", {
 	"Behoben: Die erste Forderung eines neuen Mitglieds entsteht rechtzeitig für den ersten Einzugstermin.": "Fixed: the first claim of a new member is created in time for the first collection date.",
 	"Hinweise auf neue Versionen": "Notices about new versions",
 	"Nach einem Update auf Neuerungen hinweisen": "Point out what's new after an update",
-	"Nach einem Update zeigt die App Verwaltern, Buchhaltern und Revisoren einmal „Was ist neu?“, und Nextcloud meldet allen, die die App nutzen – auch Mitgliedern ohne Rolle –, dass die Vereinsbuchhaltung aktualisiert wurde. Ausgeschaltet entfällt beides für alle. Die Liste der Neuerungen bleibt über die Hilfe (?) erreichbar.": "After an update, the app shows administrators, bookkeepers and auditors “What's new?” once, and Nextcloud tells everyone who uses the app – members without a role included – that Vereinsbuchhaltung has been updated. Switched off, both are dropped for everyone. The list of changes stays available via Help (?)."
+	"Nach einem Update zeigt die App Verwaltern, Buchhaltern und Revisoren einmal „Was ist neu?“, und Nextcloud meldet allen, die die App nutzen – auch Mitgliedern ohne Rolle –, dass die Vereinsbuchhaltung aktualisiert wurde. Ausgeschaltet entfällt beides für alle. Die Liste der Neuerungen bleibt über die Hilfe (?) erreichbar.": "After an update, the app shows administrators, bookkeepers and auditors “What's new?” once, and Nextcloud tells everyone who uses the app – members without a role included – that Vereinsbuchhaltung has been updated. Switched off, both are dropped for everyone. The list of changes stays available via Help (?).",
+	"Deaktivieren": "Deactivate",
+	"{singular} anlegen": "Create {singular}",
+	"Noch kein Eintrag angelegt.": "No entry created yet.",
+	"Weitere Dimension anlegen": "Create another dimension",
+	"Mehr als {max} Dimensionen sind nicht möglich.": "More than {max} dimensions are not possible.",
+	"Dimension konnte nicht gespeichert werden": "Dimension could not be saved",
+	"Dimension löschen": "Delete dimension",
+	"Dimension „{name}\" löschen?": "Delete dimension “{name}”?",
+	"Dimension gelöscht.": "Dimension deleted.",
+	"Dimension umbenennen": "Rename dimension",
+	"Eine Dimension ist eine zusätzliche, unabhängige Zuordnung für jeden Betrag – zum Beispiel neben der Abteilung auch das Projekt.": "A dimension is an additional, independent assignment for every amount – for example the project alongside the department.",
+	"Bezeichnung (Mehrzahl)": "Name (plural)",
+	"Bezeichnung (Einzahl)": "Name (singular)",
+	"Kostenträger": "Cost units",
+	"Dimension angelegt.": "Dimension created.",
+	"Dimension konnte nicht angelegt werden": "Dimension could not be created",
+	"Neben Kostenstellen lassen sich weitere Dimensionen anlegen, etwa Kostenträger für Projekte und Veranstaltungen.": "Besides cost centres you can create further dimensions, for example cost units for projects and events."
 }, "nplurals=2; plural=(n != 1);");

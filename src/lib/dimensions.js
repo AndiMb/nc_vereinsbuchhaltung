@@ -47,3 +47,27 @@ export function hasMultiple(dimensions) {
 export function activeOf(dimensions) {
 	return (dimensions || []).filter((d) => d.active).sort((a, b) => a.sortOrder - b.sortOrder)
 }
+
+/**
+ * Neue `sortOrder`-Werte für „Nach oben“/„Nach unten“: die Dimension tauscht
+ * ihren Platz mit dem Nachbarn in der Reihenfolge `sortOrder` (bei Gleichstand
+ * nach `id`). Am Rand der Liste gibt es nichts zu tauschen.
+ *
+ * @param {Array} dimensions Dimensionen
+ * @param {number} id die zu verschiebende Dimension
+ * @param {number} direction -1 nach oben, 1 nach unten
+ * @return {Array<{id: number, sortOrder: number}>|null} die zwei zu speichernden Dimensionen, bewegte zuerst
+ */
+export function swapWithNeighbour(dimensions, id, direction) {
+	const sorted = [...(dimensions || [])].sort((a, b) => a.sortOrder - b.sortOrder || a.id - b.id)
+	const index = sorted.findIndex((d) => d.id === id)
+	const neighbour = sorted[index + direction]
+	if (index < 0 || !neighbour) { return null }
+	const moved = sorted[index]
+	// Bei gleichem sortOrder genügt ein Tausch nicht: die bewegte Dimension muss davor/dahinter landen.
+	const movedOrder = moved.sortOrder === neighbour.sortOrder ? neighbour.sortOrder + direction : neighbour.sortOrder
+	return [
+		{ id: moved.id, sortOrder: movedOrder },
+		{ id: neighbour.id, sortOrder: moved.sortOrder },
+	]
+}
