@@ -5,9 +5,22 @@ declare(strict_types=1);
 namespace OCA\Vereinsbuchhaltung\Tests\Unit;
 
 use OCA\Vereinsbuchhaltung\Db\Account;
+use OCA\Vereinsbuchhaltung\Db\AccountMapper;
 use OCA\Vereinsbuchhaltung\Db\BookingCostCenter;
+use OCA\Vereinsbuchhaltung\Db\BookingCostCenterMapper;
+use OCA\Vereinsbuchhaltung\Db\CostCenterBudgetMapper;
+use OCA\Vereinsbuchhaltung\Db\Dimension;
+use OCA\Vereinsbuchhaltung\Db\DimensionMapper;
+use OCA\Vereinsbuchhaltung\Db\JournalLineMapper;
+use OCA\Vereinsbuchhaltung\Db\LineAllocationMapper;
+use OCA\Vereinsbuchhaltung\Service\AuditService;
+use OCA\Vereinsbuchhaltung\Service\CostCenter\DimensionService;
+use OCA\Vereinsbuchhaltung\Service\CostCenterSettings;
 use OCA\Vereinsbuchhaltung\Service\LedgerAggregator;
+use OCA\Vereinsbuchhaltung\Service\PeriodService;
 use OCA\Vereinsbuchhaltung\Service\Report\CostCenterAllocationReportService;
+use OCP\AppFramework\Db\DoesNotExistException;
+use OCP\IL10N;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -323,5 +336,163 @@ class CostCenterAllocationReportTest extends TestCase {
 
 		$this->assertSame([], $report['centers']);
 		$this->assertFalse($report['planned']);
+	}
+
+	// ---- Auswertung je Dimension (#354) ----
+
+	private const STANDARD = 1;
+	private const TRAEGER = 2;
+
+	private function dimension(int $id, ?string $name, bool $default): Dimension {
+		$d = new Dimension();
+		$d->setId($id);
+		$d->setName($name);
+		$d->setSingular($name);
+		$d->setIsDefault($default);
+		$d->setActive(true);
+		return $d;
+	}
+
+	/**
+	 * Der Dienst mit echter DimensionService-Logik über Mapper-Doubles: SEN hat
+	 * keine Dimension (zählt zur Standarddimension), AJU die Standarddimension,
+	 * ALT die zweite.
+	 *
+	 * @param array<int, array{debit:int, credit:int}> $ledger
+	 * @param list<array{0:int, 1:int, 2:int, 3:int}> $allocations [Kostenstelle, Konto, Soll, Haben]
+	 * @param array<int, array{incomeCents:int, expenseCents:int}> $plans
+	 */
+	private function service(array $ledger, array $allocations, array $plans = []): CostCenterAllocationReportService {
+		$values = [];
+		foreach ($this->costCenters() as $value) {
+			$value->setDimensionId(match ($value->getId()) {
+				self::AJU => self::STANDARD,
+				self::ALT => self::TRAEGER,
+				default => null,
+			});
+			$values[] = $value;
+		}
+		$valueMapper = $this->createMock(BookingCostCenterMapper::class);
+		$valueMapper->method('findAll')->willReturn($values);
+
+		$default = $this->dimension(self::STANDARD, null, true);
+		$traeger = $this->dimension(self::TRAEGER, 'Kostenträger', false);
+		$dimensionMapper = $this->createMock(DimensionMapper::class);
+		$dimensionMapper->method('findDefault')->willReturn($default);
+		$dimensionMapper->method('find')->willReturnCallback(static fn (int $id): Dimension => match ($id) {
+			self::STANDARD => $default,
+			self::TRAEGER => $traeger,
+			default => throw new DoesNotExistException('weg'),
+		});
+		$dimensions = new DimensionService(
+			$dimensionMapper,
+			$valueMapper,
+			$this->createMock(IL10N::class),
+			$this->createMock(CostCenterSettings::class),
+			$this->createMock(AuditService::class),
+		);
+
+		$accounts = $this->createMock(AccountMapper::class);
+		$accounts->method('findAll')->willReturn($this->accounts());
+		$lines = $this->createMock(JournalLineMapper::class);
+		$lines->method('sumResultByAccount')->willReturn($ledger);
+		$allocationMapper = $this->createMock(LineAllocationMapper::class);
+		$allocationMapper->method('sumByCostCenterAndAccount')->willReturn(
+			array_map(static fn (array $a): array => ['costCenterId' => $a[0], 'accountId' => $a[1], 'debit' => $a[2], 'credit' => $a[3]], $allocations),
+		);
+		$periods = $this->createMock(PeriodService::class);
+		$periods->method('range')->willReturn([null, null]);
+		$budgets = $this->createMock(CostCenterBudgetMapper::class);
+		$budgets->method('findByPeriod')->willReturn($plans);
+
+		return new CostCenterAllocationReportService($accounts, $lines, $allocationMapper, $valueMapper, $periods, $dimensions, $budgets);
+	}
+
+	/** Zwei vollständig verteilte Dimensionen: jede Auswertung für sich, nie addiert. */
+	public function testZweiVollZugeordneteDimensionenZaehlenNichtDoppelt(): void {
+		$ledger = [self::AUSRUESTUNG => ['debit' => 10000, 'credit' => 0]];
+		$service = $this->service($ledger, [
+			[self::SEN, self::AUSRUESTUNG, 10000, 0],
+			[self::ALT, self::AUSRUESTUNG, 10000, 0],
+		]);
+
+		$first = $service->report('u', null, self::STANDARD);
+		$this->assertSame(['SEN'], array_column($first['centers'], 'code'));
+		$this->assertSame(10000, $this->center($first, 'SEN')['expenseCents']);
+		$this->assertSame(0, $first['unassigned']['expenseCents']);
+		$this->assertSame(-10000, $first['total']['resultCents']);
+		$this->assertSame($first['ledgerResultCents'], $first['total']['resultCents']);
+		$this->assertTrue($first['reconciled']);
+
+		$second = $service->report('u', null, self::TRAEGER);
+		$this->assertSame(['ALT'], array_column($second['centers'], 'code'));
+		$this->assertSame(10000, $this->center($second, 'ALT')['expenseCents']);
+		$this->assertSame(0, $second['unassigned']['expenseCents']);
+		$this->assertSame(-10000, $second['total']['resultCents']);
+		$this->assertTrue($second['reconciled']);
+	}
+
+	/** Was in einer Dimension nicht verteilt ist, bleibt dort „ohne“ – egal, was eine andere verteilt. */
+	public function testNichtVerteiltesBleibtInDerEigenenDimensionOhne(): void {
+		$ledger = [self::AUSRUESTUNG => ['debit' => 10000, 'credit' => 0]];
+		$service = $this->service($ledger, [[self::ALT, self::AUSRUESTUNG, 10000, 0]]);
+
+		$standard = $service->report('u', null, self::STANDARD);
+		$this->assertSame([], $standard['centers']);
+		$this->assertSame(10000, $standard['unassigned']['expenseCents']);
+	}
+
+	public function testOhneAngabeIstDieStandarddimension(): void {
+		$service = $this->service(
+			[self::AUSRUESTUNG => ['debit' => 10000, 'credit' => 0]],
+			[[self::SEN, self::AUSRUESTUNG, 6000, 0], [self::ALT, self::AUSRUESTUNG, 10000, 0]],
+		);
+
+		$this->assertSame($service->report('u', null, self::STANDARD), $service->report('u', null));
+		$this->assertSame(['SEN'], array_column($service->report('u', null)['centers'], 'code'));
+	}
+
+	/** Ein Wert ohne gespeicherte Dimension (SEN) gehört zur Standarddimension. */
+	public function testWertMitNullDimensionErscheintImStandardbericht(): void {
+		$service = $this->service(
+			[self::AUSRUESTUNG => ['debit' => 10000, 'credit' => 0]],
+			[[self::SEN, self::AUSRUESTUNG, 10000, 0]],
+		);
+
+		$this->assertNotNull($this->center($service->report('u', null), 'SEN'));
+		$this->assertNull($this->center($service->report('u', null, self::TRAEGER), 'SEN'));
+	}
+
+	public function testErgebnisNenntDieDimension(): void {
+		$service = $this->service([], []);
+
+		$this->assertSame(
+			['id' => self::STANDARD, 'name' => null, 'singular' => null, 'isDefault' => true],
+			$service->report('u', null)['dimension'],
+		);
+		$this->assertSame(
+			['id' => self::TRAEGER, 'name' => 'Kostenträger', 'singular' => 'Kostenträger', 'isDefault' => false],
+			$service->report('u', null, self::TRAEGER)['dimension'],
+		);
+	}
+
+	public function testUnbekannteDimensionWirft(): void {
+		$this->expectException(DoesNotExistException::class);
+		$this->service([], [])->report('u', null, 99);
+	}
+
+	/** Planwerte gehören zu Werten; in der Auswertung einer anderen Dimension fehlen sie. */
+	public function testPlanwerteNurInDerDimensionDesWerts(): void {
+		$service = $this->service(
+			[self::AUSRUESTUNG => ['debit' => 10000, 'credit' => 0]],
+			[],
+			[self::SEN => ['incomeCents' => 0, 'expenseCents' => 5000], self::ALT => ['incomeCents' => 0, 'expenseCents' => 7000]],
+		);
+
+		$standard = $service->report('u', 1, self::STANDARD);
+		$this->assertSame(['SEN'], array_column($standard['centers'], 'code'));
+		$this->assertSame(5000, $standard['centers'][0]['plan']['expenseCents']);
+		$traeger = $service->report('u', 1, self::TRAEGER);
+		$this->assertSame(['ALT'], array_column($traeger['centers'], 'code'));
 	}
 }

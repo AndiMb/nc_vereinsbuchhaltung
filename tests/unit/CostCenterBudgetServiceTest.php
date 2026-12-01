@@ -7,9 +7,11 @@ namespace OCA\Vereinsbuchhaltung\Tests\Unit;
 use OCA\Vereinsbuchhaltung\Db\BookingCostCenter;
 use OCA\Vereinsbuchhaltung\Db\BookingCostCenterMapper;
 use OCA\Vereinsbuchhaltung\Db\CostCenterBudgetMapper;
+use OCA\Vereinsbuchhaltung\Db\Dimension;
 use OCA\Vereinsbuchhaltung\Db\Period;
 use OCA\Vereinsbuchhaltung\Exception\PeriodNotFoundException;
 use OCA\Vereinsbuchhaltung\Service\CostCenter\CostCenterBudgetService;
+use OCA\Vereinsbuchhaltung\Service\CostCenter\DimensionService;
 use OCA\Vereinsbuchhaltung\Service\CostCenterSettings;
 use OCA\Vereinsbuchhaltung\Service\PeriodService;
 use OCP\AppFramework\Db\DoesNotExistException;
@@ -28,19 +30,30 @@ class CostCenterBudgetServiceTest extends TestCase {
 	private BookingCostCenterMapper&MockObject $costCenters;
 	private CostCenterBudgetMapper&MockObject $budgets;
 	private PeriodService&MockObject $periods;
+	private DimensionService&MockObject $dimensions;
 
 	protected function setUp(): void {
 		$this->settings = $this->createMock(CostCenterSettings::class);
 		$this->costCenters = $this->createMock(BookingCostCenterMapper::class);
 		$this->budgets = $this->createMock(CostCenterBudgetMapper::class);
 		$this->periods = $this->createMock(PeriodService::class);
+		// Standarddimension 1 mit den Werten 3 und 4; die Dimension 2 trägt den Wert 8.
+		$default = new Dimension();
+		$default->setId(1);
+		$default->setIsDefault(true);
+		$other = new Dimension();
+		$other->setId(2);
+		$this->dimensions = $this->createMock(DimensionService::class);
+		$this->dimensions->method('resolve')->willReturnCallback(static fn (string $userId, ?int $id): Dimension => $id === 2 ? $other : $default);
+		$this->dimensions->method('ensureDefault')->willReturn($default);
+		$this->dimensions->method('valueDimensions')->willReturn([3 => 1, 4 => 1, 8 => 2]);
 	}
 
 	private function service(bool $enabled = true): CostCenterBudgetService {
 		$this->settings->method('isEnabled')->willReturn($enabled);
 		$l10n = $this->createMock(IL10N::class);
 		$l10n->method('t')->willReturnCallback(static fn (string $text, array $params = []): string => vsprintf($text, $params));
-		return new CostCenterBudgetService($this->settings, $this->costCenters, $this->budgets, $this->periods, $l10n);
+		return new CostCenterBudgetService($this->settings, $this->costCenters, $this->budgets, $this->periods, $this->dimensions, $l10n);
 	}
 
 	private function known(): void {
@@ -107,5 +120,18 @@ class CostCenterBudgetServiceTest extends TestCase {
 			[['costCenterId' => 3, 'incomeCents' => 250000, 'expenseCents' => 0]],
 			$this->service(false)->forPeriod('u', 7),
 		);
+	}
+
+	public function testForPeriodNurWerteDerDimension(): void {
+		$this->periods->method('find')->willReturn(new Period());
+		$this->budgets->method('findByPeriod')->with(7)->willReturn([
+			3 => ['incomeCents' => 100, 'expenseCents' => 0],
+			8 => ['incomeCents' => 0, 'expenseCents' => 200],
+		]);
+		$service = $this->service();
+
+		$this->assertSame([['costCenterId' => 3, 'incomeCents' => 100, 'expenseCents' => 0]], $service->forPeriod('u', 7));
+		$this->assertSame([['costCenterId' => 3, 'incomeCents' => 100, 'expenseCents' => 0]], $service->forPeriod('u', 7, 1));
+		$this->assertSame([['costCenterId' => 8, 'incomeCents' => 0, 'expenseCents' => 200]], $service->forPeriod('u', 7, 2));
 	}
 }

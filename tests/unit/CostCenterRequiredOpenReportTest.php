@@ -6,6 +6,8 @@ namespace OCA\Vereinsbuchhaltung\Tests\Unit;
 
 use OCA\Vereinsbuchhaltung\Db\Account;
 use OCA\Vereinsbuchhaltung\Db\BookingCostCenter;
+use OCA\Vereinsbuchhaltung\Db\Dimension;
+use OCA\Vereinsbuchhaltung\Service\CostCenter\DimensionService;
 use OCA\Vereinsbuchhaltung\Service\Export\CostCenterAllocationExport;
 use OCA\Vereinsbuchhaltung\Service\PeriodService;
 use OCA\Vereinsbuchhaltung\Service\Report\CostCenterAllocationReportService;
@@ -104,6 +106,20 @@ class CostCenterRequiredOpenReportTest extends TestCase {
 		$this->assertSame(['5300', '5400'], array_column($report['requiredOpen'], 'number'));
 	}
 
+	/** „Kostenstelle verpflichtend“ gilt nur für die Standarddimension; in jeder anderen entfällt die Prüfung. */
+	public function testPflichtkontenNurImStandardbericht(): void {
+		$ledger = [self::AUSRUESTUNG => ['debit' => 100000, 'credit' => 0]];
+		$accounts = [$this->account(self::AUSRUESTUNG, 'expense', 'Ausrüstung', true)];
+
+		$standard = CostCenterAllocationReportService::compute($accounts, $ledger, [], []);
+		$other = CostCenterAllocationReportService::compute($accounts, $ledger, [], [], [], false);
+
+		$this->assertCount(1, $standard['requiredOpen']);
+		$this->assertSame([], $other['requiredOpen']);
+		unset($standard['requiredOpen'], $other['requiredOpen']);
+		$this->assertSame($standard, $other);
+	}
+
 	public function testDieUebrigenSummenBleibenUnveraendert(): void {
 		$ledger = [self::AUSRUESTUNG => ['debit' => 100000, 'credit' => 0]];
 		$with = $this->compute($ledger, [[self::SEN, self::AUSRUESTUNG, 60000, 0]]);
@@ -139,7 +155,19 @@ class CostCenterRequiredOpenReportTest extends TestCase {
 			$l10n,
 			ClubClockStub::at('2026-11-12 10:00:00'),
 			ClubCurrencyStub::of($this),
+			$this->dimensions(),
 		);
+	}
+
+	private function dimensions(): DimensionService {
+		$dimension = new Dimension();
+		$dimension->setId(1);
+		$dimension->setIsDefault(true);
+		$dimensions = $this->createMock(DimensionService::class);
+		$dimensions->method('resolve')->willReturn($dimension);
+		$dimensions->method('label')->willReturnCallback(static fn (Dimension $d, bool $plural = true): string => $plural ? 'Kostenstellen' : 'Kostenstelle');
+		$dimensions->method('csvLabel')->willReturn('Kostenstellen');
+		return $dimensions;
 	}
 
 	private const OPEN = [['accountId' => self::AUSRUESTUNG, 'number' => '5300', 'name' => 'Ausrüstung', 'amountCents' => 40000, 'kind' => 'expense']];

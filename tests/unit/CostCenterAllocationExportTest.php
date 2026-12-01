@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace OCA\Vereinsbuchhaltung\Tests\Unit;
 
+use OCA\Vereinsbuchhaltung\Db\Dimension;
+use OCA\Vereinsbuchhaltung\Service\CostCenter\DimensionService;
 use OCA\Vereinsbuchhaltung\Service\Export\CostCenterAllocationExport;
 use OCA\Vereinsbuchhaltung\Service\PeriodService;
 use OCA\Vereinsbuchhaltung\Service\Report\CostCenterAllocationReportService;
@@ -48,7 +50,21 @@ class CostCenterAllocationExportTest extends TestCase {
 		] + ($planned ? ['planned' => true] : []);
 	}
 
-	private function export(bool $reconciled = true, bool $planned = false): CostCenterAllocationExport {
+	/** Die Standarddimension, unbenannt oder mit eigenem Namen (Mehrzahl, Einzahl). */
+	private function dimensions(?string $name = null, ?string $singular = null): DimensionService {
+		$dimension = new Dimension();
+		$dimension->setId(1);
+		$dimension->setName($name);
+		$dimension->setSingular($singular);
+		$dimension->setIsDefault(true);
+		$dimensions = $this->createMock(DimensionService::class);
+		$dimensions->method('resolve')->willReturn($dimension);
+		$dimensions->method('label')->willReturnCallback(static fn (Dimension $d, bool $plural = true): string => ($plural ? $d->getName() : $d->getSingular()) ?? ($plural ? 'Kostenstellen' : 'Kostenstelle'));
+		$dimensions->method('csvLabel')->willReturnCallback(static fn (Dimension $d): string => $d->getName() ?? 'Kostenstellen');
+		return $dimensions;
+	}
+
+	private function export(bool $reconciled = true, bool $planned = false, ?DimensionService $dimensions = null): CostCenterAllocationExport {
 		$service = $this->createMock(CostCenterAllocationReportService::class);
 		$service->method('report')->willReturn($this->report($reconciled, $planned));
 		$config = $this->createMock(IAppConfig::class);
@@ -62,6 +78,7 @@ class CostCenterAllocationExportTest extends TestCase {
 			$l10n,
 			ClubClockStub::at('2026-11-11 10:00:00'),
 			ClubCurrencyStub::of($this),
+			$dimensions ?? $this->dimensions(),
 		);
 	}
 
@@ -140,5 +157,38 @@ class CostCenterAllocationExportTest extends TestCase {
 		$this->assertContains(['AJU A-Junioren', 'Plan Ausgaben', '', '', '550,00'], $rows);
 		// Die Kostenstelle ohne Plan bekommt keine Planzeilen.
 		$this->assertCount(8, $rows);
+	}
+
+	// ---- Auswertung je Dimension (#354) ----
+
+	/**
+	 * Die feste CSV-Überschrift der unbenannten Standarddimension bleibt, was sie
+	 * war („Kostenstelle“): bestehende Auswertungen der Datei dürfen nicht brechen.
+	 */
+	public function testKopfspalteBeiUnbenannterStandarddimensionIstKostenstellen(): void {
+		$this->assertSame(['Kostenstelle', 'Art', 'Konto-Nr.', 'Konto', 'Betrag (EUR)'], $this->csvRows($this->export())[0]);
+	}
+
+	public function testKopfspalteBeiAndererDimensionIstIhrName(): void {
+		$export = $this->export(true, false, $this->dimensions('Kostenträger', 'Kostenträger'));
+		$rows = $this->csvRows($export);
+
+		$this->assertSame(['Kostenträger', 'Art', 'Konto-Nr.', 'Konto', 'Betrag (EUR)'], $rows[0]);
+		$this->assertContains(['Ohne Kostenträger', 'Ausgabe', '5400', 'Miete', '1.234,56'], $rows);
+
+		$html = $export->html('u', null, 1);
+		$this->assertStringContainsString('Kostenträger', $html);
+		$this->assertStringContainsString('<h2>Ohne Kostenträger</h2>', $html);
+		$this->assertStringNotContainsString('Ohne Kostenstelle', $html);
+	}
+
+	/** Ohne Dimensionsangabe und bei unbenannter Standarddimension bleibt die Ausgabe wie vor dem Umbau. */
+	public function testAusgabeOhneDimensionIstUnveraendert(): void {
+		$html = $this->export()->html('u', null);
+		$this->assertStringContainsString('<h2>Ohne Kostenstelle</h2>', $html);
+		$this->assertStringContainsString('<title>TSV Beispiel – Kostenstellen</title>', $html);
+		$this->assertSame($html, $this->export()->html('u', null, 1));
+		$this->assertSame($this->csvRows($this->export()), $this->csvRows($this->export(true, false, $this->dimensions())));
+		$this->assertContains(['Ohne Kostenstelle', 'Ausgabe', '5400', 'Miete', '1.234,56'], $this->csvRows($this->export()));
 	}
 }

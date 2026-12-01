@@ -4554,6 +4554,7 @@ OC.L10N.register("vereinsbuchhaltung", {
 	"✓ Das Ergebnis entspricht dem Ergebnis laut Kontensalden.": "✓ Het resultaat komt overeen met het resultaat volgens de rekeningsaldi.",
 	"Das Ergebnis weicht vom Ergebnis laut Kontensalden ({amount}) ab.": "Het resultaat wijkt af van het resultaat volgens de rekeningsaldi ({amount}).",
 	"Ohne Kostenstelle": "Zonder kostenplaats",
+	"Ohne %1$s": "Zonder %1$s",
 	"Der Bericht konnte nicht geladen werden": "Het rapport kon niet worden geladen",
 	"Kostenstellen": "Kostenplaatsen",
 	"Druckfertiger Bericht je Kostenstelle (öffnet in neuem Tab, dort drucken oder als PDF speichern)": "Afdrukklaar rapport per kostenplaats (opent in een nieuw tabblad; daar afdrukken of als pdf opslaan)",

@@ -4554,6 +4554,7 @@ OC.L10N.register("vereinsbuchhaltung", {
 	"✓ Das Ergebnis entspricht dem Ergebnis laut Kontensalden.": "✓ The result matches the result according to the account balances.",
 	"Das Ergebnis weicht vom Ergebnis laut Kontensalden ({amount}) ab.": "The result differs from the result according to the account balances ({amount}).",
 	"Ohne Kostenstelle": "Without cost centre",
+	"Ohne %1$s": "Without %1$s",
 	"Der Bericht konnte nicht geladen werden": "The report could not be loaded",
 	"Kostenstellen": "Cost centres",
 	"Druckfertiger Bericht je Kostenstelle (öffnet in neuem Tab, dort drucken oder als PDF speichern)": "Print-ready report per cost centre (opens in a new tab; print or save as PDF there)",

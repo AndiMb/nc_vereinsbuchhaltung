@@ -5,11 +5,14 @@ declare(strict_types=1);
 namespace OCA\Vereinsbuchhaltung\Service\Export;
 
 use OCA\Vereinsbuchhaltung\AppInfo\Application;
+use OCA\Vereinsbuchhaltung\Db\Dimension;
 use OCA\Vereinsbuchhaltung\Service\ClubClock;
 use OCA\Vereinsbuchhaltung\Service\ClubCurrency;
+use OCA\Vereinsbuchhaltung\Service\CostCenter\DimensionService;
 use OCA\Vereinsbuchhaltung\Service\CsvFormatter;
 use OCA\Vereinsbuchhaltung\Service\PeriodService;
 use OCA\Vereinsbuchhaltung\Service\Report\CostCenterAllocationReportService;
+use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\IAppConfig;
 use OCP\IL10N;
 
@@ -30,13 +33,19 @@ class CostCenterAllocationExport {
 		private IL10N $l10n,
 		private ClubClock $clock,
 		private ClubCurrency $currency,
+		private DimensionService $dimensions,
 	) {
 	}
 
-	public function html(string $userId, ?int $periodId): string {
-		$report = $this->report->report($userId, $periodId);
+	/**
+	 * @param int|null $dimensionId `null` = Standarddimension
+	 * @throws DoesNotExistException bei unbekannter Dimension
+	 */
+	public function html(string $userId, ?int $periodId, ?int $dimensionId = null): string {
+		$dimension = $this->dimensions->resolve($userId, $dimensionId);
+		$report = $this->report->report($userId, $periodId, $dimensionId);
 		$clubName = $this->config->getValueString(Application::APP_ID, 'club_name', '');
-		$heading = $this->l10n->t('Kostenstellen');
+		$heading = $this->dimensions->label($dimension);
 		$meta = implode(' · ', [
 			PrintableReportPage::escape($this->l10n->t('Zeitraum: %s', [$this->periodLabel($userId, $periodId)])),
 			PrintableReportPage::escape($this->l10n->t('Erstellt am %s', [ReportFormat::date($this->clock->today())])),
@@ -53,7 +62,7 @@ class CostCenterAllocationExport {
 			}
 			$h .= $this->block($title, $center, $center['plan'] ?? null);
 		}
-		$h .= $this->block($this->l10n->t('Ohne Kostenstelle'), $report['unassigned']);
+		$h .= $this->block($this->without($dimension, true), $report['unassigned']);
 
 		$h .= '<section><table>'
 			. $this->sumRow($this->l10n->t('Einnahmen gesamt'), $report['total']['incomeCents'])
@@ -74,11 +83,16 @@ class CostCenterAllocationExport {
 
 	/**
 	 * Format: Kostenstelle;Art;Konto-Nr.;Konto;Betrag (EUR), dazu die Schlusszeile "Gesamt".
+	 * Bei einer benannten Dimension heißt die erste Spalte wie sie (#354).
+	 *
+	 * @param int|null $dimensionId `null` = Standarddimension
+	 * @throws DoesNotExistException bei unbekannter Dimension
 	 */
-	public function csv(string $userId, ?int $periodId): CsvFile {
-		$report = $this->report->report($userId, $periodId);
+	public function csv(string $userId, ?int $periodId, ?int $dimensionId = null): CsvFile {
+		$dimension = $this->dimensions->resolve($userId, $dimensionId);
+		$report = $this->report->report($userId, $periodId, $dimensionId);
 		$csv = self::BOM;
-		$csv .= CsvFormatter::line(['Kostenstelle', 'Art', 'Konto-Nr.', 'Konto', 'Betrag (' . $this->currency->code() . ')']);
+		$csv .= CsvFormatter::line([$this->isNamed($dimension) ? $this->dimensions->csvLabel($dimension) : 'Kostenstelle', 'Art', 'Konto-Nr.', 'Konto', 'Betrag (' . $this->currency->code() . ')']);
 
 		// Pflichtkonten mit offenem Betrag (Issue #334) vorweg.
 		foreach ($report['requiredOpen'] ?? [] as $row) {
@@ -89,7 +103,7 @@ class CostCenterAllocationExport {
 		foreach ($report['centers'] as $center) {
 			$blocks[] = [trim($center['code'] . ' ' . $center['name']), $center];
 		}
-		$blocks[] = ['Ohne Kostenstelle', $report['unassigned']];
+		$blocks[] = [$this->without($dimension, false), $report['unassigned']];
 		foreach ($blocks as [$label, $block]) {
 			// Budget der Kostenstelle (Issue #335): zwei Zeilen ohne Konto, vor ihren Ist-Zeilen.
 			if (($block['plan'] ?? null) !== null) {
@@ -108,6 +122,22 @@ class CostCenterAllocationExport {
 			? AttachmentArchive::slug($this->periods->find($userId, (int)$periodId)->getLabel())
 			: 'alle_zeitraeume';
 		return new CsvFile($csv, 'kostenstellen_' . $slug . '.csv');
+	}
+
+	private function isNamed(Dimension $dimension): bool {
+		return $dimension->getName() !== null && $dimension->getName() !== '';
+	}
+
+	/**
+	 * „Ohne Kostenstelle“ bzw. „Ohne <Einzahl>“. Die unbenannte Standarddimension
+	 * behält den bestehenden Text samt Übersetzungen; im CSV bleibt er deutsch.
+	 */
+	private function without(Dimension $dimension, bool $translate): string {
+		if (!$this->isNamed($dimension)) {
+			return $translate ? $this->l10n->t('Ohne Kostenstelle') : 'Ohne Kostenstelle';
+		}
+		$singular = $this->dimensions->label($dimension, false);
+		return $translate ? $this->l10n->t('Ohne %1$s', [$singular]) : 'Ohne ' . $singular;
 	}
 
 	private function periodLabel(string $userId, ?int $periodId): string {
