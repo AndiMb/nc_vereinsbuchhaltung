@@ -1409,18 +1409,25 @@ Die Auswertung nach Kostenträgern zeigt, was das Fest insgesamt gekostet hat.
 Die Auswertung nach Kostenstellen zeigt, was die Jugend über alle Vorhaben
 hinweg ausgegeben hat. Beide Zuordnungen gelten für denselben Betrag; die
 Summen aller Dimensionen dürfen also den Betrag übersteigen – 100 € können
-zugleich ganz zur Jugend und ganz zum Sommerfest gehören.
+zugleich ganz zur Jugend und ganz zum Sommerfest gehören. Die Grenze gilt je
+Dimension für sich: Innerhalb einer Buchungszeile dürfen die Beträge einer
+Dimension zusammen höchstens den Betrag der Zeile ergeben.
 
 **Anlegen, umbenennen, deaktivieren, löschen:** Tab **Berichte →
 Kostenstellen → Kostenstellen verwalten**. Dort legt **Weitere Dimension
 anlegen** eine neue an: Sie geben die Bezeichnung in der Mehrzahl und in der
-Einzahl ein, z. B. „Kostenträger“ und „Kostenträger“ oder „Budgetjahre“ und
-„Budgetjahr“. Jede Dimension hat einen eigenen Block mit ihren Einträgen, die
-Sie wie Kostenstellen anlegen und pflegen. Eine Dimension lässt sich
-**umbenennen**, mit den Pfeilen in der Reihenfolge verschieben und
-**deaktivieren**. **Löschen** geht nur, solange sie noch keinen Eintrag hat;
-sonst deaktivieren Sie sie. Auch die Dimension „Kostenstellen“ lässt sich
-umbenennen und deaktivieren, aber nicht löschen.
+Einzahl ein (je höchstens 64 Zeichen), z. B. „Kostenträger“ und
+„Kostenträger“ oder „Budgetjahre“ und „Budgetjahr“. Jede Dimension hat einen
+eigenen Block mit ihren Einträgen, die Sie wie Kostenstellen anlegen und
+pflegen. Eine Dimension lässt sich **umbenennen**, mit **Nach oben** und
+**Nach unten** in der Reihenfolge verschieben und **deaktivieren**.
+**Löschen** geht nur, solange sie noch keinen Eintrag hat; sonst deaktivieren
+Sie sie. Auch die Dimension „Kostenstellen“ lässt sich umbenennen und
+deaktivieren, aber nicht löschen. Deaktivieren Sie die erste Dimension
+(„Kostenstellen“), fallen damit auch alle Vorgaben weg – aus Importregeln,
+Rechnungspositionen, Beitragsgruppen und dem Sammelimport. Eine Dimension
+bleibt immer aktiv: Die letzte aktive lässt sich weder deaktivieren noch
+löschen.
 
 **Zuordnen beim Buchen:** Im Buchungsdialog erscheint je aktiver Dimension ein
 eigenes Feld, beschriftet mit dem Namen der Dimension. Es verhält sich wie das
@@ -1431,8 +1438,9 @@ Dialog der Auslagen. In der Buchungsliste trägt die Zeile je Dimension ein
 Etikett.
 
 **Auswerten:** Gibt es mehr als eine Dimension, steht im Bericht über den
-Zahlen das Feld **Auswertung nach**. Sie wählen die Dimension; Überschriften,
-Budget, Druck und CSV folgen der Auswahl. Im Tab Berichte heißt der Eintrag
+Zahlen das Feld **Auswertung nach**. Es nennt auch deaktivierte Dimensionen,
+denn ihre bisherigen Zuordnungen bleiben auswertbar. Sie wählen die
+Dimension; Überschriften, Budget, Druck und CSV folgen der Auswahl. Im Tab Berichte heißt der Eintrag
 dann **Kostenstellen und Dimensionen**. Die Journal-Exportdatei (CSV) bekommt
 je Dimension eine eigene letzte Spalte, benannt nach der Dimension.
 

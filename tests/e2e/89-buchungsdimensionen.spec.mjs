@@ -117,11 +117,16 @@ test.describe('Buchungsdimensionen: Kostenstellen und Kostenträger', () => {
 
 	test.afterAll(async ({ request }) => {
 		// Buchungen, Werte und die zusätzliche Dimension gehen mit dem Bestand;
-		// danach gibt es wieder genau die Standarddimension.
-		await api.resetBook(request)
-		await setModule(request, true)
-		expect(await api.getJson(request, '/dimensions')).toHaveLength(1)
-		await setModule(request, false)
+		// danach gibt es wieder genau die Standarddimension. Ausgeschaltet wird
+		// das Modul auch, wenn diese Prüfung scheitert - sonst liefen die
+		// folgenden Specs mit eingeschalteten Kostenstellen.
+		try {
+			await api.resetBook(request)
+			await setModule(request, true)
+			expect(await api.getJson(request, '/dimensions')).toHaveLength(1)
+		} finally {
+			await setModule(request, false)
+		}
 	})
 
 	test('Kostenträger über die Oberfläche anlegen, mit Wert SOFE', async ({ page, request }) => {
@@ -194,6 +199,8 @@ test.describe('Buchungsdimensionen: Kostenstellen und Kostenträger', () => {
 		await expect.poll(async () => (await lineOf(request, FAHRZEUG))?.cents).toEqual([[s.ALL.id, 25000], [s.SOFE.id, 25000]])
 	})
 
+	// Die genauen Summen gelten nur, solange dieser Test vor „Bankumsatz
+	// aufteilen“ läuft: der bucht weitere Beträge auf dieselben Werte.
 	test('Bericht: Auswertung nach Kostenträger (Deep-Link) und nach Kostenstellen', async ({ page, request }) => {
 		const s = await ensureBookings(request)
 

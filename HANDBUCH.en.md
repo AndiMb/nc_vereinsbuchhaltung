@@ -1376,17 +1376,23 @@ The evaluation by cost unit shows what the fair cost in total. The evaluation
 by cost centre shows what the youth department spent across all projects.
 Both assignments apply to the same amount, so the totals of all dimensions
 may exceed the amount – 100 € can belong entirely to the youth department and
-entirely to the summer fair at the same time.
+entirely to the summer fair at the same time. The limit applies to each
+dimension on its own: within one entry line, the amounts of one dimension may
+add up to at most the amount of the line.
 
 **Creating, renaming, deactivating, deleting:** tab **Reports → Cost centres
 → Manage cost centres**. There **Create another dimension** adds a new one:
-you enter the name in the plural and in the singular, e.g. "Kostenträger" and
-"Kostenträger", or "Budgetjahre" and "Budgetjahr". Each dimension has a block
-of its own with its entries, which you create and maintain like cost centres.
-A dimension can be **renamed**, moved in the order with the arrows and
-**deactivated**. It can be **deleted** only as long as it has no entry; otherwise
-deactivate it. The dimension "Kostenstellen" can also be renamed and
-deactivated, but not deleted.
+you enter the name in the plural and in the singular (at most 64 characters
+each), e.g. "Kostenträger" and "Kostenträger", or "Budgetjahre" and
+"Budgetjahr". Each dimension has a block of its own with its entries, which
+you create and maintain like cost centres. A dimension can be **renamed**,
+moved in the order with **Up** and **Down** and **deactivated**. It can be
+**deleted** only as long as it has no entry; otherwise deactivate it. The
+dimension "Kostenstellen" can also be renamed and deactivated, but not
+deleted. Deactivating the first dimension ("Kostenstellen") also switches off
+all defaults – from import rules, invoice items, contribution groups and the
+bulk import. One dimension always stays active: the last active one can be
+neither deactivated nor deleted.
 
 **Assigning when booking:** the entry dialog shows one field per active
 dimension, labelled with the name of the dimension. It behaves like the cost
@@ -1397,8 +1403,9 @@ and to the expense claim dialog. In the entry list the line carries one label
 per dimension.
 
 **Evaluating:** if there is more than one dimension, the report shows the
-field **Report by** above the figures. You choose the dimension; headings,
-budget, print page and CSV follow the choice. In the Reports tab the entry is
+field **Report by** above the figures. It also lists deactivated dimensions,
+because their existing assignments remain available for evaluation. You
+choose the dimension; headings, budget, print page and CSV follow the choice. In the Reports tab the entry is
 then called **Cost centres and dimensions**. The journal export (CSV) gets
 one last column per dimension, named after the dimension.
 
