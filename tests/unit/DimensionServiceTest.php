@@ -199,4 +199,94 @@ class DimensionServiceTest extends TestCase {
 			['id' => 2, 'name' => 'Projekte', 'singular' => 'Projekt', 'sortOrder' => 1, 'active' => true, 'isDefault' => false, 'valueCount' => 10],
 		], $rows);
 	}
+
+	// ---- Letzte aktive Dimension bleibt ----
+
+	public function testLetzteAktiveDimensionLaesstSichNichtDeaktivieren(): void {
+		$this->mapper->expects($this->never())->method('update');
+		$this->expectException(\InvalidArgumentException::class);
+		$this->expectExceptionMessage('Mindestens eine Dimension muss aktiv bleiben.');
+		$this->service()->update(1, 'u', null, null, false);
+	}
+
+	public function testLetzteAktiveNebenInaktivenLaesstSichNichtDeaktivieren(): void {
+		$this->stored[] = $this->dimension(2, 'Projekte', 'Projekt', 1, false, false);
+		$this->mapper->expects($this->never())->method('update');
+		$this->expectException(\InvalidArgumentException::class);
+		$this->expectExceptionMessage('Mindestens eine Dimension muss aktiv bleiben.');
+		$this->service()->update(1, 'u', null, null, false);
+	}
+
+	public function testDeaktivierenGehtSolangeEineAndereAktivBleibt(): void {
+		$this->stored[] = $this->dimension(2, 'Projekte', 'Projekt', 1);
+		$this->assertFalse($this->service()->update(1, 'u', null, null, false)->isActive());
+	}
+
+	/** Eine schon inaktive Dimension umbenennen bleibt möglich, auch wenn sonst keine aktiv ist. */
+	public function testInaktiveUmbenennenOhneAktiveDimensionIstErlaubt(): void {
+		$this->stored[0]->setActive(false);
+		$d = $this->service()->update(1, 'u', 'Abteilungen', 'Abteilung', false);
+		$this->assertSame('Abteilungen', $d->getName());
+	}
+
+	public function testLoeschenDerLetztenAktivenWirdAbgelehnt(): void {
+		$this->stored[0]->setActive(false);
+		$this->stored[] = $this->dimension(2, 'Projekte', 'Projekt', 1);
+		$this->values->method('countByDimension')->willReturn(0);
+		$this->mapper->expects($this->never())->method('delete');
+		$this->expectException(\InvalidArgumentException::class);
+		$this->expectExceptionMessage('Mindestens eine Dimension muss aktiv bleiben.');
+		$this->service()->delete(2, 'u');
+	}
+
+	public function testLoeschenEinerInaktivenNebenDerLetztenAktivenGeht(): void {
+		$this->stored[] = $this->dimension(2, 'Projekte', 'Projekt', 1, false, false);
+		$this->values->method('countByDimension')->willReturn(0);
+		$this->mapper->expects($this->once())->method('delete');
+		$this->service()->delete(2, 'u');
+	}
+
+	// ---- Namenslänge und Reihenfolge ----
+
+	public function testNameUeber64ZeichenWirdAbgelehnt(): void {
+		$this->mapper->expects($this->never())->method('insert');
+		$this->expectException(\InvalidArgumentException::class);
+		$this->expectExceptionMessage('Eine Bezeichnung darf höchstens 64 Zeichen lang sein.');
+		$this->service()->create('u', str_repeat('a', 65), 'Projekt');
+	}
+
+	public function testEinzahlUeber64ZeichenWirdBeimUmbenennenAbgelehnt(): void {
+		$this->mapper->expects($this->never())->method('update');
+		$this->expectException(\InvalidArgumentException::class);
+		$this->expectExceptionMessage('Eine Bezeichnung darf höchstens 64 Zeichen lang sein.');
+		$this->service()->update(1, 'u', 'Abteilungen', str_repeat('b', 65), true);
+	}
+
+	/** Gezählt werden Zeichen, nicht Bytes: 64 Umlaute (128 Bytes) passen. */
+	public function testGrenzeZaehltZeichenNichtBytes(): void {
+		$name = str_repeat('ä', 64);
+		$d = $this->service()->create('u', '  ' . $name . '  ', 'Ä');
+		$this->assertSame($name, $d->getName());
+	}
+
+	public function testReihenfolgeAusserhalbDesBereichsWirdAbgelehnt(): void {
+		$this->stored[] = $this->dimension(2, 'Projekte', 'Projekt', 1);
+		$this->mapper->expects($this->never())->method('update');
+		$this->expectException(\InvalidArgumentException::class);
+		$this->expectExceptionMessage('Die Reihenfolge ist ungültig.');
+		$this->service()->update(2, 'u', 'Projekte', 'Projekt', true, 2147483647);
+	}
+
+	/** „Nach oben“ kann bei gleichem Rang unter 0 rutschen (siehe swapWithNeighbour); das bleibt erlaubt. */
+	public function testKleineNegativeReihenfolgeIstErlaubt(): void {
+		$this->stored[] = $this->dimension(2, 'Projekte', 'Projekt', 0);
+		$this->assertSame(-1, $this->service()->update(2, 'u', 'Projekte', 'Projekt', true, -1)->getSortOrder());
+	}
+
+	public function testSehrKleineReihenfolgeWirdAbgelehnt(): void {
+		$this->stored[] = $this->dimension(2, 'Projekte', 'Projekt', 1);
+		$this->expectException(\InvalidArgumentException::class);
+		$this->expectExceptionMessage('Die Reihenfolge ist ungültig.');
+		$this->service()->update(2, 'u', 'Projekte', 'Projekt', true, -2147483648);
+	}
 }

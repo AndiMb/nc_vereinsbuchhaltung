@@ -5,19 +5,19 @@
 		</p>
 
 		<section v-for="d in sortedDimensions" :key="d.id" class="vbh-dim-block">
-			<div v-if="multiple || canWrite" class="vbh-dim-head">
-				<h4 v-if="multiple" :id="'vbh-dim-' + d.id">
+			<div v-if="actionsOf(d).heading || canWrite" class="vbh-dim-head">
+				<h4 v-if="actionsOf(d).heading" :id="'vbh-dim-' + d.id">
 					{{ dimensionLabel(d, true) }}<span v-if="!d.active" class="vbh-dim-off"> ({{ t('inaktiv') }})</span>
 				</h4>
 				<div
 					v-if="canWrite"
 					class="vbh-dim-actions"
 					role="group"
-					:aria-labelledby="multiple ? 'vbh-dim-' + d.id : undefined">
+					:aria-labelledby="actionsOf(d).heading ? 'vbh-dim-' + d.id : undefined">
 					<NcButton variant="tertiary" size="small" @click="dialogDimension = d">
 						{{ t('Umbenennen') }}
 					</NcButton>
-					<template v-if="multiple">
+					<template v-if="actionsOf(d).move">
 						<NcButton
 							variant="tertiary"
 							size="small"
@@ -32,17 +32,21 @@
 							@click="move(d, 1)">
 							{{ t('Nach unten') }}
 						</NcButton>
-						<NcButton variant="tertiary" size="small" @click="toggleActive(d)">
-							{{ d.active ? t('Deaktivieren') : t('Aktivieren') }}
-						</NcButton>
-						<NcButton
-							v-if="!d.isDefault"
-							variant="error"
-							size="small"
-							@click="removeDimension(d)">
-							{{ t('Löschen') }}
-						</NcButton>
 					</template>
+					<NcButton
+						v-if="actionsOf(d).toggle"
+						variant="tertiary"
+						size="small"
+						@click="toggleActive(d)">
+						{{ d.active ? t('Deaktivieren') : t('Aktivieren') }}
+					</NcButton>
+					<NcButton
+						v-if="actionsOf(d).remove"
+						variant="error"
+						size="small"
+						@click="removeDimension(d)">
+						{{ t('Löschen') }}
+					</NcButton>
 				</div>
 			</div>
 
@@ -146,7 +150,7 @@ import { useAuth } from '../composables/useAuth.js'
 import { useBookingCostCenters } from '../composables/useBookingCostCenters.js'
 import { useConfirm } from '../composables/useConfirm.js'
 import { useDimensions } from '../composables/useDimensions.js'
-import { dimensionLabel, inactiveHint, swapWithNeighbour, valueTexts } from '../lib/dimensions.js'
+import { dimensionActions, dimensionLabel, inactiveHint, swapWithNeighbour, valueTexts } from '../lib/dimensions.js'
 import { errMsg } from '../lib/format.js'
 
 /** Höchstzahl der Dimensionen je Bestand (wie DimensionService::MAX). */
@@ -210,6 +214,11 @@ export default {
 	methods: {
 		errMsg,
 		dimensionLabel,
+
+		/** Was der Kopf eines Dimensionsblocks zeigt (siehe dimensionActions). */
+		actionsOf(d) {
+			return dimensionActions(this.dimensionState.dimensions, d)
+		},
 
 		/** Texte für die Werte einer Dimension (siehe valueTexts). */
 		textsOf(d) {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { activeOf, dimensionLabel, hasMultiple, inactiveHint, isUnnamedDefault, swapWithNeighbour, valueTexts } from './dimensions.js'
+import { activeOf, dimensionActions, dimensionLabel, hasMultiple, inactiveHint, isUnnamedDefault, swapWithNeighbour, valueTexts } from './dimensions.js'
 
 // Dimensionen der Buchungszeile (Issue #354): Kostenstellen, Kostenträger, ...
 // Die Standarddimension heißt, solange niemand sie umbenennt, wie bisher.
@@ -121,5 +121,25 @@ describe('inactiveHint', () => {
 		const text = inactiveHint([{ id: 1, name: null, isDefault: true }, { id: 2, name: 'Projekte', isDefault: false }])
 		expect(text).not.toContain('Kostenstelle')
 		expect(inactiveHint([{ id: 1, name: 'Abteilungen', isDefault: true }])).not.toContain('Kostenstelle')
+	})
+})
+
+// Kopf eines Dimensionsblocks im Stammdatenbereich: Was wird angezeigt?
+describe('dimensionActions', () => {
+	const KST = { id: 1, isDefault: true, name: null, singular: null, sortOrder: 0, active: true }
+	const KTR = { id: 2, isDefault: false, name: 'Kostenträger', singular: 'Kostenträger', sortOrder: 1, active: true }
+
+	it('zeigt im Bestand mit einer aktiven unbenannten Dimension nur „Umbenennen“ (wie bisher)', () => {
+		expect(dimensionActions([KST], KST)).toEqual({ heading: false, toggle: false, move: false, remove: false })
+	})
+
+	it('zeigt bei mehreren Dimensionen alles, Löschen nur außer der Standarddimension', () => {
+		expect(dimensionActions([KST, KTR], KST)).toEqual({ heading: true, toggle: true, move: true, remove: false })
+		expect(dimensionActions([KST, KTR], KTR)).toEqual({ heading: true, toggle: true, move: true, remove: true })
+	})
+
+	it('zeigt eine einzelne inaktive Dimension mit Überschrift (inaktiv) und „Aktivieren“ - sonst kommt man nie wieder heraus', () => {
+		const off = { ...KST, active: false }
+		expect(dimensionActions([off], off)).toEqual({ heading: true, toggle: true, move: false, remove: false })
 	})
 })

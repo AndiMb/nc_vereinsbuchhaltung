@@ -16,8 +16,9 @@
 				<label>{{ t('Bezeichnung (Mehrzahl)') }}<input
 					ref="name"
 					v-model="name"
+					maxlength="64"
 					:placeholder="t('Kostenträger')"></label>
-				<label>{{ t('Bezeichnung (Einzahl)') }}<input v-model="singular" :placeholder="t('Kostenträger')"></label>
+				<label>{{ t('Bezeichnung (Einzahl)') }}<input v-model="singular" maxlength="64" :placeholder="t('Kostenträger')"></label>
 				<div class="vbh-modal-actions">
 					<NcButton variant="tertiary" :disabled="saving" @click="$emit('close')">
 						{{ t('Abbrechen') }}

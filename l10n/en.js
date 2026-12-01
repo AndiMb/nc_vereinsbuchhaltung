@@ -5155,5 +5155,8 @@ OC.L10N.register("vereinsbuchhaltung", {
 	"Eine Zuordnung der Buchung wurde nicht gefunden.": "An allocation of the booking was not found.",
 	"Ein inaktiver Eintrag lässt sich nicht neu zuordnen.": "An inactive entry cannot be allocated anew.",
 	"Zuordnungen sind nur bei Einnahmen und Ausgaben möglich.": "Allocations are only possible for income and expenses.",
-	"Jeder Anteil braucht einen Betrag größer als 0.": "Each share needs an amount greater than 0."
+	"Jeder Anteil braucht einen Betrag größer als 0.": "Each share needs an amount greater than 0.",
+	"Mindestens eine Dimension muss aktiv bleiben.": "At least one dimension must remain active.",
+	"Eine Bezeichnung darf höchstens %1$s Zeichen lang sein.": "A name may be at most %1$s characters long.",
+	"Die Reihenfolge ist ungültig.": "The order is invalid."
 }, "nplurals=2; plural=(n != 1);");

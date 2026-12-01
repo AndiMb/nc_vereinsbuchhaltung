@@ -5155,5 +5155,8 @@ OC.L10N.register("vereinsbuchhaltung", {
 	"Eine Zuordnung der Buchung wurde nicht gefunden.": "Een toewijzing van de boeking is niet gevonden.",
 	"Ein inaktiver Eintrag lässt sich nicht neu zuordnen.": "Een inactief item kan niet opnieuw worden toegewezen.",
 	"Zuordnungen sind nur bei Einnahmen und Ausgaben möglich.": "Toewijzingen zijn alleen mogelijk bij inkomsten en uitgaven.",
-	"Jeder Anteil braucht einen Betrag größer als 0.": "Elk aandeel heeft een bedrag groter dan 0 nodig."
+	"Jeder Anteil braucht einen Betrag größer als 0.": "Elk aandeel heeft een bedrag groter dan 0 nodig.",
+	"Mindestens eine Dimension muss aktiv bleiben.": "Er moet minstens één dimensie actief blijven.",
+	"Eine Bezeichnung darf höchstens %1$s Zeichen lang sein.": "Een benaming mag hoogstens %1$s tekens lang zijn.",
+	"Die Reihenfolge ist ungültig.": "De volgorde is ongeldig."
 }, "nplurals=2; plural=(n != 1);");

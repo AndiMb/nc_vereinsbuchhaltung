@@ -39,6 +39,28 @@ export function hasMultiple(dimensions) {
 }
 
 /**
+ * Was der Kopf eines Dimensionsblocks im Stammdatenbereich zeigt. Mit genau
+ * einer aktiven Dimension bleibt es bei der bisherigen Ansicht (nur
+ * „Umbenennen“). Eine inaktive Dimension zeigt immer Überschrift mit
+ * „(inaktiv)“ und „Aktivieren“ - auch als einzige, sonst gäbe es keinen Weg
+ * zurück (ältere Bestände können so dastehen).
+ *
+ * @param {Array} dimensions alle Dimensionen
+ * @param {object} dimension die Dimension des Blocks
+ * @return {{heading: boolean, toggle: boolean, move: boolean, remove: boolean}}
+ */
+export function dimensionActions(dimensions, dimension) {
+	const multiple = hasMultiple(dimensions)
+	const inactive = !dimension.active
+	return {
+		heading: multiple || inactive,
+		toggle: multiple || inactive,
+		move: multiple,
+		remove: multiple && !dimension.isDefault,
+	}
+}
+
+/**
  * Die aktiven Dimensionen in der Reihenfolge `sortOrder`.
  *
  * @param {Array} dimensions Dimensionen

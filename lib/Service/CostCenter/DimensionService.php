@@ -24,6 +24,12 @@ class DimensionService {
 	/** Höchstzahl der Dimensionen je Bestand. */
 	public const MAX = 6;
 
+	/** Länge der Spalten `name`/`singular` (Migration 000190), in Zeichen. */
+	public const NAME_MAX_LENGTH = 64;
+
+	/** Erlaubter Bereich für `sort_order` – weit innerhalb einer INTEGER-Spalte. */
+	public const SORT_ORDER_LIMIT = 1000000;
+
 	/** @var array<string, Dimension> Standarddimension je Benutzer, je Request */
 	private array $defaults = [];
 
@@ -97,6 +103,12 @@ class DimensionService {
 			$dimension->setName($name);
 			$dimension->setSingular($singular);
 		}
+		if ($sortOrder !== null && abs($sortOrder) > self::SORT_ORDER_LIMIT) {
+			throw new \InvalidArgumentException($this->l10n->t('Die Reihenfolge ist ungültig.'));
+		}
+		if ($dimension->isActive() && !$active) {
+			$this->assertAnotherActive($userId, $dimension->getId());
+		}
 		$dimension->setActive($active);
 		if ($sortOrder !== null) {
 			$dimension->setSortOrder($sortOrder);
@@ -131,6 +143,9 @@ class DimensionService {
 		if ($this->values->countByDimension($dimension->getId(), $userId) > 0) {
 			throw new \InvalidArgumentException($this->l10n->t('Die Dimension hat noch Einträge. Löschen Sie diese zuerst oder deaktivieren Sie die Dimension.'));
 		}
+		if ($dimension->isActive()) {
+			$this->assertAnotherActive($userId, $dimension->getId());
+		}
 		$this->mapper->delete($dimension);
 		$this->audit->log('Dimension gelöscht', 'dimension', $id, [
 			'name' => $dimension->getName(),
@@ -164,8 +179,32 @@ class DimensionService {
 		}
 	}
 
+	/**
+	 * Bezeichnung ohne Rand; zu lang wird abgelehnt statt still gekürzt.
+	 *
+	 * @throws \InvalidArgumentException
+	 */
 	private function clean(string $text): string {
-		return mb_substr(trim($text), 0, 255);
+		$text = trim($text);
+		if (mb_strlen($text, 'UTF-8') > self::NAME_MAX_LENGTH) {
+			throw new \InvalidArgumentException($this->l10n->t('Eine Bezeichnung darf höchstens %1$s Zeichen lang sein.', [self::NAME_MAX_LENGTH]));
+		}
+		return $text;
+	}
+
+	/**
+	 * Ohne aktive Dimension gäbe es nirgends mehr ein Feld für die Zuordnung,
+	 * und die Vorgaben fielen still weg – deshalb bleibt mindestens eine aktiv.
+	 *
+	 * @throws \InvalidArgumentException
+	 */
+	private function assertAnotherActive(string $userId, int $exceptId): void {
+		foreach ($this->mapper->findAll($userId) as $other) {
+			if ($other->getId() !== $exceptId && $other->isActive()) {
+				return;
+			}
+		}
+		throw new \InvalidArgumentException($this->l10n->t('Mindestens eine Dimension muss aktiv bleiben.'));
 	}
 
 	/**
@@ -218,6 +257,29 @@ class DimensionService {
 	}
 
 	/**
+	 * Überzählige Standarddimensionen: eine unbenannte gibt ihre Werte an die
+	 * gültige ab und verschwindet; eine schon umbenannte trägt Nutzerdaten und
+	 * bleibt als normale Dimension stehen.
+	 *
+	 * @param list<Dimension> $surplus
+	 */
+	private function mergeSurplusDefaults(string $userId, Dimension $canonical, array $surplus): void {
+		foreach ($surplus as $dimension) {
+			if ($this->isUnnamed($dimension)) {
+				$this->values->moveValues($userId, $dimension->getId(), $canonical->getId());
+				$this->mapper->delete($dimension);
+			} else {
+				$dimension->setIsDefault(false);
+				$this->mapper->update($dimension);
+			}
+		}
+	}
+
+	private function isUnnamed(Dimension $dimension): bool {
+		return ($dimension->getName() ?? '') === '' && ($dimension->getSingular() ?? '') === '';
+	}
+
+	/**
 	 * @return list<Dimension> nach Reihenfolge, dann ID
 	 */
 	public function all(string $userId): array {
@@ -254,29 +316,6 @@ class DimensionService {
 	public function csvLabel(Dimension $dimension): string {
 		$name = $dimension->getName();
 		return $name !== null && $name !== '' ? $name : 'Kostenstellen';
-	}
-
-	/**
-	 * Überzählige Standarddimensionen: eine unbenannte gibt ihre Werte an die
-	 * gültige ab und verschwindet; eine schon umbenannte trägt Nutzerdaten und
-	 * bleibt als normale Dimension stehen.
-	 *
-	 * @param list<Dimension> $surplus
-	 */
-	private function mergeSurplusDefaults(string $userId, Dimension $canonical, array $surplus): void {
-		foreach ($surplus as $dimension) {
-			if ($this->isUnnamed($dimension)) {
-				$this->values->moveValues($userId, $dimension->getId(), $canonical->getId());
-				$this->mapper->delete($dimension);
-			} else {
-				$dimension->setIsDefault(false);
-				$this->mapper->update($dimension);
-			}
-		}
-	}
-
-	private function isUnnamed(Dimension $dimension): bool {
-		return ($dimension->getName() ?? '') === '' && ($dimension->getSingular() ?? '') === '';
 	}
 
 	/**
