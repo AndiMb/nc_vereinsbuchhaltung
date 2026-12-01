@@ -56,6 +56,22 @@ export function dimensionIdFromQuery(raw, dimensions) {
 }
 
 /**
+ * Die gewählte Dimension des Berichts nach dem (Neu-)Laden der Liste: gibt es
+ * sie nicht mehr (gelöscht) oder ist es die Standarddimension, gilt `null` -
+ * der Bericht der Standarddimension, ohne Parameter in der URL. Solange die
+ * Liste leer ist (noch nicht geladen), bleibt die Wahl stehen.
+ *
+ * @param {number|null} id gewählte Dimension (`null` = Standarddimension)
+ * @param {Array|undefined} dimensions alle Dimensionen
+ * @return {number|null}
+ */
+export function keptDimensionId(id, dimensions) {
+	if (id === null || !(dimensions || []).length) { return id }
+	const dimension = dimensions.find((d) => d.id === id)
+	return dimension && !dimension.isDefault ? dimension.id : null
+}
+
+/**
  * Name des Berichts im Reiter „Berichte“: bei einer Dimension ihr Name (die
  * unbenannte heisst wie bisher „Kostenstellen“), bei mehreren allgemein.
  *

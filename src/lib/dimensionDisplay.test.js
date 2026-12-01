@@ -4,6 +4,7 @@ import {
 	badgeAttributes,
 	budgetTexts,
 	dimensionIdFromQuery,
+	keptDimensionId,
 	reportEntryName,
 	reportTexts,
 } from './dimensionDisplay.js'
@@ -77,6 +78,28 @@ describe('dimensionIdFromQuery', () => {
 		expect(dimensionIdFromQuery(['2', '3'], dims)).toBeNull()
 		expect(dimensionIdFromQuery(undefined, dims)).toBeNull()
 		expect(dimensionIdFromQuery('2', [])).toBeNull()
+	})
+})
+
+// Die gewählte Dimension des Berichts wurde gelöscht: zurück zur Standarddimension.
+describe('keptDimensionId', () => {
+	it('behält eine bekannte Nicht-Standarddimension, auch eine inaktive', () => {
+		expect(keptDimensionId(2, [KST, KTR, OFF])).toBe(2)
+		expect(keptDimensionId(3, [KST, KTR, OFF])).toBe(3)
+	})
+
+	it('fällt auf die Standarddimension (null) zurück, wenn die gewählte nicht mehr da ist', () => {
+		expect(keptDimensionId(2, [KST, OFF])).toBeNull()
+	})
+
+	it('bleibt bei null, und die Standarddimension selbst ist null', () => {
+		expect(keptDimensionId(null, [KST, KTR])).toBeNull()
+		expect(keptDimensionId(1, [KST, KTR])).toBeNull()
+	})
+
+	it('lässt die Wahl stehen, solange die Liste nicht geladen ist', () => {
+		expect(keptDimensionId(2, [])).toBe(2)
+		expect(keptDimensionId(2, undefined)).toBe(2)
 	})
 })
 

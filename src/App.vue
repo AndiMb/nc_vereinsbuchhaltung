@@ -520,7 +520,7 @@ import { allocationError, allocationErrorDimension, bookingLines, carryingLines,
 import { takeBootState } from './lib/bootState.js'
 import { setClubCurrency } from './lib/clubCurrency.js'
 import { clubToday, setClubTimeZone } from './lib/clubTime.js'
-import { dimensionIdFromQuery } from './lib/dimensionDisplay.js'
+import { dimensionIdFromQuery, keptDimensionId } from './lib/dimensionDisplay.js'
 import { allocationProblemText } from './lib/dimensionInput.js'
 import { amountClass, budgetDiffClass, errMsg, formatDate, formatDateTime, formatMoney, typeLabel } from './lib/format.js'
 import { createHeaderCollapse } from './lib/headerCollapse.js'
@@ -1305,6 +1305,19 @@ export default {
 
 		structuredView(v) {
 			try { localStorage.setItem(STRUCTURED_VIEW_KEY, v) } catch { /* voll/gesperrt – dann eben ohne */ }
+		},
+
+		/**
+		 * Die im Bericht „Kostenstellen" gewählte Dimension gibt es nach dem
+		 * Neuladen nicht mehr (gelöscht): zurück zur Standarddimension, damit
+		 * der Bericht nicht mit der alten ID scheitert; ?dimension= fällt
+		 * dabei aus der URL (Issue #354).
+		 *
+		 * @param {Array} dimensions alle Dimensionen
+		 */
+		bookingDimensions(dimensions) {
+			const kept = keptDimensionId(this.allocationDimensionId, dimensions)
+			if (kept !== this.allocationDimensionId) { this.allocationDimensionId = kept }
 		},
 
 		reportView(v) {

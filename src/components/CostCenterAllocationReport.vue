@@ -191,7 +191,7 @@ import NcSelect from '@nextcloud/vue/components/NcSelect'
 import api from '../api.js'
 import { useDimensions } from '../composables/useDimensions.js'
 import { planRows } from '../lib/costCenterBudget.js'
-import { reportTexts } from '../lib/dimensionDisplay.js'
+import { keptDimensionId, reportTexts } from '../lib/dimensionDisplay.js'
 import { dimensionLabel } from '../lib/dimensions.js'
 import { amountClass, errMsg, formatMoney } from '../lib/format.js'
 import { createLatestRequest } from '../lib/latestRequest.js'
@@ -343,7 +343,10 @@ export default {
 				// Ohne geladene Dimensionen (Anfrage noch unterwegs) steht die Auswahl nicht fest.
 				if (!this.dimensionsState.dimensions.length) { await this.loadDimensions() }
 				if (!isLatest()) { return }
-				const { data } = await api.costCenterAllocationReport(this.periodId, this.dimensionId)
+				// Die gewählte Dimension wurde gelöscht: der Bericht der Standarddimension statt eines Fehlers.
+				const dimensionId = keptDimensionId(this.dimensionId, this.dimensionsState.dimensions)
+				if (dimensionId !== this.dimensionId) { this.$emit('update:dimension-id', dimensionId) }
+				const { data } = await api.costCenterAllocationReport(this.periodId, dimensionId)
 				if (!isLatest()) { return }
 				this.report = data
 				this.error = ''
