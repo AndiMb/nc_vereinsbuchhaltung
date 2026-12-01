@@ -2,7 +2,7 @@
 // Reine Funktionen für Beschriftung und Auswahl; geladen werden sie von
 // useDimensions.js.
 
-import { t } from './l10n.js'
+import { t, tRaw } from './l10n.js'
 
 /**
  * Anzeigename einer Dimension. Die Standarddimension heißt, solange niemand
@@ -88,27 +88,27 @@ export function valueTexts(dimension) {
 			createFailed: () => t('Kostenstelle konnte nicht angelegt werden'),
 			saveFailed: () => t('Kostenstelle konnte nicht gespeichert werden'),
 			deleteTitle: () => t('Kostenstelle löschen'),
-			deleteConfirm: (code, name) => t('Kostenstelle „{code} {name}" löschen?', { code, name }),
+			deleteConfirm: (code, name) => tRaw('Kostenstelle „{code} {name}" löschen?', { code, name }),
 			deleted: () => t('Kostenstelle gelöscht.'),
-			ariaCode: (name) => t('Kürzel der Kostenstelle {name}', { name }),
-			ariaName: (code) => t('Name der Kostenstelle {code}', { code }),
-			ariaActive: (code) => t('Kostenstelle {code} aktiv', { code }),
-			ariaDelete: (code) => t('Kostenstelle {code} löschen', { code }),
+			ariaCode: (name) => tRaw('Kürzel der Kostenstelle {name}', { name }),
+			ariaName: (code) => tRaw('Name der Kostenstelle {code}', { code }),
+			ariaActive: (code) => tRaw('Kostenstelle {code} aktiv', { code }),
+			ariaDelete: (code) => tRaw('Kostenstelle {code} löschen', { code }),
 			empty: () => t('Noch keine Kostenstelle angelegt.'),
 		}
 	}
 	const label = dimensionLabel(dimension)
 	return {
-		created: () => t('{label} angelegt.', { label }),
-		createFailed: () => t('{label} konnte nicht angelegt werden', { label }),
-		saveFailed: () => t('{label} konnte nicht gespeichert werden', { label }),
-		deleteTitle: () => t('{label} löschen', { label }),
-		deleteConfirm: (code, name) => t('{label} „{code} {name}" löschen?', { label, code, name }),
-		deleted: () => t('{label} gelöscht.', { label }),
-		ariaCode: (name) => t('Kürzel von {label} {name}', { label, name }),
-		ariaName: (code) => t('Name von {label} {code}', { label, code }),
-		ariaActive: (code) => t('{label} {code} aktiv', { label, code }),
-		ariaDelete: (code) => t('{label} {code} löschen', { label, code }),
+		created: () => tRaw('{label} angelegt.', { label }),
+		createFailed: () => tRaw('{label} konnte nicht angelegt werden', { label }),
+		saveFailed: () => tRaw('{label} konnte nicht gespeichert werden', { label }),
+		deleteTitle: () => tRaw('{label} löschen', { label }),
+		deleteConfirm: (code, name) => tRaw('{label} „{code} {name}" löschen?', { label, code, name }),
+		deleted: () => tRaw('{label} gelöscht.', { label }),
+		ariaCode: (name) => tRaw('Kürzel von {label} {name}', { label, name }),
+		ariaName: (code) => tRaw('Name von {label} {code}', { label, code }),
+		ariaActive: (code) => tRaw('{label} {code} aktiv', { label, code }),
+		ariaDelete: (code) => tRaw('{label} {code} löschen', { label, code }),
 		empty: () => t('Noch kein Eintrag angelegt.'),
 	}
 }
