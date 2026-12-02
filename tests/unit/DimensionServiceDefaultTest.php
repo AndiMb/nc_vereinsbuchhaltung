@@ -245,9 +245,91 @@ class DimensionServiceDefaultTest extends TestCase {
 
 	public function testValueDimensionsRechnetNullZurStandarddimension(): void {
 		$this->mapper->method('findDefaults')->willReturn([$this->dimension(1, null, true)]);
+		$this->mapper->method('findAll')->willReturn([$this->dimension(1, null, true), $this->dimension(7, 'Projekte')]);
 		$this->values->method('findAll')->willReturn([$this->value(3, 7), $this->value(4, null)]);
+		$this->values->expects($this->never())->method('moveValues');
 
 		$this->assertSame([3 => 7, 4 => 1], $this->service()->valueDimensions('buchhaltung'));
+	}
+
+	/**
+	 * Ein Wert, dessen Dimension es nicht mehr gibt (Wettlauf beim ersten
+	 * Zugriff, während eine überzählige Standarddimension verschwand), stünde
+	 * sonst in keinem Stammdatenblock. Er zählt zur Standarddimension und wird
+	 * ihr bei der Gelegenheit fest zugeordnet – je verwaister Dimension einmal.
+	 */
+	public function testValueDimensionsHolenVerwaisteWerteZurStandarddimension(): void {
+		$this->mapper->method('findDefaults')->willReturn([$this->dimension(1, null, true)]);
+		$this->mapper->method('findAll')->willReturn([$this->dimension(1, null, true), $this->dimension(7, 'Projekte')]);
+		$this->values->method('findAll')->willReturn([
+			$this->value(3, 7),
+			$this->value(4, null),
+			$this->value(5, 99),
+			$this->value(6, 99),
+			$this->value(8, 42),
+		]);
+		$moved = [];
+		$this->values->expects($this->exactly(2))->method('moveValues')
+			->willReturnCallback(function (string $userId, int $from, int $to) use (&$moved): int {
+				$moved[] = [$userId, $from, $to];
+				return 1;
+			});
+
+		$this->assertSame(
+			[3 => 7, 4 => 1, 5 => 1, 6 => 1, 8 => 1],
+			$this->service()->valueDimensions('buchhaltung'),
+		);
+		$this->assertSame([['buchhaltung', 99, 1], ['buchhaltung', 42, 1]], $moved);
+	}
+
+	/**
+	 * Erst die Werte lesen, dann die Dimensionen: ein Wert in einer gerade erst
+	 * angelegten Dimension darf nicht als verwaist gelten.
+	 */
+	public function testValueDimensionsLesenWerteVorDenDimensionen(): void {
+		$this->mapper->method('findDefaults')->willReturn([$this->dimension(1, null, true)]);
+		$order = [];
+		$this->values->method('findAll')->willReturnCallback(function () use (&$order): array {
+			$order[] = 'werte';
+			return [];
+		});
+		$this->mapper->method('findAll')->willReturnCallback(function () use (&$order): array {
+			$order[] = 'dimensionen';
+			return [$this->dimension(1, null, true)];
+		});
+
+		$this->service()->valueDimensions('buchhaltung');
+
+		$this->assertSame(['werte', 'dimensionen'], $order);
+	}
+
+	/**
+	 * Die im Request gemerkte Standarddimension wurde inzwischen von einem
+	 * anderen Abruf zusammengeführt und gelöscht: neu bestimmen, statt Werte
+	 * an eine Zeile zu hängen, die es nicht mehr gibt.
+	 */
+	public function testValueDimensionsVerwerfenEineVeralteteStandarddimension(): void {
+		$this->mapper->method('findDefaults')->willReturnOnConsecutiveCalls(
+			[$this->dimension(6, null, true)],
+			[$this->dimension(5, null, true)],
+		);
+		$this->mapper->method('findAll')->willReturn([$this->dimension(5, null, true)]);
+		$this->values->method('findAll')->willReturn([$this->value(3, 6), $this->value(4, null)]);
+		$this->values->expects($this->once())->method('moveValues')->with('buchhaltung', 6, 5)->willReturn(1);
+		$service = $this->service();
+		$this->assertSame(6, $service->ensureDefault('buchhaltung')->getId());
+
+		$this->assertSame([3 => 5, 4 => 5], $service->valueDimensions('buchhaltung'));
+		$this->assertSame(5, $service->ensureDefault('buchhaltung')->getId());
+	}
+
+	public function testDimensionsOfLoestEinzelneWerteAuf(): void {
+		$this->mapper->method('findDefaults')->willReturn([$this->dimension(1, null, true)]);
+		$this->mapper->method('findAll')->willReturn([$this->dimension(1, null, true), $this->dimension(7, 'Projekte')]);
+		$this->values->expects($this->never())->method('findAll');
+
+		$this->assertSame([3 => 7], $this->service()->dimensionsOf('buchhaltung', [$this->value(3, 7)]));
+		$this->assertSame([], $this->service()->dimensionsOf('buchhaltung', []));
 	}
 
 	public function testMultiple(): void {

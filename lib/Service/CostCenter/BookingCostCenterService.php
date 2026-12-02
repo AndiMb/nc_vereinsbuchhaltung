@@ -48,10 +48,11 @@ class BookingCostCenterService {
 	 * @return list<array{id:mixed,code:mixed,name:mixed,active:bool,dimensionId:int}>
 	 */
 	public function all(string $userId): array {
-		$defaultId = $this->dimensions->ensureDefault($userId)->getId();
+		$values = $this->mapper->findAll($userId);
+		$dimensionOf = $this->dimensions->dimensionsOf($userId, $values);
 		$rows = [];
-		foreach ($this->mapper->findAll($userId) as $cc) {
-			$rows[] = $this->toArray($cc, $defaultId);
+		foreach ($values as $cc) {
+			$rows[] = $this->toArray($cc, $dimensionOf[$cc->getId()]);
 		}
 		return $rows;
 	}
@@ -62,19 +63,20 @@ class BookingCostCenterService {
 	 * @return array{id:mixed,code:mixed,name:mixed,active:bool,dimensionId:int}
 	 */
 	public function present(string $userId, BookingCostCenter $cc): array {
-		return $this->toArray($cc, $this->dimensions->ensureDefault($userId)->getId());
+		return $this->toArray($cc, $this->dimensions->dimensionsOf($userId, [$cc])[$cc->getId()]);
 	}
 
 	/**
-	 * Die Entity kennt die Standard-ID nicht; ein Wert ohne Dimension zählt
-	 * zur Standarddimension.
+	 * Die Entity kennt ihre Dimension nicht sicher: ohne Dimension – oder mit
+	 * einer, die es nicht mehr gibt – zählt ein Wert zur Standarddimension
+	 * ({@see DimensionService::dimensionsOf()}).
 	 *
 	 * @return array{id:mixed,code:mixed,name:mixed,active:bool,dimensionId:int}
 	 */
-	public function toArray(BookingCostCenter $cc, int $defaultId): array {
+	private function toArray(BookingCostCenter $cc, int $dimensionId): array {
 		/** @var array{id:mixed,code:mixed,name:mixed,active:bool} $base */
 		$base = $cc->jsonSerialize();
-		return $base + ['dimensionId' => $cc->dimensionIdOr($defaultId)];
+		return $base + ['dimensionId' => $dimensionId];
 	}
 
 	/**

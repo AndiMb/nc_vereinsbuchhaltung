@@ -70,6 +70,14 @@ class BookingCostCenterServiceTest extends TestCase {
 		$defaults->method('usage')->willReturnCallback(fn (): array => $this->usage);
 		$dimensions = $this->createMock(DimensionService::class);
 		$dimensions->method('ensureDefault')->willReturn($this->dimensions[7]);
+		$dimensions->method('dimensionsOf')->willReturnCallback(function (string $userId, iterable $values): array {
+			$map = [];
+			foreach ($values as $value) {
+				$id = $value->dimensionIdOr(7);
+				$map[$value->getId()] = isset($this->dimensions[$id]) ? $id : 7;
+			}
+			return $map;
+		});
 		$dimensions->method('resolve')->willReturnCallback(function (string $userId, ?int $id): Dimension {
 			if ($id === null) {
 				return $this->dimensions[7];
@@ -240,6 +248,16 @@ class BookingCostCenterServiceTest extends TestCase {
 		$this->assertSame(7, $rows[0]['dimensionId']);
 		$this->assertSame(8, $rows[1]['dimensionId']);
 		$this->assertSame('SEN', $rows[0]['code']);
+	}
+
+	/** Ein Wert, dessen Dimension es nicht mehr gibt, erscheint unter der Standarddimension. */
+	public function testAllZeigtVerwaisteWerteUnterDerStandarddimension(): void {
+		$verwaist = $this->existing(5, 'ALT');
+		$verwaist->setDimensionId(99);
+		$this->mapper->method('findAll')->willReturn([$verwaist]);
+
+		$this->assertSame(7, $this->service()->all('u')[0]['dimensionId']);
+		$this->assertSame(7, $this->service()->present('u', $verwaist)['dimensionId']);
 	}
 
 	public function testUpdateAendertDieDimensionNicht(): void {

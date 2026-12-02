@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OCA\Vereinsbuchhaltung\Service\CostCenter;
 
+use OCA\Vereinsbuchhaltung\Db\BookingCostCenter;
 use OCA\Vereinsbuchhaltung\Db\BookingCostCenterMapper;
 use OCA\Vereinsbuchhaltung\Db\Dimension;
 use OCA\Vereinsbuchhaltung\Db\DimensionMapper;
@@ -322,10 +323,48 @@ class DimensionService {
 	 * @return array<int, int> Wert-ID => Dimensions-ID
 	 */
 	public function valueDimensions(string $userId): array {
+		// Erst die Werte, dann (in dimensionsOf) die Dimensionen: so kann ein
+		// Wert in einer gerade erst angelegten Dimension nicht als verwaist gelten.
+		return $this->dimensionsOf($userId, $this->values->findAll($userId));
+	}
+
+	/**
+	 * Die Dimension jedes übergebenen Werts. Ohne Dimension (`NULL`) zählt ein
+	 * Wert zur Standarddimension – ebenso, wenn es seine Dimension nicht mehr
+	 * gibt. Das kann beim ersten Zugriff auf einen Bestand entstehen, wenn ein
+	 * Abruf Werte an eine überzählige Standarddimension hängt, während ein
+	 * anderer sie gerade zusammenführt und löscht. Solche Werte stünden sonst
+	 * in keinem Stammdatenblock; sie werden hier auch fest neu zugeordnet.
+	 *
+	 * Die Werte müssen vor dem Aufruf gelesen sein (siehe valueDimensions()).
+	 *
+	 * @param iterable<BookingCostCenter> $values
+	 * @return array<int, int> Wert-ID => Dimensions-ID
+	 */
+	public function dimensionsOf(string $userId, iterable $values): array {
 		$defaultId = $this->ensureDefault($userId)->getId();
+		$known = [];
+		foreach ($this->mapper->findAll($userId) as $dimension) {
+			$known[$dimension->getId()] = true;
+		}
+		if (!isset($known[$defaultId])) {
+			// Die gemerkte Standarddimension ist inzwischen zusammengeführt worden.
+			unset($this->defaults[$userId]);
+			$defaultId = $this->ensureDefault($userId)->getId();
+			$known[$defaultId] = true;
+		}
 		$map = [];
-		foreach ($this->values->findAll($userId) as $value) {
-			$map[$value->getId()] = $value->dimensionIdOr($defaultId);
+		$gone = [];
+		foreach ($values as $value) {
+			$dimensionId = $value->dimensionIdOr($defaultId);
+			if (!isset($known[$dimensionId])) {
+				$gone[$dimensionId] = true;
+				$dimensionId = $defaultId;
+			}
+			$map[$value->getId()] = $dimensionId;
+		}
+		foreach (array_keys($gone) as $goneId) {
+			$this->values->moveValues($userId, $goneId, $defaultId);
 		}
 		return $map;
 	}
