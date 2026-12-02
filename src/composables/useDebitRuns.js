@@ -122,6 +122,11 @@ async function loadRun(id, { force = false } = {}) {
 /** Erste Ladung und Wiederaufnahme: Übersicht, danach Vorschau und aufgeklappter Lauf frisch. */
 async function reload() {
 	await loadOverview()
+	// Nach einer Aktion kann jede gemerkte Vorschau überholt sein, nicht nur die des
+	// gewählten Termins: ein verworfener Lauf gibt seine Forderungen an ihren
+	// ursprünglichen Termin zurück. Die gewählte bleibt stehen, bis die frische da ist.
+	const kept = state.selectedDate ? state.previews[state.selectedDate] : null
+	state.previews = kept ? { [state.selectedDate]: kept } : {}
 	const jobs = []
 	if (state.selectedDate) { jobs.push(loadPreview(state.selectedDate, { force: true })) }
 	if (state.expandedRunId !== null) { jobs.push(loadRun(state.expandedRunId, { force: true })) }

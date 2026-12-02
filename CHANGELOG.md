@@ -43,6 +43,11 @@ sonst `CHANGELOG.en.md`. Für deutschsprachige Konten (`de`, `de_DE`) erzeugt
   Eröffnungsbuchung bleibt am Konto sichtbar, zählt aber nicht mehr in
   Übersicht, Auswertung, Kassen- und Kurzbericht, Sphären, Kostenstellen,
   Finanzplan, Gliederungsbericht, Mehrjahresübersicht und deren Exporte.
+- **Einzug: Vorschau nach dem Verwerfen eines Laufs:** Wurde ein Lauf
+  verworfen, während auf dem Zeitstrahl ein anderer Termin gewählt war – etwa
+  nach einer Verschiebung ins nächste Beitragsjahr –, zeigte die Vorschau des
+  ursprünglichen Termins die wieder freien Forderungen erst nach erneutem
+  Laden der Seite.
 
 ## [0.57.0] – 2026-11-25
 

@@ -40,6 +40,10 @@ German-speaking accounts (`de`, `de_DE`), `npm run build` generates
   the account but no longer counts in the overview, the income/expense
   report, cash report, short report, spheres, cost centres, financial plan,
   structured report, multi-year overview and their exports.
+- **Direct debit: preview after discarding a run:** when a run was discarded
+  while another date was selected on the timeline – for example after moving
+  it into the next contribution year – the preview of the original date
+  showed the released claims only after reloading the page.
 
 ## [0.57.0] – 2026-11-25
 
