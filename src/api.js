@@ -5,6 +5,12 @@ const base = '/apps/vereinsbuchhaltung/api'
 
 const url = (path) => generateUrl(base + path)
 
+// "?a=1&b=2" aus den gesetzten Werten; ohne Werte leer.
+function queryString(params) {
+	const parts = Object.entries(params).filter(([, v]) => v).map(([k, v]) => `${k}=${encodeURIComponent(v)}`)
+	return parts.length ? `?${parts.join('&')}` : ''
+}
+
 // Kollaboration: Zeitpunkt des letzten eigenen Schreibzugriffs, damit das
 // Revision-Polling eigene Änderungen (die Handler laden selbst nach) von
 // fremden unterscheiden kann.
@@ -120,12 +126,25 @@ export default {
 	// Kostenstellen an der Buchungszeile (Issue #7) - die Routen darueber heissen
 	// historisch 'costcenters', meinen aber die Auswertungsgruppen.
 	bookingCostCenters: () => axios.get(url('/booking-cost-centers')),
+	// data: { code, name, dimensionId? } - ohne dimensionId landet der Wert in der Standarddimension.
 	createBookingCostCenter: (data) => axios.post(url('/booking-cost-centers'), data),
 	updateBookingCostCenter: (id, data) => axios.put(url(`/booking-cost-centers/${id}`), data),
 	deleteBookingCostCenter: (id) => axios.delete(url(`/booking-cost-centers/${id}`)),
-	costCenterAllocationReport: (period) => axios.get(url('/report/cost-center-allocations'), { params: { period: period || undefined } }),
+	// `dimension`: ID der Dimension, auf die sich Bericht/Budget beziehen; ohne = Standarddimension.
+	costCenterAllocationReport: (period, dimension) => axios.get(url('/report/cost-center-allocations'), { params: { period: period || undefined, dimension: dimension || undefined } }),
 	// Budget je Kostenstelle (Issue #335): Planwerte eines Geschäftsjahres, Beträge beim Setzen in Euro.
-	costCenterBudgets: (period) => axios.get(url('/cost-center-budgets'), { params: { period } }),
+	costCenterBudgets: (period, dimension) => axios.get(url('/cost-center-budgets'), { params: { period, dimension: dimension || undefined } }),
+
+	// Dimensionen der Buchungszeile (Issue #354): Kostenstellen, Kostenträger, ...
+	dimensions: () => axios.get(url('/dimensions')),
+	createDimension: ({ name, singular }) => axios.post(url('/dimensions'), { name, singular }),
+	/**
+	 * Achtung: `active` immer mitsenden - fehlt es, setzt der Server die
+	 * Dimension auf aktiv (Standardwert true) und reaktiviert damit still eine
+	 * deaktivierte.
+	 */
+	updateDimension: (id, { name, singular, active, sortOrder }) => axios.put(url(`/dimensions/${id}`), { name, singular, active, sortOrder }),
+	deleteDimension: (id) => axios.delete(url(`/dimensions/${id}`)),
 	setCostCenterBudget: ({ period, costCenterId, income, expense }) => axios.put(url('/cost-center-budgets'), { period, costCenterId, income, expense }),
 	sphereReport: (period) => axios.get(url('/report/spheres'), { params: { period: period || undefined } }),
 	bulkSphere: (accountIds, sphere) => axios.post(url('/accounts/sphere-bulk'), { accountIds, sphere }),
@@ -409,8 +428,8 @@ export default {
 	// arbeiten im Browser, also gehen die IDs mit – per POST, für eine URL
 	// wäre die Liste zu lang.
 	exportJournalSelection: (period, ids) => axios.post(url('/export/journal'), { period: period ?? null, ids: ids.join(',') }, { responseType: 'blob' }),
-	exportCostCenterAllocationsUrl: (period) => generateUrl(base + '/export/cost-center-allocations') + (period ? `?period=${period}` : ''),
-	exportCostCenterAllocationsCsvUrl: (period) => generateUrl(base + '/export/cost-center-allocations-csv') + (period ? `?period=${period}` : ''),
+	exportCostCenterAllocationsUrl: (period, dimension) => generateUrl(base + '/export/cost-center-allocations') + queryString({ period, dimension }),
+	exportCostCenterAllocationsCsvUrl: (period, dimension) => generateUrl(base + '/export/cost-center-allocations-csv') + queryString({ period, dimension }),
 	// Kontenblatt: Zeitraum und "inkl. Unterkonten" wie im Kontoauszug.
 	accountStatementCsvUrl: (id, period, includeChildren) => generateUrl(base + `/export/account/${id}`) + `?includeChildren=${includeChildren ? 1 : 0}` + (period ? `&period=${period}` : ''),
 	accountStatementPrintUrl: (id, period, includeChildren) => generateUrl(base + `/export/account/${id}/print`) + `?includeChildren=${includeChildren ? 1 : 0}` + (period ? `&period=${period}` : ''),

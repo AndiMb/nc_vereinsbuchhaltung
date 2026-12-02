@@ -34,13 +34,20 @@ class CostCenterBudgetController extends Controller {
 		parent::__construct(Application::APP_ID, $request);
 	}
 
-	/** Planwerte eines Geschäftsjahres; ohne gewähltes Jahr gibt es keinen Plan. */
+	/**
+	 * Planwerte eines Geschäftsjahres für eine Dimension (ohne Angabe die
+	 * Standarddimension); ohne gewähltes Jahr gibt es keinen Plan.
+	 */
 	#[NoAdminRequired]
-	public function index(?int $period = null): DataResponse {
+	public function index(?int $period = null, ?int $dimension = null): DataResponse {
 		if (!PeriodService::isSelected($period)) {
 			return new DataResponse([]);
 		}
-		return new DataResponse($this->service->forPeriod($this->userId(), (int)$period));
+		try {
+			return new DataResponse($this->service->forPeriod($this->userId(), (int)$period, $dimension));
+		} catch (DoesNotExistException) {
+			return new DataResponse(['message' => $this->l10n->t('Dimension nicht gefunden')], Http::STATUS_NOT_FOUND);
+		}
 	}
 
 	/**

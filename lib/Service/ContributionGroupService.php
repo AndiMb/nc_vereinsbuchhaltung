@@ -289,8 +289,11 @@ class ContributionGroupService {
 		if ($error === 'disabled') {
 			throw new \InvalidArgumentException($this->l10n->t('Kostenstellen sind in den Einstellungen ausgeschaltet.'));
 		}
-		if ($error !== null) {
+		if ($error === 'unknown') {
 			throw new \InvalidArgumentException($this->l10n->t('Kostenstelle nicht gefunden'));
+		}
+		if ($error !== null) {
+			throw new \InvalidArgumentException($error);
 		}
 		$group->setBookingCcId($costCenterId);
 	}

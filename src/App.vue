@@ -277,6 +277,8 @@
 					:saveCostCenterMode="saveCostCenterMode"
 					:structuredRefreshKey="structuredRefreshKey"
 					:structuredView="structuredView"
+					:allocationDimensionId="allocationDimensionId"
+					@update:allocationDimensionId="allocationDimensionId = $event"
 					@update:reportView="reportView = $event"
 					@update:structuredView="structuredView = $event"
 					@update:selectedCCCode="selectedCCCode = $event"
@@ -501,6 +503,7 @@ import { useBalances } from './composables/useBalances.js'
 import { useBookingCostCenters } from './composables/useBookingCostCenters.js'
 import { useConfirm } from './composables/useConfirm.js'
 import { useCostCenters } from './composables/useCostCenters.js'
+import { useDimensions } from './composables/useDimensions.js'
 import { useEinzugRequest } from './composables/useEinzugRequest.js'
 import { useJournal } from './composables/useJournal.js'
 import { useMemberAkteRequest } from './composables/useMemberAkteRequest.js'
@@ -513,10 +516,12 @@ import { useSync } from './composables/useSync.js'
 import { useTasks } from './composables/useTasks.js'
 import { buildWhatsNewEntries, filterWhatsNewEntries, whatsNewBootAction } from './data/whatsNew.js'
 import { accountLabel, accountOption } from './lib/accountLabel.js'
-import { allocationError, bookingLines, carryingLines, defaultAllocation, firstAllocationError, toPayload, withAllocations } from './lib/allocation.js'
+import { allocationError, allocationErrorDimension, bookingLines, carryingLines, defaultAllocation, firstAllocationError, toPayload, withAllocations } from './lib/allocation.js'
 import { takeBootState } from './lib/bootState.js'
 import { setClubCurrency } from './lib/clubCurrency.js'
 import { clubToday, setClubTimeZone } from './lib/clubTime.js'
+import { dimensionIdFromQuery, keptDimensionId } from './lib/dimensionDisplay.js'
+import { allocationProblemText } from './lib/dimensionInput.js'
 import { amountClass, budgetDiffClass, errMsg, formatDate, formatDateTime, formatMoney, typeLabel } from './lib/format.js'
 import { createHeaderCollapse } from './lib/headerCollapse.js'
 import { parseDateParam } from './lib/journalDateFilter.js'
@@ -653,6 +658,10 @@ export default {
 			costCentersEnabled: toRef(bookingCostCenters.state, 'enabled'),
 			costCentersKnown: toRef(bookingCostCenters.state, 'known'),
 			bookingCostCentersById: bookingCostCenters.bookingCostCentersById,
+			// Dimensionen (Issue #354): Vorgaben greifen nur in einer aktiven Dimension
+			dimensionsById: useDimensions().dimensionsById,
+			bookingDimensions: toRef(useDimensions().state, 'dimensions'),
+			loadDimensions: useDimensions().loadDimensions,
 			// Regeln: geteilter Zustand (useRules.js), seit dem Umzug der Pflege
 			// nach RulesPanel.vue (Unterreiter „Regeln" von BookingsTab.vue) hier
 			// nur noch fuer computeSuggestion()/createRuleFromTx() gebraucht.
@@ -751,6 +760,9 @@ export default {
 			/** Zuwendungsbestätigungen eingeschaltet: Unterreiter „Spenden“ (#10, Teil B). */
 			donationsActive: false,
 			reportView: 'summary',
+			// Dimension des Berichts „Kostenstellen" (Issue #354); null = Standarddimension
+			// (dann steht kein ?dimension= in der URL)
+			allocationDimensionId: null,
 			// Gliederungsbericht laedt selbst; hochzaehlen = neu laden (fremde Aenderungen)
 			structuredRefreshKey: 0,
 			// 'table' | 'visual'; in der URL als view=visual (Startwert: URL,
@@ -1241,6 +1253,7 @@ export default {
 				if (this.reportView === 'spheres' && this.selectedSphereCode !== false) { query.sphere = this.selectedSphereCode }
 				if (this.reportView === 'budget' && this.snapshotView.open && this.snapshotView.data) { query.snapshot = this.snapshotView.data.id }
 				if (this.reportView === 'structure' && this.structuredView === 'visual') { query.view = 'visual' }
+				if (this.reportView === 'allocations' && this.allocationDimensionId !== null) { query.dimension = this.allocationDimensionId }
 				return { name: names[this.reportView] || 'reports', query }
 			}
 			if (this.activeTab === 'contributions') {
@@ -1292,6 +1305,19 @@ export default {
 
 		structuredView(v) {
 			try { localStorage.setItem(STRUCTURED_VIEW_KEY, v) } catch { /* voll/gesperrt – dann eben ohne */ }
+		},
+
+		/**
+		 * Die im Bericht „Kostenstellen" gewählte Dimension gibt es nach dem
+		 * Neuladen nicht mehr (gelöscht): zurück zur Standarddimension, damit
+		 * der Bericht nicht mit der alten ID scheitert; ?dimension= fällt
+		 * dabei aus der URL (Issue #354).
+		 *
+		 * @param {Array} dimensions alle Dimensionen
+		 */
+		bookingDimensions(dimensions) {
+			const kept = keptDimensionId(this.allocationDimensionId, dimensions)
+			if (kept !== this.allocationDimensionId) { this.allocationDimensionId = kept }
 		},
 
 		reportView(v) {
@@ -1577,6 +1603,7 @@ export default {
 					const s = this.sphereData && this.sphereData.spheres.find((sp) => String(sp.code) === String(query.sphere))
 					if (s && this.selectedSphereCode !== s.code) { this.selectSphere(s) }
 				}
+				if (meta.reportView === 'allocations') { await this.applyDimensionQuery(route) }
 				if (meta.reportView === 'budget' && query.snapshot) {
 					const snapId = Number(query.snapshot)
 					if (!(this.snapshotView.open && this.snapshotView.data && this.snapshotView.data.id === snapId)) {
@@ -1637,6 +1664,31 @@ export default {
 				this.$router.push(this.vbhRouteLocation)
 			} else if (param(target, 'view') !== param(current, 'view')) {
 				this.$router.replace(this.vbhRouteLocation)
+			}
+		},
+
+		/**
+		 * Dimension des Berichts „Kostenstellen" aus ?dimension= (Issue #354).
+		 * Ohne den Parameter gilt die Standarddimension. Eine unbekannte oder
+		 * keine Zahl und die Standarddimension selbst gelten ebenfalls als
+		 * Standarddimension und verschwinden aus der URL – per replace, ohne
+		 * eigenen Verlaufseintrag.
+		 *
+		 * @param {object} route aktuelle vue-router-Route
+		 */
+		async applyDimensionQuery(route) {
+			const raw = route.query.dimension
+			if (raw === undefined) {
+				this.allocationDimensionId = null
+				return
+			}
+			// Beim Deep-Link kann die Liste noch unterwegs sein.
+			if (!this.bookingDimensions.length && this.costCentersEnabled) { await this.loadDimensions() }
+			this.allocationDimensionId = dimensionIdFromQuery(raw, this.bookingDimensions)
+			if (this.allocationDimensionId === null) {
+				const query = { ...route.query }
+				delete query.dimension
+				this.$router.replace({ name: route.name, query })
 			}
 		},
 
@@ -2300,7 +2352,7 @@ export default {
 							amount,
 							// Kostenstelle des Anteils wie beim Import: der ganze Teil, nicht anwendbar heisst ohne.
 							...(this.costCentersEnabled
-								? { allocations: defaultAllocation(p.costCenterId, amount, this.accountsById[p.accountId], this.bookingCostCentersById) }
+								? { allocations: defaultAllocation(p.costCenterId, amount, this.accountsById[p.accountId], this.bookingCostCentersById, this.dimensionsById) }
 								: {}),
 						}
 					}),
@@ -2332,8 +2384,10 @@ export default {
 			if (rows.length < 2) { showError(this.t('Eine Aufteilung braucht mindestens zwei Zeilen.')); return }
 			if (rows.some((p) => !p.accountId)) { showError(this.t('Jeder Zeile der Aufteilung fehlt noch ein Konto.')); return }
 			if (rows.some((p) => !(Number(p.amount) > 0))) { showError(this.t('Jede Zeile der Aufteilung braucht einen Betrag größer als 0.')); return }
-			if (this.costCentersEnabled && rows.some((p) => allocationError(Number(p.amount), p.allocations))) {
-				showError(this.t('Die Verteilung auf Kostenstellen passt noch nicht – bitte in der betroffenen Zeile korrigieren.'))
+			const faulty = this.costCentersEnabled ? rows.find((p) => allocationError(Number(p.amount), p.allocations, this.bookingCostCentersById)) : null
+			if (faulty) {
+				const dimensionId = allocationErrorDimension(Number(faulty.amount), faulty.allocations, this.bookingCostCentersById)
+				showError(allocationProblemText(this.bookingDimensions, dimensionId, 'line'))
 				return
 			}
 			const total = Math.abs(tx.amountCents || 0) / 100
@@ -2422,7 +2476,7 @@ export default {
 			// Kommt der Vorschlag aus einer Regel mit Kostenstelle, gehoert ihr der
 			// ganze Betrag - wie beim Import. Nicht anwendbar heisst: ohne.
 			const allocations = this.costCentersEnabled
-				? defaultAllocation(s.costCenterId, Math.abs(tx.amountCents || 0) / 100, this.accountsById[s.accountId], this.bookingCostCentersById)
+				? defaultAllocation(s.costCenterId, Math.abs(tx.amountCents || 0) / 100, this.accountsById[s.accountId], this.bookingCostCentersById, this.dimensionsById)
 				: undefined
 			this.onAssign(tx, s.accountId, allocations)
 		},
@@ -3065,9 +3119,11 @@ export default {
 			if (!this.costCentersEnabled) { return payload }
 			const f = this.bookingForm
 			const carrying = carryingLines(bookingLines(f, this.bookingMode), this.accountsById)
-			const problem = firstAllocationError(carrying, f.allocations)
+			const problem = firstAllocationError(carrying, f.allocations, this.bookingCostCentersById)
 			if (problem) {
-				showError(this.t('Die Verteilung auf Kostenstellen passt noch nicht – bitte im Abschnitt „Kostenstelle“ korrigieren.'))
+				const line = carrying.find((l) => l.accountId === problem.accountId)
+				const dimensionId = allocationErrorDimension(line?.amount, (f.allocations || {})[problem.accountId], this.bookingCostCentersById)
+				showError(allocationProblemText(this.bookingDimensions, dimensionId, 'section'))
 				return null
 			}
 			const lines = payload.lines ?? [

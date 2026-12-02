@@ -263,7 +263,7 @@
 									</select>
 								</label>
 								<!-- Kostenstelle der Position (Issue #332): nur bei eingeschaltetem Modul -->
-								<label v-if="costCentersEnabled">{{ t('Kostenstelle') }}
+								<label v-if="costCentersEnabled">{{ dimensionLabel(defaultDimension) }}
 									<select v-model="line.bookingCostCenterId">
 										<option :value="null">
 											{{ t('– keine –') }}
@@ -546,6 +546,9 @@ import InvoiceIssueDialog from './InvoiceIssueDialog.vue'
 import api from '../api.js'
 import { useAuth } from '../composables/useAuth.js'
 import { useBookingCostCenters } from '../composables/useBookingCostCenters.js'
+import { useDimensions } from '../composables/useDimensions.js'
+import { withStoredValue } from '../lib/dimensionInput.js'
+import { dimensionLabel } from '../lib/dimensions.js'
 import { errMsg, formatMoney } from '../lib/format.js'
 import {
 	checklistTarget,
@@ -605,7 +608,9 @@ export default {
 		const costCenters = useBookingCostCenters()
 		return {
 			costCentersEnabled: toRef(costCenters.state, 'enabled'),
-			activeCostCenters: costCenters.activeBookingCostCenters,
+			// Vorgabe gilt nur fuer die Standarddimension (Issue #354)
+			defaultDimensionValues: costCenters.defaultDimensionValues,
+			defaultDimension: useDimensions().defaultDimension,
 			costCentersById: costCenters.bookingCostCentersById,
 			auth,
 			mdiArrowDown,
@@ -847,12 +852,11 @@ export default {
 			return new Intl.NumberFormat('de-DE', { maximumFractionDigits: 2 }).format(rateBp / 100) + ' %'
 		},
 
-		/** Aktive Kostenstellen, dazu die an der Position gespeicherte inaktive. */
+		dimensionLabel,
+
+		/** Werte der Standarddimension, dazu der an der Position gespeicherte. */
 		costCenterOptions(line) {
-			const list = [...this.activeCostCenters]
-			const current = this.costCentersById[line.bookingCostCenterId]
-			if (current && !list.some((cc) => cc.id === current.id)) { list.push(current) }
-			return list
+			return withStoredValue(this.defaultDimensionValues, line.bookingCostCenterId, this.costCentersById)
 		},
 
 		/** Ein neues Erlöskonto schlägt den Steuersatz vor, solange er nicht von Hand gewählt wurde. */

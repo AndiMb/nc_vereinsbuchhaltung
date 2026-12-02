@@ -107,11 +107,11 @@
 			     und nur für Konten, die eine Kostenstelle tragen dürfen. -->
 			<div v-if="showCostCenterRequired" class="vbh-form">
 				<NcCheckboxRadioSwitch v-model="form.costCenterRequired">
-					{{ t('Kostenstelle verpflichtend') }}
+					{{ requiredSwitchLabel(defaultDimension) }}
 				</NcCheckboxRadioSwitch>
 			</div>
 			<p v-if="showCostCenterRequired && form.costCenterRequired" class="vbh-hint">
-				{{ t('Beim Buchen auf dieses Konto erinnert die App an die Kostenstelle; der Bericht „Kostenstellen“ listet nicht zugeordnete Beträge. Speichern bleibt immer möglich.') }}
+				{{ requiredHint(defaultDimension) }}
 			</p>
 			<div v-if="showCostCenter" class="vbh-form">
 				<label class="vbh-grow">{{ t('Auswertungsgruppe') }}
@@ -176,7 +176,9 @@ import NcSelect from '@nextcloud/vue/components/NcSelect'
 import { useAccounts } from '../composables/useAccounts.js'
 import { useBookingCostCenters } from '../composables/useBookingCostCenters.js'
 import { useCostCenters } from '../composables/useCostCenters.js'
+import { useDimensions } from '../composables/useDimensions.js'
 import { accountFilterBy, accountOption } from '../lib/accountLabel.js'
+import { requiredHint, requiredSwitchLabel } from '../lib/dimensionInput.js'
 import { focusOnOpen } from '../lib/modalFocus.js'
 
 /**
@@ -217,6 +219,8 @@ export default {
 			accountsSorted: accounts.accountsSorted,
 			...toRefs(costCenters.state),
 			bookingCostCentersEnabled: toRef(useBookingCostCenters().state, 'enabled'),
+			// Das Kennzeichen gilt nur fuer die Standarddimension (Issue #354)
+			defaultDimension: useDimensions().defaultDimension,
 		}
 	},
 
@@ -271,6 +275,9 @@ export default {
 	},
 
 	methods: {
+		requiredHint,
+		requiredSwitchLabel,
+
 		// Suchfilter fuer das Konto-Dropdown (Ziffern = Praefix der Kontonummer),
 		// dieselbe reine Logik wie in SettingsRules.vue.
 		accountFilterBy,

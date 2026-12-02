@@ -34,11 +34,13 @@ export function planRows(center) {
  *
  * @param {Array} costCenters Kostenstellen (id, code, name, active)
  * @param {Array} budgets Planwerte des Zeitraums (costCenterId, incomeCents, expenseCents)
+ * @param {number|null} [dimensionId] nur Werte dieser Dimension (Issue #354); ohne alle
  * @return {Array<{id: number, code: string, name: string, active: boolean, income: number, expense: number}>}
  */
-export function budgetRows(costCenters, budgets) {
+export function budgetRows(costCenters, budgets, dimensionId = null) {
 	const byId = new Map((budgets || []).map((b) => [b.costCenterId, b]))
 	return (costCenters || [])
+		.filter((cc) => dimensionId === null || cc.dimensionId === dimensionId)
 		.filter((cc) => cc.active || byId.has(cc.id))
 		.map((cc) => ({
 			id: cc.id,

@@ -11,8 +11,10 @@ use OCA\Vereinsbuchhaltung\Db\BookingCostCenterMapper;
 use OCA\Vereinsbuchhaltung\Db\CostCenterBudgetMapper;
 use OCA\Vereinsbuchhaltung\Db\JournalLineMapper;
 use OCA\Vereinsbuchhaltung\Db\LineAllocationMapper;
+use OCA\Vereinsbuchhaltung\Service\CostCenter\DimensionService;
 use OCA\Vereinsbuchhaltung\Service\LedgerAggregator;
 use OCA\Vereinsbuchhaltung\Service\PeriodService;
+use OCP\AppFramework\Db\DoesNotExistException;
 
 /**
  * Bericht "Kostenstellen" (Issue #7): Einnahmen, Ausgaben und Ergebnis je
@@ -36,24 +38,61 @@ class CostCenterAllocationReportService {
 		private LineAllocationMapper $allocations,
 		private BookingCostCenterMapper $costCenters,
 		private PeriodService $periods,
+		private DimensionService $dimensions,
 		// Budget je Kostenstelle (Issue #335); ohne den Mapper gibt es keinen Plan.
 		private ?CostCenterBudgetMapper $budgets = null,
 	) {
 	}
 
 	/**
-	 * @return array<string, mixed> siehe {@see compute()}
+	 * Der Bericht für genau eine Dimension (#354). Ein Betrag kann in mehreren
+	 * Dimensionen verteilt sein; über Dimensionen hinweg zu summieren zählte ihn
+	 * doppelt. Deshalb gehen nur Werte, Summenzeilen und Planwerte der gewählten
+	 * Dimension in die Rechnung – der Rest zur Kontensumme ist dann „ohne“ in
+	 * dieser Dimension.
+	 *
+	 * @param int|null $dimensionId `null` = Standarddimension
+	 * @return array<string, mixed> siehe {@see compute()}, dazu `dimension`
+	 * @throws DoesNotExistException bei unbekannter Dimension
 	 */
-	public function report(string $userId, ?int $periodId): array {
+	public function report(string $userId, ?int $periodId, ?int $dimensionId = null): array {
+		$dimension = $this->dimensions->resolve($userId, $dimensionId);
 		[$from, $to] = $this->periods->range($userId, $periodId);
+
+		// Werte, die es nicht (mehr) gibt, zählen wie bisher zur Standarddimension,
+		// damit ihr Betrag im Standardbericht nicht verloren geht.
+		$ofValue = $this->dimensions->valueDimensions($userId);
+		$defaultId = $this->dimensions->ensureDefault($userId)->getId();
+		$inDimension = static fn (int $valueId): bool => ($ofValue[$valueId] ?? $defaultId) === $dimension->getId();
+
+		$values = [];
+		foreach ($this->costCenters->findAll($userId) as $value) {
+			if ($inDimension($value->getId())) {
+				$values[] = $value;
+			}
+		}
+		$sums = array_values(array_filter(
+			$this->allocations->sumByCostCenterAndAccount($userId, $from, $to),
+			static fn (array $sum): bool => $inDimension((int)$sum['costCenterId']),
+		));
+		// Einen Plan gibt es je Geschäftsjahr – bei „alle Zeiträume“ keinen.
+		$plans = PeriodService::isSelected($periodId) ? ($this->budgets?->findByPeriod((int)$periodId) ?? []) : [];
+		$plans = array_filter($plans, static fn (int $valueId): bool => $inDimension($valueId), ARRAY_FILTER_USE_KEY);
+
 		return self::compute(
 			$this->accounts->findAll($userId),
 			$this->lines->sumResultByAccount($userId, $from, $to),
-			$this->allocations->sumByCostCenterAndAccount($userId, $from, $to),
-			$this->costCenters->findAll($userId),
-			// Einen Plan gibt es je Geschäftsjahr – bei „alle Zeiträume“ keinen.
-			PeriodService::isSelected($periodId) ? ($this->budgets?->findByPeriod((int)$periodId) ?? []) : [],
-		);
+			$sums,
+			$values,
+			$plans,
+			// „Kostenstelle verpflichtend“ gilt nur für die Standarddimension.
+			$dimension->isDefault(),
+		) + ['dimension' => [
+			'id' => $dimension->getId(),
+			'name' => $dimension->getName(),
+			'singular' => $dimension->getSingular(),
+			'isDefault' => $dimension->isDefault(),
+		]];
 	}
 
 	/**
@@ -65,6 +104,7 @@ class CostCenterAllocationReportService {
 	 *                                                                                       verteilte Beträge je Kostenstelle und Konto, nach Seite der Zeile
 	 * @param iterable<BookingCostCenter> $costCenters
 	 * @param array<int, array{incomeCents:int, expenseCents:int}> $plans Kostenstelle => Planwerte des Zeitraums (Issue #335)
+	 * @param bool $withRequired false: keine Pflichtkonten-Prüfung (nur die Standarddimension kennt sie)
 	 * @return array{
 	 *     centers: list<array<string, mixed>>,
 	 *     unassigned: array<string, mixed>,
@@ -75,7 +115,7 @@ class CostCenterAllocationReportService {
 	 *     requiredOpen: list<array{accountId:int, number:string, name:string, amountCents:int, kind:string}>
 	 * }
 	 */
-	public static function compute(iterable $accounts, array $ledgerSums, array $allocSums, iterable $costCenters, array $plans = []): array {
+	public static function compute(iterable $accounts, array $ledgerSums, array $allocSums, iterable $costCenters, array $plans = [], bool $withRequired = true): array {
 		// Alles, was ins Ergebnis eingeht – auch Konten, die keine Kostenstelle
 		// tragen dürfen (Durchlaufkonten): sie stehen ganz im Rest, sonst
 		// stimmte die Schlusssumme nicht mit den Kontensalden überein.
@@ -155,7 +195,7 @@ class CostCenterAllocationReportService {
 			'total' => $total,
 			'ledgerResultCents' => $ledger['resultCents'],
 			'reconciled' => $total['resultCents'] === $ledger['resultCents'],
-			'requiredOpen' => self::requiredOpen($relevant, $rest),
+			'requiredOpen' => $withRequired ? self::requiredOpen($relevant, $rest) : [],
 			'planned' => $planOf !== [],
 		];
 	}

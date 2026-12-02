@@ -28,6 +28,16 @@ class Table {
 		return $this;
 	}
 
+	/** @param array<string, mixed> $options */
+	public function addColumn(string $name, string $typeName, array $options = []): Column {
+		return new Column();
+	}
+
+	/** @param list<string> $columnNames */
+	public function setPrimaryKey(array $columnNames, ?string $indexName = null): self {
+		return $this;
+	}
+
 	public function hasIndex(string $name): bool {
 		return false;
 	}

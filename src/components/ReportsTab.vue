@@ -10,7 +10,7 @@
 				</button>
 				<!-- Kostenstellen an der Buchungszeile (Issue #7): nur bei eingeschaltetem Modul -->
 				<button v-if="costCentersEnabled" :class="{ active: reportView === 'allocations' }" @click="$emit('update:report-view', 'allocations')">
-					{{ t('Kostenstellen') }}
+					{{ allocationsTabName }}
 				</button>
 				<button :class="{ active: reportView === 'spheres' }" @click="$emit('update:report-view', 'spheres')">
 					{{ t('Sphären') }}
@@ -36,13 +36,13 @@
 					target="_blank"
 					rel="noopener"
 					class="vbh-export-btn"
-					:title="t('Druckfertiger Bericht je Kostenstelle (öffnet in neuem Tab, dort drucken oder als PDF speichern)')"><NcIconSvgWrapper :path="mdiPrinter" :size="16" inline /> {{ t('Drucken') }}</a>
+					:title="allocationTexts.printTitle"><NcIconSvgWrapper :path="mdiPrinter" :size="16" inline /> {{ t('Drucken') }}</a>
 				<a
 					v-if="costCentersEnabled && reportView === 'allocations'"
 					:href="costCenterCsvUrl"
 					download=""
 					class="vbh-export-btn"
-					:title="t('Bericht je Kostenstelle als CSV exportieren')"><NcIconSvgWrapper :path="mdiDownload" :size="16" inline /> {{ t('CSV') }}</a>
+					:title="allocationTexts.csvTitle"><NcIconSvgWrapper :path="mdiDownload" :size="16" inline /> {{ t('CSV') }}</a>
 				<a
 					v-if="reportView === 'summary' && selectedPeriodId && !isMobile"
 					:href="kassenberichtUrl"
@@ -930,8 +930,10 @@
 			<CostCenterAllocationReport
 				v-if="costCentersEnabled && reportView === 'allocations'"
 				:periodId="selectedPeriodId"
+				:dimensionId="allocationDimensionId"
 				:isActive="isActive"
 				:refreshKey="allocationRefreshKey + structuredRefreshKey"
+				@update:dimensionId="$emit('update:allocation-dimension-id', $event)"
 				@openAccount="$emit('open-account', $event)" />
 
 			<!-- ÄNDERUNGSPROTOKOLL -->
@@ -1005,6 +1007,7 @@
 		<CostCenterBudgetDialog
 			v-if="canWrite && ccBudgetOpen && selectedPeriodId"
 			:periodId="selectedPeriodId"
+			:dimensionId="allocationDimension?.id ?? null"
 			:periodLabel="(periods.find((p) => p.id === selectedPeriodId) || {}).label || ''"
 			@changed="allocationRefreshKey++"
 			@close="ccBudgetOpen = false" />
@@ -1063,11 +1066,13 @@ import { useAuth } from '../composables/useAuth.js'
 import { useBalances } from '../composables/useBalances.js'
 import { useBookingCostCenters } from '../composables/useBookingCostCenters.js'
 import { useConfirm } from '../composables/useConfirm.js'
+import { useDimensions } from '../composables/useDimensions.js'
 import { usePeriods } from '../composables/usePeriods.js'
 import { useSort } from '../composables/useSort.js'
 import { loadChart } from '../lib/chartLoader.js'
 import { chartTheme, onThemeChange, withAlpha } from '../lib/chartTheme.js'
 import { clubToday } from '../lib/clubTime.js'
+import { reportEntryName, reportTexts } from '../lib/dimensionDisplay.js'
 import { amountClass, budgetDiffClass, formatCurrency, formatDate, formatDateTime, formatMoney, formatPercent, roleLabel, trendClass, typeLabel } from '../lib/format.js'
 import { addDays } from '../lib/invoices.js'
 import { statementRowKeys } from '../lib/rowKeys.js'
@@ -1123,9 +1128,12 @@ export default {
 		structuredRefreshKey: { type: Number, default: 0 },
 		// Tabelle oder visuelle Ansicht des Gliederungsberichts (URL, localStorage)
 		structuredView: { type: String, default: 'table' },
+		// Dimension des Berichts „Kostenstellen“ (Issue #354); null = Standarddimension.
+		// Steht in der URL (?dimension=) und gehört darum App.vue.
+		allocationDimensionId: { type: Number, default: null },
 	},
 
-	emits: ['budget-changed', 'budget-compare-changed', 'cost-centers-changed', 'help', 'open-account', 'snapshots-changed', 'spheres-changed', 'update:cost-center-mode', 'update:rename-name', 'update:report-view', 'update:selected-c-c-code', 'update:selected-sphere-code', 'update:structured-view'],
+	emits: ['update:allocation-dimension-id', 'budget-changed', 'budget-compare-changed', 'cost-centers-changed', 'help', 'open-account', 'snapshots-changed', 'spheres-changed', 'update:cost-center-mode', 'update:rename-name', 'update:report-view', 'update:selected-c-c-code', 'update:selected-sphere-code', 'update:structured-view'],
 
 	setup() {
 		const auth = useAuth()
@@ -1133,7 +1141,12 @@ export default {
 		const accounts = useAccounts()
 		const balances = useBalances()
 		const sorting = useSort()
+		const dimensions = useDimensions()
 		return {
+			// Dimensionen (Issue #354): Name des Berichtseintrags, Texte und Links je Dimension
+			dimensions: toRef(dimensions.state, 'dimensions'),
+			dimensionsById: dimensions.dimensionsById,
+			defaultDimension: dimensions.defaultDimension,
 			canWrite: auth.canWrite,
 			isAdmin: auth.isAdmin,
 			// Schalter der Kostenstellen an der Buchungszeile (Issue #7)
@@ -1197,8 +1210,13 @@ export default {
 		attachmentsZipUrl() { return api.exportAttachmentsUrl(this.selectedPeriodId) },
 		exportBalancesUrl() { return api.exportBalancesUrl(this.selectedPeriodId) },
 		exportReportUrl() { return api.exportReportUrl(this.selectedPeriodId) },
-		costCenterPrintUrl() { return api.exportCostCenterAllocationsUrl(this.selectedPeriodId) },
-		costCenterCsvUrl() { return api.exportCostCenterAllocationsCsvUrl(this.selectedPeriodId) },
+		costCenterPrintUrl() { return api.exportCostCenterAllocationsUrl(this.selectedPeriodId, this.allocationDimensionId) },
+		costCenterCsvUrl() { return api.exportCostCenterAllocationsCsvUrl(this.selectedPeriodId, this.allocationDimensionId) },
+		/** Die Dimension, die der Bericht „Kostenstellen“ zeigt (null, solange die Dimensionen nicht geladen sind). */
+		allocationDimension() { return this.dimensionsById[this.allocationDimensionId ?? this.defaultDimension?.id] ?? null },
+		allocationTexts() { return reportTexts(this.allocationDimension) },
+		/** „Kostenstellen“ wie bisher, bei einer umbenannten Dimension deren Name, bei mehreren „Kostenstellen und Dimensionen“. */
+		allocationsTabName() { return reportEntryName(this.dimensions, this.defaultDimension) },
 		exportMultiyearUrl() { return api.exportMultiyearUrl() },
 		// Druck und CSV bekommen immer die tatsächliche Wahl (ID oder 0), damit
 		// sie nie stillschweigend anders vergleichen als der Bildschirm.

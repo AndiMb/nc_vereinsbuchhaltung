@@ -6,13 +6,12 @@ namespace OCA\Vereinsbuchhaltung\Controller;
 
 use OCA\Vereinsbuchhaltung\AppInfo\Application;
 use OCA\Vereinsbuchhaltung\Db\AccountMapper;
-use OCA\Vereinsbuchhaltung\Db\BookingCostCenterMapper;
 use OCA\Vereinsbuchhaltung\Db\Rule;
 use OCA\Vereinsbuchhaltung\Db\RuleMapper;
 use OCA\Vereinsbuchhaltung\Db\RulePart;
 use OCA\Vereinsbuchhaltung\Db\RulePartMapper;
 use OCA\Vereinsbuchhaltung\Db\TransactionRunner;
-use OCA\Vereinsbuchhaltung\Service\CostCenterSettings;
+use OCA\Vereinsbuchhaltung\Service\CostCenter\CostCenterDefaults;
 use OCA\Vereinsbuchhaltung\Service\JournalService;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Db\DoesNotExistException;
@@ -33,8 +32,7 @@ class RuleController extends Controller {
 		IRequest $request,
 		private RuleMapper $mapper,
 		private IL10N $l10n,
-		private BookingCostCenterMapper $costCenters,
-		private CostCenterSettings $costCenterSettings,
+		private CostCenterDefaults $costCenterDefaults,
 		private RulePartMapper $parts,
 		private AccountMapper $accounts,
 		private TransactionRunner $transaction,
@@ -200,15 +198,13 @@ class RuleController extends Controller {
 
 	/** Darf diese Kostenstelle vorgegeben werden? null = ja, sonst die Meldung. */
 	private function costCenterError(int $costCenterId): ?string {
-		if (!$this->costCenterSettings->isEnabled()) {
-			return $this->l10n->t('Kostenstellen sind in den Einstellungen ausgeschaltet.');
-		}
-		try {
-			$this->costCenters->find($costCenterId, $this->userId());
-		} catch (DoesNotExistException) {
-			return $this->l10n->t('Kostenstelle nicht gefunden');
-		}
-		return null;
+		$error = $this->costCenterDefaults->assignableError($this->userId(), $costCenterId);
+		return match ($error) {
+			null => null,
+			'disabled' => $this->l10n->t('Kostenstellen sind in den Einstellungen ausgeschaltet.'),
+			'unknown' => $this->l10n->t('Kostenstelle nicht gefunden'),
+			default => $error,
+		};
 	}
 
 	private function isValid(string $matchField, string $matchValue, int $contraAccountId): bool {

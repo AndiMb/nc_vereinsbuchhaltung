@@ -23,6 +23,14 @@ German-speaking accounts (`de`, `de_DE`), `npm run build` generates
 ## [Unreleased]
 
 **New:**
+- **Further dimensions besides cost centres (#354):** besides the cost
+  centres you can create freely named dimensions, for example **cost units**
+  for the summer fair 2026. Each amount of an entry line is assigned
+  independently per dimension; the report evaluates per dimension with the
+  "Report by" field, and the journal export gets one column per dimension.
+  Defaults on rules, invoices and contribution groups, the bulk import and
+  "Cost centre required" apply only to the first dimension for now (chapter
+  5.8 of the manual).
 - **Notices about new versions can be switched off:** the switch under
   *Settings → Display* (on by default) turns off, for everyone, the app's
   "What's new?" window and Nextcloud's notification "Vereinsbuchhaltung

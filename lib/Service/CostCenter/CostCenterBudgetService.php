@@ -28,19 +28,30 @@ class CostCenterBudgetService {
 		private BookingCostCenterMapper $costCenters,
 		private CostCenterBudgetMapper $budgets,
 		private PeriodService $periods,
+		private DimensionService $dimensions,
 		private IL10N $l10n,
 	) {
 	}
 
 	/**
+	 * Planwerte der Werte einer Dimension (#354); ohne Angabe die der
+	 * Standarddimension.
+	 *
 	 * @return list<array{costCenterId:int, incomeCents:int, expenseCents:int}>
 	 * @throws PeriodNotFoundException
+	 * @throws DoesNotExistException bei unbekannter Dimension
 	 */
-	public function forPeriod(string $userId, int $periodId): array {
+	public function forPeriod(string $userId, int $periodId, ?int $dimensionId = null): array {
 		$this->periods->find($userId, $periodId);
+		$dimension = $this->dimensions->resolve($userId, $dimensionId);
+		$ofValue = $this->dimensions->valueDimensions($userId);
+		$defaultId = $this->dimensions->ensureDefault($userId)->getId();
 		$out = [];
 		foreach ($this->budgets->findByPeriod($periodId) as $costCenterId => $plan) {
-			$out[] = ['costCenterId' => $costCenterId] + $plan;
+			// Wie im Bericht: ein unbekannter Wert zählt zur Standarddimension.
+			if (($ofValue[$costCenterId] ?? $defaultId) === $dimension->getId()) {
+				$out[] = ['costCenterId' => $costCenterId] + $plan;
+			}
 		}
 		return $out;
 	}

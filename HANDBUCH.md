@@ -1384,7 +1384,86 @@ Planwerte nicht mit und sind neu einzugeben.
 
 Der Journal-Export (CSV) bekommt bei eingeschalteter Funktion eine
 zusätzliche letzte Spalte **Kostenstellen**, z. B. `SEN 600,00 | AJU 400,00`.
-Die bisherigen Spalten bleiben an ihrer Stelle.
+Die bisherigen Spalten bleiben an ihrer Stelle. Gibt es weitere Dimensionen,
+kommt je Dimension eine eigene Spalte dazu (siehe unten).
+
+**Weitere Dimensionen:** Eine Kostenstelle beantwortet *wer*: Welche
+Abteilung oder Mannschaft hat das Geld ausgegeben oder eingenommen? Manchmal
+brauchen Sie eine zweite, davon unabhängige Frage: *wofür*? Dafür legen Sie
+eine weitere **Dimension** an – zum Beispiel **Kostenträger**. Eine Dimension
+ist eine zusätzliche Zuordnung für jeden Betrag, mit eigenen Einträgen und
+unabhängig von den Kostenstellen. „Dimension“ ist nur das Wort für den
+Oberbegriff, wenn Sie eine anlegen oder umbenennen. Überall sonst zeigt die
+App den Namen, den Ihr Verein vergeben hat – „Kostenstelle“, „Kostenträger“.
+
+**Beispiel Sommerfest:** Das Sommerfest 2026 soll sich über alle Abteilungen
+hinweg auswerten lassen. Sie legen die Dimension „Kostenträger“ an und darin
+den Eintrag „Sommerfest 2026“. Dann buchen Sie:
+
+| Buchung | Kostenstelle (wer) | Kostenträger (wofür) |
+|---|---|---|
+| Fahrzeugmiete | Allgemein | Sommerfest 2026 |
+| Tombolapreise | Jugend | Sommerfest 2026 |
+
+Die Auswertung nach Kostenträgern zeigt, was das Fest insgesamt gekostet hat.
+Die Auswertung nach Kostenstellen zeigt, was die Jugend über alle Vorhaben
+hinweg ausgegeben hat. Beide Zuordnungen gelten für denselben Betrag; die
+Summen aller Dimensionen dürfen also den Betrag übersteigen – 100 € können
+zugleich ganz zur Jugend und ganz zum Sommerfest gehören. Die Grenze gilt je
+Dimension für sich: Innerhalb einer Buchungszeile dürfen die Beträge einer
+Dimension zusammen höchstens den Betrag der Zeile ergeben.
+
+**Anlegen, umbenennen, deaktivieren, löschen:** Tab **Berichte →
+Kostenstellen → Kostenstellen verwalten**. Dort legt **Weitere Dimension
+anlegen** eine neue an: Sie geben die Bezeichnung in der Mehrzahl und in der
+Einzahl ein (je höchstens 64 Zeichen), z. B. „Kostenträger“ und
+„Kostenträger“ oder „Budgetjahre“ und „Budgetjahr“. Jede Dimension hat einen
+eigenen Block mit ihren Einträgen, die Sie wie Kostenstellen anlegen und
+pflegen. Eine Dimension lässt sich **umbenennen**, mit **Nach oben** und
+**Nach unten** in der Reihenfolge verschieben und **deaktivieren**.
+**Löschen** geht nur, solange sie noch keinen Eintrag hat; sonst deaktivieren
+Sie sie. Auch die Dimension „Kostenstellen“ lässt sich umbenennen und
+deaktivieren, aber nicht löschen. Deaktivieren Sie die erste Dimension
+(„Kostenstellen“), fallen damit auch alle Vorgaben weg – aus Importregeln,
+Rechnungspositionen, Beitragsgruppen und dem Sammelimport. Eine Dimension
+bleibt immer aktiv: Die letzte aktive lässt sich weder deaktivieren noch
+löschen.
+
+**Zuordnen beim Buchen:** Im Buchungsdialog erscheint je aktiver Dimension ein
+eigenes Feld, beschriftet mit dem Namen der Dimension. Es verhält sich wie das
+Kostenstellenfeld: eine Auswahl ordnet den ganzen Betrag der Zeile zu,
+**Auf mehrere verteilen…** teilt ihn auf. Jede Dimension hat ihren eigenen
+Rest „ohne …“. Dasselbe gilt für **Aufteilen…** beim Bankumsatz und für den
+Dialog der Auslagen. In der Buchungsliste trägt die Zeile je Dimension ein
+Etikett.
+
+**Auswerten:** Gibt es mehr als eine Dimension, steht im Bericht über den
+Zahlen das Feld **Auswertung nach**. Es nennt auch deaktivierte Dimensionen,
+denn ihre bisherigen Zuordnungen bleiben auswertbar. Sie wählen die
+Dimension; Überschriften, Budget, Druck und CSV folgen der Auswahl. Im Tab Berichte heißt der Eintrag
+dann **Kostenstellen und Dimensionen**. Die Journal-Exportdatei (CSV) bekommt
+je Dimension eine eigene letzte Spalte, benannt nach der Dimension.
+
+**Was vorerst nur für die erste Dimension gilt:** Die Dimensionen sind in
+dieser Ausbaustufe bewusst einfach gehalten.
+
+- **Vorgaben** an Importregeln, Rechnungspositionen und Beitragsgruppen sowie
+  die Spalte *Kostenstelle* im **Sammelimport** beziehen sich nur auf die
+  erste Dimension (Kostenstellen). Weitere Dimensionen ordnen Sie beim
+  Buchen von Hand zu.
+- **Kostenstelle verpflichtend** (Kontodialog) und der Block
+  *Pflichtkonten mit offenem Betrag* beziehen sich nur auf die erste
+  Dimension.
+- **Einträge lassen sich nicht in eine andere Dimension verschieben.** Legen
+  Sie sie in der richtigen Dimension an.
+- **Kürzel sind über alle Dimensionen eindeutig.** Dasselbe Kürzel kann nicht
+  in zwei Dimensionen vorkommen.
+- Es gibt **höchstens 6 Dimensionen**.
+- Eine Dimension, die schon Einträge hat, lässt sich **nicht löschen**,
+  sondern nur deaktivieren. Eine **deaktivierte** Dimension zeigt beim Buchen
+  kein Feld mehr; was ihr schon zugeordnet ist, bleibt bestehen und im Bericht.
+  Diese Zuordnungen lassen sich am Buchungsdialog **entfernen**, aber nicht
+  neu hinzufügen.
 
 **Wieder ausschalten:** Feld, Etikett, Bericht und Exportspalte verschwinden.
 Die gespeicherten Zuordnungen bleiben erhalten – auch wenn Sie in der
@@ -1392,8 +1471,8 @@ Zwischenzeit Buchungen bearbeiten – und erscheinen wieder, sobald Sie die
 Funktion erneut einschalten. Nur wer an einer Zeile das Konto oder den Betrag
 ändert, während die Funktion aus ist, verliert die Zuordnung dieser Zeile.
 
-**Alle Daten löschen** (Kapitel 12.1) entfernt auch die Kostenstellen und
-ihre Zuordnungen.
+**Alle Daten löschen** (Kapitel 12.1) entfernt auch die Kostenstellen, die
+weiteren Dimensionen und ihre Zuordnungen.
 
 ### 5.9 Kontoabstimmung: Geldkonto gegen den Kontoauszug prüfen
 
@@ -2183,7 +2262,7 @@ ohne Zugriff auf Datenbank und `config.php` auskommt.
 
 **Was in der Sicherung steckt:** Konten, Buchungen, Geschäftsjahre samt
 Festschreibung, Bankumsätze und Regeln, offene Posten, Rechnungen,
-Auslagenanträge, Kostenstellen, Finanzplan und Berichtsvorlagen, Mitglieder,
+Auslagenanträge, Kostenstellen und weitere Dimensionen, Finanzplan und Berichtsvorlagen, Mitglieder,
 Mandate samt Verlauf, Beitragsgruppen, Zuweisungen, Lastschrift-Läufe, die
 Rollen, das Änderungsprotokoll und die Einstellungen des Vereins samt Logo.
 Mit dem Schalter *Belege und Dokumente mitsichern* (Vorgabe: an) kommen die

@@ -31,7 +31,7 @@
 						:placeholder="t('– Konto wählen –')" />
 				</label>
 				<!-- Vorgabe-Kostenstelle (Issue #331): nur bei eingeschaltetem Modul -->
-				<label v-if="costCentersEnabled">{{ t('Kostenstelle') }}
+				<label v-if="costCentersEnabled">{{ defaultLabel }}
 					<select v-model="ruleForm.costCenterId">
 						<option :value="null">
 							{{ t('– keine –') }}
@@ -80,7 +80,7 @@
 						<select
 							v-if="costCentersEnabled"
 							v-model="part.costCenterId"
-							:aria-label="t('Kostenstelle Anteil {n}', { n: i + 1 })">
+							:aria-label="partSelectLabel(defaultDimension, i + 1)">
 							<option :value="null">
 								{{ t('– keine –') }}
 							</option>
@@ -111,7 +111,7 @@
 				<thead>
 					<tr>
 						<th>{{ t('Feld') }}</th><th>{{ t('Suchtext') }}</th><th>{{ t('Gegenkonto') }}</th><th v-if="costCentersEnabled">
-							{{ t('Kostenstelle') }}
+							{{ defaultLabel }}
 						</th><th class="num">
 							{{ t('Prio.') }}
 						</th><th />
@@ -171,8 +171,11 @@ import api from '../api.js'
 import { buildAccountOptions, useAccounts } from '../composables/useAccounts.js'
 import { useBookingCostCenters } from '../composables/useBookingCostCenters.js'
 import { useConfirm } from '../composables/useConfirm.js'
+import { useDimensions } from '../composables/useDimensions.js'
 import { useRules } from '../composables/useRules.js'
 import { accountFilterBy, accountLabel } from '../lib/accountLabel.js'
+import { partSelectLabel, withStoredValue } from '../lib/dimensionInput.js'
+import { dimensionLabel } from '../lib/dimensions.js'
 import { errMsg, formatMoney } from '../lib/format.js'
 import { newUid } from '../lib/rowKeys.js'
 import { isSelectableOption } from '../lib/selectOptions.js'
@@ -198,7 +201,9 @@ export default {
 			...toRefs(rulesC.state),
 			loadRules: rulesC.loadRules,
 			costCentersEnabled: toRef(costCenters.state, 'enabled'),
-			activeCostCenters: costCenters.activeBookingCostCenters,
+			// Vorgaben gelten nur fuer die Standarddimension (Issue #354)
+			defaultDimensionValues: costCenters.defaultDimensionValues,
+			defaultDimension: useDimensions().defaultDimension,
 			costCentersById: costCenters.bookingCostCentersById,
 			askConfirm: useConfirm().askConfirm,
 		}
@@ -228,7 +233,10 @@ export default {
 			return buildAccountOptions(this.accountsSorted, this.accountUsageCounts, this.t)
 		},
 
-		/** Aktive Kostenstellen, dazu die an der bearbeiteten Regel gespeicherte inaktive. */
+		/** Beschriftung der Vorgabe: die Standarddimension, unbenannt wie bisher „Kostenstelle“. */
+		defaultLabel() { return dimensionLabel(this.defaultDimension) },
+
+		/** Werte der Standarddimension, dazu der an der bearbeiteten Regel gespeicherte. */
 		costCenterOptions() {
 			return this.costCenterOptionsFor(this.ruleForm.costCenterId)
 		},
@@ -259,12 +267,11 @@ export default {
 
 		accountFilterBy,
 
-		/** Aktive Kostenstellen, dazu die gespeicherte, falls sie inzwischen inaktiv ist. */
+		partSelectLabel,
+
+		/** Werte der Standarddimension, dazu der gespeicherte, falls er nicht (mehr) darunter ist. */
 		costCenterOptionsFor(currentId) {
-			const list = [...this.activeCostCenters]
-			const current = this.costCentersById[currentId]
-			if (current && !list.some((cc) => cc.id === current.id)) { list.push(current) }
-			return list
+			return withStoredValue(this.defaultDimensionValues, currentId, this.costCentersById)
 		},
 
 		partOption(part) {

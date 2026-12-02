@@ -46,6 +46,13 @@ class BackupSchemaTest extends TestCase {
 		$this->assertSame([], array_values(array_diff($known, $migration)), 'BackupSchema nennt Tabellen, die keine Migration anlegt.');
 	}
 
+	/** Dimensionen (#354): gesichert, und vor den Werten, die auf sie zeigen. */
+	public function testDimensionenStehenVorDenWerten(): void {
+		$saved = array_keys(BackupSchema::tables());
+		$this->assertContains('vbh_dimensions', $saved);
+		$this->assertLessThan(array_search('vbh_booking_cc', $saved, true), array_search('vbh_dimensions', $saved, true));
+	}
+
 	public function testKeineTabelleDoppelt(): void {
 		$excluded = BackupSchema::excludedTables();
 		$this->assertSame($excluded, array_values(array_unique($excluded)));

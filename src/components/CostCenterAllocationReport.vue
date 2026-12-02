@@ -1,7 +1,20 @@
 <template>
 	<div class="vbh-ccreport">
+		<!-- Auswertung nach (Issue #354): erst bei mehreren Dimensionen, auch inaktive -->
+		<div v-if="multiple" class="vbh-ccreport-dimension">
+			<label for="vbh-ccreport-dimension">{{ t('Auswertung nach') }}</label>
+			<NcSelect
+				v-model="dimensionOption"
+				inputId="vbh-ccreport-dimension"
+				class="vbh-ccreport-dimension-select"
+				:options="dimensionOptions"
+				label="label"
+				:clearable="false"
+				:searchable="false" />
+		</div>
+
 		<p class="vbh-hint">
-			{{ t('Einnahmen, Ausgaben und Ergebnis je Kostenstelle – nach den Beträgen, die beim Buchen zugeordnet wurden. Was keiner Kostenstelle zugeordnet ist, steht unter „Ohne Kostenstelle“.') }}
+			{{ texts.hint }}
 		</p>
 
 		<NcLoadingIcon v-if="loading && !report" :name="t('Bericht wird geladen')" :size="32" />
@@ -17,7 +30,7 @@
 					{{ t('Pflichtkonten mit offenem Betrag') }}
 				</h3>
 				<p class="vbh-hint">
-					{{ t('Für diese Konten ist eine Kostenstelle vorgesehen. Die Beträge sind noch keiner Kostenstelle zugeordnet – ein Klick auf das Konto führt zu den Buchungen.') }}
+					{{ texts.requiredOpenHint }}
 				</p>
 				<table class="vbh-table">
 					<tbody>
@@ -39,19 +52,19 @@
 			</section>
 
 			<p v-if="!report.centers.length" class="vbh-empty">
-				{{ t('Noch keine Beträge einer Kostenstelle zugeordnet.') }}
+				{{ texts.empty }}
 			</p>
 
 			<template v-else>
 				<label v-if="report.centers.length > 1" class="vbh-ccreport-filter">
-					{{ t('Kostenstellen:') }}
+					{{ texts.filterLabel }}
 					<NcSelect
 						v-model="selected"
 						:options="filterOptions"
 						:multiple="true"
 						label="label"
 						:placeholder="t('alle')"
-						:aria-label-combobox="t('Kostenstellen auswählen')" />
+						:aria-label-combobox="texts.filterAria" />
 				</label>
 
 				<section v-for="block in visibleBlocks" :key="block.key" class="vbh-tablecard vbh-ccreport-block">
@@ -176,14 +189,19 @@
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import NcSelect from '@nextcloud/vue/components/NcSelect'
 import api from '../api.js'
+import { useDimensions } from '../composables/useDimensions.js'
 import { planRows } from '../lib/costCenterBudget.js'
+import { keptDimensionId, reportTexts } from '../lib/dimensionDisplay.js'
+import { dimensionLabel } from '../lib/dimensions.js'
 import { amountClass, errMsg, formatMoney } from '../lib/format.js'
 import { createLatestRequest } from '../lib/latestRequest.js'
 
 /**
  * Bericht „Kostenstellen" (Issue #7): je Kostenstelle Einnahmen und Ausgaben
  * nach Konten und das Ergebnis, am Ende „Ohne Kostenstelle" und die
- * Gesamtsumme mit Abstimmung gegen die Kontensalden.
+ * Gesamtsumme mit Abstimmung gegen die Kontensalden. Bei mehreren Dimensionen
+ * (Issue #354) wählt „Auswertung nach" die Dimension; der Bericht und seine
+ * Texte folgen `report.dimension`.
  *
  * Lädt seine Daten selbst (wie StructuredReportView.vue) und wird erst
  * eingehängt, wenn der Unterreiter offen ist. Neu geladen wird bei anderem
@@ -196,14 +214,24 @@ export default {
 
 	props: {
 		periodId: { type: [Number, String], default: null },
+		// Gewählte Dimension; null = Standarddimension (so steht es auch in der URL)
+		dimensionId: { type: Number, default: null },
 		isActive: { type: Boolean, default: false },
 		refreshKey: { type: Number, default: 0 },
 	},
 
-	emits: ['open-account'],
+	emits: ['open-account', 'update:dimension-id'],
 
 	setup() {
-		return { startLoad: createLatestRequest() }
+		const dimensions = useDimensions()
+		return {
+			startLoad: createLatestRequest(),
+			dimensionsState: dimensions.state,
+			dimensionsById: dimensions.dimensionsById,
+			defaultDimension: dimensions.defaultDimension,
+			multiple: dimensions.multiple,
+			loadDimensions: dimensions.loadDimensions,
+		}
 	},
 
 	data() {
@@ -217,6 +245,33 @@ export default {
 	},
 
 	computed: {
+		/** Die Dimension, auf die sich Texte und Auswahl beziehen: die der Antwort, solange sie fehlt die gewählte. */
+		currentDimension() {
+			return this.report?.dimension ?? this.dimensionsById[this.dimensionId ?? this.defaultDimension?.id] ?? null
+		},
+
+		texts() { return reportTexts(this.currentDimension) },
+
+		/** Alle Dimensionen in Reihenfolge, auch inaktive: ihre alten Buchungen bleiben auswertbar. */
+		dimensionOptions() {
+			return [...this.dimensionsState.dimensions]
+				.sort((a, b) => a.sortOrder - b.sortOrder || a.id - b.id)
+				.map((d) => ({ id: d.id, isDefault: d.isDefault, label: dimensionLabel(d, true) }))
+		},
+
+		dimensionOption: {
+			get() {
+				const id = this.dimensionId ?? this.defaultDimension?.id
+				return this.dimensionOptions.find((o) => o.id === id) ?? null
+			},
+
+			set(option) {
+				// Die Standarddimension steht nicht in der URL.
+				const id = option && !option.isDefault ? option.id : null
+				if (id !== this.dimensionId) { this.$emit('update:dimension-id', id) }
+			},
+		},
+
 		requiredOpen() { return this.report?.requiredOpen || [] },
 
 		filterOptions() {
@@ -229,7 +284,7 @@ export default {
 			const blocks = this.report.centers.map((c) => this.toBlock('cc' + c.id, this.centerTitle(c), c, !c.active, c.id))
 			const rest = this.report.unassigned
 			if (rest.income.length || rest.expense.length) {
-				blocks.push(this.toBlock('rest', this.t('Ohne Kostenstelle'), rest, false, null))
+				blocks.push(this.toBlock('rest', this.texts.without, rest, false, null))
 			}
 			return blocks
 		},
@@ -243,6 +298,13 @@ export default {
 
 	watch: {
 		periodId() { this.load() },
+		dimensionId() {
+			// Andere Werte, anderer Bericht: nichts vom alten stehen lassen.
+			this.report = null
+			this.selected = []
+			this.load()
+		},
+
 		refreshKey() { this.load() },
 		isActive(active) { if (active) { this.load() } },
 	},
@@ -278,7 +340,13 @@ export default {
 			const isLatest = this.startLoad()
 			this.loading = true
 			try {
-				const { data } = await api.costCenterAllocationReport(this.periodId)
+				// Ohne geladene Dimensionen (Anfrage noch unterwegs) steht die Auswahl nicht fest.
+				if (!this.dimensionsState.dimensions.length) { await this.loadDimensions() }
+				if (!isLatest()) { return }
+				// Die gewählte Dimension wurde gelöscht: der Bericht der Standarddimension statt eines Fehlers.
+				const dimensionId = keptDimensionId(this.dimensionId, this.dimensionsState.dimensions)
+				if (dimensionId !== this.dimensionId) { this.$emit('update:dimension-id', dimensionId) }
+				const { data } = await api.costCenterAllocationReport(this.periodId, dimensionId)
 				if (!isLatest()) { return }
 				this.report = data
 				this.error = ''
@@ -298,6 +366,10 @@ export default {
 
 <style scoped>
 .vbh-ccreport { display: flex; flex-direction: column; gap: 12px; }
+
+.vbh-ccreport-dimension { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+.vbh-ccreport-dimension-select { min-width: 220px; }
 
 .vbh-ccreport-filter { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 

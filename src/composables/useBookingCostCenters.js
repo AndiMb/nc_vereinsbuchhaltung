@@ -3,6 +3,7 @@ import { computed, reactive } from 'vue'
 import api from '../api.js'
 import { errMsg } from '../lib/format.js'
 import { t } from '../lib/l10n.js'
+import { useDimensions } from './useDimensions.js'
 
 /**
  * Kostenstellen an der Buchungszeile (Issue #7): geteilter Zustand für
@@ -32,6 +33,25 @@ const bookingCostCentersById = computed(() => {
 /** Nur diese stehen für eine neue Zuordnung zur Auswahl. */
 const activeBookingCostCenters = computed(() => state.bookingCostCenters.filter((cc) => cc.active))
 
+const { state: dimensionsState, defaultDimension, loadDimensions, clearDimensions } = useDimensions()
+
+/** Aktive Werte einer Dimension - die Auswahl für eine neue Zuordnung. */
+function valuesOf(dimensionId) {
+	return state.bookingCostCenters.filter((cc) => cc.active && cc.dimensionId === dimensionId)
+}
+
+/**
+ * Aktive Werte der aktiven Standarddimension (der Normalfall: nur diese eine),
+ * sonst leer. Solange die Dimensionen nicht geladen sind (eigener Request,
+ * oder er ist gescheitert), alle aktiven Werte wie vor Issue #354 - sonst
+ * stünde ein Vorgabefeld leer da.
+ */
+const defaultDimensionValues = computed(() => {
+	if (!dimensionsState.dimensions.length) { return activeBookingCostCenters.value }
+	const dimension = defaultDimension.value
+	return dimension?.active ? valuesOf(dimension.id) : []
+})
+
 /** @return {Promise<Array|null>} die geladenen Kostenstellen, oder null bei Fehler (bereits als Toast gemeldet) */
 async function loadBookingCostCenters() {
 	try {
@@ -45,21 +65,35 @@ async function loadBookingCostCenters() {
 }
 
 /**
+ * Lädt Dimensionen und Werte nacheinander, Dimensionen zuerst. Beide Abrufe
+ * legen am Server bei Bedarf die Standarddimension an; gleichzeitig gestellt,
+ * konnten daraus zwei werden (Issue #354).
+ *
+ * @return {Promise<void>}
+ */
+async function loadBookingCostCenterData() {
+	await loadDimensions()
+	await loadBookingCostCenters()
+}
+
+/**
  * Übernimmt den Schalter aus den Einstellungen und lädt die Liste, sobald
  * die Funktion eingeschaltet ist.
  *
  * @param {boolean} enabled Wert von `cost_centers_enabled`
+ * @return {Promise<void>} erfüllt, wenn geladen (oder geleert) ist
  */
 function setBookingCostCentersEnabled(enabled) {
 	state.enabled = !!enabled
 	state.known = true
 	if (state.enabled) {
-		loadBookingCostCenters()
-	} else {
-		state.bookingCostCenters = []
+		return loadBookingCostCenterData()
 	}
+	state.bookingCostCenters = []
+	clearDimensions()
+	return Promise.resolve()
 }
 
 export function useBookingCostCenters() {
-	return { state, bookingCostCentersById, activeBookingCostCenters, loadBookingCostCenters, setBookingCostCentersEnabled }
+	return { state, bookingCostCentersById, activeBookingCostCenters, defaultDimensionValues, valuesOf, loadBookingCostCenters, loadBookingCostCenterData, setBookingCostCentersEnabled }
 }

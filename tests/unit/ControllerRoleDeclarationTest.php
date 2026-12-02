@@ -131,6 +131,7 @@ class ControllerRoleDeclarationTest extends TestCase {
 		'CostCenterController',
 		'CostCenterReportController',
 		'DemoController',
+		'DimensionController',
 		'HelpController',
 		'ImportController',
 		'JournalController',

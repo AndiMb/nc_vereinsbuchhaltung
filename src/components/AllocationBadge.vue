@@ -1,22 +1,27 @@
 <template>
-	<span
-		v-if="enabled && allocations.length"
-		class="vbh-allocbadge"
-		:title="details"
-		:aria-label="tRaw('Kostenstellen: {list}', { list: details })">{{ summary }}</span>
+	<template v-if="enabled">
+		<span
+			v-for="badge in badges"
+			:key="badge.dimensionId"
+			class="vbh-allocbadge"
+			:title="badge.title"
+			:aria-label="badge.ariaLabel">{{ badge.text }}</span>
+	</template>
 </template>
 
 <script>
 import { toRef } from 'vue'
 import { useBookingCostCenters } from '../composables/useBookingCostCenters.js'
-import { allocationSummary } from '../lib/allocation.js'
-import { formatMoney } from '../lib/format.js'
+import { useDimensions } from '../composables/useDimensions.js'
+import { allocationBadges } from '../lib/allocation.js'
+import { badgeAttributes } from '../lib/dimensionDisplay.js'
 
 /**
  * Etikett an einer Buchung, die Kostenstellen trägt (Issue #7): das Kürzel,
  * bei mehreren „SEN +1"; die vollständige Aufstellung steht im Tooltip und
- * im aria-label. Ohne Verteilung – und bei ausgeschaltetem Modul – erscheint
- * nichts, die Zeile sieht dann aus wie immer.
+ * im aria-label. Bei mehreren Dimensionen (Issue #354) je Dimension mit
+ * Zuordnung ein Etikett. Ohne Verteilung – und bei ausgeschaltetem Modul –
+ * erscheint nichts, die Zeile sieht dann aus wie immer.
  */
 export default {
 	name: 'AllocationBadge',
@@ -31,6 +36,7 @@ export default {
 		return {
 			enabled: toRef(costCenters.state, 'enabled'),
 			costCentersById: costCenters.bookingCostCentersById,
+			dimensionsState: useDimensions().state,
 		}
 	},
 
@@ -44,12 +50,15 @@ export default {
 			return [...sums].map(([costCenterId, cents]) => ({ costCenterId, amount: cents / 100 }))
 		},
 
-		summary() { return allocationSummary(this.perCostCenter, this.costCentersById) },
-
-		details() {
-			return this.perCostCenter
-				.map((a) => `${this.costCentersById[a.costCenterId]?.code ?? '#' + a.costCenterId} ${formatMoney(a.amount)}`)
-				.join(', ')
+		/**
+		 * Je Dimension mit Zuordnung ein Etikett (Issue #354); bei genau einer
+		 * unbenannten Dimension das eine Etikett von früher, mit Titel und
+		 * aria-label wie bisher (siehe badgeAttributes).
+		 */
+		badges() {
+			const dimensions = this.dimensionsState.dimensions
+			return allocationBadges(this.perCostCenter, this.costCentersById, dimensions)
+				.map((badge) => ({ ...badge, ...badgeAttributes(badge, this.perCostCenter, this.costCentersById, dimensions) }))
 		},
 	},
 }

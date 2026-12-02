@@ -25,6 +25,14 @@ sonst `CHANGELOG.en.md`. Für deutschsprachige Konten (`de`, `de_DE`) erzeugt
 ## [Unreleased]
 
 **Neu:**
+- **Weitere Dimensionen neben den Kostenstellen (#354):** Neben den
+  Kostenstellen lassen sich frei benannte Dimensionen anlegen, etwa
+  **Kostenträger** für das Sommerfest 2026. Jeder Betrag einer Buchungszeile
+  wird je Dimension unabhängig zugeordnet; der Bericht wertet mit dem Feld
+  „Auswertung nach“ je Dimension aus, und der Journal-Export bekommt je
+  Dimension eine eigene Spalte. Vorgaben an Regeln, Rechnungen und
+  Beitragsgruppen, der Sammelimport und „Kostenstelle verpflichtend“ gelten
+  vorerst nur für die erste Dimension (Kapitel 5.8 des Handbuchs).
 - **Hinweise auf neue Versionen abschaltbar:** Der Schalter unter
   *Einstellungen → Darstellung* (ab Werk an) schaltet für alle das Fenster
   „Was ist neu?“ der App und Nextclouds Benachrichtigung „Vereinsbuchhaltung

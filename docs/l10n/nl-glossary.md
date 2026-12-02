@@ -54,6 +54,8 @@ German term in brackets the first time it appears in a longer explanatory text
 | Überschuss / Fehlbetrag | surplus / deficit | overschot / tekort |
 | Finanzplan / Haushaltsplan | financial plan / budget | begroting |
 | Kostenstelle | cost centre | kostenplaats |
+| Dimension | dimension | dimensie |
+| Kostenträger | cost unit | kostendrager |
 | Gliederung (Bericht) | breakdown / structure | indeling |
 | Umbuchung | transfer entry | overboeking (intern) / correctieboeking |
 | Storno / stornieren | reversal / reverse | tegenboeking / terugdraaien |

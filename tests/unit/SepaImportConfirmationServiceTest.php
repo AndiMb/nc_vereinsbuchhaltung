@@ -131,12 +131,12 @@ class SepaImportConfirmationServiceTest extends TestCase {
 	 * @param list<int> $carryingAccounts Konten, die eine Kostenstelle tragen
 	 * @param array<int, int|null> $byReturn Forderung => Kostenstelle, die ihr Einzug trug
 	 */
-	private function withCostCenters(array $byOpenItem, array $carryingAccounts = [42], array $byReturn = []): void {
+	private function withCostCenters(array $byOpenItem, array $carryingAccounts = [42], array $byReturn = [], array $usable = [3, 5]): void {
 		$this->resolver = $this->createMock(ContributionCostCenterResolver::class);
 		$this->resolver->method('forReturn')->willReturnCallback(static fn (OpenItem $item): ?int => $byReturn[(int)$item->getId()] ?? null);
 		$this->resolver->method('forOpenItem')->willReturnCallback(static fn (OpenItem $item): ?int => $byOpenItem[(int)$item->getId()] ?? null);
 		$this->costCenterDefaults = $this->createMock(CostCenterDefaults::class);
-		$this->costCenterDefaults->method('usableIds')->willReturn([3, 5]);
+		$this->costCenterDefaults->method('usableIds')->willReturn($usable);
 		$this->costCenterDefaults->method('fullAllocation')->willReturnCallback(
 			static fn (string $userId, ?int $costCenterId, int $accountId, int $amountCents): ?array => $costCenterId !== null && $amountCents > 0 && in_array($accountId, $carryingAccounts, true)
 				? [['costCenterId' => $costCenterId, 'amountCents' => $amountCents]]
@@ -647,6 +647,25 @@ class SepaImportConfirmationServiceTest extends TestCase {
 		$this->openItems->method('find')->with(100)->willReturn($this->openItem(100, 7, 4500, 42));
 		$this->bookingService->expects($this->once())->method('assign')
 			->with($this->anything(), 42, [['costCenterId' => 3, 'amountCents' => 4500]])
+			->willReturnCallback(static function (BankTransaction $t) {
+				$t->setJournalId(900);
+				return $t;
+			});
+
+		$this->service()->confirmIncomingPayment(1, 100);
+	}
+
+	/**
+	 * Liegt die Vorgabe nicht unter den nutzbaren Werten (etwa weil die
+	 * Standarddimension inaktiv ist oder der Wert zu einer anderen Dimension
+	 * gehört), bucht der Zahlungseingang ohne Zuordnung und wirft nichts.
+	 */
+	public function testStandarddimensionInaktivBuchtOhneZuordnung(): void {
+		$this->withCostCenters([100 => 3], usable: [5]);
+		$this->txMapper->method('find')->willReturn($this->tx(1, 4500));
+		$this->openItems->method('find')->with(100)->willReturn($this->openItem(100, 7, 4500, 42));
+		$this->bookingService->expects($this->once())->method('assign')
+			->with($this->anything(), 42, null)
 			->willReturnCallback(static function (BankTransaction $t) {
 				$t->setJournalId(900);
 				return $t;

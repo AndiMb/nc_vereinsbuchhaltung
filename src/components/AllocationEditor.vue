@@ -30,10 +30,10 @@
 					<select
 						:value="row.costCenterId ? String(row.costCenterId) : ''"
 						:disabled="disabled"
-						:aria-label="t('Kostenstelle {n}', { n: i + 1 })"
+						:aria-label="texts.rowLabel(i + 1)"
 						@change="setRow(i, { costCenterId: $event.target.value ? Number($event.target.value) : null })">
 						<option value="">
-							{{ t('– Kostenstelle wählen –') }}
+							{{ texts.choose() }}
 						</option>
 						<option v-for="cc in optionsFor(i)" :key="cc.id" :value="String(cc.id)">
 							{{ optionLabel(cc) }}
@@ -43,13 +43,13 @@
 						:modelValue="row.amount"
 						:emptyValue="null"
 						class="vbh-num vbh-alloc-amount"
-						:aria-label="t('Betrag für Kostenstelle {n}', { n: i + 1 })"
+						:aria-label="texts.rowAmount(i + 1)"
 						:disabled="disabled"
 						@update:modelValue="setRow(i, { amount: $event })" />
 					<NcButton
 						v-if="!disabled"
 						variant="tertiary"
-						:aria-label="t('Kostenstelle {n} entfernen', { n: i + 1 })"
+						:aria-label="texts.rowRemove(i + 1)"
 						@click="removeRow(i)">
 						<template #icon>
 							<NcIconSvgWrapper :path="mdiDelete" :size="14" />
@@ -63,7 +63,7 @@
 					variant="tertiary"
 					size="small"
 					@click="addRow">
-					{{ t('+ Kostenstelle') }}
+					{{ texts.add() }}
 				</NcButton>
 				<NcButton
 					v-if="!disabled && rest > 0.0049 && rows.length"
@@ -83,7 +83,7 @@
 		</p>
 		<!-- Pflichtkonto (Issue #334): Erinnerung, Speichern bleibt möglich. -->
 		<p v-if="openRequired > 0" class="vbh-hint vbh-hint--warning vbh-alloc-required" role="status">
-			{{ t('Für dieses Konto ist eine Kostenstelle vorgesehen; {amount} sind noch nicht zugeordnet.', { amount: formatMoney(openRequired) }) }}
+			{{ texts.required(formatMoney(openRequired)) }}
 		</p>
 	</div>
 </template>
@@ -95,6 +95,7 @@ import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
 import AmountInput from './AmountInput.vue'
 import { useBookingCostCenters } from '../composables/useBookingCostCenters.js'
 import { allocationError, isSingleFull, remainderEuro, requiredRemainder } from '../lib/allocation.js'
+import { editorOptions, editorTexts } from '../lib/dimensionInput.js'
 import { formatMoney } from '../lib/format.js'
 
 /**
@@ -109,13 +110,21 @@ import { formatMoney } from '../lib/format.js'
  * Der Wert ist eine Liste [{ costCenterId, amount }] in Euro; geprüft wird
  * mit den Regeln aus lib/allocation.js. Zur Auswahl stehen die aktiven
  * Kostenstellen, dazu inaktive, die an dieser Zeile schon zugeordnet sind.
+ *
+ * Seit Issue #354 gilt ein Editor genau einer Dimension (Kostenstellen,
+ * Kostenträger, ...): Wert ist deren Ausschnitt der Verteilung, Auswahl und
+ * Texte richten sich nach ihr (lib/dimensionInput.js). Zusammengesetzt
+ * werden die Dimensionen einer Zeile von LineDimensions.vue.
  */
 export default {
 	name: 'AllocationEditor',
 	components: { AmountInput, NcButton, NcIconSvgWrapper },
 
 	props: {
+		// Ausschnitt der Verteilung in dieser Dimension
 		modelValue: { type: Array, default: () => [] },
+		// Dimension des Editors (oder FALLBACK_DIMENSION, solange keine geladen sind)
+		dimension: { type: Object, required: true },
 		// Betrag der Buchungszeile in Euro - Obergrenze der Verteilung.
 		lineAmount: { type: Number, default: 0 },
 		disabled: { type: Boolean, default: false },
@@ -131,8 +140,8 @@ export default {
 	setup() {
 		const costCenters = useBookingCostCenters()
 		return {
+			costCentersState: costCenters.state,
 			costCentersById: costCenters.bookingCostCentersById,
-			activeCostCenters: costCenters.activeBookingCostCenters,
 		}
 	},
 
@@ -146,15 +155,12 @@ export default {
 	computed: {
 		rows() { return this.modelValue || [] },
 
-		/** Aktive Kostenstellen plus bereits zugeordnete inaktive. */
+		/** Aktive Werte der Dimension plus bereits zugeordnete inaktive. */
 		options() {
-			const list = [...this.activeCostCenters]
-			for (const row of this.rows) {
-				const cc = this.costCentersById[row.costCenterId]
-				if (cc && !list.some((c) => c.id === cc.id)) { list.push(cc) }
-			}
-			return list.sort((a, b) => String(a.code).localeCompare(String(b.code), 'de', { numeric: true }))
+			return editorOptions(this.dimension, this.rows, this.costCentersState.bookingCostCenters, this.costCentersById)
 		},
+
+		texts() { return editorTexts(this.dimension) },
 
 		singleValue() {
 			return this.rows.length && this.rows[0].costCenterId ? String(this.rows[0].costCenterId) : ''
@@ -162,7 +168,7 @@ export default {
 
 		rest() { return remainderEuro(this.lineAmount, this.rows) },
 
-		error() { return allocationError(this.lineAmount, this.rows) },
+		error() { return allocationError(this.lineAmount, this.rows, this.costCentersById) },
 
 		openRequired() {
 			return this.error ? 0 : requiredRemainder(this.lineAmount, this.rows, { costCenterRequired: this.required })
@@ -170,12 +176,12 @@ export default {
 
 		statusText() {
 			switch (this.error) {
-				case 'missing': return this.t('Einem Betrag fehlt die Kostenstelle.')
-				case 'amount': return this.t('Jede Kostenstelle braucht einen Betrag größer als 0.')
-				case 'duplicate': return this.t('Jede Kostenstelle nur einmal je Zeile.')
+				case 'missing': return this.texts.missing()
+				case 'amount': return this.texts.amount()
+				case 'duplicate': return this.texts.duplicate()
 				case 'exceeds': return this.t('Zu viel verteilt: {amount}', { amount: formatMoney(-this.rest) })
 				default: return this.rest > 0.0049
-					? this.t('Rest ohne Kostenstelle: {amount}', { amount: formatMoney(this.rest) })
+					? this.texts.rest(formatMoney(this.rest))
 					: this.t('✓ vollständig verteilt')
 			}
 		},

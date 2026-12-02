@@ -788,6 +788,16 @@ class InvoiceService {
 			if ($costCenterError !== null) {
 				throw new \InvalidArgumentException($this->msg('Position %d: Die Kostenstelle gibt es nicht.', [$position]));
 			}
+			// Vorgaben gelten vorerst nur für die Standarddimension; ein unveränderter Wert bleibt stehen.
+			if ($bookingCostCenterId !== null && $bookingCostCenterId !== ($storedCostCenters[$position] ?? null)) {
+				$dimensionError = $this->costCenterDefaults?->dimensionError(Application::BOOK, $bookingCostCenterId);
+				if ($dimensionError !== null) {
+					if (!$lenientCostCenters) {
+						throw new \InvalidArgumentException($dimensionError);
+					}
+					$bookingCostCenterId = null;
+				}
+			}
 			$line->setBookingCcId($bookingCostCenterId);
 			$line->setDeliveryDate($this->normalizeDate($row['deliveryDate'] ?? null));
 			$line->setLineNetCents(InvoiceCalculator::lineNet($quantityE4, $priceCents, $discountBp));

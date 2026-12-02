@@ -360,13 +360,13 @@
 					     fuer Zeilen auf Ertrags-/Aufwandskonten. Die Angabe ist freiwillig. -->
 					<div v-if="costCentersEnabled && allocationLines.length" class="vbh-allocblock">
 						<div v-for="line in allocationLines" :key="line.accountId" class="vbh-allocline">
-							<span class="vbh-allocline-label">{{ allocationLabel(line) }}</span>
-							<AllocationEditor
+							<LineDimensions
 								:modelValue="allocationsOf(line.accountId)"
 								:lineAmount="line.amount"
 								:disabled="bookingLocked"
-								:label="allocationLabel(line)"
 								:required="!!accountsById[line.accountId]?.costCenterRequired"
+								:account="allocationLines.length > 1 ? accountLabel(line.accountId) : ''"
+								:idPrefix="'vbh-booking-alloc-' + line.accountId"
 								@update:modelValue="setAllocations(line.accountId, $event)" />
 						</div>
 					</div>
@@ -645,9 +645,9 @@ import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import NcModal from '@nextcloud/vue/components/NcModal'
 import NcSelect from '@nextcloud/vue/components/NcSelect'
-import AllocationEditor from './AllocationEditor.vue'
 import AmountInput from './AmountInput.vue'
 import AttachmentFolderPanel from './AttachmentFolderPanel.vue'
+import LineDimensions from './LineDimensions.vue'
 import ReceiptPreview from './ReceiptPreview.vue'
 import { buildAccountOptions, useAccounts } from '../composables/useAccounts.js'
 import { useBookingCostCenters } from '../composables/useBookingCostCenters.js'
@@ -669,7 +669,7 @@ import { stickyShadow } from '../lib/stickyShadow.js'
 
 export default {
 	name: 'BookingDialog',
-	components: { NcModal, NcButton, NcSelect, NcCheckboxRadioSwitch, NcIconSvgWrapper, NcLoadingIcon, AllocationEditor, AmountInput, AttachmentFolderPanel, ReceiptPreview },
+	components: { NcModal, NcButton, NcSelect, NcCheckboxRadioSwitch, NcIconSvgWrapper, NcLoadingIcon, AmountInput, AttachmentFolderPanel, LineDimensions, ReceiptPreview },
 	directives: { autogrow, stickyShadow },
 	props: {
 		show: { type: Boolean, default: false },
@@ -740,6 +740,8 @@ export default {
 			accountsById: accounts.accountsById,
 			// Schalter der Kostenstellen an der Buchungszeile (Issue #7)
 			costCentersEnabled: toRef(useBookingCostCenters().state, 'enabled'),
+			// Werte nach ID: die Regeln der Verteilung gelten je Dimension (Issue #354)
+			bookingCostCentersById: useBookingCostCenters().bookingCostCentersById,
 			...toRefs(journal.state),
 			periodForDate: periods.periodForDate,
 			askConfirm: useConfirm().askConfirm,
@@ -1073,7 +1075,7 @@ export default {
 			const sameForm = formKey === this.allocationFormKey
 			this.allocationFormKey = formKey
 			if (!sameForm || !this.show) { return }
-			const synced = syncAllocations(prev || [], next, this.bookingForm.allocations || {})
+			const synced = syncAllocations(prev || [], next, this.bookingForm.allocations || {}, this.bookingCostCentersById)
 			if (synced !== (this.bookingForm.allocations || {})) { this.updateForm({ allocations: synced }) }
 		},
 
@@ -1176,13 +1178,6 @@ export default {
 			// Auf- und wieder Abwaehlen als geaendert.
 			if (list.length) { allocations[accountId] = list } else { delete allocations[accountId] }
 			this.updateForm({ allocations })
-		},
-
-		/** Bei mehreren Zeilen nennt die Beschriftung das Konto. */
-		allocationLabel(line) {
-			return this.allocationLines.length > 1
-				? this.tRaw('Kostenstelle für {account}', { account: this.accountLabel(line.accountId) })
-				: this.t('Kostenstelle')
 		},
 
 		/**

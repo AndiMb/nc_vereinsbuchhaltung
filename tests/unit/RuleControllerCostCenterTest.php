@@ -8,12 +8,14 @@ use OCA\Vereinsbuchhaltung\Controller\RuleController;
 use OCA\Vereinsbuchhaltung\Db\AccountMapper;
 use OCA\Vereinsbuchhaltung\Db\BookingCostCenter;
 use OCA\Vereinsbuchhaltung\Db\BookingCostCenterMapper;
+use OCA\Vereinsbuchhaltung\Db\Dimension;
 use OCA\Vereinsbuchhaltung\Db\Rule;
 use OCA\Vereinsbuchhaltung\Db\RuleMapper;
 use OCA\Vereinsbuchhaltung\Db\RulePartMapper;
 use OCA\Vereinsbuchhaltung\Db\TransactionRunner;
+use OCA\Vereinsbuchhaltung\Service\CostCenter\CostCenterDefaults;
+use OCA\Vereinsbuchhaltung\Service\CostCenter\DimensionService;
 use OCA\Vereinsbuchhaltung\Service\CostCenterSettings;
-use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\DataResponse;
 use OCP\IL10N;
@@ -28,6 +30,8 @@ use PHPUnit\Framework\TestCase;
 class RuleControllerCostCenterTest extends TestCase {
 
 	private const SEN = 3;
+	/** Wert einer zweiten Dimension */
+	private const TRAEGER = 4;
 
 	private bool $enabled = true;
 	private Rule $stored;
@@ -51,21 +55,31 @@ class RuleControllerCostCenterTest extends TestCase {
 		$mapper->method('update')->willReturnArgument(0);
 		$mapper->method('find')->willReturn($this->stored);
 		$costCenters = $this->createMock(BookingCostCenterMapper::class);
-		$costCenters->method('find')->willReturnCallback(static function (int $id): BookingCostCenter {
-			if ($id !== self::SEN) {
-				throw new DoesNotExistException('keine Kostenstelle');
+		$costCenters->method('findAll')->willReturnCallback(static function (): array {
+			$values = [];
+			foreach ([self::SEN, self::TRAEGER] as $id) {
+				$cc = new BookingCostCenter();
+				$cc->setId($id);
+				$values[] = $cc;
 			}
-			$cc = new BookingCostCenter();
-			$cc->setId($id);
-			return $cc;
+			return $values;
 		});
 		$settings = $this->createMock(CostCenterSettings::class);
 		$settings->method('isEnabled')->willReturnCallback(fn (): bool => $this->enabled);
 		$l10n = $this->createMock(IL10N::class);
-		$l10n->method('t')->willReturnArgument(0);
+		$l10n->method('t')->willReturnCallback(static fn (string $text, array $params = []): string => $params === [] ? $text : vsprintf($text, $params));
+		$default = new Dimension();
+		$default->setId(1);
+		$default->setActive(true);
+		$default->setIsDefault(true);
+		$dimensions = $this->createMock(DimensionService::class);
+		$dimensions->method('ensureDefault')->willReturn($default);
+		$dimensions->method('valueDimensions')->willReturn([self::SEN => 1, self::TRAEGER => 2]);
+		$dimensions->method('label')->willReturn('Kostenstellen');
+		$defaults = new CostCenterDefaults($settings, $costCenters, $this->createMock(AccountMapper::class), $this->createMock(RuleMapper::class), $dimensions, $l10n);
 		$transaction = $this->createMock(TransactionRunner::class);
 		$transaction->method('run')->willReturnCallback(static fn (callable $work) => $work());
-		return new RuleController($request, $mapper, $l10n, $costCenters, $settings, $this->createMock(RulePartMapper::class), $this->createMock(AccountMapper::class), $transaction);
+		return new RuleController($request, $mapper, $l10n, $defaults, $this->createMock(RulePartMapper::class), $this->createMock(AccountMapper::class), $transaction);
 	}
 
 	/** Die Regel aus der Antwort – bei einem Fehler stünde dort eine Meldung. */
@@ -105,6 +119,14 @@ class RuleControllerCostCenterTest extends TestCase {
 		$response = $this->controller(['costCenterId' => 77])->update(8, 'purpose', 'Miete', 5, 0, 77);
 
 		$this->assertSame(Http::STATUS_BAD_REQUEST, $response->getStatus());
+	}
+
+	public function testRegelMitWertAndererDimensionWirdAbgelehnt(): void {
+		$response = $this->controller(['costCenterId' => self::TRAEGER])->update(8, 'purpose', 'Miete', 5, 0, self::TRAEGER);
+
+		$this->assertSame(Http::STATUS_BAD_REQUEST, $response->getStatus());
+		$this->assertStringContainsString('„Kostenstellen“', (string)json_encode($response->getData(), JSON_UNESCAPED_UNICODE));
+		$this->assertSame(self::SEN, $this->stored->getCostCenterId());
 	}
 
 	public function testBeiAusgeschaltetemModulWirdEinWertAbgelehnt(): void {

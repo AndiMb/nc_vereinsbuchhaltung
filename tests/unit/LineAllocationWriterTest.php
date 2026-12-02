@@ -8,10 +8,12 @@ use OCA\Vereinsbuchhaltung\Db\Account;
 use OCA\Vereinsbuchhaltung\Db\AccountMapper;
 use OCA\Vereinsbuchhaltung\Db\BookingCostCenter;
 use OCA\Vereinsbuchhaltung\Db\BookingCostCenterMapper;
+use OCA\Vereinsbuchhaltung\Db\Dimension;
 use OCA\Vereinsbuchhaltung\Db\JournalLine;
 use OCA\Vereinsbuchhaltung\Db\JournalLineMapper;
 use OCA\Vereinsbuchhaltung\Db\LineAllocationMapper;
 use OCA\Vereinsbuchhaltung\Service\ClubCurrency;
+use OCA\Vereinsbuchhaltung\Service\CostCenter\DimensionService;
 use OCA\Vereinsbuchhaltung\Service\CostCenter\LineAllocationWriter;
 use OCA\Vereinsbuchhaltung\Service\CostCenterSettings;
 use OCP\IL10N;
@@ -38,9 +40,21 @@ class LineAllocationWriterTest extends TestCase {
 	private bool $enabled = true;
 	/** @var list<array{0:int, 1:int, 2:int}> jede Einfügung: [Zeilen-ID, Kostenstelle, Cent] */
 	private array $inserted = [];
+	/** @var list<Dimension> */
+	private array $dimensions = [];
+	/** @var array<int, int> Wert-ID => Dimensions-ID */
+	private array $valueDimensions = [];
+	/** @var list<int> */
+	private array $inactiveDimensionIds = [];
+	/** @var list<BookingCostCenter> */
+	private array $values = [];
 
 	protected function setUp(): void {
 		$this->enabled = true;
+		$this->dimensions = [$this->dimension(1, null, 0)];
+		$this->valueDimensions = [self::SEN => 1, self::AJU => 1];
+		$this->inactiveDimensionIds = [];
+		$this->values = [$this->costCenter(self::SEN, 'SEN'), $this->costCenter(self::AJU, 'AJU')];
 		$this->inserted = [];
 		$this->allocations = $this->createMock(LineAllocationMapper::class);
 		$this->allocations->method('insertFor')->willReturnCallback(function (int $lineId, int $costCenterId, int $cents): void {
@@ -71,13 +85,41 @@ class LineAllocationWriterTest extends TestCase {
 		return $account;
 	}
 
-	private function costCenter(int $id, string $code): BookingCostCenter {
+	private function costCenter(int $id, string $code, bool $active = true): BookingCostCenter {
 		$cc = new BookingCostCenter();
 		$cc->setId($id);
 		$cc->setCode($code);
 		$cc->setName($code);
-		$cc->setActive(true);
+		$cc->setActive($active);
 		return $cc;
+	}
+
+	private function dimension(int $id, ?string $name, int $sortOrder): Dimension {
+		$dimension = new Dimension();
+		$dimension->setId($id);
+		$dimension->setName($name);
+		$dimension->setSingular($name);
+		$dimension->setSortOrder($sortOrder);
+		$dimension->setActive(true);
+		$dimension->setIsDefault($sortOrder === 0);
+		return $dimension;
+	}
+
+	/** Zweite Dimension „Kostenträger“ mit dem Wert SOFE (ID 9). */
+	private function mitZweiDimensionen(): void {
+		$this->dimensions = [$this->dimension(1, null, 0), $this->dimension(2, 'Kostenträger', 1)];
+		$this->valueDimensions[9] = 2;
+		$this->values[] = $this->costCenter(9, 'SOFE');
+	}
+
+	private function dimensionService(): DimensionService&MockObject {
+		$service = $this->createMock(DimensionService::class);
+		$service->method('all')->willReturnCallback(fn (): array => $this->dimensions);
+		$service->method('multiple')->willReturnCallback(fn (): bool => count($this->dimensions) > 1);
+		$service->method('valueDimensions')->willReturnCallback(fn (): array => $this->valueDimensions);
+		$service->method('inactiveIds')->willReturnCallback(fn (): array => $this->inactiveDimensionIds);
+		$service->method('label')->willReturnCallback(static fn (Dimension $d, bool $plural = true): string => $d->getName() ?? ($plural ? 'Kostenstellen' : 'Kostenstelle'));
+		return $service;
 	}
 
 	private function writer(): LineAllocationWriter {
@@ -85,12 +127,10 @@ class LineAllocationWriterTest extends TestCase {
 		$accounts->method('findAll')->willReturn([
 			$this->account(self::AUSRUESTUNG, 'expense'),
 			$this->account(self::BANK, 'asset'),
+			$this->account(5400, 'expense'),
 		]);
 		$costCenters = $this->createMock(BookingCostCenterMapper::class);
-		$costCenters->method('findAll')->willReturn([
-			$this->costCenter(self::SEN, 'SEN'),
-			$this->costCenter(self::AJU, 'AJU'),
-		]);
+		$costCenters->method('findAll')->willReturnCallback(fn (): array => $this->values);
 		$settings = $this->createMock(CostCenterSettings::class);
 		$settings->method('isEnabled')->willReturnCallback(fn (): bool => $this->enabled);
 		$l10n = $this->createMock(IL10N::class);
@@ -98,7 +138,7 @@ class LineAllocationWriterTest extends TestCase {
 		$currency = $this->createMock(ClubCurrency::class);
 		$currency->method('format')->willReturnCallback(static fn (int $cents): string => number_format($cents / 100, 2, ',', '.') . ' €');
 		$currency->method('formatNumber')->willReturnCallback(static fn (int $cents): string => number_format($cents / 100, 2, ',', '.'));
-		return new LineAllocationWriter($this->allocations, $this->lines, $accounts, $costCenters, $settings, $l10n, $currency);
+		return new LineAllocationWriter($this->allocations, $this->lines, $accounts, $costCenters, $settings, $l10n, $currency, $this->dimensionService());
 	}
 
 	/**
@@ -229,6 +269,63 @@ class LineAllocationWriterTest extends TestCase {
 		]);
 		$this->assertSame('', $summary);
 		$this->assertSame([], $this->inserted);
+	}
+
+	public function testCheckNenntDieDimensionImFehler(): void {
+		$this->mitZweiDimensionen();
+		$message = $this->writer()->check('u', [
+			$this->line(self::AUSRUESTUNG, 10000, 0, [[self::SEN, 10000], [9, 10001]]),
+			$this->line(self::BANK, 0, 10000),
+		]);
+		$this->assertSame('Bei „Kostenträger“ ist mehr zugeordnet (100,01 €), als die Buchungszeile hergibt (100,00 €).', $message);
+	}
+
+	public function testCheckBeiEinerDimensionHatDenBisherigenWortlaut(): void {
+		$message = $this->writer()->check('u', [
+			$this->line(self::AUSRUESTUNG, 10000, 0, [[self::SEN, 6000], [self::AJU, 4001]]),
+			$this->line(self::BANK, 0, 10000),
+		]);
+		$this->assertSame('Den Kostenstellen ist mehr zugeordnet (100,01 €), als die Buchungszeile hergibt (100,00 €).', $message);
+	}
+
+	public function testCheckMeldetDeaktivierteDimension(): void {
+		$this->mitZweiDimensionen();
+		$this->inactiveDimensionIds = [2];
+		$message = $this->writer()->check('u', [
+			$this->line(self::AUSRUESTUNG, 10000, 0, [[9, 100]]),
+			$this->line(self::BANK, 0, 10000),
+		]);
+		$this->assertSame('„Kostenträger“ ist deaktiviert und lässt sich nicht neu zuordnen.', $message);
+	}
+
+	public function testApplyGruppiertDasProtokollBeiMehrerenDimensionen(): void {
+		$this->mitZweiDimensionen();
+		$summary = $this->writer()->apply(self::JOURNAL, 'u', [
+			$this->line(self::AUSRUESTUNG, 10000, 0, [[9, 10000], [self::SEN, 10000]]),
+			$this->line(self::BANK, 0, 10000),
+		]);
+		$this->assertSame('Kostenstellen: SEN 100,00; Kostenträger: SOFE 100,00', $summary);
+	}
+
+	public function testApplyBeiEinerDimensionProtokolliertWieBisher(): void {
+		$summary = $this->writer()->apply(self::JOURNAL, 'u', [
+			$this->line(self::AUSRUESTUNG, 10000, 0, [[self::SEN, 6000], [self::AJU, 4000]]),
+			$this->line(self::BANK, 0, 10000),
+		]);
+		$this->assertSame('SEN 60,00, AJU 40,00', $summary);
+	}
+
+	public function testKontowechselMitInaktivemWertSpeichert(): void {
+		$this->values[] = $this->costCenter(6, 'ALT', false);
+		$this->valueDimensions[6] = 1;
+		$snapshot = [
+			$this->line(self::AUSRUESTUNG, 100000, 0, [[6, 100000]]),
+			$this->line(self::BANK, 0, 100000, []),
+		];
+		$this->assertNull($this->writer()->check('u', [
+			$this->line(5400, 100000, 0, [[6, 100000]]),
+			$this->line(self::BANK, 0, 100000),
+		], $snapshot));
 	}
 
 	public function testSnapshotLiestZeilenMitVerteilung(): void {
