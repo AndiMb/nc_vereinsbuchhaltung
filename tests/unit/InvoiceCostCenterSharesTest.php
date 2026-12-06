@@ -11,7 +11,7 @@ use OCA\Vereinsbuchhaltung\Db\InvoiceMapper;
 use OCA\Vereinsbuchhaltung\Db\InvoicePaymentMapper;
 use OCA\Vereinsbuchhaltung\Db\OpenItemMapper;
 use OCA\Vereinsbuchhaltung\Service\CostCenter\CostCenterDefaults;
-use OCA\Vereinsbuchhaltung\Service\Invoice\LineCostCenterRule;
+use OCA\Vereinsbuchhaltung\Service\CostCenter\DimensionService;
 use OCA\Vereinsbuchhaltung\Service\InvoicePaymentLedger;
 use OCA\Vereinsbuchhaltung\Service\InvoiceSettings;
 use PHPUnit\Framework\TestCase;
@@ -173,6 +173,8 @@ class InvoiceCostCenterSharesTest extends TestCase {
 		$defaults = $this->createMock(CostCenterDefaults::class);
 		$defaults->method('usableIds')->willReturn(self::USABLE);
 		$defaults->method('carries')->willReturnCallback(static fn (string $userId, int $accountId): bool => $accountId === self::ERLOES);
+		$dimensions = $this->createMock(DimensionService::class);
+		$dimensions->method('valueDimensions')->willReturn([self::SEN => 1, self::AJU => 1]);
 		$ledger = new InvoicePaymentLedger(
 			$this->createMock(InvoicePaymentMapper::class),
 			$this->createMock(InvoiceMapper::class),
@@ -181,6 +183,7 @@ class InvoiceCostCenterSharesTest extends TestCase {
 			$this->createMock(InvoiceSettings::class),
 			null,
 			$defaults,
+			$dimensions,
 		);
 		$invoice = new Invoice();
 		$invoice->setId(1);
@@ -195,46 +198,96 @@ class InvoiceCostCenterSharesTest extends TestCase {
 		$line->setAccountId($accountId);
 		$line->setLineNetCents($net);
 		$line->setBookingCcId($costCenterId);
+		$line->setDefaultsList($costCenterId === null ? [] : [$costCenterId]);
 		return $line;
 	}
 
-	// ---- Rechnungszeile: welche Kostenstelle wird gespeichert? ----
+	// ---- Je Dimension voll (#354) ----
 
-	/**
-	 * Wiederkehrende Rechnungen tragen ihre Positionen als Kopie im Plan. Ist
-	 * die Kostenstelle inzwischen gelöscht, darf der Lauf daran nicht
-	 * scheitern: die Position entsteht ohne Kostenstelle.
-	 */
-	public function testNachsichtigWirdEineUnbekannteKostenstelleZuKeiner(): void {
-		$this->assertSame([null, null], LineCostCenterRule::resolve(['bookingCostCenterId' => 77], null, self::KNOWN, true));
-		$this->assertSame([self::SEN, null], LineCostCenterRule::resolve(['bookingCostCenterId' => self::SEN], null, self::KNOWN, true));
+	/** @return array{accountId:?int, lineNetCents:int, defaults:list<int>} */
+	private function dimLine(?int $accountId, int $net, array $defaults): array {
+		return ['accountId' => $accountId, 'lineNetCents' => $net, 'defaults' => $defaults];
 	}
 
-	private const KNOWN = [self::SEN, self::AJU, self::ALT];
-
-	public function testEditorNutzlastSetztDieKostenstelle(): void {
-		$this->assertSame([self::SEN, null], LineCostCenterRule::resolve(['bookingCostCenterId' => self::SEN], null, self::KNOWN));
-		$this->assertSame([self::SEN, null], LineCostCenterRule::resolve(['bookingCostCenterId' => '3'], self::AJU, self::KNOWN));
+	public function testSharesByDimensionsJeDimensionVoll(): void {
+		$shares = InvoicePaymentLedger::sharesByDimensions(
+			[$this->dimLine(40, 6000, [11, 21]), $this->dimLine(40, 4000, [12, 21])],
+			[40 => 10000],
+			[11, 12, 21],
+			[11 => 1, 12 => 1, 21 => 2],
+		);
+		$this->assertSame([40 => [
+			['costCenterId' => 11, 'amountCents' => 6000],
+			['costCenterId' => 12, 'amountCents' => 4000],
+			['costCenterId' => 21, 'amountCents' => 10000],
+		]], $shares);
 	}
 
-	/** Der Editor schickt das Feld bei ausgeschaltetem Modul nicht – genau so ging das alte Feld verloren. */
-	public function testFehlenderSchluesselLaesstDenGespeichertenWertStehen(): void {
-		$this->assertSame([self::SEN, null], LineCostCenterRule::resolve(['name' => 'Teilnahme'], self::SEN, self::KNOWN));
-		$this->assertSame([null, null], LineCostCenterRule::resolve(['name' => 'Teilnahme'], null, self::KNOWN));
+	public function testSharesByDimensionsOhneGruppeJeDimension(): void {
+		$shares = InvoicePaymentLedger::sharesByDimensions(
+			[$this->dimLine(40, 6000, [11]), $this->dimLine(40, 4000, [21])],
+			[40 => 10000],
+			[11, 21],
+			[11 => 1, 21 => 2],
+		);
+		$this->assertSame([40 => [
+			['costCenterId' => 11, 'amountCents' => 6000],
+			['costCenterId' => 21, 'amountCents' => 4000],
+		]], $shares);
 	}
 
-	public function testLeererWertEntferntSie(): void {
-		foreach ([null, '', 0, '0'] as $empty) {
-			$this->assertSame([null, null], LineCostCenterRule::resolve(['bookingCostCenterId' => $empty], self::SEN, self::KNOWN));
-		}
+	public function testSharesByDimensionsFolgtDerDimensionsreihenfolge(): void {
+		$shares = InvoicePaymentLedger::sharesByDimensions(
+			[$this->dimLine(40, 1000, [11, 21])],
+			[40 => 1000],
+			[11, 21],
+			[11 => 1, 21 => 2],
+			[2, 1],
+		);
+		$this->assertSame([40 => [
+			['costCenterId' => 21, 'amountCents' => 1000],
+			['costCenterId' => 11, 'amountCents' => 1000],
+		]], $shares);
 	}
 
-	public function testInaktiveAberVorhandeneKostenstelleIstErlaubt(): void {
-		// Ein gespeicherter Entwurf mit inzwischen deaktivierter Kostenstelle muss speicherbar bleiben.
-		$this->assertSame([self::ALT, null], LineCostCenterRule::resolve(['bookingCostCenterId' => self::ALT], self::ALT, self::KNOWN));
+	public function testSharesByDimensionsIgnoriertUnbekannteUndNichtNutzbareWerte(): void {
+		$shares = InvoicePaymentLedger::sharesByDimensions(
+			[$this->dimLine(40, 1000, [99, 12])],
+			[40 => 1000],
+			[11],
+			[11 => 1, 12 => 1],
+		);
+		$this->assertSame([], $shares);
 	}
 
-	public function testUnbekannteKostenstelleIstEinFehler(): void {
-		$this->assertSame([null, 'unknown'], LineCostCenterRule::resolve(['bookingCostCenterId' => 77], self::SEN, self::KNOWN));
+	public function testCostCenterSharesNutztDefaultsDerZeilenUndDimensionen(): void {
+		$line = new InvoiceLine();
+		$line->setAccountId(self::ERLOES);
+		$line->setLineNetCents(10000);
+		$line->setDefaultsList([11, 21]);
+		$lines = $this->createMock(InvoiceLineMapper::class);
+		$lines->method('findByInvoice')->willReturn([$line]);
+		$defaults = $this->createMock(CostCenterDefaults::class);
+		$defaults->method('usableIds')->willReturn([11, 21]);
+		$defaults->method('carries')->willReturn(true);
+		$dimensions = $this->createMock(DimensionService::class);
+		$dimensions->method('valueDimensions')->willReturn([11 => 1, 21 => 2]);
+		$ledger = new InvoicePaymentLedger(
+			$this->createMock(InvoicePaymentMapper::class),
+			$this->createMock(InvoiceMapper::class),
+			$this->createMock(OpenItemMapper::class),
+			$lines,
+			$this->createMock(InvoiceSettings::class),
+			null,
+			$defaults,
+			$dimensions,
+		);
+		$invoice = new Invoice();
+		$invoice->setId(1);
+
+		$this->assertSame([self::ERLOES => [
+			['costCenterId' => 11, 'amountCents' => 4000],
+			['costCenterId' => 21, 'amountCents' => 4000],
+		]], $ledger->costCenterShares($invoice, [self::ERLOES => 4000]));
 	}
 }
