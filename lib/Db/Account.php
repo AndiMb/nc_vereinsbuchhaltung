@@ -79,6 +79,14 @@ class Account extends Entity implements \JsonSerializable, AccountNature {
 	 * Beträge dieses Kontos. Eine Erinnerung, keine Sperre. NULL gilt wie false.
 	 */
 	protected $costCenterRequired = false;
+	/**
+	 * Pflicht je Dimension (#354): Dimensions-IDs, in denen das Konto eine
+	 * Zuordnung verlangt. Nicht gespeichert (eigene Tabelle) – der Dienst hängt
+	 * die Menge an; null = nicht geladen.
+	 *
+	 * @var list<int>|null
+	 */
+	private ?array $requiredDimensionIds = null;
 	/** Kurzname für schmale Auswahllisten (#201); null = der Name. */
 	protected $shortName;
 	/** Erklärung zum Konto in Markdown (#201), steht über dem Kontoauszug. */
@@ -178,6 +186,16 @@ class Account extends Entity implements \JsonSerializable, AccountNature {
 		return $this->type === 'income' || $this->type === 'expense';
 	}
 
+	/** @param list<int>|null $ids */
+	public function setRequiredDimensionIds(?array $ids): void {
+		$this->requiredDimensionIds = $ids === null ? null : array_values($ids);
+	}
+
+	/** @return list<int>|null */
+	public function getRequiredDimensionIds(): ?array {
+		return $this->requiredDimensionIds;
+	}
+
 	/** Soll beim Buchen auf dieses Konto an die Kostenstelle erinnert werden (Issue #334)? */
 	public function isCostCenterRequired(): bool {
 		return (bool)$this->costCenterRequired && $this->canCarryCostCenter();
@@ -192,7 +210,7 @@ class Account extends Entity implements \JsonSerializable, AccountNature {
 	}
 
 	public function jsonSerialize(): array {
-		return [
+		return ($this->requiredDimensionIds !== null ? ['requiredDimensionIds' => $this->requiredDimensionIds] : []) + [
 			'id' => $this->id,
 			'number' => $this->number,
 			'name' => $this->name,

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OCA\Vereinsbuchhaltung\Tests\Unit;
 
 use OCA\Vereinsbuchhaltung\Db\Account;
+use OCA\Vereinsbuchhaltung\Db\AccountRequiredDimensionMapper;
 use OCA\Vereinsbuchhaltung\Db\AccountMapper;
 use OCA\Vereinsbuchhaltung\Db\BookingCostCenter;
 use OCA\Vereinsbuchhaltung\Db\BookingCostCenterMapper;
@@ -361,8 +362,9 @@ class CostCenterAllocationReportTest extends TestCase {
 	 * @param array<int, array{debit:int, credit:int}> $ledger
 	 * @param list<array{0:int, 1:int, 2:int, 3:int}> $allocations [Kostenstelle, Konto, Soll, Haben]
 	 * @param array<int, array{incomeCents:int, expenseCents:int}> $plans
+	 * @param array<int, list<int>> $required Dimension => Konten mit Pflicht
 	 */
-	private function service(array $ledger, array $allocations, array $plans = []): CostCenterAllocationReportService {
+	private function service(array $ledger, array $allocations, array $plans = [], array $required = []): CostCenterAllocationReportService {
 		$values = [];
 		foreach ($this->costCenters() as $value) {
 			$value->setDimensionId(match ($value->getId()) {
@@ -406,7 +408,23 @@ class CostCenterAllocationReportTest extends TestCase {
 		$budgets = $this->createMock(CostCenterBudgetMapper::class);
 		$budgets->method('findByPeriod')->willReturn($plans);
 
-		return new CostCenterAllocationReportService($accounts, $lines, $allocationMapper, $valueMapper, $periods, $dimensions, $budgets);
+		$requiredMapper = $this->createMock(AccountRequiredDimensionMapper::class);
+		$requiredMapper->method('accountIdsFor')->willReturnCallback(static fn (string $userId, int $dimensionId): array => $required[$dimensionId] ?? []);
+
+		return new CostCenterAllocationReportService($accounts, $lines, $allocationMapper, $valueMapper, $periods, $dimensions, $budgets, $requiredMapper);
+	}
+
+	/** Pflicht nur in der zweiten Dimension: das Konto erscheint nur in deren Bericht (#354). */
+	public function testRequiredOpenJeDimension(): void {
+		$service = $this->service(
+			[self::AUSRUESTUNG => ['debit' => 10000, 'credit' => 0]],
+			[],
+			[],
+			[self::TRAEGER => [self::AUSRUESTUNG]],
+		);
+
+		$this->assertSame([], $service->report('u', null, self::STANDARD)['requiredOpen']);
+		$this->assertSame([self::AUSRUESTUNG], array_column($service->report('u', null, self::TRAEGER)['requiredOpen'], 'accountId'));
 	}
 
 	/** Zwei vollständig verteilte Dimensionen: jede Auswertung für sich, nie addiert. */

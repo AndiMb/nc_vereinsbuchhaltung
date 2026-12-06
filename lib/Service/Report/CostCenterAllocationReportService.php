@@ -6,6 +6,7 @@ namespace OCA\Vereinsbuchhaltung\Service\Report;
 
 use OCA\Vereinsbuchhaltung\Db\Account;
 use OCA\Vereinsbuchhaltung\Db\AccountMapper;
+use OCA\Vereinsbuchhaltung\Db\AccountRequiredDimensionMapper;
 use OCA\Vereinsbuchhaltung\Db\BookingCostCenter;
 use OCA\Vereinsbuchhaltung\Db\BookingCostCenterMapper;
 use OCA\Vereinsbuchhaltung\Db\CostCenterBudgetMapper;
@@ -41,6 +42,8 @@ class CostCenterAllocationReportService {
 		private DimensionService $dimensions,
 		// Budget je Kostenstelle (Issue #335); ohne den Mapper gibt es keinen Plan.
 		private ?CostCenterBudgetMapper $budgets = null,
+		// Pflicht je Dimension (#354); ohne den Mapper gibt es keine Pflichtkonten.
+		private ?AccountRequiredDimensionMapper $required = null,
 	) {
 	}
 
@@ -85,8 +88,8 @@ class CostCenterAllocationReportService {
 			$sums,
 			$values,
 			$plans,
-			// „Kostenstelle verpflichtend“ gilt nur für die Standarddimension.
-			$dimension->isDefault(),
+			// Pflichtkonten dieser Dimension – auch einer inaktiven (#354).
+			$this->required?->accountIdsFor($userId, $dimension->getId()) ?? [],
 		) + ['dimension' => [
 			'id' => $dimension->getId(),
 			'name' => $dimension->getName(),
@@ -104,7 +107,7 @@ class CostCenterAllocationReportService {
 	 *                                                                                       verteilte Beträge je Kostenstelle und Konto, nach Seite der Zeile
 	 * @param iterable<BookingCostCenter> $costCenters
 	 * @param array<int, array{incomeCents:int, expenseCents:int}> $plans Kostenstelle => Planwerte des Zeitraums (Issue #335)
-	 * @param bool $withRequired false: keine Pflichtkonten-Prüfung (nur die Standarddimension kennt sie)
+	 * @param list<int> $requiredAccountIds Konten, die in dieser Dimension eine Zuordnung verlangen (#354)
 	 * @return array{
 	 *     centers: list<array<string, mixed>>,
 	 *     unassigned: array<string, mixed>,
@@ -115,7 +118,7 @@ class CostCenterAllocationReportService {
 	 *     requiredOpen: list<array{accountId:int, number:string, name:string, amountCents:int, kind:string}>
 	 * }
 	 */
-	public static function compute(iterable $accounts, array $ledgerSums, array $allocSums, iterable $costCenters, array $plans = [], bool $withRequired = true): array {
+	public static function compute(iterable $accounts, array $ledgerSums, array $allocSums, iterable $costCenters, array $plans = [], array $requiredAccountIds = []): array {
 		// Alles, was ins Ergebnis eingeht – auch Konten, die keine Kostenstelle
 		// tragen dürfen (Durchlaufkonten): sie stehen ganz im Rest, sonst
 		// stimmte die Schlusssumme nicht mit den Kontensalden überein.
@@ -195,7 +198,7 @@ class CostCenterAllocationReportService {
 			'total' => $total,
 			'ledgerResultCents' => $ledger['resultCents'],
 			'reconciled' => $total['resultCents'] === $ledger['resultCents'],
-			'requiredOpen' => $withRequired ? self::requiredOpen($relevant, $rest) : [],
+			'requiredOpen' => self::requiredOpen($rest, $requiredAccountIds),
 			'planned' => $planOf !== [],
 		];
 	}
@@ -207,17 +210,12 @@ class CostCenterAllocationReportService {
 	 * solchen Konto liegen – also auch Beträge aus automatisch erzeugten
 	 * Buchungen, an die im Dialog niemand erinnert wurde.
 	 *
-	 * @param list<Account> $accounts
 	 * @param array<string, mixed> $rest der Block „Ohne Kostenstelle“
+	 * @param list<int> $requiredAccountIds Pflichtkonten der Dimension; ein Konto, das keine Kostenstelle tragen darf, steht dort nie
 	 * @return list<array{accountId:int, number:string, name:string, amountCents:int, kind:string}>
 	 */
-	private static function requiredOpen(array $accounts, array $rest): array {
-		$required = [];
-		foreach ($accounts as $account) {
-			if ($account->isCostCenterRequired()) {
-				$required[$account->getId()] = true;
-			}
-		}
+	private static function requiredOpen(array $rest, array $requiredAccountIds): array {
+		$required = array_fill_keys($requiredAccountIds, true);
 		if ($required === []) {
 			return [];
 		}
