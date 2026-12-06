@@ -30,7 +30,7 @@
 						<tr v-for="g in groups" :key="g.id">
 							<td class="vbh-stack-title">
 								{{ g.name }}
-								<small v-if="costCentersEnabled && costCentersById[g.bookingCostCenterId]" class="vbh-cgroup-cc">{{ t('Kostenstelle') }}: {{ costCentersById[g.bookingCostCenterId].code }}</small>
+								<small v-if="costCentersEnabled && groupDefaultCodes(g)" class="vbh-cgroup-cc">{{ defaultsLabel }}: {{ groupDefaultCodes(g) }}</small>
 							</td>
 							<td class="num">
 								{{ amountWithUnit(euro(groupMinCents(g)), isAnnualGroup(g)) }}
@@ -195,9 +195,11 @@ import { useAssignments } from '../composables/useAssignments.js'
 import { useBookingCostCenters } from '../composables/useBookingCostCenters.js'
 import { useConfirm } from '../composables/useConfirm.js'
 import { useContributionGroups } from '../composables/useContributionGroups.js'
+import { useDimensions } from '../composables/useDimensions.js'
 import { useMembers } from '../composables/useMembers.js'
 import { amountWithUnit, assignmentAmountCents, groupDefaultAmount, groupMinCents, isAnnualGroup } from '../lib/amountBasis.js'
 import { clubToday } from '../lib/clubTime.js'
+import { defaultsCodes, defaultsColumnTitle } from '../lib/dimensionDefaults.js'
 import { errMsg, formatCurrency, formatDate } from '../lib/format.js'
 import { intervalLabel } from '../lib/frequency.js'
 import { assignmentStatusLabel, assignmentStatusTone, isLiveAssignment } from '../lib/memberRow.js'
@@ -224,6 +226,7 @@ export default {
 		return {
 			costCentersEnabled: toRef(costCenters.state, 'enabled'),
 			costCentersById: costCenters.bookingCostCentersById,
+			dimensions: toRef(useDimensions().state, 'dimensions'),
 			...toRefs(groups.state),
 			loadContributionGroups: groups.loadContributionGroups,
 			...toRefs(assignments.state),
@@ -258,6 +261,9 @@ export default {
 	},
 
 	computed: {
+		/** „Kostenstelle“, bei mehreren Dimensionen „Vorgaben“. */
+		defaultsLabel() { return defaultsColumnTitle(this.dimensions, this.t('Kostenstelle')) },
+
 		/** Die bearbeitete Gruppe hat schon Zuweisungen: ihre Betragsangabe (pro Monat/pro Jahr) steht fest (Issue #270). */
 		groupBasisLocked() {
 			return this.groupEditId !== null && this.assignments.some((a) => a.groupId === this.groupEditId)
@@ -322,6 +328,15 @@ export default {
 			this.groupDialogOpen = true
 		},
 
+		/** Vorgaben der Gruppe aus der Antwort; ältere Antworten kennen nur bookingCostCenterId. */
+		groupDefaults(g) {
+			return [...(g.defaults ?? (g.bookingCostCenterId ? [g.bookingCostCenterId] : []))]
+		},
+
+		groupDefaultCodes(g) {
+			return defaultsCodes(this.groupDefaults(g), this.costCentersById)
+		},
+
 		openEditGroup(g) {
 			this.groupEditId = g.id
 			this.groupForm = {
@@ -333,7 +348,7 @@ export default {
 				allowedIntervals: [...g.allowedIntervals],
 				defaultInterval: g.defaultInterval,
 				isActive: g.isActive,
-				bookingCostCenterId: g.bookingCostCenterId ?? null,
+				defaults: this.groupDefaults(g),
 			}
 			this.groupDialogOpen = true
 		},

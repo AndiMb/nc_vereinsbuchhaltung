@@ -5161,5 +5161,7 @@ OC.L10N.register("vereinsbuchhaltung", {
 	"Mindestens eine Dimension muss aktiv bleiben.": "At least one dimension must remain active.",
 	"Eine Bezeichnung darf höchstens %1$s Zeichen lang sein.": "A name may be at most %1$s characters long.",
 	"Die Reihenfolge ist ungültig.": "The order is invalid.",
-	"Für diese Konten ist die Angabe „%1$s“ vorgesehen. Die genannten Beträge sind noch nicht zugeordnet.": "These accounts call for “%1$s”. The amounts listed are not assigned yet."
+	"Für diese Konten ist die Angabe „%1$s“ vorgesehen. Die genannten Beträge sind noch nicht zugeordnet.": "These accounts call for “%1$s”. The amounts listed are not assigned yet.",
+	"Vorgaben": "Defaults",
+	"{label}: {code} (deaktiviert)": "{label}: {code} (deactivated)"
 }, "nplurals=2; plural=(n != 1);");
