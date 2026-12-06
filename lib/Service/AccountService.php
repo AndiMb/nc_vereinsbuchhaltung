@@ -136,7 +136,7 @@ class AccountService {
 			}
 			$out[$id] = $id;
 		}
-		return array_values($out);
+		return Account::normalizeDimensionIds($out);
 	}
 
 	private function defaultDimensionId(string $userId): int {
@@ -168,6 +168,7 @@ class AccountService {
 		$account->setCostCenterRequired($costCenterRequired && $account->canCarryCostCenter());
 		$requiredSet = null;
 		if ($this->requiredDimensions !== null) {
+			$defaultId = $this->defaultDimensionId($userId);
 			// Die Liste gewinnt gegen das alte Kennzeichen; ein Konto, das keine
 			// Kostenstelle tragen darf, hat nie eine Pflicht.
 			if (!$account->canCarryCostCenter()) {
@@ -175,9 +176,9 @@ class AccountService {
 			} elseif ($requiredDimensionIds !== null) {
 				$requiredSet = $this->validateDimensionIds($userId, $requiredDimensionIds);
 			} else {
-				$requiredSet = $costCenterRequired ? [$this->defaultDimensionId($userId)] : [];
+				$requiredSet = $costCenterRequired ? [$defaultId] : [];
 			}
-			$account->setCostCenterRequired(in_array($this->defaultDimensionId($userId), $requiredSet, true));
+			$account->setCostCenterRequired(in_array($defaultId, $requiredSet, true));
 		}
 		$account->setActive(true);
 		$account->setSphere($this->validateSphere($sphere));
@@ -290,23 +291,24 @@ class AccountService {
 		// Standarddimension.
 		$newSet = $currentSet;
 		if ($currentSet !== null) {
+			$defaultId = $this->defaultDimensionId($userId);
 			$requested = false;
 			if (array_key_exists('requiredDimensionIds', $data)) {
 				$requested = true;
 				$newSet = $this->validateDimensionIds($userId, (array)$data['requiredDimensionIds']);
 			} elseif (array_key_exists('costCenterRequired', $data)) {
 				$requested = true;
-				$defaultId = $this->defaultDimensionId($userId);
 				$newSet = array_values(array_diff($currentSet, [$defaultId]));
 				if ($data['costCenterRequired']) {
 					$newSet[] = $defaultId;
 				}
+				$newSet = Account::normalizeDimensionIds($newSet);
 			}
 			if (!$account->canCarryCostCenter()) {
 				$newSet = [];
 			}
 			if ($requested || $newSet !== $currentSet) {
-				$account->setCostCenterRequired(in_array($this->defaultDimensionId($userId), $newSet, true));
+				$account->setCostCenterRequired(in_array($defaultId, $newSet, true));
 			}
 			$account->setRequiredDimensionIds($newSet);
 		}

@@ -37,6 +37,7 @@ class AccountRequiredDimensionsTest extends TestCase {
 
 	private AccountRequiredDimensionMapper&MockObject $required;
 	private AccountMapper&MockObject $mapper;
+	private AuditService&MockObject $audit;
 
 	private function account(string $type = 'expense'): Account {
 		$account = new Account();
@@ -75,6 +76,7 @@ class AccountRequiredDimensionsTest extends TestCase {
 		$dimensions->method('all')->willReturn([$this->dimension(self::STANDARD, true), $this->dimension(self::TRAEGER, false)]);
 		$dimensions->method('ensureDefault')->willReturn($this->dimension(self::STANDARD, true));
 
+		$this->audit = $this->createMock(AuditService::class);
 		$transaction = $this->createMock(TransactionRunner::class);
 		$transaction->method('run')->willReturnCallback(static fn (callable $work) => $work());
 
@@ -87,7 +89,7 @@ class AccountRequiredDimensionsTest extends TestCase {
 			$this->createMock(RowNormalizer::class),
 			$this->createMock(CostCenterService::class),
 			$this->createMock(AccountEvaluationLock::class),
-			$this->createMock(AuditService::class),
+			$this->audit,
 			$this->createMock(IbanValidator::class),
 			$this->createMock(SepaDebtorAccountService::class),
 			$this->createMock(SepaImportSettingsService::class),
@@ -134,7 +136,7 @@ class AccountRequiredDimensionsTest extends TestCase {
 
 		$saved = $service->update(7, self::BOOK, ['costCenterRequired' => true]);
 
-		$this->assertSame([self::TRAEGER, self::STANDARD], $saved->jsonSerialize()['requiredDimensionIds']);
+		$this->assertSame([self::STANDARD, self::TRAEGER], $saved->jsonSerialize()['requiredDimensionIds']);
 		$this->assertTrue($saved->jsonSerialize()['costCenterRequired']);
 	}
 
@@ -145,6 +147,35 @@ class AccountRequiredDimensionsTest extends TestCase {
 
 		$this->assertSame([self::TRAEGER], $saved->jsonSerialize()['requiredDimensionIds']);
 		$this->assertFalse($saved->jsonSerialize()['costCenterRequired']);
+	}
+
+	/** Das Konto-Formular sendet alle Felder mit: ein unverändertes Speichern ist ein No-op. */
+	public function testErneutesSpeichernMitFlagSchreibtNichts(): void {
+		$account = $this->account();
+		$account->setCostCenterRequired(true);
+		$service = $this->service($account, [7 => [self::STANDARD, self::TRAEGER]]);
+		$this->required->expects($this->never())->method('replace');
+		$this->audit->expects($this->never())->method('log');
+
+		$saved = $service->update(7, self::BOOK, ['costCenterRequired' => true]);
+
+		$this->assertSame([self::STANDARD, self::TRAEGER], $saved->jsonSerialize()['requiredDimensionIds']);
+	}
+
+	public function testAndereReihenfolgeDerListeSchreibtNichts(): void {
+		$account = $this->account();
+		$account->setCostCenterRequired(true);
+		$service = $this->service($account, [7 => [self::STANDARD, self::TRAEGER]]);
+		$this->required->expects($this->never())->method('replace');
+		$this->audit->expects($this->never())->method('log');
+
+		$service->update(7, self::BOOK, ['requiredDimensionIds' => [self::TRAEGER, self::STANDARD, self::TRAEGER]]);
+	}
+
+	public function testGespeicherteMengeWirdSortiertAusgegeben(): void {
+		$service = $this->service($this->account(), [7 => [self::TRAEGER, self::STANDARD]]);
+
+		$this->assertSame([self::STANDARD, self::TRAEGER], $service->find(7, self::BOOK)->jsonSerialize()['requiredDimensionIds']);
 	}
 
 	public function testOhneAngabeBleibtDieMengeUnveraendert(): void {

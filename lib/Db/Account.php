@@ -188,7 +188,20 @@ class Account extends Entity implements \JsonSerializable, AccountNature {
 
 	/** @param list<int>|null $ids */
 	public function setRequiredDimensionIds(?array $ids): void {
-		$this->requiredDimensionIds = $ids === null ? null : array_values($ids);
+		$this->requiredDimensionIds = $ids === null ? null : self::normalizeDimensionIds($ids);
+	}
+
+	/**
+	 * Eine Menge, keine Liste: aufsteigend und ohne Doppelte, damit Vergleich
+	 * und Ausgabe nicht von der Reihenfolge abhängen.
+	 *
+	 * @param array<mixed> $ids
+	 * @return list<int>
+	 */
+	public static function normalizeDimensionIds(array $ids): array {
+		$ids = array_values(array_unique(array_map('intval', $ids)));
+		sort($ids);
+		return $ids;
 	}
 
 	/** @return list<int>|null */
