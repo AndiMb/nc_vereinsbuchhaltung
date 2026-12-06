@@ -84,6 +84,14 @@ class ContributionGroup extends Entity implements \JsonSerializable {
 	/** Erlaubte Turnuswerte – Teiler von 12 (siehe PeriodRule::LENGTHS). */
 	public const VALID_INTERVALS = [1, 2, 3, 4, 6, 12];
 
+	/**
+	 * Vorgaben je Dimension (#354), vom Mapper angehängt: Werte-IDs aus
+	 * vbh_dim_defaults. `bookingCcId` spiegelt den Wert der Standarddimension.
+	 *
+	 * @var list<int>
+	 */
+	private array $defaultsList = [];
+
 	public function __construct() {
 		$this->addType('minMonthlyAmountCents', 'integer');
 		$this->addType('defaultMonthlyAmountCents', 'integer');
@@ -123,6 +131,16 @@ class ContributionGroup extends Entity implements \JsonSerializable {
 		return $this->bookingCcId !== null ? (int)$this->bookingCcId : null;
 	}
 
+	/** @param list<int> $valueIds */
+	public function setDefaultsList(array $valueIds): void {
+		$this->defaultsList = array_values($valueIds);
+	}
+
+	/** @return list<int> */
+	public function getDefaultsList(): array {
+		return $this->defaultsList;
+	}
+
 	/** @return int[] aufsteigend sortiert, ohne Duplikate */
 	public function getAllowedIntervalsArray(): array {
 		if ($this->allowedIntervals === null || $this->allowedIntervals === '') {
@@ -153,6 +171,7 @@ class ContributionGroup extends Entity implements \JsonSerializable {
 			'isActive' => $this->isActive,
 			'createdAt' => $this->createdAt,
 			'bookingCostCenterId' => $this->getBookingCostCenterId(),
+			'defaults' => $this->defaultsList,
 			'amountBasis' => $this->isAnnual() ? self::BASIS_YEAR : self::BASIS_MONTH,
 			'prorate' => $this->prorates(),
 			'minAnnualAmountCents' => $this->isAnnual() ? (int)$this->minAnnualAmountCents : null,

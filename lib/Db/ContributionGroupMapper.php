@@ -12,8 +12,25 @@ use OCP\IDBConnection;
  * @extends QBMapper<ContributionGroup>
  */
 class ContributionGroupMapper extends QBMapper {
-	public function __construct(IDBConnection $db) {
+	public function __construct(
+		IDBConnection $db,
+		// Vorgaben je Dimension (#354); ohne den Mapper bleiben die Listen leer.
+		private ?DimensionDefaultMapper $links = null,
+	) {
 		parent::__construct($db, 'vbh_contribution_groups', ContributionGroup::class);
+	}
+
+	/**
+	 * @param ContributionGroup[] $groups
+	 * @return ContributionGroup[]
+	 */
+	private function withDefaults(array $groups): array {
+		$ids = array_map(static fn (ContributionGroup $g): int => (int)$g->getId(), $groups);
+		$defaults = $this->links?->findByOwners(DimensionDefaultMapper::CONTRIBUTION_GROUP, array_values($ids)) ?? [];
+		foreach ($groups as $group) {
+			$group->setDefaultsList($defaults[(int)$group->getId()] ?? []);
+		}
+		return $groups;
 	}
 
 	/** @return ContributionGroup[] */
@@ -22,7 +39,7 @@ class ContributionGroupMapper extends QBMapper {
 		$qb->select('*')
 			->from($this->getTableName())
 			->orderBy('name', 'ASC');
-		return $this->findEntities($qb);
+		return $this->withDefaults($this->findEntities($qb));
 	}
 
 	public function find(int $id): ContributionGroup {
@@ -30,19 +47,7 @@ class ContributionGroupMapper extends QBMapper {
 		$qb->select('*')
 			->from($this->getTableName())
 			->where($qb->expr()->eq('id', $qb->createNamedParameter($id, IQueryBuilder::PARAM_INT)));
-		return $this->findEntity($qb);
-	}
-
-	/** Beitragsgruppen, die diese Kostenstelle als Vorgabe tragen (Issue #333). */
-	public function countByBookingCostCenter(int $costCenterId): int {
-		$qb = $this->db->getQueryBuilder();
-		$qb->select($qb->func()->count('*', 'cnt'))
-			->from($this->getTableName())
-			->where($qb->expr()->eq('booking_cc_id', $qb->createNamedParameter($costCenterId, IQueryBuilder::PARAM_INT)));
-		$result = $qb->executeQuery();
-		$count = (int)$result->fetchOne();
-		$result->closeCursor();
-		return $count;
+		return $this->withDefaults([$this->findEntity($qb)])[0];
 	}
 
 	/**

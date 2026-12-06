@@ -4,15 +4,20 @@ declare(strict_types=1);
 
 namespace OCA\Vereinsbuchhaltung\Tests\Unit;
 
+use OCA\Vereinsbuchhaltung\AppInfo\Application;
 use OCA\Vereinsbuchhaltung\Db\Assignment;
 use OCA\Vereinsbuchhaltung\Db\AssignmentMapper;
 use OCA\Vereinsbuchhaltung\Db\ContributionGroup;
 use OCA\Vereinsbuchhaltung\Db\ContributionGroupMapper;
+use OCA\Vereinsbuchhaltung\Db\Dimension;
+use OCA\Vereinsbuchhaltung\Db\DimensionDefaultMapper;
 use OCA\Vereinsbuchhaltung\Db\MemberMapper;
 use OCA\Vereinsbuchhaltung\Db\TransactionRunner;
 use OCA\Vereinsbuchhaltung\Service\AssignmentService;
 use OCA\Vereinsbuchhaltung\Service\ContributionGroupService;
 use OCA\Vereinsbuchhaltung\Service\CostCenter\CostCenterDefaults;
+use OCA\Vereinsbuchhaltung\Service\CostCenter\DimensionDefaults;
+use OCA\Vereinsbuchhaltung\Service\CostCenter\DimensionService;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IDBConnection;
 use OCP\IL10N;
@@ -32,8 +37,9 @@ class ContributionGroupServiceTest extends TestCase {
 	private AssignmentService&MockObject $assignmentService;
 	private IDBConnection&MockObject $db;
 	private TransactionRunner $runner;
-	/** Vorgabe-Kostenstellen (Issue #333); null = Dienst ohne sie */
-	private (CostCenterDefaults&MockObject)|null $costCenterDefaults = null;
+	/** Vorgaben je Dimension (#354); null = Dienst ohne sie */
+	private ?DimensionDefaults $dimensionDefaults = null;
+	private DimensionDefaultMapper&MockObject $links;
 
 	protected function setUp(): void {
 		$this->mapper = $this->createMock(ContributionGroupMapper::class);
@@ -42,6 +48,7 @@ class ContributionGroupServiceTest extends TestCase {
 		$this->assignmentService = $this->createMock(AssignmentService::class);
 		$this->db = $this->createMock(IDBConnection::class);
 		$this->runner = new TransactionRunner($this->db);
+		$this->links = $this->createMock(DimensionDefaultMapper::class);
 	}
 
 	private function service(): ContributionGroupService {
@@ -49,7 +56,7 @@ class ContributionGroupServiceTest extends TestCase {
 		$time->method('getDateTime')->willReturn(new \DateTime('2026-06-15'));
 		$l10n = $this->createMock(IL10N::class);
 		$l10n->method('t')->willReturnCallback(static fn (string $text, array $parameters = []): string => vsprintf($text, $parameters));
-		return new ContributionGroupService($this->mapper, $this->assignmentMapper, $this->memberMapper, $this->assignmentService, $time, $l10n, $this->runner, null, $this->costCenterDefaults);
+		return new ContributionGroupService($this->mapper, $this->assignmentMapper, $this->memberMapper, $this->assignmentService, $time, $l10n, $this->runner, null, $this->dimensionDefaults, $this->links);
 	}
 
 	private function group(int $minCents = 500): ContributionGroup {
@@ -262,18 +269,47 @@ class ContributionGroupServiceTest extends TestCase {
 		$this->service()->applyMinAmountIncrease(1, 600, 'kassenwart');
 	}
 
-	// ---- Vorgabe-Kostenstelle (Issue #333) ----
+	// ---- Vorgaben je Dimension (Issue #333, #354) ----
+
+	/** Werte: 3, 11, 12 in der Standarddimension (1), 21 in „Kostenträger“ (2) */
+	private const VALUE_DIMENSION = [3 => 1, 11 => 1, 12 => 1, 21 => 2];
 
 	private function withCostCenters(?string $error): void {
-		$this->costCenterDefaults = $this->createMock(CostCenterDefaults::class);
-		$this->costCenterDefaults->method('assignableError')->willReturn($error);
+		$standard = new Dimension();
+		$standard->setId(1);
+		$standard->setActive(true);
+		$standard->setIsDefault(true);
+		$standard->setSortOrder(0);
+		$traeger = new Dimension();
+		$traeger->setId(2);
+		$traeger->setName('Kostenträger');
+		$traeger->setSingular('Kostenträger');
+		$traeger->setActive(true);
+		$traeger->setIsDefault(false);
+		$traeger->setSortOrder(1);
+		$dimensions = $this->createMock(DimensionService::class);
+		$dimensions->method('ensureDefault')->willReturn($standard);
+		$dimensions->method('all')->willReturn([$standard, $traeger]);
+		$dimensions->method('valueDimensions')->willReturn(self::VALUE_DIMENSION);
+		$dimensions->method('label')->willReturnCallback(static fn (Dimension $d, bool $plural = true): string => $d->getSingular() ?? 'Kostenstelle');
+		$costCenterDefaults = $this->createMock(CostCenterDefaults::class);
+		$costCenterDefaults->method('assignableError')->willReturn($error);
+		$l10n = $this->createMock(IL10N::class);
+		$l10n->method('t')->willReturnCallback(static fn (string $text, array $parameters = []): string => vsprintf($text, $parameters));
+		$this->dimensionDefaults = new DimensionDefaults($dimensions, $costCenterDefaults, $l10n);
 		$this->mapper->method('update')->willReturnArgument(0);
 	}
 
-	private function groupWithCostCenter(?int $costCenterId): ContributionGroup {
+	/** @param list<int> $valueIds */
+	private function groupWithDefaults(array $valueIds): ContributionGroup {
 		$group = $this->group(500);
-		$group->setBookingCcId($costCenterId);
+		$group->setDefaultsList($valueIds);
+		$group->setBookingCcId($valueIds === [] ? null : $valueIds[0]);
 		return $group;
+	}
+
+	private function groupWithCostCenter(?int $costCenterId): ContributionGroup {
+		return $this->groupWithDefaults($costCenterId === null ? [] : [$costCenterId]);
 	}
 
 	public function testVorgabeKostenstelleWirdGesetzt(): void {
@@ -283,6 +319,7 @@ class ContributionGroupServiceTest extends TestCase {
 		$group = $this->service()->update(1, 'Jugend', 500, 800, [1, 12], 12, true, 3);
 
 		$this->assertSame(3, $group->getBookingCostCenterId());
+		$this->assertSame([3], $group->getDefaultsList());
 	}
 
 	/** Alter Client oder Formular bei ausgeschaltetem Modul: der Parameter fehlt, die Vorgabe bleibt. */
@@ -302,6 +339,7 @@ class ContributionGroupServiceTest extends TestCase {
 		$group = $this->service()->update(1, 'Jugend', 500, 800, [1, 12], 12, true, null);
 
 		$this->assertNull($group->getBookingCostCenterId());
+		$this->assertSame([], $group->getDefaultsList());
 	}
 
 	public function testUnbekannteKostenstelleWirdAbgelehnt(): void {
@@ -337,6 +375,55 @@ class ContributionGroupServiceTest extends TestCase {
 		$group = $this->service()->create('Jugend', 500, 800, [1, 12], 12, true, 3);
 
 		$this->assertSame(3, $group->getBookingCostCenterId());
+	}
+
+	public function testAnlegenMitVorgabenSpeichertUndSpiegelt(): void {
+		$this->withCostCenters(null);
+		$this->mapper->method('insert')->willReturnCallback(static function (ContributionGroup $g): ContributionGroup {
+			$g->setId(5);
+			return $g;
+		});
+		$this->links->expects($this->once())->method('replace')->with(Application::BOOK, DimensionDefaultMapper::CONTRIBUTION_GROUP, 5, [11, 21]);
+
+		$group = $this->service()->create('Jugend', 500, 800, [1, 12], 12, true, false, ContributionGroup::BASIS_MONTH, true, [21, 11]);
+
+		$this->assertSame([11, 21], $group->getDefaultsList());
+		$this->assertSame(11, $group->getBookingCostCenterId());
+	}
+
+	public function testZweiWerteDerselbenDimensionWerdenAbgelehnt(): void {
+		$this->withCostCenters(null);
+		$this->expectExceptionMessage('Je Kostenstelle ist nur eine Vorgabe möglich.');
+		$this->service()->create('Jugend', 500, 800, [1, 12], 12, true, false, ContributionGroup::BASIS_MONTH, true, [11, 12]);
+	}
+
+	/** Ein alter Aufrufer mit nur bookingCostCenterId lässt die Kostenträger-Vorgabe 21 stehen. */
+	public function testUpdateNurMitAltemFeldBehaeltDenKostenTraeger(): void {
+		$this->withCostCenters(null);
+		$this->mapper->method('find')->willReturn($this->groupWithDefaults([11, 21]));
+		$this->links->expects($this->once())->method('replace')->with(Application::BOOK, DimensionDefaultMapper::CONTRIBUTION_GROUP, 1, [12, 21]);
+
+		$group = $this->service()->update(1, 'Jugend', 500, 800, [1, 12], 12, true, 12);
+
+		$this->assertSame([12, 21], $group->getDefaultsList());
+		$this->assertSame(12, $group->getBookingCostCenterId());
+	}
+
+	public function testGespeicherteDefaultsBleibenOhneAngabeUndWerdenNichtNeuGeschrieben(): void {
+		$this->withCostCenters(null);
+		$this->mapper->method('find')->willReturn($this->groupWithDefaults([11, 21]));
+
+		$group = $this->service()->update(1, 'Jugend', 500, 800, [1, 12], 12, true);
+
+		$this->assertSame([11, 21], $group->getDefaultsList());
+	}
+
+	public function testDeleteLoeschtDieVerknuepfungen(): void {
+		$this->mapper->method('find')->willReturn($this->group());
+		$this->assignmentMapper->method('findByGroup')->willReturn([]);
+		$this->links->expects($this->once())->method('deleteByOwners')->with(DimensionDefaultMapper::CONTRIBUTION_GROUP, [1]);
+
+		$this->service()->delete(1);
 	}
 
 	// --- Jahresbeiträge (Issue #270) ---

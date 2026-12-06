@@ -127,20 +127,27 @@ class SepaImportConfirmationServiceTest extends TestCase {
 	/**
 	 * Schaltet die Vorgabe-Kostenstellen ein.
 	 *
-	 * @param array<int, int|null> $byOpenItem Forderung => Kostenstelle ihrer Beitragsgruppe
+	 * @param array<int, list<int>|int|null> $byOpenItem Forderung => Werte ihrer Beitragsgruppe
 	 * @param list<int> $carryingAccounts Konten, die eine Kostenstelle tragen
-	 * @param array<int, int|null> $byReturn Forderung => Kostenstelle, die ihr Einzug trug
+	 * @param array<int, list<int>|int|null> $byReturn Forderung => Werte, die ihr Einzug trug
 	 */
 	private function withCostCenters(array $byOpenItem, array $carryingAccounts = [42], array $byReturn = [], array $usable = [3, 5]): void {
+		$list = static fn (mixed $v): array => $v === null ? [] : (array)$v;
 		$this->resolver = $this->createMock(ContributionCostCenterResolver::class);
-		$this->resolver->method('forReturn')->willReturnCallback(static fn (OpenItem $item): ?int => $byReturn[(int)$item->getId()] ?? null);
-		$this->resolver->method('forOpenItem')->willReturnCallback(static fn (OpenItem $item): ?int => $byOpenItem[(int)$item->getId()] ?? null);
+		$this->resolver->method('forReturn')->willReturnCallback(static fn (OpenItem $item): array => $list($byReturn[(int)$item->getId()] ?? null));
+		$this->resolver->method('forOpenItem')->willReturnCallback(static fn (OpenItem $item): array => $list($byOpenItem[(int)$item->getId()] ?? null));
 		$this->costCenterDefaults = $this->createMock(CostCenterDefaults::class);
 		$this->costCenterDefaults->method('usableIds')->willReturn($usable);
-		$this->costCenterDefaults->method('fullAllocation')->willReturnCallback(
-			static fn (string $userId, ?int $costCenterId, int $accountId, int $amountCents): ?array => $costCenterId !== null && $amountCents > 0 && in_array($accountId, $carryingAccounts, true)
-				? [['costCenterId' => $costCenterId, 'amountCents' => $amountCents]]
-				: null,
+		$this->costCenterDefaults->method('fullAllocations')->willReturnCallback(
+			static function (string $userId, array $valueIds, int $accountId, int $amountCents) use ($usable, $carryingAccounts): ?array {
+				$allocations = [];
+				foreach ($valueIds as $valueId) {
+					if (in_array($valueId, $usable, true)) {
+						$allocations[] = ['costCenterId' => $valueId, 'amountCents' => $amountCents];
+					}
+				}
+				return $allocations !== [] && $amountCents > 0 && in_array($accountId, $carryingAccounts, true) ? $allocations : null;
+			},
 		);
 	}
 
@@ -591,6 +598,55 @@ class SepaImportConfirmationServiceTest extends TestCase {
 				['costCenterId' => 5, 'amountCents' => 1500],
 			]],
 		], $capturedParts);
+	}
+
+	/** Vorgaben je Dimension (#354): jeder Wert der Gruppe bekommt den Betrag des Postens. */
+	public function testSammelbuchungMitVorgabenInZweiDimensionen(): void {
+		$this->withCostCenters([100 => [11, 21], 101 => [12]], usable: [11, 12, 21]);
+		$tx = $this->tx(1, 5000);
+		$this->txMapper->method('find')->willReturn($tx);
+		$this->details->method('findByBankTx')->with(1)->willReturn([
+			$this->detail(1, 1, 10, 3000, false, BankTxSepaDetail::STATUS_ASSIGNED),
+			$this->detail(2, 1, 11, 2000, false, BankTxSepaDetail::STATUS_ASSIGNED),
+		]);
+		$this->debitItems->method('find')->willReturnMap([
+			[10, $this->debitItem(10, 100, 3000)],
+			[11, $this->debitItem(11, 101, 2000)],
+		]);
+		$this->openItems->method('find')->willReturnMap([
+			[100, $this->openItem(100, 7, 3000, 42)],
+			[101, $this->openItem(101, 8, 2000, 42)],
+		]);
+		$capturedParts = null;
+		$this->bookingService->method('assignParts')->willReturnCallback(function (BankTransaction $t, array $parts) use (&$capturedParts): BankTransaction {
+			$capturedParts = $parts;
+			$t->setJournalId(777);
+			return $t;
+		});
+
+		$this->service()->settle(1);
+
+		$this->assertSame([
+			['accountId' => 42, 'amountCents' => 5000, 'allocations' => [
+				['costCenterId' => 11, 'amountCents' => 3000],
+				['costCenterId' => 21, 'amountCents' => 3000],
+				['costCenterId' => 12, 'amountCents' => 2000],
+			]],
+		], $capturedParts);
+	}
+
+	public function testZahlungseingangMitVorgabenInZweiDimensionen(): void {
+		$this->withCostCenters([100 => [11, 21]], usable: [11, 21]);
+		$this->txMapper->method('find')->willReturn($this->tx(1, 4500));
+		$this->openItems->method('find')->with(100)->willReturn($this->openItem(100, 7, 4500, 42));
+		$this->bookingService->expects($this->once())->method('assign')
+			->with($this->anything(), 42, [['costCenterId' => 11, 'amountCents' => 4500], ['costCenterId' => 21, 'amountCents' => 4500]])
+			->willReturnCallback(static function (BankTransaction $t) {
+				$t->setJournalId(900);
+				return $t;
+			});
+
+		$this->service()->confirmIncomingPayment(1, 100);
 	}
 
 	/** Ein Erlöskonto, das keine Kostenstelle trägt, darf die Verbuchung nicht scheitern lassen: der Teil bleibt ohne. */
