@@ -37,7 +37,7 @@
 		"@nextcloud/vue": "^9.13.1",
 		"chart.js": "^4.6.2",
 		"vue": "^3.5.46",
-		"vue-router": "^5.5.1"
+		"vue-router": "^5.6.0"
 	},
 	"devDependencies": {
 		"@nextcloud/browserslist-config": "^3.1.2",
@@ -46,8 +46,8 @@
 		"@nextcloud/stylelint-config": "^3.2.2",
 		"@nextcloud/webpack-vue-config": "^7.1.0",
 		"@playwright/test": "^1.65.1",
-		"eslint": "^10.15.0",
-		"vitest": "^5.1.0",
+		"eslint": "^10.16.0",
+		"vitest": "^5.1.2",
 		"vue-loader": "^17.4.2"
 	},
 	"browserslist": [
