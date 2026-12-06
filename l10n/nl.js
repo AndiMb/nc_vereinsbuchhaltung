@@ -4230,6 +4230,7 @@ OC.L10N.register("vereinsbuchhaltung", {
 	"„%s“ ist kein gültiger Steuersatz.": "“%s” is geen geldig belastingtarief.",
 	"Das Erlöskonto %s gibt es nicht.": "De opbrengstrekening %s bestaat niet.",
 	"Die Kostenstelle „%s“ gibt es nicht.": "De kostenplaats “%s” bestaat niet.",
+	"%1$s „%2$s“ gibt es nicht.": "%1$s “%2$s” bestaat niet.",
 	"„%s“ ist kein gültiges Datum.": "“%s” is geen geldige datum.",
 	"Excel-Dateien lassen sich auf diesem Server nicht lesen (PHP-Erweiterung „zip“ fehlt). Bitte als CSV speichern.": "Excel-bestanden kunnen op deze server niet worden gelezen (PHP-extensie “zip” ontbreekt). Sla het bestand op als CSV.",
 	"Die Excel-Datei ließ sich nicht lesen.": "Het Excel-bestand kon niet worden gelezen.",

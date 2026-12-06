@@ -4236,6 +4236,7 @@
         "„%s“ ist kein gültiger Steuersatz.": "\"%s\" is not a valid tax rate.",
         "Das Erlöskonto %s gibt es nicht.": "The revenue account %s does not exist.",
         "Die Kostenstelle „%s“ gibt es nicht.": "The cost center \"%s\" does not exist.",
+        "%1$s „%2$s“ gibt es nicht.": "%1$s \"%2$s\" does not exist.",
         "„%s“ ist kein gültiges Datum.": "\"%s\" is not a valid date.",
         "Excel-Dateien lassen sich auf diesem Server nicht lesen (PHP-Erweiterung „zip“ fehlt). Bitte als CSV speichern.": "Excel files cannot be read on this server (PHP extension \"zip\" is missing). Please save as CSV.",
         "Die Excel-Datei ließ sich nicht lesen.": "The Excel file could not be read.",

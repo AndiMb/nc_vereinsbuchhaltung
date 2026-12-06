@@ -88,6 +88,8 @@ class BatchSheetParser {
 	 * @param array<string, array<string, mixed>> $templates Vorlagen, Schlüssel = Name klein
 	 * @param array<int|string, int> $accounts Kontonummer => Konto-ID (PHP macht numerische Nummern zu int-Schlüsseln)
 	 * @param array<string, int> $costCenters Code oder Name klein => Kostenstellen-ID
+	 * @param list<array{dimensionId: int, isDefault: bool, headers: list<string>, label: string, values: array<string, int>}> $dimensionColumns
+	 *        Spalten je Dimension, siehe {@see dimensionColumns()}; nur im Modus `bookingCostCenterId`
 	 * @param string $costCenterKey Feld der Position, in das die Spalte „Kostenstelle“
 	 *                              geschrieben wird: `costCenterId` (Auswertungsgruppe, bisher) oder
 	 *                              `bookingCostCenterId` (Kostenstelle an der Buchungszeile, Issue #332)
@@ -98,7 +100,55 @@ class BatchSheetParser {
 		private array $costCenters,
 		private ?IL10N $l10n = null,
 		private string $costCenterKey = 'costCenterId',
+		private array $dimensionColumns = [],
 	) {
+	}
+
+	/**
+	 * Zusatzspalten je Dimension (#354): Name und Einzahl der Dimension sind
+	 * Spaltenköpfe. Die Standarddimension behält ihre Spalte „Kostenstelle“
+	 * und bekommt nur ihre eigenen Namen als zusätzliche Köpfe. Köpfe, die zu
+	 * einer festen Spalte gehören oder schon von einer früheren Dimension
+	 * belegt sind, entfallen; eine Dimension ohne Kopf bekommt keine Spalte.
+	 *
+	 * @param list<array{id: int, isDefault: bool, name: ?string, singular: ?string, label: string}> $dimensions
+	 * @param array<int, array<string, int>> $lookup Dimensions-ID => Code oder Name klein => Wert-ID
+	 * @return list<array{dimensionId: int, isDefault: bool, headers: list<string>, label: string, values: array<string, int>}>
+	 */
+	public static function dimensionColumns(array $dimensions, array $lookup): array {
+		$fixed = [];
+		foreach (self::COLUMNS as $aliases) {
+			foreach ($aliases as $alias) {
+				$fixed[$alias] = true;
+			}
+		}
+		$out = [];
+		foreach ($dimensions as $dimension) {
+			$id = (int)$dimension['id'];
+			if (!isset($lookup[$id])) {
+				continue;
+			}
+			$headers = [];
+			foreach ([$dimension['name'] ?? null, $dimension['singular'] ?? null] as $title) {
+				$key = self::headerKey((string)$title);
+				if ($key === '' || isset($fixed[$key])) {
+					continue;
+				}
+				$fixed[$key] = true;
+				$headers[] = $key;
+			}
+			if ($headers === []) {
+				continue;
+			}
+			$out[] = [
+				'dimensionId' => $id,
+				'isDefault' => (bool)$dimension['isDefault'],
+				'headers' => $headers,
+				'label' => $dimension['label'],
+				'values' => $lookup[$id],
+			];
+		}
+		return $out;
 	}
 
 	/**
@@ -191,6 +241,15 @@ class BatchSheetParser {
 			foreach (self::COLUMNS as $col => $aliases) {
 				if (!isset($map[$col]) && in_array($normalized, $aliases, true)) {
 					$map[$col] = $index;
+					continue 2;
+				}
+			}
+			foreach ($this->dimensionColumns as $column) {
+				if (in_array($normalized, $column['headers'], true)) {
+					$col = $column['isDefault'] ? 'costCenter' : 'dim:' . $column['dimensionId'];
+					if (!isset($map[$col])) {
+						$map[$col] = $index;
+					}
 					break;
 				}
 			}
@@ -363,6 +422,26 @@ class BatchSheetParser {
 			}
 		}
 
+		$defaults = [];
+		if ($costCenterId !== null) {
+			$defaults[] = $costCenterId;
+		}
+		foreach ($this->dimensionColumns as $column) {
+			if ($column['isDefault']) {
+				continue;
+			}
+			$entry = $get('dim:' . $column['dimensionId']);
+			if ($entry === '') {
+				continue;
+			}
+			$valueId = $column['values'][mb_strtolower($entry)] ?? null;
+			if ($valueId === null) {
+				$fail('%1$s „%2$s“ gibt es nicht.', [$column['label'], $entry]);
+			} else {
+				$defaults[] = $valueId;
+			}
+		}
+
 		$deliveryDate = null;
 		$dateText = $get('deliveryDate');
 		if ($dateText !== '') {
@@ -385,7 +464,7 @@ class BatchSheetParser {
 			'accountId' => $accountId,
 			'costCenterId' => $this->costCenterKey === 'costCenterId' ? $costCenterId : null,
 			'deliveryDate' => $deliveryDate,
-		] + ($this->costCenterKey === 'costCenterId' ? [] : [$this->costCenterKey => $costCenterId]) + $tax;
+		] + ($this->costCenterKey === 'costCenterId' ? [] : [$this->costCenterKey => $costCenterId, 'defaults' => $defaults]) + $tax;
 	}
 
 	/** Summe der Nettobeträge (ohne Steuer) für die Vorschau. @param list<array<string, mixed>> $items */
