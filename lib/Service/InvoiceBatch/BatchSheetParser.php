@@ -88,8 +88,7 @@ class BatchSheetParser {
 	 * @param array<string, array<string, mixed>> $templates Vorlagen, Schlüssel = Name klein
 	 * @param array<int|string, int> $accounts Kontonummer => Konto-ID (PHP macht numerische Nummern zu int-Schlüsseln)
 	 * @param array<string, int> $costCenters Code oder Name klein => Kostenstellen-ID
-	 * @param list<array{dimensionId: int, isDefault: bool, headers: list<string>, label: string, values: array<string, int>}> $dimensionColumns
-	 *        Spalten je Dimension, siehe {@see dimensionColumns()}; nur im Modus `bookingCostCenterId`
+	 * @param list<array{dimensionId: int, isDefault: bool, headers: list<string>, label: string, values: array<string, int>}> $dimensionColumns Spalten je Dimension (siehe dimensionColumns), nur im Modus `bookingCostCenterId`
 	 * @param string $costCenterKey Feld der Position, in das die Spalte „Kostenstelle“
 	 *                              geschrieben wird: `costCenterId` (Auswertungsgruppe, bisher) oder
 	 *                              `bookingCostCenterId` (Kostenstelle an der Buchungszeile, Issue #332)

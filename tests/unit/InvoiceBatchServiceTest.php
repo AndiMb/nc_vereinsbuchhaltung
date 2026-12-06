@@ -9,6 +9,7 @@ use OCA\Vereinsbuchhaltung\Db\AccountMapper;
 use OCA\Vereinsbuchhaltung\Db\CostCenterMapper;
 use OCA\Vereinsbuchhaltung\Db\Debtor;
 use OCA\Vereinsbuchhaltung\Db\DebtorMapper;
+use OCA\Vereinsbuchhaltung\Db\Dimension;
 use OCA\Vereinsbuchhaltung\Db\Invoice;
 use OCA\Vereinsbuchhaltung\Db\InvoiceBatch;
 use OCA\Vereinsbuchhaltung\Db\InvoiceBatchMapper;
@@ -16,7 +17,6 @@ use OCA\Vereinsbuchhaltung\Db\InvoiceItemTemplateMapper;
 use OCA\Vereinsbuchhaltung\Db\InvoiceMapper;
 use OCA\Vereinsbuchhaltung\Db\TransactionRunner;
 use OCA\Vereinsbuchhaltung\Service\AuditService;
-use OCA\Vereinsbuchhaltung\Db\Dimension;
 use OCA\Vereinsbuchhaltung\Service\CostCenter\CostCenterDefaults;
 use OCA\Vereinsbuchhaltung\Service\CostCenter\DimensionService;
 use OCA\Vereinsbuchhaltung\Service\DebtorService;
@@ -225,9 +225,7 @@ class InvoiceBatchServiceTest extends TestCase {
 		$dimensions->method('all')->willReturn([$standard, $traeger]);
 		$dimensions->method('label')->willReturn('Kostenträger');
 
-		$csv = "Name;Position;Preis;Kostenstelle;Kostenträger
-Anna;Teilnahme;120;JUG;SF26
-";
+		$csv = implode("\n", ['Name;Position;Preis;Kostenstelle;Kostenträger', 'Anna;Teilnahme;120;JUG;SF26']) . "\n";
 		$this->service($defaults, $dimensions)->import($csv, 'x.csv', 'Test', ['accountId' => 40]);
 
 		$this->assertCount(1, $this->drafts);
