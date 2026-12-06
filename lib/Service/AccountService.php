@@ -193,13 +193,18 @@ class AccountService {
 			$this->mapper->find($parentId, $userId);
 			$account->setParentId($parentId);
 		}
-		$account = $this->storeUnique($account, fn (Account $a): Account => $this->mapper->insert($a));
-		if ($requiredSet !== null) {
-			if ($requiredSet !== []) {
-				$this->requiredDimensions?->replace($userId, $account->getId(), $requiredSet);
+		// Konto und Pflichtmenge zusammen: ein Fehler bei der Menge lässt kein
+		// Konto ohne die gewünschte Pflicht zurück.
+		$account = $this->transaction->run(function () use ($account, $userId, $requiredSet): Account {
+			$stored = $this->storeUnique($account, fn (Account $a): Account => $this->mapper->insert($a));
+			if ($requiredSet !== null) {
+				if ($requiredSet !== []) {
+					$this->requiredDimensions?->replace($userId, $stored->getId(), $requiredSet);
+				}
+				$stored->setRequiredDimensionIds($requiredSet);
 			}
-			$account->setRequiredDimensionIds($requiredSet);
-		}
+			return $stored;
+		});
 		if ($audit) {
 			$this->audit->log('Konto angelegt', 'account', $account->getId(), [
 				'konto' => $account->getNumber() . ' ' . $account->getName(),
@@ -332,10 +337,13 @@ class AccountService {
 			$this->evaluationLock->assertOpen($userId, $account->getId(), $labelBefore, $changed);
 		}
 
-		$saved = $this->storeUnique($account, fn (Account $a): Account => $this->mapper->update($a));
-		if ($newSet !== null && $newSet !== $currentSet) {
-			$this->requiredDimensions?->replace($userId, $saved->getId(), $newSet);
-		}
+		$saved = $this->transaction->run(function () use ($account, $userId, $newSet, $currentSet): Account {
+			$stored = $this->storeUnique($account, fn (Account $a): Account => $this->mapper->update($a));
+			if ($newSet !== null && $newSet !== $currentSet) {
+				$this->requiredDimensions?->replace($userId, $stored->getId(), $newSet);
+			}
+			return $stored;
+		});
 		$saved->setRequiredDimensionIds($newSet);
 		if ($saved->jsonSerialize() !== $stateBefore) {
 			$label = $saved->getNumber() . ' ' . $saved->getName();

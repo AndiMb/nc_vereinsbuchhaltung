@@ -38,6 +38,9 @@ class AccountRequiredDimensionsTest extends TestCase {
 	private AccountRequiredDimensionMapper&MockObject $required;
 	private AccountMapper&MockObject $mapper;
 	private AuditService&MockObject $audit;
+	private bool $inTransaction = false;
+	/** @var list<string> Schreibzugriffe ausserhalb der Transaktion */
+	private array $outsideWrites = [];
 
 	private function account(string $type = 'expense'): Account {
 		$account = new Account();
@@ -49,6 +52,12 @@ class AccountRequiredDimensionsTest extends TestCase {
 		$account->setIsBank(false);
 		$account->setActive(true);
 		return $account;
+	}
+
+	private function recordWrite(string $what): void {
+		if (!$this->inTransaction) {
+			$this->outsideWrites[] = $what;
+		}
 	}
 
 	private function dimension(int $id, bool $default): Dimension {
@@ -63,8 +72,12 @@ class AccountRequiredDimensionsTest extends TestCase {
 		$this->mapper = $this->createMock(AccountMapper::class);
 		$this->mapper->method('find')->willReturn($account);
 		$this->mapper->method('findAll')->willReturn([$account]);
-		$this->mapper->method('update')->willReturnArgument(0);
-		$this->mapper->method('insert')->willReturnCallback(static function (Account $a): Account {
+		$this->mapper->method('update')->willReturnCallback(function (Account $a): Account {
+			$this->recordWrite('update');
+			return $a;
+		});
+		$this->mapper->method('insert')->willReturnCallback(function (Account $a): Account {
+			$this->recordWrite('insert');
 			$a->setId(7);
 			return $a;
 		});
@@ -72,13 +85,23 @@ class AccountRequiredDimensionsTest extends TestCase {
 		$l10n->method('t')->willReturnCallback(static fn (string $text, $params = []) => vsprintf($text, (array)$params));
 		$this->required = $this->createMock(AccountRequiredDimensionMapper::class);
 		$this->required->method('findByAccounts')->willReturn($stored);
+		$this->required->method('replace')->willReturnCallback(function (): void {
+			$this->recordWrite('replace');
+		});
 		$dimensions = $this->createMock(DimensionService::class);
 		$dimensions->method('all')->willReturn([$this->dimension(self::STANDARD, true), $this->dimension(self::TRAEGER, false)]);
 		$dimensions->method('ensureDefault')->willReturn($this->dimension(self::STANDARD, true));
 
 		$this->audit = $this->createMock(AuditService::class);
 		$transaction = $this->createMock(TransactionRunner::class);
-		$transaction->method('run')->willReturnCallback(static fn (callable $work) => $work());
+		$transaction->method('run')->willReturnCallback(function (callable $work) {
+			$this->inTransaction = true;
+			try {
+				return $work();
+			} finally {
+				$this->inTransaction = false;
+			}
+		});
 
 		return new AccountService(
 			$this->mapper,
@@ -248,6 +271,22 @@ class AccountRequiredDimensionsTest extends TestCase {
 		$saved = $service->create(self::BOOK, '5300', 'Ausrüstung', 'expense', null, false, costCenterRequired: true);
 
 		$this->assertTrue($saved->jsonSerialize()['costCenterRequired']);
+	}
+
+	public function testCreateSchreibtKontoUndPflichtmengeInEinerTransaktion(): void {
+		$service = $this->service($this->account());
+
+		$service->create(self::BOOK, '5300', 'Ausrüstung', 'expense', null, false, requiredDimensionIds: [self::TRAEGER]);
+
+		$this->assertSame([], $this->outsideWrites);
+	}
+
+	public function testUpdateSchreibtKontoUndPflichtmengeInEinerTransaktion(): void {
+		$service = $this->service($this->account(), [7 => [self::STANDARD]]);
+
+		$service->update(7, self::BOOK, ['requiredDimensionIds' => [self::TRAEGER]]);
+
+		$this->assertSame([], $this->outsideWrites);
 	}
 
 	public function testCreateOhnePflichtSchreibtNichts(): void {

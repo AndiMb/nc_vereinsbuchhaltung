@@ -61,7 +61,7 @@ class AccountCostCenterRequiredTest extends TestCase {
 			$this->createMock(JournalLineMapper::class),
 			$this->createMock(RuleMapper::class),
 			$this->createMock(BudgetMapper::class),
-			$this->createMock(TransactionRunner::class),
+			$this->transactionRunner(),
 			$this->createMock(RowNormalizer::class),
 			$this->createMock(CostCenterService::class),
 			$this->lock,
@@ -124,5 +124,11 @@ class AccountCostCenterRequiredTest extends TestCase {
 		$this->lock->expects($this->never())->method('assertOpen');
 
 		$service->update(7, self::BOOK, ['costCenterRequired' => true]);
+	}
+
+	private function transactionRunner(): TransactionRunner {
+		$runner = $this->createMock(TransactionRunner::class);
+		$runner->method('run')->willReturnCallback(static fn (callable $work) => $work());
+		return $runner;
 	}
 }

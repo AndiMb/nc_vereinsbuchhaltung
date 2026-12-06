@@ -215,7 +215,7 @@ class BankAccountResolutionTest extends TestCase {
 			$this->createMock(JournalLineMapper::class),
 			$this->createMock(RuleMapper::class),
 			$this->createMock(BudgetMapper::class),
-			$this->createMock(TransactionRunner::class),
+			$this->transactionRunner(),
 			new RowNormalizer(),
 			$this->createMock(CostCenterService::class),
 			$this->createMock(AccountEvaluationLock::class),
@@ -225,5 +225,11 @@ class BankAccountResolutionTest extends TestCase {
 			$this->createMock(SepaImportSettingsService::class),
 			$l10n,
 		);
+	}
+
+	private function transactionRunner(): TransactionRunner {
+		$runner = $this->createMock(TransactionRunner::class);
+		$runner->method('run')->willReturnCallback(static fn (callable $work) => $work());
+		return $runner;
 	}
 }
