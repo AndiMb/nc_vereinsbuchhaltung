@@ -21,11 +21,14 @@ class RuleSplitTest extends TestCase {
 		$rule = new Rule();
 		$rule->setContraAccountId(5);
 		$rule->setCostCenterId(3);
+		$rule->setDefaultsList([3]);
 		$rule->setPartsList(array_map(static function (array $p): RulePart {
 			$part = new RulePart();
 			$part->setAccountId($p[0]);
 			$part->setAmountCents($p[1]);
 			$part->setCostCenterId($p[2] ?? null);
+			// Teil 7 trägt zusätzlich einen Wert einer zweiten Dimension.
+			$part->setDefaultsList(($p[2] ?? null) === null ? [] : [$p[2], 21]);
 			return $part;
 		}, $parts));
 		return $rule;
@@ -37,17 +40,17 @@ class RuleSplitTest extends TestCase {
 
 	public function testOhneTeileGanzerBetragAufsGegenkonto(): void {
 		$this->assertSame(
-			[['accountId' => 5, 'amountCents' => 6000, 'costCenterId' => 3]],
+			[['accountId' => 5, 'amountCents' => 6000, 'costCenterId' => 3, 'defaults' => [3]]],
 			RuleSplit::parts($this->rule([]), -6000),
 		);
 	}
 
 	public function testFesteTeileUndRest(): void {
 		$this->assertSame([
-			['accountId' => 10, 'amountCents' => 1000, 'costCenterId' => null],
-			['accountId' => 11, 'amountCents' => 500, 'costCenterId' => 7],
-			['accountId' => 12, 'amountCents' => 300, 'costCenterId' => null],
-			['accountId' => 5, 'amountCents' => 4200, 'costCenterId' => 3],
+			['accountId' => 10, 'amountCents' => 1000, 'costCenterId' => null, 'defaults' => []],
+			['accountId' => 11, 'amountCents' => 500, 'costCenterId' => 7, 'defaults' => [7, 21]],
+			['accountId' => 12, 'amountCents' => 300, 'costCenterId' => null, 'defaults' => []],
+			['accountId' => 5, 'amountCents' => 4200, 'costCenterId' => 3, 'defaults' => [3]],
 		], RuleSplit::parts($this->fixed(), 6000));
 	}
 

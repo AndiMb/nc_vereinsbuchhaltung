@@ -40,6 +40,14 @@ class Rule extends Entity implements \JsonSerializable {
 	 */
 	private array $partsList = [];
 
+	/**
+	 * Vorgaben je Dimension (#354), vom Mapper angehängt: Werte-IDs aus
+	 * vbh_dim_defaults. `costCenterId` spiegelt den Wert der Standarddimension.
+	 *
+	 * @var list<int>
+	 */
+	private array $defaultsList = [];
+
 	public function __construct() {
 		$this->addType('contraAccountId', 'integer');
 		$this->addType('priority', 'integer');
@@ -56,6 +64,16 @@ class Rule extends Entity implements \JsonSerializable {
 		return $this->partsList;
 	}
 
+	/** @param list<int> $valueIds */
+	public function setDefaultsList(array $valueIds): void {
+		$this->defaultsList = array_values($valueIds);
+	}
+
+	/** @return list<int> */
+	public function getDefaultsList(): array {
+		return $this->defaultsList;
+	}
+
 	public function jsonSerialize(): array {
 		return [
 			'id' => $this->id,
@@ -64,6 +82,7 @@ class Rule extends Entity implements \JsonSerializable {
 			'contraAccountId' => $this->contraAccountId,
 			'priority' => $this->priority,
 			'costCenterId' => $this->costCenterId,
+			'defaults' => $this->defaultsList,
 			'parts' => array_map(static fn (RulePart $p): array => $p->jsonSerialize(), $this->partsList),
 		];
 	}

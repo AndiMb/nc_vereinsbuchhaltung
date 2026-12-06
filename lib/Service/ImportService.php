@@ -200,9 +200,9 @@ class ImportService {
 					// Die Ermittlung steht im try: auch ein Fehler dabei darf nur
 					// diese eine Zuordnung kosten, nicht den ganzen Import.
 					try {
-						$allocations = $this->costCenterDefaults?->fullAllocation(
+						$allocations = $this->costCenterDefaults?->fullAllocations(
 							$userId,
-							$rule->getCostCenterId(),
+							$rule->getDefaultsList(),
 							$accountId,
 							abs((int)$tx->getAmountCents()),
 						);
@@ -416,7 +416,7 @@ class ImportService {
 			$parts = [];
 			foreach ($split as $p) {
 				$part = ['accountId' => $p['accountId'], 'amountCents' => $p['amountCents']];
-				$allocations = $this->costCenterDefaults?->fullAllocation($userId, $p['costCenterId'], $p['accountId'], $p['amountCents']);
+				$allocations = $this->costCenterDefaults?->fullAllocations($userId, $p['defaults'], $p['accountId'], $p['amountCents']);
 				if ($allocations !== null) {
 					$part['allocations'] = $allocations;
 				}

@@ -16,6 +16,8 @@ class RuleMapper extends EncryptingMapper {
 		IDBConnection $db,
 		FieldCipher $cipher,
 		private RulePartMapper $parts,
+		// Vorgaben je Dimension (#354); ohne den Mapper bleiben die Listen leer.
+		private ?DimensionDefaultMapper $links = null,
 	) {
 		parent::__construct($db, 'vbh_rules', Rule::class, $cipher);
 	}
@@ -29,7 +31,9 @@ class RuleMapper extends EncryptingMapper {
 	private function withParts(string $userId, array $rules): array {
 		$ids = array_map(static fn (Rule $r): int => (int)$r->getId(), $rules);
 		$byRule = $this->parts->findByRules($userId, array_values($ids));
+		$defaults = $this->links?->findByOwners(DimensionDefaultMapper::RULE, array_values($ids)) ?? [];
 		foreach ($rules as $rule) {
+			$rule->setDefaultsList($defaults[(int)$rule->getId()] ?? []);
 			$rule->setPartsList($byRule[(int)$rule->getId()] ?? []);
 		}
 		return $rules;
@@ -55,6 +59,7 @@ class RuleMapper extends EncryptingMapper {
 
 	public function deleteAllForUser(string $userId): void {
 		$this->parts->deleteAllForUser($userId);
+		$this->links?->deleteByOwners(DimensionDefaultMapper::RULE, $this->idsOfUser($userId));
 		$qb = $this->db->getQueryBuilder();
 		$qb->delete($this->getTableName())
 			->where($qb->expr()->eq('user_id', $qb->createNamedParameter($userId)));
@@ -87,6 +92,7 @@ class RuleMapper extends EncryptingMapper {
 		foreach ($ids as $id) {
 			$this->parts->deleteByRule($userId, $id);
 		}
+		$this->links?->deleteByOwners(DimensionDefaultMapper::RULE, $ids);
 		$qb = $this->db->getQueryBuilder();
 		$qb->delete($this->getTableName())
 			->where($qb->expr()->eq('user_id', $qb->createNamedParameter($userId)))
@@ -94,17 +100,22 @@ class RuleMapper extends EncryptingMapper {
 		$qb->executeStatement();
 	}
 
-	/** Regeln und Regel-Anteile, die diese Kostenstelle vorgeben (Issue #331, #163) – solange es welche gibt, bleibt sie. */
-	public function countByCostCenter(int $costCenterId): int {
+	/** @return list<int> */
+	private function idsOfUser(string $userId): array {
+		if ($this->links === null) {
+			return [];
+		}
 		$qb = $this->db->getQueryBuilder();
-		$qb->select($qb->func()->count('*', 'cnt'))
+		$qb->select('id')
 			->from($this->getTableName())
-			->where($qb->expr()->eq('cost_center_id', $qb->createNamedParameter($costCenterId, IQueryBuilder::PARAM_INT)));
+			->where($qb->expr()->eq('user_id', $qb->createNamedParameter($userId)));
 		$result = $qb->executeQuery();
-		$count = (int)$result->fetchOne();
+		$ids = [];
+		while (($id = $result->fetchOne()) !== false) {
+			$ids[] = (int)$id;
+		}
 		$result->closeCursor();
-		// Auch ein fester Anteil (Issue #163) hält die Kostenstelle.
-		return $count + $this->parts->countByCostCenter($costCenterId);
+		return $ids;
 	}
 
 	/**

@@ -34,12 +34,14 @@ class ImportServiceCostCenterRuleTest extends TestCase {
 	private array $assigned = [];
 	private bool $defaultsThrow = false;
 
-	private function rule(?int $costCenterId): Rule {
+	/** @param list<int> $extra weitere Vorgaben (andere Dimensionen) */
+	private function rule(?int $costCenterId, array $extra = []): Rule {
 		$rule = new Rule();
 		$rule->setMatchField('purpose');
 		$rule->setMatchValue('Test');
 		$rule->setContraAccountId(self::KONTO);
 		$rule->setCostCenterId($costCenterId);
+		$rule->setDefaultsList($costCenterId === null ? $extra : [$costCenterId, ...$extra]);
 		return $rule;
 	}
 
@@ -66,16 +68,16 @@ class ImportServiceCostCenterRuleTest extends TestCase {
 		});
 
 		$defaults = $this->createMock(CostCenterDefaults::class);
-		$defaults->method('fullAllocation')->willReturnCallback(
-			function (string $userId, ?int $costCenterId, int $accountId, int $amountCents) use ($allocation): ?array {
+		$defaults->method('fullAllocations')->willReturnCallback(
+			function (string $userId, array $valueIds, int $accountId, int $amountCents) use ($allocation): ?array {
 				if ($this->defaultsThrow) {
 					throw new \RuntimeException('Datenbank nicht erreichbar');
 				}
 				return $allocation;
 			},
 		);
-		$defaults->expects($withDefaults ? $this->atLeastOnce() : $this->never())->method('fullAllocation')
-			->with('book', $rule->getCostCenterId(), self::KONTO, 6000);
+		$defaults->expects($withDefaults ? $this->atLeastOnce() : $this->never())->method('fullAllocations')
+			->with('book', $rule->getDefaultsList(), self::KONTO, 6000);
 
 		return new ImportService(
 			$this->createMock(StatementParserRegistry::class),
@@ -118,6 +120,14 @@ class ImportServiceCostCenterRuleTest extends TestCase {
 
 		$this->assertSame([[self::KONTO, $allocation]], $this->assigned);
 		$this->assertSame(1, $result['autoAssigned']);
+	}
+
+	/** Regel [11, 21], 60,00: der ganze Betrag je Dimension (assign mit zwei Anteilen). */
+	public function testRegelMitZweiDimensionenOrdnetJeDimensionDenGanzenBetragZu(): void {
+		$allocation = [['costCenterId' => 11, 'amountCents' => 6000], ['costCenterId' => 21, 'amountCents' => 6000]];
+		$this->service($this->rule(11, [21]), $allocation)->commitRows('book', [$this->row()], 'camt053');
+
+		$this->assertSame([[self::KONTO, $allocation]], $this->assigned);
 	}
 
 	public function testNichtAnwendbareVorgabeOrdnetOhneKostenstelleZu(): void {

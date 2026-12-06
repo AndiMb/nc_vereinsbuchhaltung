@@ -9,11 +9,13 @@ use OCA\Vereinsbuchhaltung\Db\AccountMapper;
 use OCA\Vereinsbuchhaltung\Db\BookingCostCenter;
 use OCA\Vereinsbuchhaltung\Db\BookingCostCenterMapper;
 use OCA\Vereinsbuchhaltung\Db\Dimension;
+use OCA\Vereinsbuchhaltung\Db\DimensionDefaultMapper;
 use OCA\Vereinsbuchhaltung\Db\Rule;
 use OCA\Vereinsbuchhaltung\Db\RuleMapper;
 use OCA\Vereinsbuchhaltung\Db\RulePartMapper;
 use OCA\Vereinsbuchhaltung\Db\TransactionRunner;
 use OCA\Vereinsbuchhaltung\Service\CostCenter\CostCenterDefaults;
+use OCA\Vereinsbuchhaltung\Service\CostCenter\DimensionDefaults;
 use OCA\Vereinsbuchhaltung\Service\CostCenter\DimensionService;
 use OCA\Vereinsbuchhaltung\Service\CostCenterSettings;
 use OCP\AppFramework\Http;
@@ -44,6 +46,7 @@ class RuleControllerCostCenterTest extends TestCase {
 		$this->stored->setMatchValue('Miete');
 		$this->stored->setContraAccountId(5);
 		$this->stored->setCostCenterId(self::SEN);
+		$this->stored->setDefaultsList([self::SEN]);
 	}
 
 	/** @param array<string, mixed> $params Rohparameter des Requests */
@@ -79,7 +82,7 @@ class RuleControllerCostCenterTest extends TestCase {
 		$defaults = new CostCenterDefaults($settings, $costCenters, $this->createMock(AccountMapper::class), $this->createMock(RuleMapper::class), $dimensions, $l10n);
 		$transaction = $this->createMock(TransactionRunner::class);
 		$transaction->method('run')->willReturnCallback(static fn (callable $work) => $work());
-		return new RuleController($request, $mapper, $l10n, $defaults, $this->createMock(RulePartMapper::class), $this->createMock(AccountMapper::class), $transaction);
+		return new RuleController($request, $mapper, $l10n, $this->createMock(RulePartMapper::class), $this->createMock(AccountMapper::class), $transaction, new DimensionDefaults($dimensions, $defaults, $l10n), $this->createMock(DimensionDefaultMapper::class));
 	}
 
 	/** Die Regel aus der Antwort – bei einem Fehler stünde dort eine Meldung. */

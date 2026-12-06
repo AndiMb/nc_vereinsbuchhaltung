@@ -10,12 +10,14 @@ use OCA\Vereinsbuchhaltung\Db\AccountMapper;
 use OCA\Vereinsbuchhaltung\Db\BookingCostCenter;
 use OCA\Vereinsbuchhaltung\Db\BookingCostCenterMapper;
 use OCA\Vereinsbuchhaltung\Db\Dimension;
+use OCA\Vereinsbuchhaltung\Db\DimensionDefaultMapper;
 use OCA\Vereinsbuchhaltung\Db\Rule;
 use OCA\Vereinsbuchhaltung\Db\RuleMapper;
 use OCA\Vereinsbuchhaltung\Db\RulePart;
 use OCA\Vereinsbuchhaltung\Db\RulePartMapper;
 use OCA\Vereinsbuchhaltung\Db\TransactionRunner;
 use OCA\Vereinsbuchhaltung\Service\CostCenter\CostCenterDefaults;
+use OCA\Vereinsbuchhaltung\Service\CostCenter\DimensionDefaults;
 use OCA\Vereinsbuchhaltung\Service\CostCenter\DimensionService;
 use OCA\Vereinsbuchhaltung\Service\CostCenterSettings;
 use OCP\AppFramework\Db\DoesNotExistException;
@@ -97,7 +99,7 @@ class RuleControllerPartsTest extends TestCase {
 		$transaction = $this->createMock(TransactionRunner::class);
 		$transaction->method('run')->willReturnCallback(static fn (callable $work) => $work());
 		$defaults = new CostCenterDefaults($settings, $costCenters, $accounts, $this->createMock(RuleMapper::class), $dimensions, $l10n);
-		return new RuleController($request, $mapper, $l10n, $defaults, $parts, $accounts, $transaction);
+		return new RuleController($request, $mapper, $l10n, $parts, $accounts, $transaction, new DimensionDefaults($dimensions, $defaults, $l10n), $this->createMock(DimensionDefaultMapper::class));
 	}
 
 	/** @return array<string, mixed> */
@@ -113,8 +115,8 @@ class RuleControllerPartsTest extends TestCase {
 		$this->assertSame(Http::STATUS_CREATED, $response->getStatus());
 		$this->assertSame([[[10, 1010, null, 2], [11, 500, self::SEN, 2]]], $this->replaced);
 		$this->assertSame([
-			['accountId' => 10, 'amount' => 10.1, 'costCenterId' => null],
-			['accountId' => 11, 'amount' => 5.0, 'costCenterId' => self::SEN],
+			['accountId' => 10, 'amount' => 10.1, 'costCenterId' => null, 'defaults' => []],
+			['accountId' => 11, 'amount' => 5.0, 'costCenterId' => self::SEN, 'defaults' => [self::SEN]],
 		], $this->json($response)['parts']);
 	}
 
