@@ -1444,16 +1444,34 @@ Dimension; Überschriften, Budget, Druck und CSV folgen der Auswahl. Im Tab Beri
 dann **Kostenstellen und Dimensionen**. Die Journal-Exportdatei (CSV) bekommt
 je Dimension eine eigene letzte Spalte, benannt nach der Dimension.
 
-**Was vorerst nur für die erste Dimension gilt:** Die Dimensionen sind in
-dieser Ausbaustufe bewusst einfach gehalten.
+**Vorgaben und Pflicht je Dimension:** Importregeln (und ihre Teile),
+Rechnungspositionen und Beitragsgruppen geben je aktiver Dimension einen Wert
+vor. Im Formular steht dafür je Dimension ein eigenes Auswahlfeld, beschriftet
+mit dem Namen der Dimension. Beim Bankimport bucht eine passende Regel den
+ganzen Betrag auf jeden nutzbaren Wert; die Zahlung einer Rechnung verteilt
+sich je Dimension auf die Positionen, und der Einzug nimmt die Vorgaben der
+Beitragsgruppe. In den Listen stehen die Kürzel mit „ · “ getrennt, die Spalte
+heißt bei mehreren Dimensionen **Vorgaben**. Ist eine Dimension oder ein Wert
+inzwischen deaktiviert, zeigt das Formular die Vorgabe als „Kostenträger:
+SOFE (deaktiviert)“ mit **Entfernen**; automatische Wege lassen sie still
+weg, die Vorgabe selbst bleibt gespeichert.
 
-- **Vorgaben** an Importregeln, Rechnungspositionen und Beitragsgruppen sowie
-  die Spalte *Kostenstelle* im **Sammelimport** beziehen sich nur auf die
-  erste Dimension (Kostenstellen). Weitere Dimensionen ordnen Sie beim
-  Buchen von Hand zu.
-- **Kostenstelle verpflichtend** (Kontodialog) und der Block
-  *Pflichtkonten mit offenem Betrag* beziehen sich nur auf die erste
-  Dimension.
+Im **Sammelimport** von Rechnungen hat jede weitere Dimension eine eigene
+Spalte, erkannt an der Bezeichnung in Einzahl oder Mehrzahl (z. B.
+*Kostenträger*). Die Spalte *Kostenstelle* gilt immer für die erste Dimension,
+auch nach deren Umbenennung. Heißt eine Dimension wie eine feste Spalte oder
+deren Alias, bekommt sie keine Spalte; tragen zwei Dimensionen dieselbe
+Überschrift, gilt die erste.
+
+Im **Kontodialog** gibt es je aktiver Dimension den Schalter
+**{Dimension} verpflichtend**. Der Buchungsdialog zeigt den Hinweis in der
+jeweiligen Dimension, und der Bericht einer Dimension führt unter
+*Pflichtkonten mit offenem Betrag* die Konten auf, die diese Dimension
+verlangen.
+
+**Weitere Regeln:** Die Dimensionen sind in dieser Ausbaustufe bewusst einfach
+gehalten.
+
 - **Einträge lassen sich nicht in eine andere Dimension verschieben.** Legen
   Sie sie in der richtigen Dimension an.
 - **Kürzel sind über alle Dimensionen eindeutig.** Dasselbe Kürzel kann nicht

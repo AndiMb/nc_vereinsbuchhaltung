@@ -1409,15 +1409,31 @@ choose the dimension; headings, budget, print page and CSV follow the choice. In
 then called **Cost centres and dimensions**. The journal export (CSV) gets
 one last column per dimension, named after the dimension.
 
-**What applies to the first dimension only for now:** in this stage the
-dimensions are deliberately kept simple.
+**Defaults and required per dimension:** import rules (and their parts),
+invoice items and contribution groups give one value per active dimension.
+The form has a selection field for each dimension, labelled with the name of
+the dimension. On bank import a matching rule books the whole amount on each
+usable value; the payment of an invoice is distributed per dimension over the
+items, and the collection uses the defaults of the contribution group. The
+lists show the codes separated by " · "; with several dimensions the column
+is called **Defaults**. If a dimension or value has been deactivated in the
+meantime, the form shows the default as "Kostenträger: SOFE (deactivated)"
+with **Remove**; automatic paths silently skip it, the default itself stays
+stored.
 
-- **Defaults** on import rules, invoice items and contribution groups, as
-  well as the *Kostenstelle* column in the **bulk import**, refer to the
-  first dimension (cost centres) only. You assign further dimensions by hand
-  when booking.
-- **Cost centre required** (account dialog) and the block *Mandatory accounts
-  with an open amount* refer to the first dimension only.
+In the **bulk import** of invoices each further dimension has a column of its
+own, recognised by the name in singular or plural (e.g. *Kostenträger*). The
+column *Kostenstelle* always refers to the first dimension, also after it has
+been renamed. A dimension named like a fixed column or its alias gets no
+column; if two dimensions have the same header, the first one wins.
+
+In the **account dialog** there is a switch **{dimension} required** for each
+active dimension. The entry dialog shows the hint in the respective
+dimension, and the report of a dimension lists under *Mandatory accounts with
+an open amount* the accounts that require this dimension.
+
+**Further rules:** in this stage the dimensions are deliberately kept simple.
+
 - **Entries cannot be moved to another dimension.** Create them in the right
   dimension.
 - **Codes are unique across all dimensions.** The same code cannot occur in

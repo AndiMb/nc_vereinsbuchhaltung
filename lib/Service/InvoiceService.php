@@ -736,6 +736,10 @@ class InvoiceService {
 	 */
 	private function buildLines(Invoice $invoice, array $rows, array $storedDefaults = [], bool $lenientCostCenters = false): array {
 		$knownCostCenters = $this->costCenterDefaults?->knownIds(Application::BOOK) ?? [];
+		// Werte, die schon irgendeine Position des Entwurfs trägt: wandern sie beim
+		// Entfernen oder Einfügen einer Position an eine andere Stelle, sind sie
+		// nicht neu und scheitern nicht an ausgeschaltetem Modul.
+		$draftValues = array_values(array_unique(array_merge([], ...array_values($storedDefaults))));
 		$lines = [];
 		$position = 0;
 		foreach ($rows as $row) {
@@ -789,7 +793,7 @@ class InvoiceService {
 			}
 			$line->setAccountId($accountId);
 			$line->setCostCenterId(isset($row['costCenterId']) && $row['costCenterId'] !== '' ? (int)$row['costCenterId'] : null);
-			$defaults = $this->lineDefaults($row, $position, $storedDefaults[$position] ?? [], $knownCostCenters, $lenientCostCenters);
+			$defaults = $this->lineDefaults($row, $position, $storedDefaults[$position] ?? [], $knownCostCenters, $lenientCostCenters, $draftValues);
 			$line->setDefaultsList($defaults);
 			$line->setBookingCcId($this->dimensionDefaults?->mirror(Application::BOOK, $defaults));
 			$line->setDeliveryDate($this->normalizeDate($row['deliveryDate'] ?? null));
@@ -807,10 +811,11 @@ class InvoiceService {
 	 * @param array<string, mixed> $row
 	 * @param list<int> $stored
 	 * @param list<int> $known alle vorhandenen Werte, auch inaktive
+	 * @param list<int> $draftValues Werte aller bisherigen Positionen des Entwurfs
 	 * @return list<int>
 	 * @throws \InvalidArgumentException mit Positionsnummer
 	 */
-	private function lineDefaults(array $row, int $position, array $stored, array $known, bool $lenient): array {
+	private function lineDefaults(array $row, int $position, array $stored, array $known, bool $lenient, array $draftValues = []): array {
 		if ($this->dimensionDefaults === null) {
 			return [];
 		}
@@ -821,6 +826,11 @@ class InvoiceService {
 					throw new \InvalidArgumentException($this->msg('Position %d: Die Kostenstelle gibt es nicht.', [$position]));
 				}
 			}
+		}
+		if (array_key_exists('defaults', $row) && is_array($row['defaults'])) {
+			// Mit `defaults` ersetzt die Anfrage alles; `$stored` dient dann nur der
+			// Prüfung, was neu ist.
+			$stored = array_values(array_unique(array_merge($stored, array_values(array_intersect(array_map('intval', $row['defaults']), $draftValues)))));
 		}
 		try {
 			return $this->dimensionDefaults->fromRequest(Application::BOOK, $row, 'bookingCostCenterId', $stored, $lenient);
