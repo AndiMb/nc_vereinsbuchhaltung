@@ -1459,7 +1459,8 @@ weg, die Vorgabe selbst bleibt gespeichert.
 Im **Sammelimport** von Rechnungen hat jede weitere Dimension eine eigene
 Spalte, erkannt an der Bezeichnung in Einzahl oder Mehrzahl (z. B.
 *Kostenträger*). Die Spalte *Kostenstelle* gilt immer für die erste Dimension,
-auch nach deren Umbenennung. Heißt eine Dimension wie eine feste Spalte oder
+auch nach deren Umbenennung; zusätzlich erkennt der Import die erste Dimension
+an ihrer neuen Bezeichnung. Heißt eine Dimension wie eine feste Spalte oder
 deren Alias, bekommt sie keine Spalte; tragen zwei Dimensionen dieselbe
 Überschrift, gilt die erste.
 
@@ -1467,7 +1468,8 @@ Im **Kontodialog** gibt es je aktiver Dimension den Schalter
 **{Dimension} verpflichtend**. Der Buchungsdialog zeigt den Hinweis in der
 jeweiligen Dimension, und der Bericht einer Dimension führt unter
 *Pflichtkonten mit offenem Betrag* die Konten auf, die diese Dimension
-verlangen.
+verlangen. „… verpflichtend“ ist eine Erinnerung, kein Schloss: Das Speichern
+bleibt auch ohne Wert möglich.
 
 **Weitere Regeln:** Die Dimensionen sind in dieser Ausbaustufe bewusst einfach
 gehalten.

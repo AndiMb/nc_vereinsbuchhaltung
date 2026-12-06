@@ -1424,13 +1424,15 @@ stored.
 In the **bulk import** of invoices each further dimension has a column of its
 own, recognised by the name in singular or plural (e.g. *Kostenträger*). The
 column *Kostenstelle* always refers to the first dimension, also after it has
-been renamed. A dimension named like a fixed column or its alias gets no
+been renamed; in addition the import recognises the first dimension by its
+new name. A dimension named like a fixed column or its alias gets no
 column; if two dimensions have the same header, the first one wins.
 
 In the **account dialog** there is a switch **{dimension} required** for each
 active dimension. The entry dialog shows the hint in the respective
 dimension, and the report of a dimension lists under *Mandatory accounts with
-an open amount* the accounts that require this dimension.
+an open amount* the accounts that require this dimension. "… required" is a
+reminder, not a lock: saving stays possible without a value.
 
 **Further rules:** in this stage the dimensions are deliberately kept simple.
 
