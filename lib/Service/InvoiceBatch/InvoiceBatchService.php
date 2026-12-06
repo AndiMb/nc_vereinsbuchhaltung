@@ -354,7 +354,12 @@ class InvoiceBatchService {
 			// Der Code geht dem Namen vor, falls ein Name zufällig einem anderen Code gleicht.
 			$costCenters[mb_strtolower(trim($cc->getCode()))] = (int)$cc->getId();
 		}
-		$bookingCostCenters = $this->costCenterDefaults?->lookup(Application::BOOK);
+		$byDimension = $this->costCenterDefaults?->lookupByDimension(Application::BOOK);
+		// Bis die Tabelle je Dimension liest (Etappe 3): die Werte der Standarddimension.
+		$bookingCostCenters = null;
+		if ($byDimension !== null && $this->costCenterDefaults !== null) {
+			$bookingCostCenters = $byDimension[$this->costCenterDefaults->defaultDimensionId(Application::BOOK)] ?? [];
+		}
 		if ($bookingCostCenters !== null) {
 			return new BatchSheetParser($templates, $accounts, $bookingCostCenters, $this->l10n, 'bookingCostCenterId');
 		}

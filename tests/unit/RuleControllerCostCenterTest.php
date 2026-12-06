@@ -121,14 +121,6 @@ class RuleControllerCostCenterTest extends TestCase {
 		$this->assertSame(Http::STATUS_BAD_REQUEST, $response->getStatus());
 	}
 
-	public function testRegelMitWertAndererDimensionWirdAbgelehnt(): void {
-		$response = $this->controller(['costCenterId' => self::TRAEGER])->update(8, 'purpose', 'Miete', 5, 0, self::TRAEGER);
-
-		$this->assertSame(Http::STATUS_BAD_REQUEST, $response->getStatus());
-		$this->assertStringContainsString('„Kostenstellen“', (string)json_encode($response->getData(), JSON_UNESCAPED_UNICODE));
-		$this->assertSame(self::SEN, $this->stored->getCostCenterId());
-	}
-
 	public function testBeiAusgeschaltetemModulWirdEinWertAbgelehnt(): void {
 		$this->enabled = false;
 		$response = $this->controller(['costCenterId' => self::SEN])->create('purpose', 'Miete', 5, 0, self::SEN);

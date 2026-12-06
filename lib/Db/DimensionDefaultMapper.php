@@ -56,7 +56,7 @@ class DimensionDefaultMapper extends QBMapper {
 	 */
 	public function replace(string $userId, string $ownerType, int $ownerId, array $valueIds): void {
 		$this->deleteByOwners($ownerType, [$ownerId]);
-		foreach ($valueIds as $valueId) {
+		foreach (array_values(array_unique($valueIds)) as $valueId) {
 			$qb = $this->db->getQueryBuilder();
 			$qb->insert($this->getTableName())
 				->values([

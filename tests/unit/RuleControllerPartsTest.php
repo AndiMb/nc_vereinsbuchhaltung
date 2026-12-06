@@ -155,15 +155,6 @@ class RuleControllerPartsTest extends TestCase {
 		$this->assertSame([], $this->replaced);
 	}
 
-	public function testKostenstelleImTeilAusAndererDimensionWirdAbgelehnt(): void {
-		$parts = [['accountId' => 10, 'amount' => 5, 'costCenterId' => self::TRAEGER]];
-		$response = $this->controller(['parts' => $parts])->create('purpose', 'Beitrag', 5, 0, null, $parts);
-
-		$this->assertSame(Http::STATUS_BAD_REQUEST, $response->getStatus());
-		$this->assertSame('Vorgaben sind vorerst nur für „%1$s“ möglich.', $this->json($response)['message']);
-		$this->assertSame([], $this->replaced);
-	}
-
 	public function testKostenstelleImTeilBeiAusgeschaltetemModul(): void {
 		$this->enabled = false;
 		$parts = [['accountId' => 10, 'amount' => 5, 'costCenterId' => self::SEN]];

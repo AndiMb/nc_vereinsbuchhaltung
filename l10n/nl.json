@@ -5144,7 +5144,7 @@
         "Dimensionen konnten nicht geladen werden": "Dimensies konden niet worden geladen",
         "Dimension nicht gefunden": "Dimensie niet gevonden",
         "„%1$s“ ist deaktiviert.": "‘%1$s’ is gedeactiveerd.",
-        "Vorgaben sind vorerst nur für „%1$s“ möglich.": "Standaardwaarden zijn voorlopig alleen mogelijk voor ‘%1$s’.",
+        "Je %1$s ist nur eine Vorgabe möglich.": "Per %1$s is slechts één standaardwaarde mogelijk.",
         "Bitte eine Bezeichnung in Mehrzahl und Einzahl angeben.": "Geef een benaming op in meervoud en enkelvoud.",
         "Mehr als %1$s Dimensionen sind nicht möglich.": "Meer dan %1$s dimensies zijn niet mogelijk.",
         "Diese Dimension lässt sich nicht löschen, nur umbenennen oder deaktivieren.": "Deze dimensie kan niet worden verwijderd, alleen hernoemd of gedeactiveerd.",

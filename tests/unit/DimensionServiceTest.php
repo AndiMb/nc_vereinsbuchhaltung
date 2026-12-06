@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OCA\Vereinsbuchhaltung\Tests\Unit;
 
+use OCA\Vereinsbuchhaltung\Db\AccountRequiredDimensionMapper;
 use OCA\Vereinsbuchhaltung\Db\BookingCostCenterMapper;
 use OCA\Vereinsbuchhaltung\Db\Dimension;
 use OCA\Vereinsbuchhaltung\Db\DimensionMapper;
@@ -23,6 +24,7 @@ class DimensionServiceTest extends TestCase {
 	private DimensionMapper&MockObject $mapper;
 	private BookingCostCenterMapper&MockObject $values;
 	private AuditService&MockObject $audit;
+	private AccountRequiredDimensionMapper&MockObject $required;
 	private bool $enabled = true;
 	/** @var list<Dimension> */
 	private array $stored = [];
@@ -33,6 +35,7 @@ class DimensionServiceTest extends TestCase {
 		$this->mapper = $this->createMock(DimensionMapper::class);
 		$this->values = $this->createMock(BookingCostCenterMapper::class);
 		$this->audit = $this->createMock(AuditService::class);
+		$this->required = $this->createMock(AccountRequiredDimensionMapper::class);
 		$this->mapper->method('findDefaults')->willReturnCallback(
 			fn (): array => array_values(array_filter($this->stored, static fn (Dimension $d): bool => $d->isDefault())),
 		);
@@ -58,7 +61,7 @@ class DimensionServiceTest extends TestCase {
 		$settings->method('isEnabled')->willReturnCallback(fn (): bool => $this->enabled);
 		$l10n = $this->createMock(IL10N::class);
 		$l10n->method('t')->willReturnCallback(static fn (string $text, array $params = []): string => vsprintf($text, $params));
-		return new DimensionService($this->mapper, $this->values, $l10n, $settings, $this->audit);
+		return new DimensionService($this->mapper, $this->values, $l10n, $settings, $this->audit, $this->required);
 	}
 
 	private function dimension(int $id, ?string $name, ?string $singular, int $sort, bool $default = false, bool $active = true): Dimension {
@@ -184,6 +187,13 @@ class DimensionServiceTest extends TestCase {
 		$this->values->method('countByDimension')->willReturn(0);
 		$this->mapper->expects($this->once())->method('delete');
 		$this->audit->expects($this->once())->method('log')->with('Dimension gelöscht', 'dimension', 2);
+		$this->service()->delete(2, 'u');
+	}
+
+	public function testDeleteEntferntPflichteintraege(): void {
+		$this->stored[] = $this->dimension(2, 'Projekte', 'Projekt', 1);
+		$this->values->method('countByDimension')->willReturn(0);
+		$this->required->expects($this->once())->method('deleteByDimension')->with(2);
 		$this->service()->delete(2, 'u');
 	}
 

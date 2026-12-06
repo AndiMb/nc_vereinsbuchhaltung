@@ -256,16 +256,6 @@ class InvoiceServiceTest extends TestCase {
 		$this->assertSame(3, $this->lineRows[(int)$invoice->getId()][0]->getBookingCostCenterId());
 	}
 
-	public function testZeileMitWertAndererDimensionWirdAbgelehnt(): void {
-		$this->withCostCenters();
-		$data = $this->draftData();
-		$data['lines'][0]['bookingCostCenterId'] = 4;
-
-		$this->expectException(\InvalidArgumentException::class);
-		$this->expectExceptionMessage('Vorgaben sind vorerst nur für „Kostenstellen“ möglich.');
-		$this->service()->createDraft($data);
-	}
-
 	public function testPositionenOhneSteuerausweisSindBefreit(): void {
 		$s = $this->service();
 		$invoice = $s->createDraft($this->draftData());

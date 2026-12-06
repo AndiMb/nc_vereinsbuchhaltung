@@ -5144,7 +5144,7 @@
         "Dimensionen konnten nicht geladen werden": "Dimensions could not be loaded",
         "Dimension nicht gefunden": "Dimension not found",
         "„%1$s“ ist deaktiviert.": "“%1$s” is deactivated.",
-        "Vorgaben sind vorerst nur für „%1$s“ möglich.": "Defaults are only possible for “%1$s” for the time being.",
+        "Je %1$s ist nur eine Vorgabe möglich.": "Only one default per %1$s is possible.",
         "Bitte eine Bezeichnung in Mehrzahl und Einzahl angeben.": "Please enter a name in plural and singular.",
         "Mehr als %1$s Dimensionen sind nicht möglich.": "More than %1$s dimensions are not possible.",
         "Diese Dimension lässt sich nicht löschen, nur umbenennen oder deaktivieren.": "This dimension cannot be deleted, only renamed or deactivated.",
