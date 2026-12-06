@@ -1436,7 +1436,7 @@ the account or the amount of a line while the feature is off does that line
 lose its allocation.
 
 **Delete all data** (chapter 12.1) also removes the cost centres, the
-further dimensions and their allocations.
+further dimensions, their allocations, and the defaults and required dimensions.
 
 ### 5.9 Account reconciliation: checking a cash account against the bank statement
 
@@ -2158,7 +2158,9 @@ drafts** that members have not submitted yet (4.6) stay – they belong to the
 members, not to the bookkeeping. Issued **donation receipts** (13.12) stay as
 well, including their PDF: the duplicate must be kept for ten years and contains
 the confirmed payments itself. The **donor assignments** of the bookings, however,
-are deleted along with the bookings. The same applies to
+are deleted along with the bookings. So are the **defaults per dimension** (on rules,
+invoice lines and contribution groups) and the **required dimensions** of accounts.
+The same applies to
 reset mode during the xbuc import. Both are irreversible – so only after
 checking with others, and never by accident. If you really want to remove
 everything, including members, mandates and settings – for instance to restore
@@ -2208,7 +2210,7 @@ a new server, and a backup that works without access to the database and
 
 **What the backup contains:** accounts, postings, fiscal years including
 their locking, bank transactions and rules, open items, invoices, expense
-claims, cost centres and further dimensions, financial plan and report templates, members, mandates
+claims, cost centres and further dimensions (including defaults and required dimensions), financial plan and report templates, members, mandates
 with their history, contribution groups, assignments, direct debit runs, the
 roles, the change log and the club settings including the logo. With the
 switch *Include receipts and documents* (default: on) the files are added:

@@ -53,6 +53,16 @@ class BackupSchemaTest extends TestCase {
 		$this->assertLessThan(array_search('vbh_booking_cc', $saved, true), array_search('vbh_dimensions', $saved, true));
 	}
 
+	/** Vorgaben und Pflicht je Dimension (#354): gesichert wie die Dimensionen selbst. */
+	public function testVorgabenUndPflichtWerdenGesichert(): void {
+		$saved = BackupSchema::tables();
+		foreach (['vbh_dim_defaults', 'vbh_acc_req_dims'] as $table) {
+			$this->assertArrayHasKey($table, $saved);
+			$this->assertSame(['encrypted' => [], 'replace' => []], $saved[$table]);
+			$this->assertNotContains($table, BackupSchema::substantiveTables());
+		}
+	}
+
 	public function testKeineTabelleDoppelt(): void {
 		$excluded = BackupSchema::excludedTables();
 		$this->assertSame($excluded, array_values(array_unique($excluded)));
