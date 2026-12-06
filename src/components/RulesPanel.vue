@@ -117,7 +117,7 @@
 						<td>{{ rule.matchValue }}</td>
 						<td>{{ ruleTarget(rule) }}</td>
 						<td v-if="costCentersEnabled">
-							{{ defaultsCodes(ruleDefaults(rule), costCentersById) }}
+							{{ defaultsCodes(ruleDefaults(rule), costCentersById, dimensions) }}
 						</td>
 						<td class="num">
 							{{ rule.priority }}

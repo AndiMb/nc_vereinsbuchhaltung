@@ -26,7 +26,10 @@ export function defaultsByDimension(ids, dimensions, valuesById) {
 	const result = {}
 	for (const id of ids || []) {
 		const value = valuesById[id]
-		if (value) { result[dimensionKey(value, dimensions)] = id }
+		if (!value) { continue }
+		// Je Dimension zaehlt der erste Wert (ohne geladene Dimensionen: der erste ueberhaupt).
+		const key = dimensionKey(value, dimensions)
+		if (!(key in result)) { result[key] = id }
 	}
 	return result
 }
@@ -44,6 +47,16 @@ export function defaultsByDimension(ids, dimensions, valuesById) {
  * @return {Array<number>}
  */
 export function withDimensionValue(ids, dimensionId, valueId, dimensions, valuesById) {
+	if (!(dimensions || []).length) {
+		// Ersatzfeld ohne geladene Dimensionen: nur den angezeigten (ersten) Wert
+		// ersetzen, alle anderen Vorgaben bleiben.
+		const list = [...(ids || [])]
+		const index = list.findIndex((id) => valuesById[id])
+		const has = valueId !== null && valueId !== undefined
+		if (index < 0) { return has ? [valueId, ...list] : list }
+		if (has) { list[index] = valueId } else { list.splice(index, 1) }
+		return list
+	}
 	const order = new Map([...(dimensions || [])]
 		.sort((a, b) => a.sortOrder - b.sortOrder || a.id - b.id)
 		.map((d, i) => [d.id, i]))
@@ -99,12 +112,27 @@ export function inactiveDefaults(ids, dimensions, valuesById) {
 /**
  * Kuerzel der Vorgaben fuer Tabellenspalten.
  *
+ * Die Server-Liste steht in der Dimensionsreihenfolge zum Zeitpunkt des
+ * Speicherns; nach dem Umsortieren der Dimensionen ordnet die Anzeige neu.
+ *
  * @param {Array<number>} ids Vorgaben
  * @param {object} valuesById Werte nach ID
+ * @param {Array} [dimensions] alle Dimensionen; ohne bleibt die Reihenfolge der Liste
  * @return {string}
  */
-export function defaultsCodes(ids, valuesById) {
-	return (ids || []).map((id) => valuesById[id]?.code ?? `#${id}`).join(' · ')
+export function defaultsCodes(ids, valuesById, dimensions = []) {
+	let list = [...(ids || [])]
+	if ((dimensions || []).length) {
+		const order = new Map([...dimensions]
+			.sort((a, b) => a.sortOrder - b.sortOrder || a.id - b.id)
+			.map((d, i) => [d.id, i]))
+		const rank = (id) => (valuesById[id] ? order.get(dimensionKey(valuesById[id], dimensions)) : undefined) ?? Number.MAX_SAFE_INTEGER
+		list = list
+			.map((id, i) => ({ id, i }))
+			.sort((a, b) => rank(a.id) - rank(b.id) || a.i - b.i)
+			.map((x) => x.id)
+	}
+	return list.map((id) => valuesById[id]?.code ?? `#${id}`).join(' · ')
 }
 
 /**

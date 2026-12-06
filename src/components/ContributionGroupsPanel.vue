@@ -334,7 +334,7 @@ export default {
 		},
 
 		groupDefaultCodes(g) {
-			return defaultsCodes(this.groupDefaults(g), this.costCentersById)
+			return defaultsCodes(this.groupDefaults(g), this.costCentersById, this.dimensions)
 		},
 
 		openEditGroup(g) {

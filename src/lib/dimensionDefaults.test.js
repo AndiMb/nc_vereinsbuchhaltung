@@ -34,8 +34,9 @@ describe('defaultsByDimension', () => {
 		expect(defaultsByDimension(undefined, [KST], BY_ID)).toEqual({})
 	})
 
-	it('ohne geladene Dimensionen gilt alles als eine Dimension (null)', () => {
+	it('ohne geladene Dimensionen gilt alles als eine Dimension (null), angezeigt wird der erste Wert', () => {
 		expect(defaultsByDimension([11], [], BY_ID)).toEqual({ null: 11 })
+		expect(defaultsByDimension([11, 21], [], BY_ID)).toEqual({ null: 11 })
 	})
 })
 
@@ -56,6 +57,12 @@ describe('withDimensionValue', () => {
 
 	it('ohne Dimensionen: ein Wert', () => {
 		expect(withDimensionValue([11], null, 12, [], BY_ID)).toEqual([12])
+	})
+
+	it('ohne geladene Dimensionen ersetzt die Wahl nur den angezeigten Wert und behaelt die anderen', () => {
+		expect(withDimensionValue([11, 21], null, 12, [], BY_ID)).toEqual([12, 21])
+		expect(withDimensionValue([11, 21], null, null, [], BY_ID)).toEqual([21])
+		expect(withDimensionValue([], null, 12, [], BY_ID)).toEqual([12])
 	})
 })
 
@@ -95,6 +102,16 @@ describe('defaultsCodes', () => {
 		expect(defaultsCodes([11, 21], BY_ID)).toBe('SEN · SF26')
 		expect(defaultsCodes([], BY_ID)).toBe('')
 		expect(defaultsCodes([99], BY_ID)).toBe('#99')
+	})
+
+	it('folgt der Reihenfolge der Dimensionen, auch nach dem Umsortieren', () => {
+		const first = { ...KTR, sortOrder: 1 }
+		const second = { ...KST, sortOrder: 2 }
+		expect(defaultsCodes([11, 21], BY_ID, [KST, KTR])).toBe('SEN · SF26')
+		expect(defaultsCodes([11, 21], BY_ID, [second, first])).toBe('SF26 · SEN')
+		// Gleiche Reihenfolge: nach ID; Werte ohne Dimension (Altwerte) zaehlen zur Standarddimension.
+		expect(defaultsCodes([21, 12], BY_ID, [KST, KTR])).toBe('ALT · SF26')
+		expect(defaultsCodes([21, 11], BY_ID, [{ ...KST, sortOrder: 1 }, { ...KTR, sortOrder: 1 }])).toBe('SEN · SF26')
 	})
 })
 
