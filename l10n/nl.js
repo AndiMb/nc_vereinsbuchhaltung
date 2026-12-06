@@ -5163,5 +5163,8 @@ OC.L10N.register("vereinsbuchhaltung", {
 	"Die Reihenfolge ist ungültig.": "De volgorde is ongeldig.",
 	"Für diese Konten ist die Angabe „%1$s“ vorgesehen. Die genannten Beträge sind noch nicht zugeordnet.": "Voor deze rekeningen is „%1$s” voorzien. De genoemde bedragen zijn nog niet toegewezen.",
 	"Vorgaben": "Standaardwaarden",
-	"{label}: {code} (deaktiviert)": "{label}: {code} (gedeactiveerd)"
+	"{label}: {code} (deaktiviert)": "{label}: {code} (gedeactiveerd)",
+	"Beim Buchen auf dieses Konto erinnert die App an die gewählten Angaben; der Bericht listet nicht zugeordnete Beträge. Speichern bleibt immer möglich.": "Bij het boeken op deze rekening herinnert de app aan de gekozen gegevens; het rapport toont niet-toegewezen bedragen. Opslaan blijft altijd mogelijk.",
+	"Beiträge dieser Gruppe werden beim Verbuchen des Einzugs den hier gewählten Vorgaben zugeordnet.": "Bijdragen van deze groep worden bij het boeken van de incasso aan de hier gekozen standaardwaarden toegewezen.",
+	"Weitere Spalten: {names}": "Overige kolommen: {names}"
 }, "nplurals=2; plural=(n != 1);");

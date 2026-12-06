@@ -83,7 +83,7 @@
 								:modelValue="part.allocations || []"
 								:lineAmount="Number(part.amount || 0)"
 								:row="i + 1"
-								:required="!!accountsById[part.accountId]?.costCenterRequired"
+								:requiredDimensionIds="requiredIdsOf(part.accountId)"
 								:idPrefix="'vbh-split-alloc-' + (part.uid ?? i)"
 								@update:modelValue="patch(i, { allocations: $event })" />
 						</div>
@@ -126,8 +126,10 @@ import AmountInput from './AmountInput.vue'
 import LineDimensions from './LineDimensions.vue'
 import { useAccounts } from '../composables/useAccounts.js'
 import { useBookingCostCenters } from '../composables/useBookingCostCenters.js'
+import { useDimensions } from '../composables/useDimensions.js'
 import { accountFilterBy, accountLabel, accountOption } from '../lib/accountLabel.js'
 import { carryingLines, followAmount } from '../lib/allocation.js'
+import { requiredDimensionIdsOf } from '../lib/dimensionInput.js'
 import { formatDate, formatMoney } from '../lib/format.js'
 import { newUid } from '../lib/rowKeys.js'
 import { isSelectableOption } from '../lib/selectOptions.js'
@@ -165,6 +167,7 @@ export default {
 		return {
 			accountsSorted: accounts.accountsSorted,
 			accountsById: accounts.accountsById,
+			defaultDimension: useDimensions().defaultDimension,
 			costCentersEnabled: toRef(costCenters.state, 'enabled'),
 			bookingCostCentersById: costCenters.bookingCostCentersById,
 		}
@@ -207,6 +210,8 @@ export default {
 	},
 
 	methods: {
+		requiredIdsOf(accountId) { return requiredDimensionIdsOf(this.accountsById[accountId], this.defaultDimension) },
+
 		formatMoney,
 		formatDate,
 		accountLabel(id) {

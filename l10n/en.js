@@ -5163,5 +5163,8 @@ OC.L10N.register("vereinsbuchhaltung", {
 	"Die Reihenfolge ist ungültig.": "The order is invalid.",
 	"Für diese Konten ist die Angabe „%1$s“ vorgesehen. Die genannten Beträge sind noch nicht zugeordnet.": "These accounts call for “%1$s”. The amounts listed are not assigned yet.",
 	"Vorgaben": "Defaults",
-	"{label}: {code} (deaktiviert)": "{label}: {code} (deactivated)"
+	"{label}: {code} (deaktiviert)": "{label}: {code} (deactivated)",
+	"Beim Buchen auf dieses Konto erinnert die App an die gewählten Angaben; der Bericht listet nicht zugeordnete Beträge. Speichern bleibt immer möglich.": "When posting to this account the app reminds you of the selected details; the report lists unallocated amounts. Saving always remains possible.",
+	"Beiträge dieser Gruppe werden beim Verbuchen des Einzugs den hier gewählten Vorgaben zugeordnet.": "When the collection is posted, contributions of this group are assigned to the defaults selected here.",
+	"Weitere Spalten: {names}": "Further columns: {names}"
 }, "nplurals=2; plural=(n != 1);");

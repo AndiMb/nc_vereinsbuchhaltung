@@ -21,6 +21,9 @@
 					<li><strong>{{ t('Vorlage') }}:</strong> {{ t('Name einer Positionsvorlage; füllt Bezeichnung, Preis, Steuer und Erlöskonto vor. Werte in der Zeile gehen vor.') }}</li>
 					<li><strong>{{ t('Rechnung') }}:</strong> {{ t('optionales Kennzeichen: Zeilen mit gleichem Kennzeichen werden eine Rechnung. Ohne diese Spalte gehören Zeilen mit gleichem Namen, gleicher PLZ und gleichem Ort zusammen, und eine Zeile ohne Namen gehört zur Rechnung darüber.') }}</li>
 				</ul>
+				<p v-if="extraColumnsHelp">
+					{{ extraColumnsHelp }}
+				</p>
 				<p>{{ t('Gelesen wird das erste Tabellenblatt einer Excel-Datei (.xlsx) oder eine CSV-Datei. Reihenfolge und Schreibweise der Überschriften sind egal, weitere Spalten werden übergangen. Vorhandene Empfänger werden erkannt (Kundennummer, Name mit E-Mail oder PLZ) und nicht doppelt angelegt.') }}</p>
 			</details>
 
@@ -190,8 +193,11 @@ import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
 import NcModal from '@nextcloud/vue/components/NcModal'
 import api from '../api.js'
 import { useConfirm } from '../composables/useConfirm.js'
+import { useDimensions } from '../composables/useDimensions.js'
+import { dimensionLabel, hasMultiple } from '../lib/dimensions.js'
 import { errMsg, formatMoney } from '../lib/format.js'
 import { invoiceBatchTemplateUrl } from '../lib/invoiceBatchTemplate.js'
+import { tRaw } from '../lib/l10n.js'
 
 function emptyOptions(meta) {
 	const defaults = (meta && meta.defaults) || {}
@@ -226,7 +232,8 @@ export default {
 	emits: ['close', 'imported', 'update:show'],
 
 	setup() {
-		return { askConfirm: useConfirm().askConfirm, mdiDownload, mdiUpload }
+		const dimensions = useDimensions()
+		return { askConfirm: useConfirm().askConfirm, activeDimensions: dimensions.activeDimensions, allDimensions: dimensions.state, mdiDownload, mdiUpload }
 	},
 
 	data() {
@@ -241,6 +248,13 @@ export default {
 	},
 
 	computed: {
+		// Mit mehreren Dimensionen: die Spalten der weiteren (Einzahl-Namen)
+		extraColumnsHelp() {
+			if (!hasMultiple(this.allDimensions.dimensions)) { return '' }
+			const names = this.activeDimensions.filter((d) => !d.isDefault).map((d) => dimensionLabel(d))
+			return names.length ? tRaw('Weitere Spalten: {names}', { names: names.join(', ') }) : ''
+		},
+
 		templateUrl() { return invoiceBatchTemplateUrl() },
 
 		/** Zusammenfassung der Vorschau als ein Absatz aus ganzen Sätzen. */

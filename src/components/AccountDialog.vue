@@ -106,12 +106,16 @@
 			<!-- Kostenstelle verpflichtend (Issue #334): nur bei eingeschaltetem Modul
 			     und nur für Konten, die eine Kostenstelle tragen dürfen. -->
 			<div v-if="showCostCenterRequired" class="vbh-form">
-				<NcCheckboxRadioSwitch v-model="form.costCenterRequired">
-					{{ requiredSwitchLabel(defaultDimension) }}
+				<NcCheckboxRadioSwitch
+					v-for="d in activeDimensions"
+					:key="d.id"
+					:modelValue="isRequired(d)"
+					@update:modelValue="setRequired(d, $event)">
+					{{ requiredSwitchLabel(d) }}
 				</NcCheckboxRadioSwitch>
 			</div>
-			<p v-if="showCostCenterRequired && form.costCenterRequired" class="vbh-hint">
-				{{ requiredHint(defaultDimension) }}
+			<p v-if="showCostCenterRequired && requiredHintText" class="vbh-hint">
+				{{ requiredHintText }}
 			</p>
 			<div v-if="showCostCenter" class="vbh-form">
 				<label class="vbh-grow">{{ t('Auswertungsgruppe') }}
@@ -178,14 +182,14 @@ import { useBookingCostCenters } from '../composables/useBookingCostCenters.js'
 import { useCostCenters } from '../composables/useCostCenters.js'
 import { useDimensions } from '../composables/useDimensions.js'
 import { accountFilterBy, accountOption } from '../lib/accountLabel.js'
-import { requiredHint, requiredSwitchLabel } from '../lib/dimensionInput.js'
+import { accountRequiredHint, requiredSwitchLabel } from '../lib/dimensionInput.js'
 import { focusOnOpen } from '../lib/modalFocus.js'
 
 /**
  *
  */
 function emptyForm() {
-	return { number: '', name: '', shortName: '', description: '', type: 'income', category: '', isBank: false, countInTotal: true, parentId: null, sphere: '', reserveKind: '', iban: '', paypalEmail: '', costCenterId: null, costCenterRequired: false, active: true }
+	return { number: '', name: '', shortName: '', description: '', type: 'income', category: '', isBank: false, countInTotal: true, parentId: null, sphere: '', reserveKind: '', iban: '', paypalEmail: '', costCenterId: null, requiredDimensionIds: [], active: true }
 }
 
 export default {
@@ -219,8 +223,8 @@ export default {
 			accountsSorted: accounts.accountsSorted,
 			...toRefs(costCenters.state),
 			bookingCostCentersEnabled: toRef(useBookingCostCenters().state, 'enabled'),
-			// Das Kennzeichen gilt nur fuer die Standarddimension (Issue #354)
-			defaultDimension: useDimensions().defaultDimension,
+			// Ein Schalter je aktiver Dimension (Issue #354)
+			activeDimensions: useDimensions().activeDimensions,
 		}
 	},
 
@@ -246,6 +250,10 @@ export default {
 				&& this.costCenters.length > 0
 				&& this.form.type !== 'equity'
 				&& !this.form.isBank
+		},
+
+		requiredHintText() {
+			return accountRequiredHint(this.activeDimensions, this.form.requiredDimensionIds)
 		},
 
 		parentOptions() {
@@ -275,8 +283,15 @@ export default {
 	},
 
 	methods: {
-		requiredHint,
 		requiredSwitchLabel,
+
+		isRequired(dimension) { return this.form.requiredDimensionIds.includes(dimension.id) },
+
+		// Eine Pflicht in einer inaktiven Dimension bleibt in der Liste und geht beim Speichern mit.
+		setRequired(dimension, on) {
+			const rest = this.form.requiredDimensionIds.filter((id) => id !== dimension.id)
+			this.form.requiredDimensionIds = on ? [...rest, dimension.id].sort((a, b) => a - b) : rest
+		},
 
 		// Suchfilter fuer das Konto-Dropdown (Ziffern = Praefix der Kontonummer),
 		// dieselbe reine Logik wie in SettingsRules.vue.

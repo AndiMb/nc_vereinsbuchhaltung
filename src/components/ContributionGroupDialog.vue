@@ -83,16 +83,18 @@
 			</div>
 			<!-- Vorgabe-Kostenstelle (Issue #333): nur bei eingeschaltetem Modul -->
 			<div v-if="costCentersEnabled" class="vbh-form">
-				<DefaultValueSelects
-					v-model="form.defaults"
-					:dimensions="dimensions"
-					:values="costCentersState.bookingCostCenters"
-					:valuesById="costCentersById"
-					idPrefix="vbh-cgroup-default"
-					showLabels />
+				<div class="vbh-grow">
+					<DefaultValueSelects
+						v-model="form.defaults"
+						:dimensions="dimensions"
+						:values="costCentersState.bookingCostCenters"
+						:valuesById="costCentersById"
+						idPrefix="vbh-cgroup-default"
+						showLabels />
+				</div>
 			</div>
 			<p v-if="costCentersEnabled" class="vbh-hint">
-				{{ contributionDefaultHint(defaultDimension) }}
+				{{ contributionDefaultHint(defaultDimension, dimensions) }}
 			</p>
 			<div class="vbh-modal-actions">
 				<NcButton variant="tertiary" @click="$emit('close')">
