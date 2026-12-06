@@ -827,6 +827,18 @@ class InvoiceService {
 				}
 			}
 		}
+		if ($this->costCenterDefaults !== null && !$this->costCenterDefaults->isEnabled()) {
+			// Modul aus: wie vor #354 muss ein Wert der Position nur existieren
+			// (oben geprüft); der Editor schickt `defaults` mit, wenn die Position
+			// eines hat, und Planläufe und alte Aufrufer nennen den Wert allein.
+			$requested = array_key_exists('defaults', $row) ? (is_array($row['defaults']) ? $row['defaults'] : []) : [$row['bookingCostCenterId'] ?? null];
+			foreach ($requested as $value) {
+				if (is_numeric($value) && in_array((int)$value, $known, true)) {
+					$stored[] = (int)$value;
+				}
+			}
+			$stored = array_values(array_unique($stored));
+		}
 		if (array_key_exists('defaults', $row) && is_array($row['defaults'])) {
 			// Mit `defaults` ersetzt die Anfrage alles; `$stored` dient dann nur der
 			// Prüfung, was neu ist.

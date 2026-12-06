@@ -228,9 +228,9 @@ class InvoiceServiceTest extends TestCase {
 	 *
 	 * @param array<int, int> $valueDimensions Wert-ID => Dimensions-ID
 	 */
-	private function withCostCenters(array $valueDimensions = [3 => 1, 4 => 2]): void {
+	private function withCostCenters(array $valueDimensions = [3 => 1, 4 => 2], bool $enabled = true): void {
 		$settings = $this->createMock(CostCenterSettings::class);
-		$settings->method('isEnabled')->willReturn(true);
+		$settings->method('isEnabled')->willReturn($enabled);
 		$values = [];
 		foreach (array_keys($valueDimensions) as $id) {
 			$cc = new BookingCostCenter();
@@ -286,6 +286,64 @@ class InvoiceServiceTest extends TestCase {
 		// Editor ohne die Felder (Modul aus): alles bleibt.
 		$s->updateDraft((int)$invoice->getId(), ['lines' => $this->draftData()['lines']]);
 		$this->assertSame([[11, 21], [22]], $this->storedDefaults($invoice));
+	}
+
+	public function testModulAusValidateLinesNimmtBekannteWerte(): void {
+		$this->withCostCenters([11 => 1, 21 => 2], false);
+		$data = $this->draftData();
+		$data['lines'][0]['defaults'] = [11];
+
+		$this->service()->validateLines($data['lines']);
+		$this->addToAssertionCount(1);
+	}
+
+	public function testModulAusUnbekannterWertBleibtEinFehler(): void {
+		$this->withCostCenters([11 => 1], false);
+		$data = $this->draftData();
+		$data['lines'][1]['defaults'] = [77];
+
+		$this->expectException(\InvalidArgumentException::class);
+		$this->expectExceptionMessage('Position 2: Die Kostenstelle gibt es nicht.');
+		$this->service()->validateLines($data['lines']);
+	}
+
+	public function testModulAusEntwurfMitBekanntemAltenFeldWirdGespeichert(): void {
+		$this->withCostCenters([11 => 1, 12 => 1], false);
+		$s = $this->service();
+		$data = $this->draftData();
+		$data['lines'][0]['bookingCostCenterId'] = 11;
+		$invoice = $s->createDraft($data);
+		$this->assertSame([[11], []], $this->storedDefaults($invoice));
+
+		$lines = $this->draftData()['lines'];
+		$lines[0]['bookingCostCenterId'] = 12;
+		$s->updateDraft((int)$invoice->getId(), ['lines' => $lines]);
+		$this->assertSame([[12], []], $this->storedDefaults($invoice));
+	}
+
+	public function testWertWandertBeiEntfernterErsterPositionOhneFehlerNachOben(): void {
+		$this->withCostCenters([11 => 1, 21 => 2]);
+		$s = $this->service();
+		$data = $this->draftData();
+		$data['lines'][1]['defaults'] = [21];
+		$invoice = $s->createDraft($data);
+		$this->assertSame([[], [21]], $this->storedDefaults($invoice));
+
+		// Erste Position gelöscht: der Wert steht nun an Position 1.
+		$s->updateDraft((int)$invoice->getId(), ['lines' => [$data['lines'][1]]]);
+		$this->assertSame([[21]], $this->storedDefaults($invoice));
+	}
+
+	public function testModulAnNeuerUnbekannterWertWirdAbgelehnt(): void {
+		$this->withCostCenters([11 => 1]);
+		$s = $this->service();
+		$invoice = $s->createDraft($this->draftData());
+		$lines = $this->draftData()['lines'];
+		$lines[0]['defaults'] = [77];
+
+		$this->expectException(\InvalidArgumentException::class);
+		$this->expectExceptionMessage('Position 1: Die Kostenstelle gibt es nicht.');
+		$s->updateDraft((int)$invoice->getId(), ['lines' => $lines]);
 	}
 
 	public function testPositionOhneDefaultsUebernimmtPerPosition(): void {

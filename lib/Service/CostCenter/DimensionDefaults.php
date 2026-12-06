@@ -17,6 +17,13 @@ use OCP\IL10N;
  */
 class DimensionDefaults {
 
+	/** @var array<string, array<int, int>> je Bestand Wert => Dimension, für die Dauer des Requests */
+	private array $valueDimensions = [];
+	/** @var array<string, int> je Bestand die Standarddimension */
+	private array $defaultIds = [];
+	/** @var array<string, array<int, int>> je Bestand die Reihenfolge der Dimensionen (ID => Index) */
+	private array $positions = [];
+
 	public function __construct(
 		private DimensionService $dimensions,
 		private CostCenterDefaults $costCenterDefaults,
@@ -42,7 +49,7 @@ class DimensionDefaults {
 		}
 		$wanted = array_values(array_unique($wanted));
 
-		$dimensionOf = $this->dimensions->valueDimensions($userId);
+		$dimensionOf = $this->valueDimensions($userId);
 		$kept = [];
 		$seen = [];
 		foreach ($this->sortedWith($userId, $wanted, $dimensionOf) as $valueId) {
@@ -76,8 +83,8 @@ class DimensionDefaults {
 	 * @param list<int> $valueIds
 	 */
 	public function mirror(string $userId, array $valueIds): ?int {
-		$defaultId = $this->dimensions->ensureDefault($userId)->getId();
-		$dimensionOf = $this->dimensions->valueDimensions($userId);
+		$defaultId = $this->defaultId($userId);
+		$dimensionOf = $this->valueDimensions($userId);
 		foreach ($valueIds as $valueId) {
 			if (($dimensionOf[$valueId] ?? null) === $defaultId) {
 				return (int)$valueId;
@@ -91,7 +98,7 @@ class DimensionDefaults {
 	 * @return list<int> nach Reihenfolge der Dimension, dann ID
 	 */
 	public function sorted(string $userId, array $valueIds): array {
-		return $this->sortedWith($userId, $valueIds, $this->dimensions->valueDimensions($userId));
+		return $this->sortedWith($userId, $valueIds, $this->valueDimensions($userId));
 	}
 
 	/**
@@ -100,10 +107,13 @@ class DimensionDefaults {
 	 * @return list<int>
 	 */
 	private function sortedWith(string $userId, array $valueIds, array $dimensionOf): array {
-		$position = [];
-		foreach ($this->dimensions->all($userId) as $index => $dimension) {
-			$position[$dimension->getId()] = $index;
+		if (!isset($this->positions[$userId])) {
+			$this->positions[$userId] = [];
+			foreach ($this->dimensions->all($userId) as $index => $dimension) {
+				$this->positions[$userId][$dimension->getId()] = $index;
+			}
 		}
+		$position = $this->positions[$userId];
 		$rank = static fn (int $valueId): int => $position[$dimensionOf[$valueId] ?? 0] ?? PHP_INT_MAX;
 		usort($valueIds, static fn (int $a, int $b): int => [$rank($a), $a] <=> [$rank($b), $b]);
 		return $valueIds;
@@ -114,13 +124,22 @@ class DimensionDefaults {
 	 * @return list<int>
 	 */
 	private function replaceDefaultDimensionValue(string $userId, array $stored, mixed $legacy): array {
-		$defaultId = $this->dimensions->ensureDefault($userId)->getId();
-		$dimensionOf = $this->dimensions->valueDimensions($userId);
+		$defaultId = $this->defaultId($userId);
+		$dimensionOf = $this->valueDimensions($userId);
 		$rest = array_values(array_filter($stored, static fn (int $valueId): bool => ($dimensionOf[$valueId] ?? null) !== $defaultId));
 		if (is_numeric($legacy) && (int)$legacy > 0) {
 			$rest[] = (int)$legacy;
 		}
 		return $rest;
+	}
+
+	/** @return array<int, int> Wert-ID => Dimensions-ID */
+	private function valueDimensions(string $userId): array {
+		return $this->valueDimensions[$userId] ??= $this->dimensions->valueDimensions($userId);
+	}
+
+	private function defaultId(string $userId): int {
+		return $this->defaultIds[$userId] ??= $this->dimensions->ensureDefault($userId)->getId();
 	}
 
 	/** @return list<int> */

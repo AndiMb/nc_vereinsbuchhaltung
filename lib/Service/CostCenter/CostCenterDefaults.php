@@ -30,6 +30,9 @@ class CostCenterDefaults {
 	/** @var array<string, list<int>> je Bestand die nutzbaren Werte, für die Dauer des Requests */
 	private array $usable = [];
 
+	/** @var array<string, list<int>> je Bestand alle Werte, für die Dauer des Requests */
+	private array $known = [];
+
 	// @phpstan-ignore constructor.unusedParameter, constructor.unusedParameter
 	public function __construct(
 		private CostCenterSettings $settings,
@@ -118,6 +121,11 @@ class CostCenterDefaults {
 		return $this->usable[$userId];
 	}
 
+	/** Ob das Kostenstellen-Modul eingeschaltet ist. */
+	public function isEnabled(): bool {
+		return $this->settings->isEnabled();
+	}
+
 	/**
 	 * Alle vorhandenen Werte, auch inaktive – für Stammdaten, an denen
 	 * ein einmal gewählter Wert stehen bleiben darf.
@@ -125,7 +133,7 @@ class CostCenterDefaults {
 	 * @return list<int>
 	 */
 	public function knownIds(string $userId): array {
-		return array_map(static fn ($costCenter): int => $costCenter->getId(), $this->costCenters->findAll($userId));
+		return $this->known[$userId] ??= array_map(static fn ($costCenter): int => $costCenter->getId(), $this->costCenters->findAll($userId));
 	}
 
 	/**
