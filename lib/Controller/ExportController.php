@@ -198,8 +198,30 @@ class ExportController extends Controller {
 	/** Finanzplan / Soll-Ist-Vergleich eines Geschäftsjahres als CSV. */
 	#[NoAdminRequired]
 	#[NoCSRFRequired]
-	public function budget(?int $period = null, int $compare = 0, string $basis = 'actual'): DataDownloadResponse {
-		return $this->download($this->csv->budget($this->userId(), $period, $compare, $basis));
+	public function budget(?int $period = null, int $compare = 0, string $basis = 'actual', ?int $source = null): DataDownloadResponse|DataResponse {
+		try {
+			return $this->download($this->csv->budget($this->userId(), $period, $compare, $basis, $source));
+		} catch (DoesNotExistException) {
+			return $this->valueNotFound();
+		}
+	}
+
+	/** Buchungszeilen des Zeitraums, die dem Dimensionswert nicht zugeordnet sind (#381), als CSV. */
+	#[NoAdminRequired]
+	#[NoCSRFRequired]
+	public function budgetUnallocated(?int $period = null, int $source = 0): DataDownloadResponse|DataResponse {
+		if ($source <= 0) {
+			return $this->valueNotFound();
+		}
+		try {
+			return $this->download($this->csv->budgetUnallocated($this->userId(), $period, $source));
+		} catch (DoesNotExistException) {
+			return $this->valueNotFound();
+		}
+	}
+
+	private function valueNotFound(): DataResponse {
+		return new DataResponse(['message' => $this->l10n->t('Wert nicht gefunden')], Http::STATUS_NOT_FOUND);
 	}
 
 	/**
@@ -209,11 +231,16 @@ class ExportController extends Controller {
 	 * @param int $compare Vergleichsperiode, 0 = keine (die Oberfläche übergibt
 	 *                     immer ihre aktuelle Wahl, siehe Issue #114)
 	 * @param string $basis `actual` oder `plan`
+	 * @param ?int $source Dimensionswert (#381): Ist aus dessen Zuordnungen, ohne Vergleich
 	 */
 	#[NoAdminRequired]
 	#[NoCSRFRequired]
-	public function finanzplan(?int $period = null, string $depth = 'plan', int $compare = 0, string $basis = 'actual'): DataDisplayResponse {
-		return $this->printableResponse($this->finanzplan->render($this->userId(), $period, $depth, $compare, $basis));
+	public function finanzplan(?int $period = null, string $depth = 'plan', int $compare = 0, string $basis = 'actual', ?int $source = null): DataDisplayResponse|DataResponse {
+		try {
+			return $this->printableResponse($this->finanzplan->render($this->userId(), $period, $depth, $compare, $basis, $source));
+		} catch (DoesNotExistException) {
+			return $this->valueNotFound();
+		}
 	}
 
 	/** Gliederungsbericht einer Vorlage als druckfertige HTML-Seite. */

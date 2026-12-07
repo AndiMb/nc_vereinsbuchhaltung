@@ -1626,6 +1626,41 @@ auf dessen Unterkonten („544 01 02 Dachverband"). Deshalb gilt:
   eingefrorene Stand mit dem aktuellen Plan vergleichen, etwa wenn der
   Plan im Laufe des Jahres angepasst wurde.
 
+**Ist aus einem Dimensionswert („Ist aus“).** Manche Pläne folgen nicht
+dem Buchungsdatum, sondern einem Projekt oder Budgetjahr. Beispiel: Ein
+Zuschuss von 96.000 € wird am 01.07.2027 gezahlt und deckt Juli 2027 bis
+Juni 2028; je 48.000 € ordnen Sie den Werten „2027“ und „2028“ der Dimension
+„Budgetjahr“ zu (Kapitel 5.8). Die Schlussabrechnung für 2028, die erst im
+März 2029 bezahlt wird, gehört trotzdem zu „2028“. Damit der Finanzplan
+„Budgetjahr 2028“ so zeigt, wählen Sie neben **Vergleich mit** das Feld
+**Ist aus**:
+
+- **Auswahl:** Vorbelegt ist „Buchungen des Zeitraums“. Zur Wahl stehen alle
+  Werte aller Dimensionen, beschriftet mit „Dimension: Code Name (alle
+  Buchungszeiträume)“; inaktive Werte tragen „(inaktiv)“. Das Feld
+  erscheint nur, wenn Kostenstellen bzw. Dimensionen eingeschaltet sind und
+  Werte existieren. Ein Wechsel des Zeitraums stellt die Auswahl auf
+  „Buchungen des Zeitraums“ zurück.
+- **Was „Ist“ dann bedeutet:** Es zählen alle Beträge, die dem gewählten
+  Wert zugeordnet sind, **unabhängig vom Buchungsdatum** – nur auf
+  Einnahmen- und Ausgabenkonten, ohne Eröffnungsbuchungen. Der **Plan**
+  bleibt der Plan des gewählten Zeitraums. Es sind zugeordnete Beträge, keine
+  Kassenzahlen des Zeitraums: Eine Zahlung vom 01.07.2027 kann je zur Hälfte
+  in „2027“ und „2028“ stehen.
+- **Kein Vergleich:** In diesem Modus ist **Vergleich mit** abgeschaltet.
+  Die Überschrift nennt die Quelle („Ist aus Budgetjahr: 2028, alle
+  Buchungszeiträume“); CSV-Export und Druckansicht benennen sie ebenfalls.
+- **Nicht zugeordnet:** Unter der Tabelle zeigt der Block „Nicht zugeordnet
+  (gebucht im Zeitraum)“ die Buchungszeilen auf Einnahmen- und
+  Ausgabenkonten, die im gewählten Zeitraum gebucht sind, deren Betrag aber
+  keinem (oder nur teilweise einem) Wert **dieser Dimension** zugeordnet ist.
+  Sie fehlen also im „Ist“ oben. Eine Zuordnung zu einem **anderen** Wert
+  derselben Dimension gilt als erledigt – diese Zeilen erscheinen hier nicht.
+  Der Block nennt Summen für Einnahmen und Ausgaben, lässt sich je Konto bis
+  zu den Buchungszeilen aufklappen und bietet die Zeilen als CSV-Download an.
+  Sind alle Buchungen zugeordnet, steht dort „Alle Buchungen des Zeitraums
+  haben eine Zuordnung in „Dimension“.“
+
 ---
 
 ## 7. Berichte, Exporte und der Kassenbericht

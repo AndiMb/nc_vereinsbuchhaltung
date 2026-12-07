@@ -163,7 +163,12 @@ export default {
 
 	// Finanzplan / Budget
 	// compare: null = Periode davor (Vorgabe des Servers), 0 = kein Vergleich, sonst Perioden-ID
-	budget: (period, compare = null, basis = 'actual') => axios.get(url('/budget'), { params: { period: period || undefined, compare: compare ?? undefined, basis } }),
+	// source (#381): ID eines Dimensionswerts – das Ist kommt dann aus dessen
+	// Zuordnungen über alle Buchungszeiträume. Nur mitschicken, wenn gewählt:
+	// der Server liest jedes vorhandene `source` als Wert-ID.
+	budget: (period, compare = null, basis = 'actual', source = null) => axios.get(url('/budget'), { params: { period: period || undefined, compare: compare ?? undefined, basis, source: source || undefined } }),
+	// Die Buchungszeilen hinter „Nicht zugeordnet“ (#381)
+	budgetUnallocated: (period, source) => axios.get(url('/budget/unallocated'), { params: { period: period || undefined, source } }),
 	setBudget: (accountId, period, amount, note = '') => axios.post(url('/budget'), { accountId, period, amount, note }),
 
 	// Finanzplan-Stände (Snapshots)
@@ -435,8 +440,10 @@ export default {
 	accountStatementPrintUrl: (id, period, includeChildren) => generateUrl(base + `/export/account/${id}/print`) + `?includeChildren=${includeChildren ? 1 : 0}` + (period ? `&period=${period}` : ''),
 	exportBalancesUrl: (period) => generateUrl(base + '/export/balances') + (period ? `?period=${period}` : ''),
 	exportReportUrl: (period) => generateUrl(base + '/export/report') + (period ? `?period=${period}` : ''),
-	exportBudgetUrl: (period, compare = 0, basis = 'actual') => generateUrl(base + '/export/budget') + `?compare=${compare}&basis=${basis}` + (period ? `&period=${period}` : ''),
-	exportFinanzplanUrl: (period, depth = 'plan', compare = 0, basis = 'actual') => generateUrl(base + '/export/finanzplan') + `?depth=${encodeURIComponent(depth)}&compare=${compare}&basis=${basis}` + (period ? `&period=${period}` : ''),
+	// source (#381) nur, wenn ein Dimensionswert gewählt ist – ohne bleibt die URL wie bisher.
+	exportBudgetUrl: (period, compare = 0, basis = 'actual', source = null) => generateUrl(base + '/export/budget') + `?compare=${compare}&basis=${basis}` + (period ? `&period=${period}` : '') + (source ? `&source=${source}` : ''),
+	exportFinanzplanUrl: (period, depth = 'plan', compare = 0, basis = 'actual', source = null) => generateUrl(base + '/export/finanzplan') + `?depth=${encodeURIComponent(depth)}&compare=${compare}&basis=${basis}` + (period ? `&period=${period}` : '') + (source ? `&source=${source}` : ''),
+	exportBudgetUnallocatedUrl: (period, source) => generateUrl(base + '/export/budget-unallocated') + queryString({ period, source }),
 	exportMultiyearUrl: () => generateUrl(base + '/export/multiyear'),
 	gliederungsberichtUrl: (template, period) => generateUrl(base + '/export/gliederungsbericht') + `?template=${encodeURIComponent(template)}` + (period ? `&period=${period}` : ''),
 	gliederungsberichtPdfUrl: (template, period) => generateUrl(base + '/export/gliederungsbericht/pdf') + `?template=${encodeURIComponent(template)}` + (period ? `&period=${period}` : ''),

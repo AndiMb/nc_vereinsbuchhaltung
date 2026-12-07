@@ -24,6 +24,14 @@ sonst `CHANGELOG.en.md`. Für deutschsprachige Konten (`de`, `de_DE`) erzeugt
 
 ## [Unreleased]
 
+**Neu:**
+- **Finanzplan: „Ist aus“ einem Dimensionswert (#381):** Im Finanzplan lässt
+  sich das Ist aus einem Wert einer Dimension (z. B. „Budgetjahr 2028“) über
+  alle Buchungszeiträume nehmen, unabhängig vom Buchungsdatum; der Plan bleibt
+  der des gewählten Zeitraums, der Vergleich ist in diesem Modus aus. Der
+  Block „Nicht zugeordnet“ zeigt Buchungen des Zeitraums, die keinem Wert der
+  Dimension zugeordnet sind, mit CSV-Download (Kapitel 6 des Handbuchs).
+
 ## [0.58.0] – 2026-12-07
 
 **Neu:**

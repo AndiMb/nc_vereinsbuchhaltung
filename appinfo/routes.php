@@ -114,6 +114,7 @@ return [
 		// Finanzplan / Budget
 		['name' => 'budget#index', 'url' => '/api/budget', 'verb' => 'GET'],
 		['name' => 'budget#set', 'url' => '/api/budget', 'verb' => 'POST'],
+		['name' => 'budget#unallocated', 'url' => '/api/budget/unallocated', 'verb' => 'GET'],
 		['name' => 'budget#snapshots', 'url' => '/api/budget/snapshots', 'verb' => 'GET'],
 		['name' => 'budget#createSnapshot', 'url' => '/api/budget/snapshots', 'verb' => 'POST'],
 		['name' => 'budget#snapshot', 'url' => '/api/budget/snapshots/{id}', 'verb' => 'GET'],
@@ -425,6 +426,7 @@ return [
 		['name' => 'export#accountStatementPrint', 'url' => '/api/export/account/{id}/print', 'verb' => 'GET'],
 		['name' => 'export#report',   'url' => '/api/export/report',   'verb' => 'GET'],
 		['name' => 'export#budget',   'url' => '/api/export/budget',   'verb' => 'GET'],
+		['name' => 'export#budgetUnallocated', 'url' => '/api/export/budget-unallocated', 'verb' => 'GET'],
 		['name' => 'export#finanzplan', 'url' => '/api/export/finanzplan', 'verb' => 'GET'],
 		['name' => 'export#gliederungsbericht', 'url' => '/api/export/gliederungsbericht', 'verb' => 'GET'],
 		['name' => 'export#gliederungsberichtCsv', 'url' => '/api/export/gliederungsbericht-csv', 'verb' => 'GET'],

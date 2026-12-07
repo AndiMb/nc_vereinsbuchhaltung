@@ -11,6 +11,7 @@ use OCA\Vereinsbuchhaltung\Service\BudgetOverviewService;
 use OCA\Vereinsbuchhaltung\Service\BudgetSnapshotService;
 use OCA\Vereinsbuchhaltung\Service\PeriodService;
 use OCP\AppFramework\Controller;
+use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\DataResponse;
@@ -42,10 +43,19 @@ class BudgetController extends Controller {
 	 * sonst eine Perioden-ID; `basis` ist `actual` oder `plan`. Je Zeile
 	 * kommen dann `compareSum`, `compareDelta` (Plan Σ − compareSum) und
 	 * `comparePercent` hinzu; Δ ist wie `diff` null unter einem Planposten.
+	 *
+	 * Quelle (#381): mit `source` (Dimensionswert) kommt das Ist aus dessen
+	 * Zuordnungen über alle Perioden, der Vergleich entfällt, und `unallocated`
+	 * nennt, was der Zeitraum darüber hinaus bucht. Ohne `source` sind beide
+	 * Felder null; ein unbekannter Wert ergibt 404.
 	 */
 	#[NoAdminRequired]
-	public function index(?int $period = null, ?int $compare = null, string $basis = BudgetComparison::BASIS_ACTUAL): DataResponse {
-		$data = $this->overview->build($this->userId(), $period, $compare, $basis);
+	public function index(?int $period = null, ?int $compare = null, string $basis = BudgetComparison::BASIS_ACTUAL, ?int $source = null): DataResponse {
+		try {
+			$data = $this->overview->build($this->userId(), $period, $compare, $basis, $source);
+		} catch (DoesNotExistException) {
+			return $this->valueNotFound();
+		}
 		$p = $data['period'];
 		$accounts = $data['accounts'];
 		$cmp = $data['comparison'];
@@ -110,6 +120,7 @@ class BudgetController extends Controller {
 				'compareResultPercent' => BudgetComparison::percent($planResult, $compareResult),
 			];
 		}
+		$un = $data['unallocated'];
 		return new DataResponse([
 			'periodId' => (int)$p->getId(),
 			'label' => $p->getLabel(),
@@ -123,7 +134,56 @@ class BudgetController extends Controller {
 				'basis' => $cmp['basis'],
 			],
 			'totals' => $totals,
+			'source' => $data['source'],
+			'unallocated' => $un === null ? null : [
+				'income' => $un['income'] / 100,
+				'expense' => $un['expense'] / 100,
+				'accounts' => array_map(static fn (array $a): array => [
+					'accountId' => $a['accountId'],
+					'number' => $a['number'],
+					'name' => $a['name'],
+					'type' => $a['type'],
+					'amount' => $a['amount'] / 100,
+				], $un['accounts']),
+			],
 		]);
+	}
+
+	/**
+	 * Die Buchungszeilen hinter `unallocated` (#381): Zeilen auf Erfolgskonten,
+	 * die der gewählte Dimensionswert nicht (voll) zugeordnet bekommen hat,
+	 * samt Restbetrag. Beträge in Euro.
+	 */
+	#[NoAdminRequired]
+	public function unallocated(?int $period = null, int $source = 0): DataResponse {
+		if ($source <= 0) {
+			return $this->valueNotFound();
+		}
+		try {
+			$data = $this->overview->unallocatedLines($this->userId(), $period, $source);
+		} catch (DoesNotExistException) {
+			return $this->valueNotFound();
+		}
+		return new DataResponse([
+			'periodLabel' => $data['period']->getLabel(),
+			'source' => $data['source'],
+			'lines' => array_map(static fn (array $l): array => [
+				'lineId' => $l['lineId'],
+				'date' => $l['date'],
+				'entryNo' => $l['entryNo'],
+				'documentRef' => $l['documentRef'],
+				'description' => $l['description'],
+				'accountId' => $l['accountId'],
+				'number' => $l['number'],
+				'name' => $l['name'],
+				'lineAmount' => $l['lineAmount'] / 100,
+				'rest' => $l['rest'] / 100,
+			], $data['lines']),
+		]);
+	}
+
+	private function valueNotFound(): DataResponse {
+		return new DataResponse(['message' => $this->l10n->t('Wert nicht gefunden')], Http::STATUS_NOT_FOUND);
 	}
 
 	/**

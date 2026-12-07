@@ -357,10 +357,11 @@ class CsvExportService {
 	 *
 	 * @param int $compareId Vergleichsperiode, 0 = keine
 	 */
-	public function budget(string $userId, ?int $periodId = null, int $compareId = 0, string $basis = 'actual'): CsvFile {
-		$data = $this->budgetOverview->build($userId, $periodId, $compareId, $basis);
+	public function budget(string $userId, ?int $periodId = null, int $compareId = 0, string $basis = 'actual', ?int $sourceValueId = null): CsvFile {
+		$data = $this->budgetOverview->build($userId, $periodId, $compareId, $basis, $sourceValueId);
 		$period = $data['period'];
 		$cmp = $data['comparison'];
+		$source = $data['source'] ?? null;
 
 		$head = ['Typ', 'Ebene', 'Nr.', 'Konto', 'Kategorie', 'Plan (' . $this->currency->code() . ')', 'Plan Σ (' . $this->currency->code() . ')', 'Ist (' . $this->currency->code() . ')', 'Ist Σ (' . $this->currency->code() . ')', 'Differenz Σ (' . $this->currency->code() . ')', 'Status', 'Notiz'];
 		if ($cmp !== null) {
@@ -372,6 +373,12 @@ class CsvExportService {
 		$width = count($head);
 
 		$csv = self::BOM;
+		if ($source !== null) {
+			// Ist aus einem Dimensionswert (#381): die Quelle steht vor der Tabelle
+			$value = $source['valueCode'] !== '' ? $source['valueCode'] . ' ' . $source['valueName'] : $source['valueName'];
+			$csv .= self::line(['Ist aus', $source['dimensionCsvLabel'] . ': ' . $value . ', alle Buchungszeiträume']);
+			$csv .= self::line(array_fill(0, $width, ''));
+		}
 		$csv .= self::line($head);
 		foreach ($data['nodes'] as $node) {
 			$account = $data['accounts'][$node['id']];
@@ -401,7 +408,43 @@ class CsvExportService {
 		$csv .= self::planTotalLine('Ergebnis (Plan/Ist)', $t['planIncome'] - $t['planExpense'], $t['actualIncome'] - $t['actualExpense'],
 			$withCompare ? $t['compareIncome'] - $t['compareExpense'] : null);
 
+		$unallocated = $data['unallocated'] ?? null;
+		if ($source !== null && $unallocated !== null) {
+			$csv .= self::line(array_fill(0, $width, ''));
+			$csv .= self::line(['Nicht zugeordnet Einnahmen (gebucht in ' . $period->getLabel() . ')', '', '', '', '', '', '', '', ReportFormat::money($unallocated['income'] / 100)]);
+			$csv .= self::line(['Nicht zugeordnet Ausgaben (gebucht in ' . $period->getLabel() . ')', '', '', '', '', '', '', '', ReportFormat::money($unallocated['expense'] / 100)]);
+		}
+
 		return new CsvFile($csv, 'finanzplan_soll_ist_' . AttachmentArchive::slug($period->getLabel()) . '.csv');
+	}
+
+	/**
+	 * Buchungszeilen des Zeitraums, die der Dimension des gewählten Werts nicht
+	 * (vollständig) zugeordnet sind (#381).
+	 * Format: Datum;Buchungsnr.;Beleg;Buchungstext;Konto-Nr.;Konto;Zeilenbetrag;davon ohne Zuordnung
+	 *
+	 * @throws \OCP\AppFramework\Db\DoesNotExistException bei unbekanntem Wert
+	 */
+	public function budgetUnallocated(string $userId, ?int $periodId, int $sourceValueId): CsvFile {
+		$data = $this->budgetOverview->unallocatedLines($userId, $periodId, $sourceValueId);
+		$cur = $this->currency->code();
+
+		$csv = self::BOM;
+		$csv .= self::line(['Datum', 'Buchungsnr.', 'Beleg', 'Buchungstext', 'Konto-Nr.', 'Konto', 'Zeilenbetrag (' . $cur . ')', 'davon ohne Zuordnung (' . $cur . ')']);
+		foreach ($data['lines'] as $l) {
+			$csv .= self::line([
+				ReportFormat::date($l['date']),
+				$l['entryNo'] === null ? '' : (string)$l['entryNo'],
+				(string)$l['documentRef'],
+				$l['description'],
+				$l['number'],
+				$l['name'],
+				ReportFormat::money($l['lineAmount'] / 100),
+				ReportFormat::money($l['rest'] / 100),
+			]);
+		}
+
+		return new CsvFile($csv, 'finanzplan_nicht-zugeordnet_' . AttachmentArchive::slug($data['period']->getLabel()) . '.csv');
 	}
 
 	/**
