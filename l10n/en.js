@@ -771,6 +771,7 @@ OC.L10N.register("vereinsbuchhaltung", {
 	"Stand nicht gefunden.": "Snapshot not found.",
 	"Wert nicht gefunden": "Value not found",
 	"Ist aus %s: %s, alle Buchungszeiträume": "Actuals from %s: %s, all posting periods",
+	"Spalten früherer Zeiträume ausgeblendet: %s": "Columns of earlier periods hidden: %s",
 	"Nicht zugeordnet (gebucht in %s)": "Unallocated (posted in %s)",
 	"Alle Buchungen des Zeitraums haben eine Zuordnung in „%s“.": "All bookings of the period have an assignment in “%s”.",
 	"Auswertungsgruppe nicht gefunden": "Reporting group not found",

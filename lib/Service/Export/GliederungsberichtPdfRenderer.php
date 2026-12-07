@@ -69,7 +69,7 @@ class GliederungsberichtPdfRenderer {
 			$compress,
 			count($columns) > 4,
 		);
-		$pdf->titleBlock($clubName, $name, $report['period']->getLabel() . ' · ' . $this->l10n->t('Stand: %s', [$today]), $this->factory->logo());
+		$pdf->titleBlock($clubName, $name, implode(' · ', [$report['period']->getLabel(), $this->l10n->t('Stand: %s', [$today]), ...$this->printPage->sourceMeta($report)]), $this->factory->logo());
 
 		foreach ($report['warnings'] as $warning) {
 			$pdf->paragraph('⚠ ' . $this->printPage->warning($warning));
@@ -87,7 +87,33 @@ class GliederungsberichtPdfRenderer {
 		if ($legend !== []) {
 			$pdf->paragraph(implode(' · ', $legend), true);
 		}
+		if (($report['source'] ?? null) !== null && ($report['unallocated'] ?? null) !== null) {
+			$this->unallocated($pdf, $report['unallocated'], $report['period']->getLabel(), $report['source']['dimensionLabel']);
+		}
 		return $pdf->output();
+	}
+
+	/**
+	 * Abschnitt „Nicht zugeordnet“ (#381) wie auf der Druckseite.
+	 *
+	 * @param array{income:int, expense:int, accounts: list<array{accountId:int, number:string, name:string, type:string, amount:int}>} $un
+	 */
+	private function unallocated(ReportPdf $pdf, array $un, string $periodLabel, string $dimensionLabel): void {
+		$pdf->heading($this->l10n->t('Nicht zugeordnet (gebucht in %s)', [$periodLabel]));
+		if ($un['accounts'] === []) {
+			$pdf->paragraph($this->l10n->t('Alle Buchungen des Zeitraums haben eine Zuordnung in „%s“.', [$dimensionLabel]));
+			return;
+		}
+		$rows = [];
+		foreach ($un['accounts'] as $a) {
+			$rows[] = ['cells' => [trim($a['number'] . ' ' . $a['name']), ReportFormat::cents($a['amount'], $this->currency->symbol())]];
+		}
+		$rows[] = ['style' => ReportPdf::ROW_SUM, 'cells' => [$this->l10n->t('Summe Einnahmen'), ReportFormat::cents($un['income'], $this->currency->symbol())]];
+		$rows[] = ['style' => ReportPdf::ROW_SUM, 'cells' => [$this->l10n->t('Summe Ausgaben'), ReportFormat::cents($un['expense'], $this->currency->symbol())]];
+		$pdf->table([
+			['label' => $this->l10n->t('Konto'), 'width' => 0.75],
+			['label' => $this->l10n->t('Betrag'), 'width' => 0.25, 'align' => 'R'],
+		], $rows);
 	}
 
 	/**

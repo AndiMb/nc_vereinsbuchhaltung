@@ -471,6 +471,16 @@ class CsvExportService {
 		}
 
 		$csv = self::BOM;
+		$source = $report['source'] ?? null;
+		if ($source !== null) {
+			// Ist aus einem Dimensionswert (#381): die Quelle steht vor der Tabelle
+			$value = $source['valueCode'] !== '' ? $source['valueCode'] . ' ' . $source['valueName'] : $source['valueName'];
+			$csv .= self::line(['Ist aus', $source['dimensionCsvLabel'] . ': ' . $value . ', alle Buchungszeiträume']);
+			if ((int)($report['hiddenColumns'] ?? 0) > 0) {
+				$csv .= self::line(['Hinweis', 'Spalten früherer Zeiträume ausgeblendet: ' . (int)$report['hiddenColumns']]);
+			}
+			$csv .= self::line([]);
+		}
 		$csv .= self::line($head);
 		foreach ($report['rows'] as $row) {
 			$fields = [
@@ -484,6 +494,17 @@ class CsvExportService {
 				$fields[] = $value === null ? '' : ReportFormat::money($value / 100);
 			}
 			$csv .= self::line($fields);
+		}
+
+		$un = $report['unallocated'] ?? null;
+		if ($source !== null && $un !== null) {
+			$csv .= self::line([]);
+			$csv .= self::line(['Nicht zugeordnet (gebucht in ' . $report['period']->getLabel() . ')']);
+			foreach ($un['accounts'] as $a) {
+				$csv .= self::line(['', 'Konto', $a['number'], $a['name'], ReportFormat::money($a['amount'] / 100)]);
+			}
+			$csv .= self::line(['', 'Summe', '', 'Summe Einnahmen', ReportFormat::money($un['income'] / 100)]);
+			$csv .= self::line(['', 'Summe', '', 'Summe Ausgaben', ReportFormat::money($un['expense'] / 100)]);
 		}
 
 		$name = AttachmentArchive::slug($report['template']['name']) . '_' . AttachmentArchive::slug($report['period']->getLabel());

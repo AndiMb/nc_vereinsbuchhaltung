@@ -766,6 +766,7 @@ OC.L10N.register("vereinsbuchhaltung", {
 	"Stand nicht gefunden.": "Moment niet gevonden.",
 	"Wert nicht gefunden": "Waarde niet gevonden",
 	"Ist aus %s: %s, alle Buchungszeiträume": "Werkelijk uit %s: %s, alle boekingsperioden",
+	"Spalten früherer Zeiträume ausgeblendet: %s": "Kolommen van eerdere perioden verborgen: %s",
 	"Nicht zugeordnet (gebucht in %s)": "Niet toegewezen (geboekt in %s)",
 	"Alle Buchungen des Zeitraums haben eine Zuordnung in „%s“.": "Alle boekingen van de periode hebben een toewijzing in „%s”.",
 	"Auswertungsgruppe nicht gefunden": "Rapportagegroep niet gevonden",

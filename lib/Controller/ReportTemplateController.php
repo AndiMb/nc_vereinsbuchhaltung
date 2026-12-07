@@ -10,6 +10,7 @@ use OCA\Vereinsbuchhaltung\Service\Report\ReportTemplateService;
 use OCA\Vereinsbuchhaltung\Service\Report\StructuredReportService;
 use OCA\Vereinsbuchhaltung\Service\Report\VisualReportService;
 use OCP\AppFramework\Controller;
+use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\DataResponse;
@@ -92,16 +93,27 @@ class ReportTemplateController extends Controller {
 			: $this->notFound();
 	}
 
-	/** Die Zeilenliste einer Vorlage für eine Periode. */
+	/**
+	 * Die Zeilenliste einer Vorlage für eine Periode.
+	 *
+	 * Quelle (#381): mit `source` (Dimensionswert) kommt das Ist aus dessen
+	 * Zuordnungen, `unallocated` nennt den Rest des Zeitraums in Euro. Ohne
+	 * `source` sind `source` und `unallocated` null; ein unbekannter Wert ergibt 404.
+	 */
 	#[NoAdminRequired]
-	public function evaluate(string $template, ?int $period = null): DataResponse {
+	public function evaluate(string $template, ?int $period = null, ?int $source = null): DataResponse {
 		$userId = $this->userId();
 		$found = $this->templates->find($userId, $template);
 		if ($found === null) {
 			return $this->notFound();
 		}
-		$report = $this->structured->build($userId, $found, $period);
+		try {
+			$report = $this->structured->build($userId, $found, $period, null, null, $source);
+		} catch (DoesNotExistException) {
+			return new DataResponse(['message' => $this->l10n->t('Wert nicht gefunden')], Http::STATUS_NOT_FOUND);
+		}
 		$p = $report['period'];
+		$un = $report['unallocated'] ?? null;
 		return new DataResponse([
 			'template' => $report['template'],
 			'period' => ['id' => (int)$p->getId(), 'label' => $p->getLabel()],
@@ -109,6 +121,19 @@ class ReportTemplateController extends Controller {
 			'rows' => $report['rows'],
 			'warnings' => array_map(fn (array $w): array => $w + ['message' => $this->renderer->warning($w)], $report['warnings']),
 			'hasSpheres' => $report['hasSpheres'],
+			'source' => $report['source'] ?? null,
+			'unallocated' => $un === null ? null : [
+				'income' => $un['income'] / 100,
+				'expense' => $un['expense'] / 100,
+				'accounts' => array_map(static fn (array $a): array => [
+					'accountId' => $a['accountId'],
+					'number' => $a['number'],
+					'name' => $a['name'],
+					'type' => $a['type'],
+					'amount' => $a['amount'] / 100,
+				], $un['accounts']),
+			],
+			'hiddenColumns' => (int)($report['hiddenColumns'] ?? 0),
 		]);
 	}
 
