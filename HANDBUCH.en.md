@@ -1581,6 +1581,13 @@ why:
   come last). Inactive accounts stay visible with their comparison value,
   are marked "inactive" and no longer get a budget field.
 
+- **Note per plan figure:** record the rationale, e.g. "40 members ×
+  €25". Makes the plan traceable and defensible at the general assembly.
+- **Plan snapshots:** freeze the entire plan as a named, dated snapshot –
+  typically "resolved at the general assembly." The frozen snapshot can
+  later be compared against the current plan, for example if the plan was
+  adjusted during the year.
+
 **Actuals from a dimension value ("Actuals from").** Some plans follow a
 project or budget year rather than the booking date. Example: a grant of
 €96,000 is paid on 01.07.2027 and covers July 2027 to June 2028; you assign
@@ -1612,13 +1619,6 @@ way, use the **Actuals from** field next to **Compare with**:
   for income and expenses, can be expanded per account down to the entry
   lines and offers the lines as a CSV download. If everything is assigned, it
   says "All bookings of the period have an assignment in "Dimension"."
-
-- **Note per plan figure:** record the rationale, e.g. "40 members ×
-  €25". Makes the plan traceable and defensible at the general assembly.
-- **Plan snapshots:** freeze the entire plan as a named, dated snapshot –
-  typically "resolved at the general assembly." The frozen snapshot can
-  later be compared against the current plan, for example if the plan was
-  adjusted during the year.
 
 ---
 

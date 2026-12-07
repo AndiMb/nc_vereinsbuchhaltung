@@ -28,6 +28,7 @@ class BudgetSourceExportTest extends TestCase {
 	private const SOURCE = [
 		'valueId' => 5, 'valueCode' => '', 'valueName' => 'Sommerfest',
 		'dimensionId' => 2, 'dimensionName' => 'Projekte', 'dimensionSingular' => 'Projekt',
+		'dimensionLabel' => 'Projekte', 'dimensionCsvLabel' => 'Projekte',
 	];
 
 	private function period(): Period {
@@ -156,7 +157,25 @@ class BudgetSourceExportTest extends TestCase {
 	public function testDruckOhneNichtZugeordnetSatz(): void {
 		$html = $this->renderer($this->overview($this->data(true)))->render('u', 7, 'plan', 0, 'actual', 5);
 
-		$this->assertStringContainsString('Alle Buchungen des Zeitraums sind einem Wert dieser Dimension zugeordnet.', $html);
+		$this->assertStringContainsString('Alle Buchungen des Zeitraums haben eine Zuordnung in „Projekte“.', $html);
+	}
+
+	public function testDruckReihenfolgeLegendeVorNichtZugeordnet(): void {
+		$html = $this->renderer($this->overview($this->data(true, 100, 0)))->render('u', 7, 'plan', 0, 'actual', 5);
+
+		$this->assertLessThan(strpos($html, 'Nicht zugeordnet (gebucht in'), strpos($html, 'Plan und Ist schließen alle Unterkonten ein.'));
+	}
+
+	public function testUnbenannteStandarddimensionHeisstKostenstellen(): void {
+		$data = $this->data(true, 100, 0);
+		$data['source']['dimensionName'] = '';
+		$data['source']['dimensionLabel'] = 'Kostenstellen';
+		$data['source']['dimensionCsvLabel'] = 'Kostenstellen';
+
+		$csv = $this->csv($this->overview($data))->budget('u', 7, 0, 'actual', 5);
+		$this->assertStringContainsString('Ist aus;Kostenstellen: Sommerfest, alle', self::plain($csv->content));
+		$html = $this->renderer($this->overview($data))->render('u', 7, 'plan', 0, 'actual', 5);
+		$this->assertStringContainsString('Ist aus Kostenstellen: Sommerfest, alle', $html);
 	}
 
 	public function testDruckOhneQuelleHatKeinenAbschnitt(): void {

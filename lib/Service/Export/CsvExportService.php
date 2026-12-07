@@ -376,7 +376,7 @@ class CsvExportService {
 		if ($source !== null) {
 			// Ist aus einem Dimensionswert (#381): die Quelle steht vor der Tabelle
 			$value = $source['valueCode'] !== '' ? $source['valueCode'] . ' ' . $source['valueName'] : $source['valueName'];
-			$csv .= self::line(['Ist aus', $source['dimensionName'] . ': ' . $value . ', alle Buchungszeiträume']);
+			$csv .= self::line(['Ist aus', $source['dimensionCsvLabel'] . ': ' . $value . ', alle Buchungszeiträume']);
 			$csv .= self::line(array_fill(0, $width, ''));
 		}
 		$csv .= self::line($head);

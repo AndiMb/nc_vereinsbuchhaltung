@@ -768,7 +768,7 @@
         "Wert nicht gefunden": "Waarde niet gevonden",
         "Ist aus %s: %s, alle Buchungszeiträume": "Werkelijk uit %s: %s, alle boekingsperioden",
         "Nicht zugeordnet (gebucht in %s)": "Niet toegewezen (geboekt in %s)",
-        "Alle Buchungen des Zeitraums sind einem Wert dieser Dimension zugeordnet.": "Alle boekingen van de periode zijn toegewezen aan een waarde van deze dimensie.",
+        "Alle Buchungen des Zeitraums haben eine Zuordnung in „%s“.": "Alle boekingen van de periode hebben een toewijzing in „%s”.",
         "Auswertungsgruppe nicht gefunden": "Rapportagegroep niet gevonden",
         "Nur Verwalter dürfen Beispieldaten anlegen.": "Alleen beheerders mogen voorbeeldgegevens aanmaken.",
         "Nur Verwalter dürfen beim Import alle Daten löschen.": "Alleen beheerders mogen bij het importeren alle gegevens verwijderen.",

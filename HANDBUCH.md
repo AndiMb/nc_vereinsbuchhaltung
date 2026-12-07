@@ -1619,6 +1619,13 @@ auf dessen Unterkonten („544 01 02 Dachverband"). Deshalb gilt:
   bleiben mit ihrem Vergleichswert sichtbar, tragen „nicht mehr aktiv"
   und bekommen kein Planfeld mehr.
 
+- **Notiz je Planzahl:** Herleitung festhalten, z. B. „40 Mitglieder ×
+  25 €". Macht den Plan nachvollziehbar und bei der MV verteidigbar.
+- **Plan-Stände (Snapshots):** Den kompletten Plan als benannten, datierten
+  Stand einfrieren – typischerweise „Beschluss MV". Später lässt sich der
+  eingefrorene Stand mit dem aktuellen Plan vergleichen, etwa wenn der
+  Plan im Laufe des Jahres angepasst wurde.
+
 **Ist aus einem Dimensionswert („Ist aus“).** Manche Pläne folgen nicht
 dem Buchungsdatum, sondern einem Projekt oder Budgetjahr. Beispiel: Ein
 Zuschuss von 96.000 € wird am 01.07.2027 gezahlt und deckt Juli 2027 bis
@@ -1653,13 +1660,6 @@ März 2029 bezahlt wird, gehört trotzdem zu „2028“. Damit der Finanzplan
   zu den Buchungszeilen aufklappen und bietet die Zeilen als CSV-Download an.
   Sind alle Buchungen zugeordnet, steht dort „Alle Buchungen des Zeitraums
   haben eine Zuordnung in „Dimension“.“
-
-- **Notiz je Planzahl:** Herleitung festhalten, z. B. „40 Mitglieder ×
-  25 €". Macht den Plan nachvollziehbar und bei der MV verteidigbar.
-- **Plan-Stände (Snapshots):** Den kompletten Plan als benannten, datierten
-  Stand einfrieren – typischerweise „Beschluss MV". Später lässt sich der
-  eingefrorene Stand mit dem aktuellen Plan vergleichen, etwa wenn der
-  Plan im Laufe des Jahres angepasst wurde.
 
 ---
 

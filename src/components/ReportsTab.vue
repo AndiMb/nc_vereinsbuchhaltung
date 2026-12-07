@@ -839,6 +839,18 @@
 					</div>
 				</div>
 
+				<BudgetTreeTable
+					v-if="budgetData && budgetData.rows.length"
+					:rows="budgetData.rows"
+					:canWrite="canWrite"
+					:conflictCount="budgetData.conflictCount || 0"
+					:resetKey="budgetData.periodId"
+					:comparison="budgetData.comparison"
+					@save="saveBudget" />
+				<p v-else-if="budgetData" class="vbh-empty">
+					{{ t('Keine Einnahmen-/Ausgabenkonten vorhanden.') }}
+				</p>
+
 				<!-- Nicht zugeordnet (#381): was der Zeitraum auf Erfolgskonten bucht,
 				     ohne dass es (voll) einem Wert der gewählten Dimension zugeordnet
 				     ist. Die Buchungszeilen kommen erst beim ersten Aufklappen. -->
@@ -846,7 +858,7 @@
 					<div class="vbh-sectionhead">
 						<h4>{{ tRaw('Nicht zugeordnet (gebucht in {period})', { period: budgetData.label }) }}</h4>
 						<a
-							v-if="budgetData.unallocated.accounts.length"
+							v-if="budgetData.unallocated.accounts.length && budgetSourceId !== null"
 							:href="unallocatedCsvUrl"
 							download
 							class="vbh-export-btn"><NcIconSvgWrapper :path="mdiDownload" :size="16" inline /> {{ t('Als CSV') }}</a>
@@ -937,18 +949,6 @@
 						{{ unallocatedEmptyText }}
 					</p>
 				</div>
-
-				<BudgetTreeTable
-					v-if="budgetData && budgetData.rows.length"
-					:rows="budgetData.rows"
-					:canWrite="canWrite"
-					:conflictCount="budgetData.conflictCount || 0"
-					:resetKey="budgetData.periodId"
-					:comparison="budgetData.comparison"
-					@save="saveBudget" />
-				<p v-else-if="budgetData" class="vbh-empty">
-					{{ t('Keine Einnahmen-/Ausgabenkonten vorhanden.') }}
-				</p>
 
 				<!-- PLAN-STÄNDE (Snapshots) -->
 				<div v-if="budgetData" class="vbh-snapblock">

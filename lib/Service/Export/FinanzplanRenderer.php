@@ -44,6 +44,7 @@ class FinanzplanRenderer {
 	 * @throws \OCP\AppFramework\Db\DoesNotExistException bei unbekanntem Wert
 	 */
 	public function render(string $userId, ?int $periodId, string $depth = 'plan', int $compareId = 0, string $basis = 'actual', ?int $sourceValueId = null): string {
+		$unallocated = '';
 		$data = $this->overview->build($userId, $periodId, $compareId, $basis, $sourceValueId);
 		$source = $data['source'] ?? null;
 		$period = $data['period'];
@@ -57,7 +58,7 @@ class FinanzplanRenderer {
 		$meta = [
 			PrintableReportPage::escape($this->depthLabel($depth)),
 			...($cmpHead === null ? [] : [PrintableReportPage::escape($this->l10n->t('Vergleich: %s', [$cmpHead]))]),
-			...($source === null ? [] : [PrintableReportPage::escape($this->l10n->t('Ist aus %s: %s, alle Buchungszeiträume', [$source['dimensionName'], $this->valueLabel($source)]))]),
+			...($source === null ? [] : [PrintableReportPage::escape($this->l10n->t('Ist aus %s: %s, alle Buchungszeiträume', [$source['dimensionLabel'], $this->valueLabel($source)]))]),
 			PrintableReportPage::escape($this->l10n->t('Erstellt am %s', [ReportFormat::date($this->clock->today())])),
 		];
 
@@ -81,9 +82,11 @@ class FinanzplanRenderer {
 			. '</tr>';
 		$h .= '</table></section>';
 		if ($source !== null && ($data['unallocated'] ?? null) !== null) {
-			$h .= $this->unallocatedSection($data['unallocated'], $period->getLabel());
+			$unallocated = $this->unallocatedSection($data['unallocated'], $period->getLabel(), $source['dimensionLabel']);
 		}
 		$h .= BudgetMarks::legend($this->l10n);
+		// Nach der Legende, damit sie unmittelbar auf ihre Tabelle folgt
+		$h .= $unallocated;
 
 		return PrintableReportPage::document(($clubName !== '' ? $clubName . ' – ' : '') . $heading, $h);
 	}
@@ -94,10 +97,10 @@ class FinanzplanRenderer {
 	 *
 	 * @param array{income:int, expense:int, accounts: list<array{accountId:int, number:string, name:string, type:string, amount:int}>} $un
 	 */
-	private function unallocatedSection(array $un, string $periodLabel): string {
+	private function unallocatedSection(array $un, string $periodLabel, string $dimensionLabel): string {
 		$h = '<section><h2>' . PrintableReportPage::escape($this->l10n->t('Nicht zugeordnet (gebucht in %s)', [$periodLabel])) . '</h2>';
 		if ($un['accounts'] === []) {
-			return $h . '<p>' . $this->l10n->t('Alle Buchungen des Zeitraums sind einem Wert dieser Dimension zugeordnet.') . '</p></section>';
+			return $h . '<p>' . PrintableReportPage::escape($this->l10n->t('Alle Buchungen des Zeitraums haben eine Zuordnung in „%s“.', [$dimensionLabel])) . '</p></section>';
 		}
 		$h .= '<table><tr><th>' . $this->l10n->t('Konto') . '</th><th class="num">' . $this->l10n->t('Betrag') . '</th></tr>';
 		foreach ($un['accounts'] as $a) {

@@ -28,6 +28,7 @@ class BudgetControllerSourceTest extends TestCase {
 	private const SOURCE = [
 		'valueId' => 7, 'valueCode' => 'K1', 'valueName' => 'Kinderchor',
 		'dimensionId' => 2, 'dimensionName' => 'Projekte', 'dimensionSingular' => 'Projekt',
+		'dimensionLabel' => 'Projekte', 'dimensionCsvLabel' => 'Projekte',
 	];
 
 	protected function setUp(): void {

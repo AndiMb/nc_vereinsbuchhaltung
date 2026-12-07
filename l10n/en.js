@@ -772,7 +772,7 @@ OC.L10N.register("vereinsbuchhaltung", {
 	"Wert nicht gefunden": "Value not found",
 	"Ist aus %s: %s, alle Buchungszeiträume": "Actuals from %s: %s, all posting periods",
 	"Nicht zugeordnet (gebucht in %s)": "Unallocated (posted in %s)",
-	"Alle Buchungen des Zeitraums sind einem Wert dieser Dimension zugeordnet.": "All postings of the period are allocated to a value of this dimension.",
+	"Alle Buchungen des Zeitraums haben eine Zuordnung in „%s“.": "All bookings of the period have an assignment in “%s”.",
 	"Auswertungsgruppe nicht gefunden": "Reporting group not found",
 	"Nur Verwalter dürfen Beispieldaten anlegen.": "Only administrators may create sample data.",
 	"Nur Verwalter dürfen beim Import alle Daten löschen.": "Only administrators may delete all data during import.",

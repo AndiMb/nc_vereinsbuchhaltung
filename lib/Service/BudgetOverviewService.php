@@ -55,7 +55,7 @@ class BudgetOverviewService {
 	 *     totals: array{planIncome:int, actualIncome:int, planExpense:int, actualExpense:int, compareIncome:int, compareExpense:int},
 	 *     conflictCount: int,
 	 *     comparison: ?array{period: Period, basis: string},
-	 *     source: ?array{valueId:int, valueCode:string, valueName:string, dimensionId:int, dimensionName:string, dimensionSingular:string},
+	 *     source: ?array{valueId:int, valueCode:string, valueName:string, dimensionId:int, dimensionName:string, dimensionSingular:string, dimensionLabel:string, dimensionCsvLabel:string},
 	 *     unallocated: ?array{income:int, expense:int, accounts: list<array{accountId:int, number:string, name:string, type:string, amount:int}>},
 	 * }
 	 */
@@ -145,7 +145,7 @@ class BudgetOverviewService {
 	 * Die Zeilen des Zeitraums, die in der Dimension des Werts nicht (voll)
 	 * zugeordnet sind (#381) – die Einzelaufstellung zu `unallocated`.
 	 *
-	 * @return array{period: Period, source: array{valueId:int, valueCode:string, valueName:string, dimensionId:int, dimensionName:string, dimensionSingular:string}, lines: list<array{lineId:int, accountId:int, number:string, name:string, date:string, entryNo:?int, documentRef:?string, description:string, lineAmount:int, rest:int}>}
+	 * @return array{period: Period, source: array{valueId:int, valueCode:string, valueName:string, dimensionId:int, dimensionName:string, dimensionSingular:string, dimensionLabel:string, dimensionCsvLabel:string}, lines: list<array{lineId:int, accountId:int, number:string, name:string, date:string, entryNo:?int, documentRef:?string, description:string, lineAmount:int, rest:int}>}
 	 * @throws DoesNotExistException bei unbekanntem oder fremdem Wert
 	 */
 	public function unallocatedLines(string $userId, ?int $periodId, int $sourceValueId): array {
@@ -170,7 +170,7 @@ class BudgetOverviewService {
 	 * Dimension eines Werts ohne (gültige) Zuordnung ist die Standarddimension,
 	 * wie im Bericht „Kostenstellen“.
 	 *
-	 * @return array{source: array{valueId:int, valueCode:string, valueName:string, dimensionId:int, dimensionName:string, dimensionSingular:string}, valueIds: list<int>}
+	 * @return array{source: array{valueId:int, valueCode:string, valueName:string, dimensionId:int, dimensionName:string, dimensionSingular:string, dimensionLabel:string, dimensionCsvLabel:string}, valueIds: list<int>}
 	 * @throws DoesNotExistException bei unbekanntem oder fremdem Wert
 	 */
 	private function resolveSource(string $userId, int $valueId): array {
@@ -198,6 +198,9 @@ class BudgetOverviewService {
 				'dimensionId' => $dimensionId,
 				'dimensionName' => (string)$dimension->getName(),
 				'dimensionSingular' => (string)$dimension->getSingular(),
+				// Anzeigename für Druck und CSV; die unbenannte Standarddimension heißt „Kostenstellen“
+				'dimensionLabel' => $this->dimensions->label($dimension),
+				'dimensionCsvLabel' => $this->dimensions->csvLabel($dimension),
 			],
 			'valueIds' => $valueIds,
 		];

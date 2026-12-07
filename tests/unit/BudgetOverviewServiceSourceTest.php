@@ -113,6 +113,8 @@ class BudgetOverviewServiceSourceTest extends TestCase {
 			$this->value(8, '2027', 'Budget 2027', false),
 			$this->value(9, 'JUG', 'Jugend'),
 		]);
+		$this->dimensions->method('label')->willReturnCallback(static fn (Dimension $d): string => $d->getName() ?: 'Kostenstellen');
+		$this->dimensions->method('csvLabel')->willReturnCallback(static fn (Dimension $d): string => $d->getName() ?: 'Kostenstellen');
 		$this->dimensions->method('valueDimensions')->willReturn($ofValue);
 		$this->dimensions->method('ensureDefault')->willReturn($standard);
 		$this->dimensions->method('resolve')->willReturnCallback(
@@ -189,6 +191,8 @@ class BudgetOverviewServiceSourceTest extends TestCase {
 			'dimensionId' => self::DIM_BUDGETJAHR,
 			'dimensionName' => 'Budgetjahre',
 			'dimensionSingular' => 'Budgetjahr',
+			'dimensionLabel' => 'Budgetjahre',
+			'dimensionCsvLabel' => 'Budgetjahre',
 		], $result['source']);
 	}
 
