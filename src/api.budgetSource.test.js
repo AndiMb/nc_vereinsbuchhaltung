@@ -28,6 +28,21 @@ describe('Finanzplan-URLs mit und ohne Quelle', () => {
 		expect(api.exportBudgetUnallocatedUrl(5, 20)).toBe('/apps/vereinsbuchhaltung/api/export/budget-unallocated?period=5&source=20')
 	})
 
+	it('Gliederungsbericht: source nur als Zahl anhängen', () => {
+		expect(api.gliederungsberichtCsvUrl('5', 3, 7)).toMatch(/template=5&period=3&source=7$/)
+		expect(api.gliederungsberichtUrl('5', 3, 7)).toMatch(/template=5&period=3&source=7$/)
+		expect(api.gliederungsberichtPdfUrl('5', 3, 7)).toMatch(/template=5&period=3&source=7$/)
+		expect(api.gliederungsberichtPdfUrl('5', 3, null)).not.toMatch(/source=/)
+		expect(api.gliederungsberichtCsvUrl('5', 3)).not.toMatch(/source=/)
+	})
+
+	it('structuredReport schickt source nur mit gewähltem Wert', async () => {
+		await api.structuredReport('5', 3, 7)
+		expect(axios.get).toHaveBeenLastCalledWith('/apps/vereinsbuchhaltung/api/report/structured', { params: { template: '5', period: 3, source: 7 } })
+		await api.structuredReport('5', 3)
+		expect(axios.get.mock.lastCall[1].params.source).toBeUndefined()
+	})
+
 	it('schickt source an /budget nur mit gewähltem Wert', async () => {
 		await api.budget(5, null, 'actual', null)
 		expect(axios.get).toHaveBeenLastCalledWith('/apps/vereinsbuchhaltung/api/budget', { params: { period: 5, compare: undefined, basis: 'actual', source: undefined } })

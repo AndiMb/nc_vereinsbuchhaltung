@@ -5189,5 +5189,9 @@ OC.L10N.register("vereinsbuchhaltung", {
 	"Zeilenbetrag": "Regelbedrag",
 	"davon ohne Zuordnung": "waarvan niet toegewezen",
 	"Buchungszeilen konnten nicht geladen werden": "Boekingsregels konden niet worden geladen",
-	"Alle Buchungen des Zeitraums haben eine Zuordnung in „{dimension}“.": "Alle boekingen van de periode hebben een toewijzing in „{dimension}”."
+	"Alle Buchungen des Zeitraums haben eine Zuordnung in „{dimension}“.": "Alle boekingen van de periode hebben een toewijzing in „{dimension}”.",
+	"_Eine Spalte eines früheren Zeitraums ist ausgeblendet._::_%n Spalten früherer Zeiträume sind ausgeblendet._": [
+		"Eén kolom van een eerdere periode is verborgen.",
+		"%n kolommen van eerdere perioden zijn verborgen."
+	]
 }, "nplurals=2; plural=(n != 1);");

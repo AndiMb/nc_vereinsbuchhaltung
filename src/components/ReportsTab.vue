@@ -851,104 +851,14 @@
 					{{ t('Keine Einnahmen-/Ausgabenkonten vorhanden.') }}
 				</p>
 
-				<!-- Nicht zugeordnet (#381): was der Zeitraum auf Erfolgskonten bucht,
-				     ohne dass es (voll) einem Wert der gewählten Dimension zugeordnet
-				     ist. Die Buchungszeilen kommen erst beim ersten Aufklappen. -->
-				<div v-if="budgetData && budgetData.unallocated" class="vbh-budget-unallocated">
-					<div class="vbh-sectionhead">
-						<h4>{{ tRaw('Nicht zugeordnet (gebucht in {period})', { period: budgetData.label }) }}</h4>
-						<a
-							v-if="budgetData.unallocated.accounts.length && budgetSourceId !== null"
-							:href="unallocatedCsvUrl"
-							download
-							class="vbh-export-btn"><NcIconSvgWrapper :path="mdiDownload" :size="16" inline /> {{ t('Als CSV') }}</a>
-					</div>
-					<template v-if="budgetData.unallocated.accounts.length">
-						<div class="vbh-totals">
-							<div class="vbh-total pos">
-								<span>{{ t('Einnahmen') }}</span>
-								<strong>{{ formatMoney(budgetData.unallocated.income) }}</strong>
-							</div>
-							<div class="vbh-total neg">
-								<span>{{ t('Ausgaben') }}</span>
-								<strong>{{ formatMoney(budgetData.unallocated.expense) }}</strong>
-							</div>
-						</div>
-						<div class="vbh-tablecard">
-							<table class="vbh-table">
-								<thead>
-									<tr>
-										<th class="nowrap">
-											{{ t('Nr.') }}
-										</th><th>{{ t('Konto') }}</th><th class="num">
-											{{ t('Betrag') }}
-										</th>
-									</tr>
-								</thead>
-								<tbody>
-									<template v-for="a in budgetData.unallocated.accounts" :key="a.accountId">
-										<tr
-											class="vbh-ccrow"
-											tabindex="0"
-											:aria-expanded="unallocatedOpen[a.accountId] ? 'true' : 'false'"
-											@click="toggleUnallocated(a.accountId)"
-											@keyup.enter="toggleUnallocated(a.accountId)">
-											<td class="nowrap">
-												<span class="vbh-caret" :class="{ open: unallocatedOpen[a.accountId] }">›</span> {{ a.number }}
-											</td>
-											<td>{{ a.name }}</td>
-											<td class="num">
-												{{ formatMoney(a.amount) }}
-											</td>
-										</tr>
-										<tr v-if="unallocatedOpen[a.accountId]" class="vbh-ccdetail">
-											<td colspan="3">
-												<table v-if="unallocatedLinesOf(a.accountId).length" class="vbh-table vbh-subtable">
-													<thead>
-														<tr>
-															<th class="nowrap">
-																{{ t('Datum') }}
-															</th><th class="num vbh-col-hide-sm">
-																{{ t('Nr.') }}
-															</th><th>{{ t('Buchungstext') }}</th><th class="num vbh-col-hide-sm">
-																{{ t('Zeilenbetrag') }}
-															</th><th class="num">
-																{{ t('davon ohne Zuordnung') }}
-															</th>
-														</tr>
-													</thead>
-													<tbody>
-														<tr v-for="l in unallocatedLinesOf(a.accountId)" :key="l.lineId">
-															<td class="nowrap">
-																{{ formatDate(l.date) }}
-															</td>
-															<td class="num vbh-col-hide-sm">
-																{{ l.entryNo }}
-															</td>
-															<td class="vbh-purpose" :title="l.description">
-																<span class="vbh-clamp">{{ l.description }}</span>
-															</td>
-															<td class="num vbh-col-hide-sm">
-																{{ formatMoney(l.lineAmount) }}
-															</td>
-															<td class="num">
-																{{ formatMoney(l.rest) }}
-															</td>
-														</tr>
-													</tbody>
-												</table>
-												<NcLoadingIcon v-else-if="unallocatedLoading" :name="t('Wird geladen…')" />
-											</td>
-										</tr>
-									</template>
-								</tbody>
-							</table>
-						</div>
-					</template>
-					<p v-else class="vbh-empty">
-						{{ unallocatedEmptyText }}
-					</p>
-				</div>
+				<!-- Nicht zugeordnet (#381): der Block lädt seine Buchungszeilen selbst. -->
+				<UnallocatedBlock
+					v-if="budgetData && budgetData.source && budgetData.unallocated"
+					:periodId="budgetData.periodId"
+					:periodLabel="budgetData.label"
+					:source="budgetData.source"
+					:unallocated="budgetData.unallocated"
+					:csvUrl="budgetSourceId !== null ? unallocatedCsvUrl : null" />
 
 				<!-- PLAN-STÄNDE (Snapshots) -->
 				<div v-if="budgetData" class="vbh-snapblock">
@@ -1169,7 +1079,6 @@ import NcButton from '@nextcloud/vue/components/NcButton'
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
 import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
 import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
-import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import NcModal from '@nextcloud/vue/components/NcModal'
 import NcSelect from '@nextcloud/vue/components/NcSelect'
 import BookingCostCenterPanel from './BookingCostCenterPanel.vue'
@@ -1179,6 +1088,7 @@ import CostCenterBudgetDialog from './CostCenterBudgetDialog.vue'
 import CostCenterPanel from './CostCenterPanel.vue'
 import SphereAssignPanel from './SphereAssignPanel.vue'
 import StructuredReportView from './StructuredReportView.vue'
+import UnallocatedBlock from './UnallocatedBlock.vue'
 import api from '../api.js'
 import { useAccounts } from '../composables/useAccounts.js'
 import { useAuth } from '../composables/useAuth.js'
@@ -1188,7 +1098,7 @@ import { useConfirm } from '../composables/useConfirm.js'
 import { useDimensions } from '../composables/useDimensions.js'
 import { usePeriods } from '../composables/usePeriods.js'
 import { useSort } from '../composables/useSort.js'
-import { budgetSourceOptions } from '../lib/budgetSource.js'
+import { budgetSourceOptions, sourceHeading, sourceValueLabel } from '../lib/budgetSource.js'
 import { loadChart } from '../lib/chartLoader.js'
 import { chartTheme, onThemeChange, withAlpha } from '../lib/chartTheme.js'
 import { clubToday } from '../lib/clubTime.js'
@@ -1199,7 +1109,7 @@ import { statementRowKeys } from '../lib/rowKeys.js'
 
 export default {
 	name: 'ReportsTab',
-	components: { NcButton, NcActions, NcActionInput, NcActionLink, NcCheckboxRadioSwitch, NcEmptyContent, NcIconSvgWrapper, NcLoadingIcon, NcModal, NcSelect, BookingCostCenterPanel, CostCenterBudgetDialog, BudgetTreeTable, CostCenterAllocationReport, CostCenterPanel, SphereAssignPanel, StructuredReportView },
+	components: { NcButton, NcActions, NcActionInput, NcActionLink, NcCheckboxRadioSwitch, NcEmptyContent, NcIconSvgWrapper, NcModal, NcSelect, BookingCostCenterPanel, CostCenterBudgetDialog, BudgetTreeTable, CostCenterAllocationReport, CostCenterPanel, SphereAssignPanel, StructuredReportView, UnallocatedBlock },
 	props: {
 		// Kostenstellen-Modus (group|account|manual), gesteuert ueber den
 		// Gruppierungs-Waehler in der Kopfzeile (nur reportView==='costcenters').
@@ -1326,11 +1236,6 @@ export default {
 			allocationRefreshKey: 0,
 			ccBudgetOpen: false,
 			// „Nicht zugeordnet“ im Finanzplan (#381): aufgeklappte Konten und die
-			// Buchungszeilen, einmal geladen je Zeitraum und Quelle (unallocatedKey)
-			unallocatedOpen: {},
-			unallocatedLines: null,
-			unallocatedLoading: false,
-			unallocatedRequest: 0,
 		}
 	},
 
@@ -1376,29 +1281,12 @@ export default {
 		},
 
 		/** „2028 Budget 2028“ – Kürzel und Name des gewählten Werts */
-		budgetSourceValueLabel() {
-			const src = this.budgetData?.source
-			if (!src) { return '' }
-			return src.valueCode ? `${src.valueCode} ${src.valueName}` : src.valueName
-		},
+		budgetSourceValueLabel() { return sourceValueLabel(this.budgetData?.source) },
 
 		/** Zusatz zur Überschrift; die unbenannte Standarddimension heißt wie bisher „Kostenstellen“. */
-		budgetSourceHeading() {
-			const src = this.budgetData?.source
-			if (!src) { return '' }
-			return this.tRaw('Ist aus {dimension}: {value}, alle Buchungszeiträume', { dimension: src.dimensionName || this.t('Kostenstellen'), value: this.budgetSourceValueLabel })
-		},
-
-		// Ohne Artikel, damit der Satz zu jedem Dimensionsnamen passt; die
-		// unbenannte Standarddimension heißt wie in der Überschrift „Kostenstellen“.
-		unallocatedEmptyText() {
-			const dimension = this.budgetData?.source?.dimensionName || this.t('Kostenstellen')
-			return this.tRaw('Alle Buchungen des Zeitraums haben eine Zuordnung in „{dimension}“.', { dimension })
-		},
+		budgetSourceHeading() { return sourceHeading(this.budgetData?.source, this.tRaw, this.t) },
 
 		unallocatedCsvUrl() { return api.exportBudgetUnallocatedUrl(this.budgetData?.periodId, this.budgetSourceId) },
-		// Zeitraum und Quelle der angezeigten Daten; ändert sich eins, gilt der Zwischenspeicher nicht mehr.
-		unallocatedKey() { return this.budgetData?.source ? `${this.budgetData.periodId}:${this.budgetData.source.valueId}` : null },
 		budgetCompareOptions() {
 			const own = this.budgetData?.periodId
 			return [
@@ -1539,21 +1427,6 @@ export default {
 	},
 
 	watch: {
-		// „Nicht zugeordnet“ (#381): neuer Zeitraum oder neue Quelle – zu und vergessen.
-		// Lädt App.vue denselben Stand neu (z. B. nach einer Buchung), gelten die
-		// Zeilen ebenfalls nicht mehr; offene Konten laden sie dann sofort nach.
-		budgetData(next, prev) {
-			const sameKey = prev?.source && next?.source && prev.periodId === next.periodId && prev.source.valueId === next.source.valueId
-			this.unallocatedRequest++
-			this.unallocatedLoading = false
-			this.unallocatedLines = null
-			if (!sameKey) {
-				this.unallocatedOpen = {}
-			} else if (Object.values(this.unallocatedOpen).some(Boolean)) {
-				this.loadUnallocated()
-			}
-		},
-
 		trendChartVisible(v) {
 			if (v) { this.loadMultiyearTrend() }
 		},
@@ -1791,31 +1664,6 @@ export default {
 		},
 
 		budgetPrintUrl(depth) { return api.exportFinanzplanUrl(this.selectedPeriodId, depth, this.budgetCompareId, this.budgetCompareBasis, this.budgetSourceId) },
-
-		toggleUnallocated(accountId) {
-			this.unallocatedOpen = { ...this.unallocatedOpen, [accountId]: !this.unallocatedOpen[accountId] }
-			if (this.unallocatedOpen[accountId] && this.unallocatedLines === null) { this.loadUnallocated() }
-		},
-
-		// Alle nicht zugeordneten Zeilen des Zeitraums auf einmal; angezeigt wird je Konto gefiltert.
-		async loadUnallocated() {
-			if (!this.unallocatedKey || this.unallocatedLoading) { return }
-			// Der budgetData-Watcher zählt hoch: eine ältere Antwort gehört dann nicht mehr hierher.
-			const request = ++this.unallocatedRequest
-			this.unallocatedLoading = true
-			try {
-				const { data } = await api.budgetUnallocated(this.budgetData.periodId, this.budgetData.source.valueId)
-				if (request === this.unallocatedRequest) { this.unallocatedLines = data.lines }
-			} catch (e) {
-				if (request === this.unallocatedRequest) { showError(this.errMsg(e, this.t('Buchungszeilen konnten nicht geladen werden'))) }
-			} finally {
-				if (request === this.unallocatedRequest) { this.unallocatedLoading = false }
-			}
-		},
-
-		unallocatedLinesOf(accountId) {
-			return (this.unallocatedLines || []).filter((l) => l.accountId === accountId)
-		},
 
 		setCompareBasis(basis) {
 			this.$emit('budget-compare-changed', { compare: this.budgetCompareId, basis })

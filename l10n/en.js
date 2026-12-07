@@ -5189,5 +5189,9 @@ OC.L10N.register("vereinsbuchhaltung", {
 	"Zeilenbetrag": "Line amount",
 	"davon ohne Zuordnung": "thereof unallocated",
 	"Buchungszeilen konnten nicht geladen werden": "Posting lines could not be loaded",
-	"Alle Buchungen des Zeitraums haben eine Zuordnung in „{dimension}“.": "All bookings of the period have an assignment in “{dimension}”."
+	"Alle Buchungen des Zeitraums haben eine Zuordnung in „{dimension}“.": "All bookings of the period have an assignment in “{dimension}”.",
+	"_Eine Spalte eines früheren Zeitraums ist ausgeblendet._::_%n Spalten früherer Zeiträume sind ausgeblendet._": [
+		"One column of an earlier period is hidden.",
+		"%n columns of earlier periods are hidden."
+	]
 }, "nplurals=2; plural=(n != 1);");

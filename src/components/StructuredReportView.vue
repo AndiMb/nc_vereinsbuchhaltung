@@ -1,7 +1,7 @@
 <template>
 	<div class="vbh-structured">
 		<div class="vbh-sectionhead">
-			<h4>{{ t('Gliederungsbericht') }}{{ headPeriod ? ' ' + headPeriod.label : '' }}</h4>
+			<h4>{{ t('Gliederungsbericht') }}{{ headPeriod ? ' ' + headPeriod.label : '' }}{{ headingSource ? ' · ' + headingSource : '' }}</h4>
 			<div class="vbh-structured-actions">
 				<a
 					v-if="selected"
@@ -39,6 +39,18 @@
 					:inputLabel="t('Vorlage')"
 					@update:modelValue="selectTemplate($event && $event.id)" />
 			</div>
+			<!-- „Ist aus“ (#381): Buchungen des Zeitraums oder ein Dimensionswert
+			     über alle Buchungszeiträume; nur in der Tabelle, die visuelle
+			     Ansicht bleibt beim Buchungs-Ist. NcSelect kennt keine Gruppen,
+			     die Dimension steht deshalb vorn im Eintrag. -->
+			<label v-if="templates.length && showSourceSelect" class="vbh-budget-compare-period vbh-budget-source">{{ t('Ist aus') }}
+				<NcSelect
+					:modelValue="sourceOption"
+					:options="sourceSelectOptions"
+					label="label"
+					:clearable="false"
+					@update:modelValue="selectSource($event ? $event.id : null)" />
+			</label>
 			<div
 				v-if="templates.length"
 				class="vbh-segmented vbh-structured-view"
@@ -135,6 +147,12 @@
 			<NcNoteCard v-for="w in (report && selected ? report.warnings : [])" :key="w.code" type="warning">
 				{{ w.message }}
 			</NcNoteCard>
+			<p v-if="report && selected && report.source" class="vbh-hint">
+				{{ tRaw('„Ist“ zeigt alle Beträge, die {value} zugeordnet sind – unabhängig vom Buchungsdatum. Das sind keine Kassenzu- oder -abflüsse des Zeitraums.', { value: sourceLabel }) }}
+			</p>
+			<p v-if="report && selected && report.hiddenColumns > 0" class="vbh-hint">
+				{{ n('Eine Spalte eines früheren Zeitraums ist ausgeblendet.', '%n Spalten früherer Zeiträume sind ausgeblendet.', report.hiddenColumns) }}
+			</p>
 
 			<NcLoadingIcon v-if="loading && !report" :size="32" />
 			<div v-else-if="report && selected" class="vbh-tablecard">
@@ -179,6 +197,15 @@
 					</tbody>
 				</table>
 			</div>
+
+			<!-- Nicht zugeordnet (#381): der Block lädt seine Buchungszeilen selbst. -->
+			<UnallocatedBlock
+				v-if="report && selected && report.source && report.unallocated"
+				:periodId="report.period.id"
+				:periodLabel="report.period.label"
+				:source="report.source"
+				:unallocated="report.unallocated"
+				:csvUrl="shownSource !== null ? api.exportBudgetUnallocatedUrl(report.period.id, shownSource) : null" />
 		</template>
 
 		<ReportTemplateDialog
@@ -194,7 +221,7 @@
 <script>
 import { mdiDelete, mdiDownload, mdiFilePdfBox, mdiFileRestore, mdiFileTreeOutline, mdiPlus, mdiPrinter } from '@mdi/js'
 import { showError, showSuccess, showWarning } from '@nextcloud/dialogs'
-import { toRefs } from 'vue'
+import { toRef, toRefs } from 'vue'
 import NcActionButton from '@nextcloud/vue/components/NcActionButton'
 import NcActions from '@nextcloud/vue/components/NcActions'
 import NcButton from '@nextcloud/vue/components/NcButton'
@@ -205,10 +232,14 @@ import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
 import NcSelect from '@nextcloud/vue/components/NcSelect'
 import ReportTemplateDialog from './ReportTemplateDialog.vue'
 import StructuredReportVisual from './StructuredReportVisual.vue'
+import UnallocatedBlock from './UnallocatedBlock.vue'
 import api from '../api.js'
 import { useAuth } from '../composables/useAuth.js'
+import { useBookingCostCenters } from '../composables/useBookingCostCenters.js'
 import { useConfirm } from '../composables/useConfirm.js'
+import { useDimensions } from '../composables/useDimensions.js'
 import { usePeriods } from '../composables/usePeriods.js'
+import { budgetSourceOptions, sourceHeading, sourceValueLabel } from '../lib/budgetSource.js'
 import { errMsg, formatMoney, trendClass } from '../lib/format.js'
 import { starterDefinition } from '../lib/reportDefinition.js'
 
@@ -222,7 +253,7 @@ const STORAGE_KEY = 'vbh.structuredReport.template'
  */
 export default {
 	name: 'StructuredReportView',
-	components: { NcActionButton, NcActions, NcButton, NcEmptyContent, NcIconSvgWrapper, NcLoadingIcon, NcNoteCard, NcSelect, ReportTemplateDialog, StructuredReportVisual },
+	components: { NcActionButton, NcActions, NcButton, NcEmptyContent, NcIconSvgWrapper, NcLoadingIcon, NcNoteCard, NcSelect, ReportTemplateDialog, StructuredReportVisual, UnallocatedBlock },
 	props: {
 		refreshKey: { type: Number, default: 0 },
 		isMobile: { type: Boolean, required: true },
@@ -238,8 +269,15 @@ export default {
 	setup() {
 		const auth = useAuth()
 		const periods = usePeriods()
+		const dimensions = useDimensions()
+		const bookingCostCenters = useBookingCostCenters()
 		return {
+			api,
 			canWrite: auth.canWrite,
+			// Dimensionen und ihre Werte für die Auswahl „Ist aus“ (#381)
+			dimensions: toRef(dimensions.state, 'dimensions'),
+			bookingCostCenters: toRef(bookingCostCenters.state, 'bookingCostCenters'),
+			costCentersEnabled: toRef(bookingCostCenters.state, 'enabled'),
 			...toRefs(periods.state),
 			askConfirm: useConfirm().askConfirm,
 		}
@@ -260,6 +298,8 @@ export default {
 			groups: [],
 			templateId: localStorage.getItem(STORAGE_KEY) || '',
 			report: null,
+			// Gewählter Dimensionswert für „Ist aus“ (#381): ID oder null (Buchungen des Zeitraums)
+			reportSource: null,
 			loading: false,
 			// { template, isNew } solange der Editor offen ist
 			editor: null,
@@ -297,7 +337,7 @@ export default {
 			if (this.view === 'visual') {
 				return api.gliederungsberichtVisuellUrl(this.templateId, this.selectedPeriodId, this.visualState.asOf, this.visualState.basis)
 			}
-			return api.gliederungsberichtUrl(this.templateId, this.selectedPeriodId)
+			return api.gliederungsberichtUrl(this.templateId, this.selectedPeriodId, this.shownSource)
 		},
 
 		pdfUrl() {
@@ -305,14 +345,40 @@ export default {
 			if (this.view === 'visual') {
 				return api.gliederungsberichtVisuellPdfUrl(this.templateId, this.selectedPeriodId, this.visualState.asOf, this.visualState.basis)
 			}
-			return api.gliederungsberichtPdfUrl(this.templateId, this.selectedPeriodId)
+			return api.gliederungsberichtPdfUrl(this.templateId, this.selectedPeriodId, this.shownSource)
 		},
 
-		csvUrl() { return api.gliederungsberichtCsvUrl(this.templateId, this.selectedPeriodId) },
+		csvUrl() { return api.gliederungsberichtCsvUrl(this.templateId, this.selectedPeriodId, this.shownSource) },
+
+		// Die Quelle für Druck, PDF und CSV der Tabelle: nur, solange die
+		// angezeigten Daten und die Auswahl übereinstimmen.
+		shownSource() {
+			const shown = this.report?.source?.valueId ?? null
+			return shown !== null && shown === this.reportSource ? shown : null
+		},
+
+		/** Auswahl „Ist aus“; NcSelect kennt keine Gruppen, also steht die Dimension vorn. */
+		sourceSelectOptions() {
+			return budgetSourceOptions(this.dimensions, this.bookingCostCenters, this.tRaw)
+				.map((o) => (o.group ? { id: o.id, label: `${o.group}: ${o.label}` } : o))
+		},
+
+		sourceOption() { return this.sourceSelectOptions.find((o) => o.id === this.reportSource) ?? this.sourceSelectOptions[0] },
+
+		// Gewählt bleibt gewählt: auch ohne Kostenstellen-Funktion muss man zurück können.
+		showSourceSelect() {
+			return this.view === 'table' && ((this.costCentersEnabled && this.sourceSelectOptions.length > 1) || !!this.report?.source)
+		},
+
+		sourceLabel() { return sourceValueLabel(this.report?.source) },
+
+		headingSource() { return this.view === 'table' ? sourceHeading(this.report?.source, this.tRaw, this.t) : '' },
 	},
 
 	watch: {
 		selectedPeriodId() {
+			// Ein Wert passt nicht zu jedem Zeitraum: zurück auf die Buchungen, vor dem Laden.
+			this.reportSource = null
 			if (this.view === 'table') { this.loadReport() }
 		},
 
@@ -365,18 +431,35 @@ export default {
 		async loadReport() {
 			if (!this.templateId) { return }
 			const no = ++this.requestNo
+			// Die Quelle dieser Anfrage – die Auswahl kann sich ändern, bevor die Antwort da ist.
+			const source = this.reportSource
 			this.loading = true
+			let retry = false
 			try {
-				const { data } = await api.structuredReport(this.templateId, this.selectedPeriodId)
+				const { data } = await api.structuredReport(this.templateId, this.selectedPeriodId, source)
 				if (no === this.requestNo) { this.report = data }
 			} catch (e) {
 				if (no === this.requestNo) {
 					this.report = null
 					showError(errMsg(e, this.t('Gliederungsbericht konnte nicht geladen werden')))
+					// Gewählter Wert inzwischen gelöscht (404): zurück auf die Buchungen
+					// des Zeitraums, statt bei jedem Laden zu scheitern. Nur, wenn diese
+					// Anfrage eine Quelle hatte und sie noch gewählt ist.
+					if (source !== null && this.reportSource === source && e?.response?.status === 404) {
+						this.reportSource = null
+						retry = true
+					}
 				}
 			} finally {
 				if (no === this.requestNo) { this.loading = false }
 			}
+			if (retry) { await this.loadReport() }
+		},
+
+		selectSource(id) {
+			if ((id ?? null) === this.reportSource) { return }
+			this.reportSource = id ?? null
+			if (this.view === 'table') { this.loadReport() }
 		},
 
 		selectTemplate(id) {

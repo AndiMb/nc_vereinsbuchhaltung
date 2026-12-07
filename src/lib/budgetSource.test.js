@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { budgetSourceOptions } from './budgetSource.js'
+import { budgetSourceOptions, sourceHeading, sourceValueLabel } from './budgetSource.js'
 
 // Auswahl „Ist aus“ im Finanzplan (#381): die Buchungen des Zeitraums oder ein
 // Dimensionswert über alle Buchungszeiträume.
@@ -62,5 +62,23 @@ describe('budgetSourceOptions', () => {
 	it('lässt Dimensionen ohne Werte weg', () => {
 		const options = budgetSourceOptions([KST, BJ, LEER], [B28], t)
 		expect(options.map((o) => o.group)).toEqual([undefined, 'Budgetjahre'])
+	})
+})
+
+describe('sourceValueLabel und sourceHeading', () => {
+	it('zeigt Kürzel und Namen, ohne Kürzel nur den Namen', () => {
+		expect(sourceValueLabel({ valueCode: '2028', valueName: 'Budget 2028' })).toBe('2028 Budget 2028')
+		expect(sourceValueLabel({ valueCode: '', valueName: 'Jugend' })).toBe('Jugend')
+	})
+
+	it('bildet die Überschrift, die unbenannte Dimension heißt „Kostenstellen“', () => {
+		expect(sourceHeading({ valueCode: '2028', valueName: 'Budget 2028', dimensionName: null }, t, t))
+			.toBe('Ist aus Kostenstellen: 2028 Budget 2028, alle Buchungszeiträume')
+		expect(sourceHeading({ valueCode: '', valueName: 'Jugend', dimensionName: 'Projekte' }, t, t))
+			.toBe('Ist aus Projekte: Jugend, alle Buchungszeiträume')
+	})
+
+	it('liefert ohne Quelle einen leeren Text', () => {
+		expect(sourceHeading(null, t, t)).toBe('')
 	})
 })
