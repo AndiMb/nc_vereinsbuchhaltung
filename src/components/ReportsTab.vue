@@ -1389,12 +1389,11 @@ export default {
 			return this.tRaw('Ist aus {dimension}: {value}, alle Buchungszeiträume', { dimension: src.dimensionName || this.t('Kostenstellen'), value: this.budgetSourceValueLabel })
 		},
 
+		// Ohne Artikel, damit der Satz zu jedem Dimensionsnamen passt; die
+		// unbenannte Standarddimension heißt wie in der Überschrift „Kostenstellen“.
 		unallocatedEmptyText() {
-			const singular = this.budgetData?.source?.dimensionSingular
-			// „einem Kostenstelle“ wäre falsch: die unbenannte Standarddimension behält ihren eigenen Satz.
-			return singular
-				? this.tRaw('Alle Buchungen des Zeitraums sind einem {singular} zugeordnet.', { singular })
-				: this.t('Alle Buchungen des Zeitraums sind einer Kostenstelle zugeordnet.')
+			const dimension = this.budgetData?.source?.dimensionName || this.t('Kostenstellen')
+			return this.tRaw('Alle Buchungen des Zeitraums haben eine Zuordnung in „{dimension}“.', { dimension })
 		},
 
 		unallocatedCsvUrl() { return api.exportBudgetUnallocatedUrl(this.budgetData?.periodId, this.budgetSourceId) },

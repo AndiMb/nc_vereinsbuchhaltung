@@ -3444,15 +3444,19 @@ export default {
 
 		// --- Finanzplan / Budget ---
 		async loadBudget() {
+			// Die Quelle dieser Anfrage – die Auswahl kann sich ändern, bevor die Antwort da ist.
+			const source = this.budgetSource
 			try {
-				const { data } = await api.budget(this.selectedPeriodId, this.budgetCompare, this.budgetCompareBasis, this.budgetSource)
+				const { data } = await api.budget(this.selectedPeriodId, this.budgetCompare, this.budgetCompareBasis, source)
 				this.budgetData = data
 				await this.loadBudgetSnapshots()
 			} catch (e) {
 				showError(this.errMsg(e, this.t('Finanzplan konnte nicht geladen werden')))
 				// Gewählter Wert inzwischen gelöscht (404): zurück auf die
 				// Buchungen des Zeitraums, statt bei jedem Laden zu scheitern.
-				if (this.budgetSource !== null && e?.response?.status === 404) {
+				// Nur, wenn diese Anfrage eine Quelle hatte und sie noch gewählt
+				// ist – eine späte Antwort darf keine neuere Auswahl zurücksetzen.
+				if (source !== null && this.budgetSource === source && e?.response?.status === 404) {
 					this.budgetSource = null
 					await this.loadBudget()
 				}

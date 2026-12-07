@@ -5186,7 +5186,6 @@ OC.L10N.register("vereinsbuchhaltung", {
 	"Als CSV": "As CSV",
 	"Zeilenbetrag": "Line amount",
 	"davon ohne Zuordnung": "thereof unallocated",
-	"Alle Buchungen des Zeitraums sind einem {singular} zugeordnet.": "All postings of the period are allocated to a {singular}.",
-	"Alle Buchungen des Zeitraums sind einer Kostenstelle zugeordnet.": "All postings of the period are allocated to a cost centre.",
-	"Buchungszeilen konnten nicht geladen werden": "Posting lines could not be loaded"
+	"Buchungszeilen konnten nicht geladen werden": "Posting lines could not be loaded",
+	"Alle Buchungen des Zeitraums haben eine Zuordnung in „{dimension}“.": "All bookings of the period have an assignment in “{dimension}”."
 }, "nplurals=2; plural=(n != 1);");

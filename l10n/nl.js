@@ -5186,7 +5186,6 @@ OC.L10N.register("vereinsbuchhaltung", {
 	"Als CSV": "Als CSV",
 	"Zeilenbetrag": "Regelbedrag",
 	"davon ohne Zuordnung": "waarvan niet toegewezen",
-	"Alle Buchungen des Zeitraums sind einem {singular} zugeordnet.": "Alle boekingen van de periode zijn toegewezen aan een {singular}.",
-	"Alle Buchungen des Zeitraums sind einer Kostenstelle zugeordnet.": "Alle boekingen van de periode zijn toegewezen aan een kostenplaats.",
-	"Buchungszeilen konnten nicht geladen werden": "Boekingsregels konden niet worden geladen"
+	"Buchungszeilen konnten nicht geladen werden": "Boekingsregels konden niet worden geladen",
+	"Alle Buchungen des Zeitraums haben eine Zuordnung in „{dimension}“.": "Alle boekingen van de periode hebben een toewijzing in „{dimension}”."
 }, "nplurals=2; plural=(n != 1);");
