@@ -7,6 +7,7 @@ namespace OCA\Vereinsbuchhaltung\Service\Export;
 use OCA\Vereinsbuchhaltung\AppInfo\Application;
 use OCA\Vereinsbuchhaltung\Service\BudgetComparison;
 use OCA\Vereinsbuchhaltung\Service\BudgetOverviewService;
+use OCA\Vereinsbuchhaltung\Service\BudgetSource;
 use OCA\Vereinsbuchhaltung\Service\ClubClock;
 use OCA\Vereinsbuchhaltung\Service\ClubCurrency;
 use OCP\IAppConfig;
@@ -58,7 +59,7 @@ class FinanzplanRenderer {
 		$meta = [
 			PrintableReportPage::escape($this->depthLabel($depth)),
 			...($cmpHead === null ? [] : [PrintableReportPage::escape($this->l10n->t('Vergleich: %s', [$cmpHead]))]),
-			...($source === null ? [] : [PrintableReportPage::escape($this->l10n->t('Ist aus %s: %s, alle Buchungszeiträume', [$source['dimensionLabel'], $this->valueLabel($source)]))]),
+			...($source === null ? [] : [PrintableReportPage::escape($this->l10n->t('Ist aus %s: %s, alle Buchungszeiträume', [$source['dimensionLabel'], BudgetSource::valueLabel($source)]))]),
 			PrintableReportPage::escape($this->l10n->t('Erstellt am %s', [ReportFormat::date($this->clock->today())])),
 		];
 
@@ -82,39 +83,13 @@ class FinanzplanRenderer {
 			. '</tr>';
 		$h .= '</table></section>';
 		if ($source !== null && ($data['unallocated'] ?? null) !== null) {
-			$unallocated = $this->unallocatedSection($data['unallocated'], $period->getLabel(), $source['dimensionLabel']);
+			$unallocated = UnallocatedSection::html($this->l10n, $this->currency->symbol(), $data['unallocated'], $period->getLabel(), $source['dimensionLabel']);
 		}
 		$h .= BudgetMarks::legend($this->l10n);
 		// Nach der Legende, damit sie unmittelbar auf ihre Tabelle folgt
 		$h .= $unallocated;
 
 		return PrintableReportPage::document(($clubName !== '' ? $clubName . ' – ' : '') . $heading, $h);
-	}
-
-	/**
-	 * Abschnitt „Nicht zugeordnet“ (#381): was der Zeitraum bucht, ohne dass es
-	 * einem Wert der Dimension zugeordnet ist, je Konto und als Summen.
-	 *
-	 * @param array{income:int, expense:int, accounts: list<array{accountId:int, number:string, name:string, type:string, amount:int}>} $un
-	 */
-	private function unallocatedSection(array $un, string $periodLabel, string $dimensionLabel): string {
-		$h = '<section><h2>' . PrintableReportPage::escape($this->l10n->t('Nicht zugeordnet (gebucht in %s)', [$periodLabel])) . '</h2>';
-		if ($un['accounts'] === []) {
-			return $h . '<p>' . PrintableReportPage::escape($this->l10n->t('Alle Buchungen des Zeitraums haben eine Zuordnung in „%s“.', [$dimensionLabel])) . '</p></section>';
-		}
-		$h .= '<table><tr><th>' . $this->l10n->t('Konto') . '</th><th class="num">' . $this->l10n->t('Betrag') . '</th></tr>';
-		foreach ($un['accounts'] as $a) {
-			$h .= '<tr><td>' . PrintableReportPage::escape(trim($a['number'] . ' ' . $a['name'])) . '</td>'
-				. '<td class="num">' . ReportFormat::cents($a['amount'], $this->currency->symbol()) . '</td></tr>';
-		}
-		$h .= '<tr class="sum"><td>' . $this->l10n->t('Summe Einnahmen') . '</td><td class="num">' . ReportFormat::cents($un['income'], $this->currency->symbol()) . '</td></tr>'
-			. '<tr class="sum"><td>' . $this->l10n->t('Summe Ausgaben') . '</td><td class="num">' . ReportFormat::cents($un['expense'], $this->currency->symbol()) . '</td></tr>';
-		return $h . '</table></section>';
-	}
-
-	/** @param array{valueCode:string, valueName:string} $source */
-	private function valueLabel(array $source): string {
-		return $source['valueCode'] !== '' ? $source['valueCode'] . ' ' . $source['valueName'] : $source['valueName'];
 	}
 
 	/**

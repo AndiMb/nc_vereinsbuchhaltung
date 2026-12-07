@@ -6,12 +6,9 @@ namespace OCA\Vereinsbuchhaltung\Service;
 
 use OCA\Vereinsbuchhaltung\Db\Account;
 use OCA\Vereinsbuchhaltung\Db\AccountMapper;
-use OCA\Vereinsbuchhaltung\Db\BookingCostCenterMapper;
 use OCA\Vereinsbuchhaltung\Db\BudgetMapper;
 use OCA\Vereinsbuchhaltung\Db\JournalLineMapper;
-use OCA\Vereinsbuchhaltung\Db\LineAllocationMapper;
 use OCA\Vereinsbuchhaltung\Db\Period;
-use OCA\Vereinsbuchhaltung\Service\CostCenter\DimensionService;
 use OCP\AppFramework\Db\DoesNotExistException;
 
 /**
@@ -28,10 +25,8 @@ class BudgetOverviewService {
 		private BudgetMapper $budgetMapper,
 		private JournalLineMapper $lineMapper,
 		private PeriodService $periods,
-		// Ist aus einem Dimensionswert (#381); ohne diese drei gibt es keine Quelle.
-		private ?LineAllocationMapper $allocations = null,
-		private ?BookingCostCenterMapper $values = null,
-		private ?DimensionService $dimensions = null,
+		// Ist aus einem Dimensionswert (#381); ohne Resolver gibt es keine Quelle.
+		private ?BudgetSourceResolver $sources = null,
 	) {
 	}
 
@@ -61,14 +56,14 @@ class BudgetOverviewService {
 	 */
 	public function build(string $userId, ?int $periodId, ?int $compareId = 0, string $basis = BudgetComparison::BASIS_ACTUAL, ?int $sourceValueId = null): array {
 		$period = $this->periods->selectedOrCurrent($userId, $periodId);
-		$sourceInfo = $sourceValueId !== null ? $this->resolveSource($userId, $sourceValueId) : null;
+		$sourceInfo = $sourceValueId !== null ? $this->sourceResolver()->resolve($userId, $sourceValueId) : null;
 		// Mit Quelle gibt es keinen Vergleich, egal was `compare` sagt.
 		$compare = $sourceInfo !== null ? null : $this->comparePeriod($userId, $period, $compareId);
 		$basis = BudgetComparison::basis($basis);
 		$accounts = $this->accountMapper->findAll($userId);
 		$plan = $this->budgetMapper->findByPeriod($userId, (int)$period->getId());
 		$sums = $sourceInfo !== null
-			? $this->allocations->sumByAccountForValue($userId, $sourceInfo['source']['valueId'])
+			? $this->sourceResolver()->sums($userId, $sourceInfo['source']['valueId'])
 			: $this->lineMapper->sumResultByAccount($userId, $period->getStartDate(), $period->getEndDate());
 		$comparePlan = $compare !== null && $basis === BudgetComparison::BASIS_PLAN
 			? $this->budgetMapper->findByPeriod($userId, (int)$compare->getId()) : [];
@@ -109,7 +104,7 @@ class BudgetOverviewService {
 
 		$unallocated = null;
 		if ($sourceInfo !== null) {
-			$rest = $this->unallocatedFor($userId, $period, $accounts, $sourceInfo['valueIds']);
+			$rest = $this->sourceResolver()->unallocated($userId, $period, $accounts, $sourceInfo['valueIds']);
 			unset($rest['lines']);
 			$unallocated = $rest;
 		}
@@ -150,60 +145,13 @@ class BudgetOverviewService {
 	 */
 	public function unallocatedLines(string $userId, ?int $periodId, int $sourceValueId): array {
 		$period = $this->periods->selectedOrCurrent($userId, $periodId);
-		$info = $this->resolveSource($userId, $sourceValueId);
-		$rest = $this->unallocatedFor($userId, $period, $this->accountMapper->findAll($userId), $info['valueIds']);
+		$info = $this->sourceResolver()->resolve($userId, $sourceValueId);
+		$rest = $this->sourceResolver()->unallocated($userId, $period, $this->accountMapper->findAll($userId), $info['valueIds']);
 		return ['period' => $period, 'source' => $info['source'], 'lines' => $rest['lines']];
 	}
 
-	/**
-	 * @param iterable<Account> $accounts
-	 * @param list<int> $valueIds
-	 * @return array{income:int, expense:int, accounts: list<array{accountId:int, number:string, name:string, type:string, amount:int}>, lines: list<array{lineId:int, accountId:int, number:string, name:string, date:string, entryNo:?int, documentRef:?string, description:string, lineAmount:int, rest:int}>}
-	 */
-	private function unallocatedFor(string $userId, Period $period, iterable $accounts, array $valueIds): array {
-		$lines = $this->allocations->linesWithDimensionShare($userId, $period->getStartDate(), $period->getEndDate(), $valueIds);
-		return BudgetSource::unallocated($accounts, $lines);
-	}
-
-	/**
-	 * Wert, Dimension und alle Werte dieser Dimension (auch inaktive). Die
-	 * Dimension eines Werts ohne (gültige) Zuordnung ist die Standarddimension,
-	 * wie im Bericht „Kostenstellen“.
-	 *
-	 * @return array{source: array{valueId:int, valueCode:string, valueName:string, dimensionId:int, dimensionName:string, dimensionSingular:string, dimensionLabel:string, dimensionCsvLabel:string}, valueIds: list<int>}
-	 * @throws DoesNotExistException bei unbekanntem oder fremdem Wert
-	 */
-	private function resolveSource(string $userId, int $valueId): array {
-		if ($this->allocations === null || $this->values === null || $this->dimensions === null) {
-			throw new \LogicException('Quelle ohne Zuordnungs-, Werte- oder Dimensionsdienst');
-		}
-		$value = $this->values->find($valueId, $userId);
-		$ofValue = $this->dimensions->valueDimensions($userId);
-		$defaultId = $this->dimensions->ensureDefault($userId)->getId();
-		$dimensionId = $ofValue[$valueId] ?? $defaultId;
-		$dimension = $this->dimensions->resolve($userId, $dimensionId);
-
-		$valueIds = [];
-		foreach ($this->values->findAll($userId) as $candidate) {
-			if (($ofValue[$candidate->getId()] ?? $defaultId) === $dimensionId) {
-				$valueIds[] = $candidate->getId();
-			}
-		}
-
-		return [
-			'source' => [
-				'valueId' => $valueId,
-				'valueCode' => (string)$value->getCode(),
-				'valueName' => (string)$value->getName(),
-				'dimensionId' => $dimensionId,
-				'dimensionName' => (string)$dimension->getName(),
-				'dimensionSingular' => (string)$dimension->getSingular(),
-				// Anzeigename für Druck und CSV; die unbenannte Standarddimension heißt „Kostenstellen“
-				'dimensionLabel' => $this->dimensions->label($dimension),
-				'dimensionCsvLabel' => $this->dimensions->csvLabel($dimension),
-			],
-			'valueIds' => $valueIds,
-		];
+	private function sourceResolver(): BudgetSourceResolver {
+		return $this->sources ?? throw new \LogicException('Quelle ohne BudgetSourceResolver');
 	}
 
 	/**

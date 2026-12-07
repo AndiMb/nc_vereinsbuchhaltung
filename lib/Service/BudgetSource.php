@@ -21,6 +21,15 @@ use OCA\Vereinsbuchhaltung\Db\Account;
  */
 final class BudgetSource {
 	/**
+	 * Anzeigename des Werts: „2028 Budget 2028“, ohne Kürzel nur der Name.
+	 *
+	 * @param array{valueCode:string, valueName:string} $source
+	 */
+	public static function valueLabel(array $source): string {
+		return $source['valueCode'] !== '' ? $source['valueCode'] . ' ' . $source['valueName'] : $source['valueName'];
+	}
+
+	/**
 	 * Ist je budgetierbarem Konto aus den Zuordnungssummen eines Werts.
 	 * Nicht budgetierbare Konten fehlen im Ergebnis.
 	 *
