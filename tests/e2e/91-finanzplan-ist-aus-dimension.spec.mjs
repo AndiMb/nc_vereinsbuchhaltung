@@ -102,13 +102,12 @@ test.describe('Finanzplan: Ist aus Dimensionswert', () => {
 
 		const sourceSelect = section.locator('.vbh-budget-source')
 		await expect(sourceSelect).toContainText('Buchungen des Zeitraums')
-		// Per Tastatur wie pickNcSelectOption (kein Placeholder, daher das Suchfeld direkt):
+		// Per Tastatur wie pickNcSelectOption (kein Placeholder: erst den Umschalter öffnen, dann ins Suchfeld tippen):
 		// Mausklicks auf die Option fängt je nach Version das Floating-Label-Markup ab.
-		const search = sourceSelect.locator('input.vs__search')
-		await search.click()
-		await search.pressSequentially('2028', { delay: 20 })
+		await sourceSelect.locator('.vs__dropdown-toggle').click()
+		await page.keyboard.type('2028', { delay: 20 })
 		await page.locator('li.vs__dropdown-option', { hasText: `${DIMENSION}: 2028 Budget 2028 (alle Buchungszeiträume)` }).waitFor()
-		await search.press('Enter')
+		await page.keyboard.press('Enter')
 
 		await expect(section.locator('h4', { hasText: `Ist aus ${DIMENSION}: 2028 Budget 2028` })).toBeVisible()
 		const block = section.locator('.vbh-budget-unallocated')
