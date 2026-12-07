@@ -256,6 +256,7 @@
 					:reportData="reportData"
 					:budgetData="budgetData"
 					:budgetCompareBasis="budgetCompareBasis"
+					:budgetSource="budgetSource"
 					:budgetSnapshots="budgetSnapshots"
 					:auditEntries="auditEntries"
 					:auditLoading="auditLoading"
@@ -291,6 +292,7 @@
 					@openAccount="openAccountBookings"
 					@budgetChanged="loadBudget"
 					@budgetCompareChanged="setBudgetCompare"
+					@budgetSourceChanged="setBudgetSource"
 					@snapshotsChanged="loadBudgetSnapshots" />
 			</section>
 
@@ -775,6 +777,9 @@ export default {
 			// der Server), 0 = kein Vergleich, sonst die ID der Vergleichsperiode
 			budgetCompare: null,
 			budgetCompareBasis: 'actual',
+			// „Ist aus“ (#381): null = Buchungen des Zeitraums, sonst die ID eines
+			// Dimensionswerts (Ist über alle Buchungszeiträume, ohne Vergleich)
+			budgetSource: null,
 			budgetSnapshots: [],
 			snapshotView: { open: false, data: null },
 			busy: false,
@@ -1352,6 +1357,8 @@ export default {
 			// Ein neuer Zeitraum vergleicht wieder mit dem Zeitraum davor
 			this.budgetCompare = null
 			this.budgetCompareBasis = 'actual'
+			// … und nimmt das Ist wieder aus seinen eigenen Buchungen (#381)
+			this.budgetSource = null
 			this.busy = true
 			try {
 				const jobs = [this.loadBalances(), this.loadJournal(), this.loadSphereReport(), this.loadTransactions(this.selectedPeriodId)]
@@ -3438,15 +3445,28 @@ export default {
 		// --- Finanzplan / Budget ---
 		async loadBudget() {
 			try {
-				const { data } = await api.budget(this.selectedPeriodId, this.budgetCompare, this.budgetCompareBasis)
+				const { data } = await api.budget(this.selectedPeriodId, this.budgetCompare, this.budgetCompareBasis, this.budgetSource)
 				this.budgetData = data
 				await this.loadBudgetSnapshots()
-			} catch (e) { showError(this.errMsg(e, this.t('Finanzplan konnte nicht geladen werden'))) }
+			} catch (e) {
+				showError(this.errMsg(e, this.t('Finanzplan konnte nicht geladen werden')))
+				// Gewählter Wert inzwischen gelöscht (404): zurück auf die
+				// Buchungen des Zeitraums, statt bei jedem Laden zu scheitern.
+				if (this.budgetSource !== null && e?.response?.status === 404) {
+					this.budgetSource = null
+					await this.loadBudget()
+				}
+			}
 		},
 
 		setBudgetCompare({ compare, basis }) {
 			this.budgetCompare = compare
 			this.budgetCompareBasis = basis
+			this.loadBudget()
+		},
+
+		setBudgetSource(source) {
+			this.budgetSource = source ?? null
 			this.loadBudget()
 		},
 

@@ -1375,6 +1375,11 @@ span.vbh-attachment-name.vbh-attachment-name { font-size: 0.9em; color: var(--co
 
 .vbh-budget-compare-basis { display: flex; gap: 4px 12px; }
 
+/* „Ist aus“ einem Dimensionswert (#381): die Einträge sind länger als Periodennamen */
+.vbh-budget-source { min-width: min(320px, 100%); }
+
+.vbh-budget-unallocated { margin: 8px 0 16px; }
+
 .vbh-budgettree-counts { color: var(--color-text-maxcontrast); font-size: 0.9em; }
 
 .vbh-budgettree-name { display: flex; align-items: flex-start; gap: 4px; }
