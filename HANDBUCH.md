@@ -1444,16 +1444,36 @@ Dimension; Überschriften, Budget, Druck und CSV folgen der Auswahl. Im Tab Beri
 dann **Kostenstellen und Dimensionen**. Die Journal-Exportdatei (CSV) bekommt
 je Dimension eine eigene letzte Spalte, benannt nach der Dimension.
 
-**Was vorerst nur für die erste Dimension gilt:** Die Dimensionen sind in
-dieser Ausbaustufe bewusst einfach gehalten.
+**Vorgaben und Pflicht je Dimension:** Importregeln (und ihre Teile),
+Rechnungspositionen und Beitragsgruppen geben je aktiver Dimension einen Wert
+vor. Im Formular steht dafür je Dimension ein eigenes Auswahlfeld, beschriftet
+mit dem Namen der Dimension. Beim Bankimport bucht eine passende Regel den
+ganzen Betrag auf jeden nutzbaren Wert; die Zahlung einer Rechnung verteilt
+sich je Dimension auf die Positionen, und der Einzug nimmt die Vorgaben der
+Beitragsgruppe. In den Listen stehen die Kürzel mit „ · “ getrennt, die Spalte
+heißt bei mehreren Dimensionen **Vorgaben**. Ist eine Dimension oder ein Wert
+inzwischen deaktiviert, zeigt das Formular die Vorgabe als „Kostenträger:
+SOFE (deaktiviert)“ mit **Entfernen**; automatische Wege lassen sie still
+weg, die Vorgabe selbst bleibt gespeichert.
 
-- **Vorgaben** an Importregeln, Rechnungspositionen und Beitragsgruppen sowie
-  die Spalte *Kostenstelle* im **Sammelimport** beziehen sich nur auf die
-  erste Dimension (Kostenstellen). Weitere Dimensionen ordnen Sie beim
-  Buchen von Hand zu.
-- **Kostenstelle verpflichtend** (Kontodialog) und der Block
-  *Pflichtkonten mit offenem Betrag* beziehen sich nur auf die erste
-  Dimension.
+Im **Sammelimport** von Rechnungen hat jede weitere Dimension eine eigene
+Spalte, erkannt an der Bezeichnung in Einzahl oder Mehrzahl (z. B.
+*Kostenträger*). Die Spalte *Kostenstelle* gilt immer für die erste Dimension,
+auch nach deren Umbenennung; zusätzlich erkennt der Import die erste Dimension
+an ihrer neuen Bezeichnung. Heißt eine Dimension wie eine feste Spalte oder
+deren Alias, bekommt sie keine Spalte; tragen zwei Dimensionen dieselbe
+Überschrift, gilt die erste.
+
+Im **Kontodialog** gibt es je aktiver Dimension den Schalter
+**{Dimension} verpflichtend**. Der Buchungsdialog zeigt den Hinweis in der
+jeweiligen Dimension, und der Bericht einer Dimension führt unter
+*Pflichtkonten mit offenem Betrag* die Konten auf, die diese Dimension
+verlangen. „… verpflichtend“ ist eine Erinnerung, kein Schloss: Das Speichern
+bleibt auch ohne Wert möglich.
+
+**Weitere Regeln:** Die Dimensionen sind in dieser Ausbaustufe bewusst einfach
+gehalten.
+
 - **Einträge lassen sich nicht in eine andere Dimension verschieben.** Legen
   Sie sie in der richtigen Dimension an.
 - **Kürzel sind über alle Dimensionen eindeutig.** Dasselbe Kürzel kann nicht
@@ -1472,7 +1492,7 @@ Funktion erneut einschalten. Nur wer an einer Zeile das Konto oder den Betrag
 ändert, während die Funktion aus ist, verliert die Zuordnung dieser Zeile.
 
 **Alle Daten löschen** (Kapitel 12.1) entfernt auch die Kostenstellen, die
-weiteren Dimensionen und ihre Zuordnungen.
+weiteren Dimensionen, ihre Zuordnungen sowie die Vorgaben und Pflichtdimensionen.
 
 ### 5.9 Kontoabstimmung: Geldkonto gegen den Kontoauszug prüfen
 
@@ -2213,6 +2233,8 @@ eingereicht haben (4.6) – sie gehören den Mitgliedern, nicht der Buchhaltung.
 Auch ausgestellte **Zuwendungsbestätigungen** (13.12) bleiben samt PDF: Ihr
 Doppel ist zehn Jahre aufzubewahren, und es enthält die bestätigten Zahlungen selbst.
 Die **Spenderzuordnungen** der Buchungen dagegen werden mit den Buchungen gelöscht.
+Dasselbe gilt für die **Vorgaben je Dimension** (an Regeln, Rechnungspositionen und Beitragsgruppen)
+und die **Pflichtdimensionen** der Konten: Sie gehen mit den Dimensionen, auf die sie zeigen.
 Gleiches gilt für den Reset-Modus beim xbuc-Import. Beides ist
 unwiderruflich – also nur nach Rücksprache und nie aus Versehen. Wer wirklich
 alles entfernen will, auch Mitglieder, Mandate und Einstellungen – etwa um
@@ -2262,7 +2284,7 @@ ohne Zugriff auf Datenbank und `config.php` auskommt.
 
 **Was in der Sicherung steckt:** Konten, Buchungen, Geschäftsjahre samt
 Festschreibung, Bankumsätze und Regeln, offene Posten, Rechnungen,
-Auslagenanträge, Kostenstellen und weitere Dimensionen, Finanzplan und Berichtsvorlagen, Mitglieder,
+Auslagenanträge, Kostenstellen und weitere Dimensionen (samt Vorgaben und Pflichtdimensionen), Finanzplan und Berichtsvorlagen, Mitglieder,
 Mandate samt Verlauf, Beitragsgruppen, Zuweisungen, Lastschrift-Läufe, die
 Rollen, das Änderungsprotokoll und die Einstellungen des Vereins samt Logo.
 Mit dem Schalter *Belege und Dokumente mitsichern* (Vorgabe: an) kommen die

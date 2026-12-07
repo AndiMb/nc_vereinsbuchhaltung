@@ -521,7 +521,7 @@ import { takeBootState } from './lib/bootState.js'
 import { setClubCurrency } from './lib/clubCurrency.js'
 import { clubToday, setClubTimeZone } from './lib/clubTime.js'
 import { dimensionIdFromQuery, keptDimensionId } from './lib/dimensionDisplay.js'
-import { allocationProblemText } from './lib/dimensionInput.js'
+import { allocationProblemText, requiredDimensionIdsOf } from './lib/dimensionInput.js'
 import { amountClass, budgetDiffClass, errMsg, formatDate, formatDateTime, formatMoney, typeLabel } from './lib/format.js'
 import { createHeaderCollapse } from './lib/headerCollapse.js'
 import { parseDateParam } from './lib/journalDateFilter.js'
@@ -661,6 +661,7 @@ export default {
 			// Dimensionen (Issue #354): Vorgaben greifen nur in einer aktiven Dimension
 			dimensionsById: useDimensions().dimensionsById,
 			bookingDimensions: toRef(useDimensions().state, 'dimensions'),
+			defaultDimension: useDimensions().defaultDimension,
 			loadDimensions: useDimensions().loadDimensions,
 			// Regeln: geteilter Zustand (useRules.js), seit dem Umzug der Pflege
 			// nach RulesPanel.vue (Unterreiter „Regeln" von BookingsTab.vue) hier
@@ -3312,7 +3313,7 @@ export default {
 				isBank: !!acc.isBank,
 				// Altbestand ohne gesetztes Feld zaehlt mit (Spaltenvorgabe).
 				countInTotal: acc.countInTotal !== false,
-				costCenterRequired: !!acc.costCenterRequired,
+				requiredDimensionIds: [...requiredDimensionIdsOf(acc, this.defaultDimension)],
 				parentId: acc.parentId || null,
 				sphere: acc.sphere || '',
 				reserveKind: acc.reserveKind || '',
@@ -3346,7 +3347,7 @@ export default {
 						countInTotal: !!f.countInTotal,
 						// Nur bei eingeschaltetem Modul mitschicken: der Dialog zeigt den
 						// Schalter sonst nicht, und null hiesse fuer den Server "unveraendert".
-						...(this.costCentersEnabled ? { costCenterRequired: !!f.costCenterRequired } : {}),
+						...(this.costCentersEnabled ? { requiredDimensionIds: f.requiredDimensionIds || [] } : {}),
 						parentId: f.parentId || 0,
 						sphere: f.sphere || '',
 						reserveKind: f.reserveKind || '',
@@ -3363,11 +3364,11 @@ export default {
 				} else {
 					// active bleibt hier aussen vor: ein neu angelegtes Konto ist
 					// immer aktiv, der Schalter erscheint erst beim Bearbeiten.
-					// costCenterRequired geht nur bei eingeschaltetem Kostenstellen-Modul
+					// requiredDimensionIds geht nur bei eingeschaltetem Kostenstellen-Modul
 					// mit (unten), sonst bleibt der Request wie vor der Funktion.
-					// eslint-disable-next-line no-unused-vars -- active und costCenterRequired werden bewusst nur herausdestrukturiert, um sie aus rest auszuschliessen
-					const { active, costCenterRequired, ...rest } = f
-					await api.createAccount({ ...rest, parentId: f.parentId || null, sphere: f.sphere || null, reserveKind: f.reserveKind || null, iban: f.iban || null, paypalEmail: f.paypalEmail || null, costCenterId: f.costCenterId || null, ...(this.costCentersEnabled ? { costCenterRequired: !!costCenterRequired } : {}) })
+					// eslint-disable-next-line no-unused-vars -- active und requiredDimensionIds werden bewusst nur herausdestrukturiert, um sie aus rest auszuschliessen
+					const { active, requiredDimensionIds, ...rest } = f
+					await api.createAccount({ ...rest, parentId: f.parentId || null, sphere: f.sphere || null, reserveKind: f.reserveKind || null, iban: f.iban || null, paypalEmail: f.paypalEmail || null, costCenterId: f.costCenterId || null, ...(this.costCentersEnabled ? { requiredDimensionIds: requiredDimensionIds || [] } : {}) })
 				}
 				this.showAccount = false
 				this.accountEditId = null

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+	accountRequiredHint,
 	allocationProblemText,
 	contributionDefaultHint,
 	editorDimensions,
@@ -12,6 +13,7 @@ import {
 	mergeEditorPart,
 	overflowingInactive,
 	partSelectLabel,
+	requiredDimensionIdsOf,
 	requiredHint,
 	requiredSwitchLabel,
 	withStoredValue,
@@ -268,5 +270,48 @@ describe('requiredHint / contributionDefaultHint', () => {
 			expect(text).toContain('Abteilung')
 			expect(text).not.toContain('Kostenstelle')
 		}
+	})
+})
+
+describe('requiredDimensionIdsOf', () => {
+	it('nimmt die Liste des Kontos', () => {
+		expect(requiredDimensionIdsOf({ requiredDimensionIds: [2, 3], costCenterRequired: true }, KST)).toEqual([2, 3])
+		expect(requiredDimensionIdsOf({ requiredDimensionIds: [], costCenterRequired: true }, KST)).toEqual([])
+	})
+
+	it('faellt ohne Feld auf die Standarddimension zurueck', () => {
+		expect(requiredDimensionIdsOf({ costCenterRequired: true }, KST)).toEqual([KST.id])
+		expect(requiredDimensionIdsOf({ costCenterRequired: false }, KST)).toEqual([])
+		expect(requiredDimensionIdsOf({ costCenterRequired: true }, null)).toEqual([null])
+		expect(requiredDimensionIdsOf(undefined, KST)).toEqual([])
+	})
+})
+
+describe('requiredSwitchLabel je Dimension', () => {
+	it('nennt andere Dimensionen beim Namen', () => {
+		expect(requiredSwitchLabel(KTR)).toBe('Kostenträger verpflichtend')
+	})
+})
+
+describe('accountRequiredHint', () => {
+	it('nennt bei genau einer gewaehlten Dimension diese', () => {
+		expect(accountRequiredHint([KST, KTR], [KTR.id])).toBe(requiredHint(KTR))
+		expect(accountRequiredHint([KST, KTR], [KST.id])).toBe(requiredHint(KST))
+	})
+
+	it('wird bei mehreren gewaehlten neutral', () => {
+		expect(accountRequiredHint([KST, KTR], [KST.id, KTR.id])).toBe('Beim Buchen auf dieses Konto erinnert die App an die gewählten Angaben; der Bericht listet nicht zugeordnete Beträge. Speichern bleibt immer möglich.')
+	})
+
+	it('ist leer, wenn keine aktive Dimension gewaehlt ist', () => {
+		expect(accountRequiredHint([KST, KTR], [])).toBe('')
+		expect(accountRequiredHint([KST, KTR], [99])).toBe('')
+	})
+})
+
+describe('contributionDefaultHint bei mehreren aktiven Dimensionen', () => {
+	it('wird neutral', () => {
+		expect(contributionDefaultHint(KST, [KST, KTR])).toBe('Beiträge dieser Gruppe werden beim Verbuchen des Einzugs den hier gewählten Vorgaben zugeordnet.')
+		expect(contributionDefaultHint(KST, [KST, { ...KTR, active: false }])).toBe(contributionDefaultHint(KST))
 	})
 })

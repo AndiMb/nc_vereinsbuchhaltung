@@ -6,11 +6,13 @@ namespace OCA\Vereinsbuchhaltung\Service;
 
 use OCA\Vereinsbuchhaltung\Db\Account;
 use OCA\Vereinsbuchhaltung\Db\AccountMapper;
+use OCA\Vereinsbuchhaltung\Db\AccountRequiredDimensionMapper;
 use OCA\Vereinsbuchhaltung\Db\BudgetMapper;
 use OCA\Vereinsbuchhaltung\Db\JournalLineMapper;
 use OCA\Vereinsbuchhaltung\Db\RuleMapper;
 use OCA\Vereinsbuchhaltung\Db\TransactionRunner;
 use OCA\Vereinsbuchhaltung\Exception\UserFacingException;
+use OCA\Vereinsbuchhaltung\Service\CostCenter\DimensionService;
 use OCA\Vereinsbuchhaltung\Service\Sepa\SepaImportSettingsService;
 use OCA\Vereinsbuchhaltung\Service\Statement\BankAccountMatcher;
 use OCA\Vereinsbuchhaltung\Service\Statement\PayPalAddresses;
@@ -82,6 +84,9 @@ class AccountService {
 		private SepaDebtorAccountService $sepaDebtorAccount,
 		private SepaImportSettingsService $sepaImportSettings,
 		private IL10N $l10n,
+		// Pflicht je Dimension (#354); ohne beide gilt nur das Kennzeichen am Konto.
+		private ?AccountRequiredDimensionMapper $requiredDimensions = null,
+		private ?DimensionService $dimensions = null,
 	) {
 	}
 
@@ -89,11 +94,53 @@ class AccountService {
 	 * @return Account[]
 	 */
 	public function findAll(string $userId): array {
-		return $this->mapper->findAll($userId);
+		$accounts = $this->mapper->findAll($userId);
+		if ($this->requiredDimensions !== null) {
+			$sets = $this->requiredDimensions->findByAccounts($userId);
+			foreach ($accounts as $account) {
+				$account->setRequiredDimensionIds($sets[$account->getId()] ?? []);
+			}
+		}
+		return $accounts;
 	}
 
 	public function find(int $id, string $userId): Account {
-		return $this->mapper->find($id, $userId);
+		return $this->withRequiredDimensions($this->mapper->find($id, $userId), $userId);
+	}
+
+	/** Hängt die Pflicht-Dimensionen an das Konto (nur für die Ausgabe, nicht gespeichert). */
+	private function withRequiredDimensions(Account $account, string $userId): Account {
+		if ($this->requiredDimensions !== null) {
+			$account->setRequiredDimensionIds($this->requiredDimensions->findByAccounts($userId, [$account->getId()])[$account->getId()] ?? []);
+		}
+		return $account;
+	}
+
+	/**
+	 * Prüft eine gewünschte Pflichtmenge gegen die Dimensionen des Bestands.
+	 *
+	 * @param array<mixed> $ids
+	 * @return list<int>
+	 * @throws \InvalidArgumentException bei einer unbekannten Dimension
+	 */
+	private function validateDimensionIds(string $userId, array $ids): array {
+		$known = [];
+		foreach ($this->dimensions?->all($userId) ?? [] as $dimension) {
+			$known[$dimension->getId()] = true;
+		}
+		$out = [];
+		foreach ($ids as $id) {
+			$id = (int)$id;
+			if (!isset($known[$id])) {
+				throw new \InvalidArgumentException($this->l10n->t('Dimension nicht gefunden'));
+			}
+			$out[$id] = $id;
+		}
+		return Account::normalizeDimensionIds($out);
+	}
+
+	private function defaultDimensionId(string $userId): int {
+		return $this->dimensions?->ensureDefault($userId)->getId() ?? 0;
 	}
 
 	/**
@@ -101,7 +148,7 @@ class AccountService {
 	 *                    Standard-Kontenrahmens abschalten – der protokolliert sich als
 	 *                    Ganzes, sonst stünden dort 14 einzelne „Konto angelegt")
 	 */
-	public function create(string $userId, string $number, string $name, string $type, ?string $category, bool $isBank, ?int $parentId = null, ?string $sphere = null, ?string $reserveKind = null, ?string $iban = null, ?int $costCenterId = null, bool $countInTotal = true, bool $audit = true, ?string $shortName = null, ?string $description = null, bool $costCenterRequired = false, ?string $paypalEmail = null): Account {
+	public function create(string $userId, string $number, string $name, string $type, ?string $category, bool $isBank, ?int $parentId = null, ?string $sphere = null, ?string $reserveKind = null, ?string $iban = null, ?int $costCenterId = null, bool $countInTotal = true, bool $audit = true, ?string $shortName = null, ?string $description = null, bool $costCenterRequired = false, ?string $paypalEmail = null, ?array $requiredDimensionIds = null): Account {
 		$account = new Account();
 		$account->setUserId($userId);
 		$account->setNumber(trim($number));
@@ -119,6 +166,20 @@ class AccountService {
 		// ein irreführender Rest, wenn das Konto später Geldkonto wird.
 		$account->setCountInTotal($countInTotal);
 		$account->setCostCenterRequired($costCenterRequired && $account->canCarryCostCenter());
+		$requiredSet = null;
+		if ($this->requiredDimensions !== null) {
+			$defaultId = $this->defaultDimensionId($userId);
+			// Die Liste gewinnt gegen das alte Kennzeichen; ein Konto, das keine
+			// Kostenstelle tragen darf, hat nie eine Pflicht.
+			if (!$account->canCarryCostCenter()) {
+				$requiredSet = [];
+			} elseif ($requiredDimensionIds !== null) {
+				$requiredSet = $this->validateDimensionIds($userId, $requiredDimensionIds);
+			} else {
+				$requiredSet = $costCenterRequired ? [$defaultId] : [];
+			}
+			$account->setCostCenterRequired(in_array($defaultId, $requiredSet, true));
+		}
 		$account->setActive(true);
 		$account->setSphere($this->validateSphere($sphere));
 		$account->setReserveKind($this->validateReserveKind($reserveKind));
@@ -132,7 +193,18 @@ class AccountService {
 			$this->mapper->find($parentId, $userId);
 			$account->setParentId($parentId);
 		}
-		$account = $this->storeUnique($account, fn (Account $a): Account => $this->mapper->insert($a));
+		// Konto und Pflichtmenge zusammen: ein Fehler bei der Menge lässt kein
+		// Konto ohne die gewünschte Pflicht zurück.
+		$account = $this->transaction->run(function () use ($account, $userId, $requiredSet): Account {
+			$stored = $this->storeUnique($account, fn (Account $a): Account => $this->mapper->insert($a));
+			if ($requiredSet !== null) {
+				if ($requiredSet !== []) {
+					$this->requiredDimensions?->replace($userId, $stored->getId(), $requiredSet);
+				}
+				$stored->setRequiredDimensionIds($requiredSet);
+			}
+			return $stored;
+		});
 		if ($audit) {
 			$this->audit->log('Konto angelegt', 'account', $account->getId(), [
 				'konto' => $account->getNumber() . ' ' . $account->getName(),
@@ -143,7 +215,8 @@ class AccountService {
 	}
 
 	public function update(int $id, string $userId, array $data): Account {
-		$account = $this->mapper->find($id, $userId);
+		$account = $this->withRequiredDimensions($this->mapper->find($id, $userId), $userId);
+		$currentSet = $account->getRequiredDimensionIds();
 		$before = self::evaluationSnapshot($account);
 		// Vollständiger Stand für die Protokollentscheidung: das Konto-Formular
 		// schickt immer alle Felder, auch wenn niemand etwas geändert hat. Ohne
@@ -217,6 +290,33 @@ class AccountService {
 		if (!$account->canCarryCostCenter()) {
 			$account->setCostCenterRequired(false);
 		}
+		// Pflicht je Dimension (#354): die Liste ersetzt die Menge, das alte
+		// Kennzeichen setzt oder entfernt nur die Standarddimension; keines von
+		// beiden lässt sie unverändert. Das Kennzeichen am Konto spiegelt die
+		// Standarddimension.
+		$newSet = $currentSet;
+		if ($currentSet !== null) {
+			$defaultId = $this->defaultDimensionId($userId);
+			$requested = false;
+			if (array_key_exists('requiredDimensionIds', $data)) {
+				$requested = true;
+				$newSet = $this->validateDimensionIds($userId, (array)$data['requiredDimensionIds']);
+			} elseif (array_key_exists('costCenterRequired', $data)) {
+				$requested = true;
+				$newSet = array_values(array_diff($currentSet, [$defaultId]));
+				if ($data['costCenterRequired']) {
+					$newSet[] = $defaultId;
+				}
+				$newSet = Account::normalizeDimensionIds($newSet);
+			}
+			if (!$account->canCarryCostCenter()) {
+				$newSet = [];
+			}
+			if ($requested || $newSet !== $currentSet) {
+				$account->setCostCenterRequired(in_array($defaultId, $newSet, true));
+			}
+			$account->setRequiredDimensionIds($newSet);
+		}
 		if (array_key_exists('costCenterId', $data)) {
 			// 0/null = keine Kostenstelle; das Konto-Formular sendet das Feld
 			// immer mit, damit sich eine Zuordnung auch wieder lösen lässt.
@@ -237,7 +337,14 @@ class AccountService {
 			$this->evaluationLock->assertOpen($userId, $account->getId(), $labelBefore, $changed);
 		}
 
-		$saved = $this->storeUnique($account, fn (Account $a): Account => $this->mapper->update($a));
+		$saved = $this->transaction->run(function () use ($account, $userId, $newSet, $currentSet): Account {
+			$stored = $this->storeUnique($account, fn (Account $a): Account => $this->mapper->update($a));
+			if ($newSet !== null && $newSet !== $currentSet) {
+				$this->requiredDimensions?->replace($userId, $stored->getId(), $newSet);
+			}
+			return $stored;
+		});
+		$saved->setRequiredDimensionIds($newSet);
 		if ($saved->jsonSerialize() !== $stateBefore) {
 			$label = $saved->getNumber() . ' ' . $saved->getName();
 			$this->audit->log('Konto geändert', 'account', $saved->getId(), [
@@ -404,6 +511,7 @@ class AccountService {
 			// Verweise ohne eigenen Buchungswert räumen wir mit ab.
 			$this->ruleMapper->deleteByAccount($userId, $id);
 			$this->budgetMapper->deleteByAccount($userId, $id);
+			$this->requiredDimensions?->deleteByAccount($userId, $id);
 			$this->mapper->delete($account);
 
 			// Die App-Config läuft über einen eigenen Cache an der Transaktion

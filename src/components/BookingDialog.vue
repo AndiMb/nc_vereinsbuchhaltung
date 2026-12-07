@@ -364,7 +364,7 @@
 								:modelValue="allocationsOf(line.accountId)"
 								:lineAmount="line.amount"
 								:disabled="bookingLocked"
-								:required="!!accountsById[line.accountId]?.costCenterRequired"
+								:requiredDimensionIds="requiredIdsOf(line.accountId)"
 								:account="allocationLines.length > 1 ? accountLabel(line.accountId) : ''"
 								:idPrefix="'vbh-booking-alloc-' + line.accountId"
 								@update:modelValue="setAllocations(line.accountId, $event)" />
@@ -652,6 +652,7 @@ import ReceiptPreview from './ReceiptPreview.vue'
 import { buildAccountOptions, useAccounts } from '../composables/useAccounts.js'
 import { useBookingCostCenters } from '../composables/useBookingCostCenters.js'
 import { useConfirm } from '../composables/useConfirm.js'
+import { useDimensions } from '../composables/useDimensions.js'
 import { useJournal } from '../composables/useJournal.js'
 import { usePeriods } from '../composables/usePeriods.js'
 import { useReceiptSuggestions } from '../composables/useReceiptSuggestions.js'
@@ -660,6 +661,7 @@ import { bookingLines, carryingLines, syncAllocations } from '../lib/allocation.
 import { autogrow } from '../lib/autogrow.js'
 import { onlyDefaultMoneyAccountAdded } from '../lib/bookingSnapshot.js'
 import { currencySymbol } from '../lib/clubCurrency.js'
+import { requiredDimensionIdsOf } from '../lib/dimensionInput.js'
 import { opensFolderPanel, readFolderPanelOpen, writeFolderPanelOpen } from '../lib/folderPanelMemory.js'
 import { formatFileSize, formatMoney } from '../lib/format.js'
 import { newUid } from '../lib/rowKeys.js'
@@ -738,6 +740,7 @@ export default {
 			receiptSuggestionsPending: suggestions.pending,
 			accountsSorted: accounts.accountsSorted,
 			accountsById: accounts.accountsById,
+			defaultDimension: useDimensions().defaultDimension,
 			// Schalter der Kostenstellen an der Buchungszeile (Issue #7)
 			costCentersEnabled: toRef(useBookingCostCenters().state, 'enabled'),
 			// Werte nach ID: die Regeln der Verteilung gelten je Dimension (Issue #354)
@@ -1111,6 +1114,8 @@ export default {
 	},
 
 	methods: {
+		requiredIdsOf(accountId) { return requiredDimensionIdsOf(this.accountsById[accountId], this.defaultDimension) },
+
 		currencySymbol,
 		formatMoney,
 		formatFileSize,

@@ -20,8 +20,8 @@ use OCA\Vereinsbuchhaltung\Db\TransactionRunner;
 use OCA\Vereinsbuchhaltung\Exception\ConflictException;
 use OCA\Vereinsbuchhaltung\Exception\InvoiceNotIssuableException;
 use OCA\Vereinsbuchhaltung\Service\CostCenter\CostCenterDefaults;
+use OCA\Vereinsbuchhaltung\Service\CostCenter\DimensionDefaults;
 use OCA\Vereinsbuchhaltung\Service\Invoice\InvoiceDueDate;
-use OCA\Vereinsbuchhaltung\Service\Invoice\LineCostCenterRule;
 use OCA\Vereinsbuchhaltung\Service\Text\Utf8;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\IL10N;
@@ -65,6 +65,8 @@ class InvoiceService {
 		private ?IL10N $l10n = null,
 		// Kostenstellen an den Positionen (Issue #332).
 		private ?CostCenterDefaults $costCenterDefaults = null,
+		// Vorgaben je Dimension an den Positionen (#354).
+		private ?DimensionDefaults $dimensionDefaults = null,
 	) {
 	}
 
@@ -229,7 +231,7 @@ class InvoiceService {
 
 	/**
 	 * @param array<string, mixed> $data Kopffelder und `lines`
-	 * @param bool $lenientCostCenters unbekannte Kostenstelle wird zu „keine“ statt zum Fehler (Plan-Lauf, Issue #332)
+	 * @param bool $lenientCostCenters unbekannte oder nicht zuweisbare Vorgaben fallen still weg statt zum Fehler (Plan-Lauf, Issue #332)
 	 * @throws \InvalidArgumentException bei ungültigen Angaben
 	 */
 	public function createDraft(array $data, bool $lenientCostCenters = false): Invoice {
@@ -321,9 +323,11 @@ class InvoiceService {
 					'taxExemptionText' => $line->getTaxExemptionText(),
 					'accountId' => $line->getAccountId(),
 					'costCenterId' => $line->getCostCenterId(),
-					LineCostCenterRule::KEY => $line->getBookingCostCenterId(),
+					'defaults' => $line->getDefaultsList(),
 				];
 			}
+			// Nachsichtig: die Kopie scheitert nicht an einer Vorgabe, die sich
+			// inzwischen nicht mehr zuweisen lässt.
 			$draft = $this->createDraft([
 				'debtorId' => $source->getDebtorId(),
 				'taxMode' => in_array($source->getTaxMode(), InvoiceSettings::AVAILABLE_TAX_MODES, true) ? $source->getTaxMode() : null,
@@ -334,7 +338,7 @@ class InvoiceService {
 				'noteHead' => $source->getNoteHead(),
 				'noteFoot' => $source->getNoteFoot(),
 				'lines' => $lines,
-			]);
+			], true);
 			$this->audit->log('Rechnung dupliziert', 'invoice', $draft->getId(), ['source' => $id]);
 			return $draft;
 		});
@@ -497,6 +501,7 @@ class InvoiceService {
 				$copy->setAccountId($line->getAccountId());
 				$copy->setCostCenterId($line->getCostCenterId());
 				$copy->setBookingCcId($line->getBookingCostCenterId());
+				$copy->setDefaultsList($line->getDefaultsList());
 				$copy->setDeliveryDate($line->getDeliveryDate());
 				$this->lines->insert($copy);
 				$reversed[] = $copy;
@@ -691,12 +696,12 @@ class InvoiceService {
 	 * @param array<int|string, mixed> $rows
 	 */
 	private function saveLines(Invoice $invoice, array $rows, bool $lenientCostCenters = false): void {
-		// Die Kostenstellen der bisherigen Zeilen festhalten, bevor sie gelöscht
-		// werden: schickt der Editor das Feld nicht mit (ausgeschaltetes Modul),
-		// bleibt der Wert der Zeile an derselben Position stehen.
+		// Die Vorgaben der bisherigen Zeilen festhalten, bevor sie gelöscht
+		// werden: schickt der Editor sie nicht mit (ausgeschaltetes Modul oder
+		// inaktive Dimension), bleiben sie an derselben Position stehen.
 		$stored = [];
 		foreach ($this->lines->findByInvoice((int)$invoice->getId()) as $old) {
-			$stored[(int)$old->getPosition()] = $old->getBookingCostCenterId();
+			$stored[(int)$old->getPosition()] = $old->getDefaultsList();
 		}
 		$entities = $this->buildLines($invoice, $rows, $stored, $lenientCostCenters);
 		$this->lines->deleteByInvoice((int)$invoice->getId());
@@ -726,11 +731,15 @@ class InvoiceService {
 
 	/**
 	 * @param array<int|string, mixed> $rows
-	 * @param array<int, int|null> $storedCostCenters Position => Kostenstelle der bisherigen Zeile
+	 * @param array<int, list<int>> $storedDefaults Position => Vorgaben der bisherigen Zeile
 	 * @return list<InvoiceLine>
 	 */
-	private function buildLines(Invoice $invoice, array $rows, array $storedCostCenters = [], bool $lenientCostCenters = false): array {
+	private function buildLines(Invoice $invoice, array $rows, array $storedDefaults = [], bool $lenientCostCenters = false): array {
 		$knownCostCenters = $this->costCenterDefaults?->knownIds(Application::BOOK) ?? [];
+		// Werte, die schon irgendeine Position des Entwurfs trägt: wandern sie beim
+		// Entfernen oder Einfügen einer Position an eine andere Stelle, sind sie
+		// nicht neu und scheitern nicht an ausgeschaltetem Modul.
+		$draftValues = array_values(array_unique(array_merge([], ...array_values($storedDefaults))));
 		$lines = [];
 		$position = 0;
 		foreach ($rows as $row) {
@@ -784,26 +793,62 @@ class InvoiceService {
 			}
 			$line->setAccountId($accountId);
 			$line->setCostCenterId(isset($row['costCenterId']) && $row['costCenterId'] !== '' ? (int)$row['costCenterId'] : null);
-			[$bookingCostCenterId, $costCenterError] = LineCostCenterRule::resolve($row, $storedCostCenters[$position] ?? null, $knownCostCenters, $lenientCostCenters);
-			if ($costCenterError !== null) {
-				throw new \InvalidArgumentException($this->msg('Position %d: Die Kostenstelle gibt es nicht.', [$position]));
-			}
-			// Vorgaben gelten vorerst nur für die Standarddimension; ein unveränderter Wert bleibt stehen.
-			if ($bookingCostCenterId !== null && $bookingCostCenterId !== ($storedCostCenters[$position] ?? null)) {
-				$dimensionError = $this->costCenterDefaults?->dimensionError(Application::BOOK, $bookingCostCenterId);
-				if ($dimensionError !== null) {
-					if (!$lenientCostCenters) {
-						throw new \InvalidArgumentException($dimensionError);
-					}
-					$bookingCostCenterId = null;
-				}
-			}
-			$line->setBookingCcId($bookingCostCenterId);
+			$defaults = $this->lineDefaults($row, $position, $storedDefaults[$position] ?? [], $knownCostCenters, $lenientCostCenters, $draftValues);
+			$line->setDefaultsList($defaults);
+			$line->setBookingCcId($this->dimensionDefaults?->mirror(Application::BOOK, $defaults));
 			$line->setDeliveryDate($this->normalizeDate($row['deliveryDate'] ?? null));
 			$line->setLineNetCents(InvoiceCalculator::lineNet($quantityE4, $priceCents, $discountBp));
 			$lines[] = $line;
 		}
 		return $lines;
+	}
+
+	/**
+	 * Vorgaben je Dimension einer Position (#354): `defaults` ersetzt alles, nur
+	 * `bookingCostCenterId` ersetzt den Wert der Standarddimension, fehlen beide,
+	 * bleibt die Liste der bisherigen Zeile an derselben Position stehen.
+	 *
+	 * @param array<string, mixed> $row
+	 * @param list<int> $stored
+	 * @param list<int> $known alle vorhandenen Werte, auch inaktive
+	 * @param list<int> $draftValues Werte aller bisherigen Positionen des Entwurfs
+	 * @return list<int>
+	 * @throws \InvalidArgumentException mit Positionsnummer
+	 */
+	private function lineDefaults(array $row, int $position, array $stored, array $known, bool $lenient, array $draftValues = []): array {
+		if ($this->dimensionDefaults === null) {
+			return [];
+		}
+		if (!$lenient) {
+			$requested = array_key_exists('defaults', $row) ? (is_array($row['defaults']) ? $row['defaults'] : []) : [$row['bookingCostCenterId'] ?? null];
+			foreach ($requested as $value) {
+				if (is_numeric($value) && (int)$value > 0 && !in_array((int)$value, $known, true) && !in_array((int)$value, $stored, true)) {
+					throw new \InvalidArgumentException($this->msg('Position %d: Die Kostenstelle gibt es nicht.', [$position]));
+				}
+			}
+		}
+		if ($this->costCenterDefaults !== null && !$this->costCenterDefaults->isEnabled()) {
+			// Modul aus: wie vor #354 muss ein Wert der Position nur existieren
+			// (oben geprüft); der Editor schickt `defaults` mit, wenn die Position
+			// eines hat, und Planläufe und alte Aufrufer nennen den Wert allein.
+			$requested = array_key_exists('defaults', $row) ? (is_array($row['defaults']) ? $row['defaults'] : []) : [$row['bookingCostCenterId'] ?? null];
+			foreach ($requested as $value) {
+				if (is_numeric($value) && in_array((int)$value, $known, true)) {
+					$stored[] = (int)$value;
+				}
+			}
+			$stored = array_values(array_unique($stored));
+		}
+		if (array_key_exists('defaults', $row) && is_array($row['defaults'])) {
+			// Mit `defaults` ersetzt die Anfrage alles; `$stored` dient dann nur der
+			// Prüfung, was neu ist.
+			$stored = array_values(array_unique(array_merge($stored, array_values(array_intersect(array_map('intval', $row['defaults']), $draftValues)))));
+		}
+		try {
+			return $this->dimensionDefaults->fromRequest(Application::BOOK, $row, 'bookingCostCenterId', $stored, $lenient);
+		} catch (\InvalidArgumentException $e) {
+			throw new \InvalidArgumentException($this->msg('Position %d: %s', [$position, $e->getMessage()]), 0, $e);
+		}
 	}
 
 	/**

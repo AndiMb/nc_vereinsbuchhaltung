@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OCA\Vereinsbuchhaltung\Tests\Unit;
 
 use OCA\Vereinsbuchhaltung\Db\AccountMapper;
+use OCA\Vereinsbuchhaltung\Db\AccountRequiredDimensionMapper;
 use OCA\Vereinsbuchhaltung\Db\AttachmentMapper;
 use OCA\Vereinsbuchhaltung\Db\BankTransactionMapper;
 use OCA\Vereinsbuchhaltung\Db\BankTxSepaDetailMapper;
@@ -15,6 +16,7 @@ use OCA\Vereinsbuchhaltung\Db\CostCenterBudgetMapper;
 use OCA\Vereinsbuchhaltung\Db\CostCenterMapper;
 use OCA\Vereinsbuchhaltung\Db\DebitBatchMapper;
 use OCA\Vereinsbuchhaltung\Db\DebitItemMapper;
+use OCA\Vereinsbuchhaltung\Db\DimensionDefaultMapper;
 use OCA\Vereinsbuchhaltung\Db\DimensionMapper;
 use OCA\Vereinsbuchhaltung\Db\DonationMapper;
 use OCA\Vereinsbuchhaltung\Db\DunningNoticeMapper;
@@ -96,6 +98,9 @@ class ResetServiceTest extends TestCase {
 		'vbh_booking_cc',
 		// Buchungsdimensionen (#354): gehen mit ihren Werten.
 		'vbh_dimensions',
+		// Vorgaben und Pflicht je Dimension (#354): hängen an Regeln, Positionen, Gruppen und Konten.
+		'vbh_dim_defaults',
+		'vbh_acc_req_dims',
 		'vbh_budgets',
 		'vbh_budget_snapshots',
 		'vbh_budget_snap_items',
@@ -361,6 +366,8 @@ class ResetServiceTest extends TestCase {
 			new CostCenterBudgetMapper($this->db),
 			new DonationMapper($this->db),
 			new DimensionMapper($this->db),
+			new DimensionDefaultMapper($this->db),
+			new AccountRequiredDimensionMapper($this->db),
 		);
 	}
 

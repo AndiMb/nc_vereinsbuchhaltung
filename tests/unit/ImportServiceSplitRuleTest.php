@@ -35,10 +35,10 @@ class ImportServiceSplitRuleTest extends TestCase {
 	private array $assignedParts = [];
 	/** @var list<int> jeder assign()-Aufruf: Gegenkonto */
 	private array $assigned = [];
-	/** @var list<array{0:?int, 1:int, 2:int}> jeder fullAllocation()-Aufruf: [Kostenstelle, Konto, Cent] */
+	/** @var list<array{0:list<int>, 1:int, 2:int}> jeder fullAllocations()-Aufruf: [Vorgaben, Konto, Cent] */
 	private array $defaultsCalls = [];
 
-	/** @param list<array{0:int, 1:int, 2?:int|null}> $parts [Konto, Cent, Kostenstelle] */
+	/** @param list<array{0:int, 1:int, 2?:int|null, 3?:int}> $parts [Konto, Cent, Kostenstelle, weiterer Wert] */
 	private function rule(array $parts): Rule {
 		$rule = new Rule();
 		$rule->setMatchField('purpose');
@@ -49,6 +49,7 @@ class ImportServiceSplitRuleTest extends TestCase {
 			$part->setAccountId($p[0]);
 			$part->setAmountCents($p[1]);
 			$part->setCostCenterId($p[2] ?? null);
+			$part->setDefaultsList(array_slice($p, 2));
 			return $part;
 		}, $parts));
 		return $rule;
@@ -81,10 +82,10 @@ class ImportServiceSplitRuleTest extends TestCase {
 		});
 
 		$defaults = $this->createMock(CostCenterDefaults::class);
-		$defaults->method('fullAllocation')->willReturnCallback(
-			function (string $userId, ?int $costCenterId, int $accountId, int $amountCents) use ($allocation): ?array {
-				$this->defaultsCalls[] = [$costCenterId, $accountId, $amountCents];
-				return $costCenterId === null ? null : $allocation;
+		$defaults->method('fullAllocations')->willReturnCallback(
+			function (string $userId, array $valueIds, int $accountId, int $amountCents) use ($allocation): ?array {
+				$this->defaultsCalls[] = [$valueIds, $accountId, $amountCents];
+				return $valueIds === [] ? null : $allocation;
 			},
 		);
 
@@ -149,11 +150,20 @@ class ImportServiceSplitRuleTest extends TestCase {
 		$allocation = [['costCenterId' => 7, 'amountCents' => 1000]];
 		$this->service($this->rule([[10, 1000, 7]]), $allocation)->commitRows('book', [$this->row()], 'camt053');
 
-		$this->assertContains([7, 10, 1000], $this->defaultsCalls);
+		$this->assertContains([[7], 10, 1000], $this->defaultsCalls);
 		$this->assertSame([[
 			['accountId' => 10, 'amountCents' => 1000, 'allocations' => $allocation],
 			['accountId' => self::KONTO, 'amountCents' => 5000],
 		]], $this->assignedParts);
+	}
+
+	/** Jeder Teil bekommt seine eigene Liste; der Restteil die der Regel. */
+	public function testVorgabenJeTeilUndRestteil(): void {
+		$rule = $this->rule([[10, 1000, 7, 21]]);
+		$rule->setDefaultsList([3, 22]);
+		$this->service($rule, [['costCenterId' => 1, 'amountCents' => 1]])->commitRows('book', [$this->row()], 'camt053');
+
+		$this->assertSame([[[7, 21], 10, 1000], [[3, 22], self::KONTO, 5000]], $this->defaultsCalls);
 	}
 
 	public function testOhneTeileWieBisher(): void {

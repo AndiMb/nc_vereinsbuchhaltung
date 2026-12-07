@@ -4236,6 +4236,7 @@
         "„%s“ ist kein gültiger Steuersatz.": "\"%s\" is not a valid tax rate.",
         "Das Erlöskonto %s gibt es nicht.": "The revenue account %s does not exist.",
         "Die Kostenstelle „%s“ gibt es nicht.": "The cost center \"%s\" does not exist.",
+        "%1$s „%2$s“ gibt es nicht.": "%1$s \"%2$s\" does not exist.",
         "„%s“ ist kein gültiges Datum.": "\"%s\" is not a valid date.",
         "Excel-Dateien lassen sich auf diesem Server nicht lesen (PHP-Erweiterung „zip“ fehlt). Bitte als CSV speichern.": "Excel files cannot be read on this server (PHP extension \"zip\" is missing). Please save as CSV.",
         "Die Excel-Datei ließ sich nicht lesen.": "The Excel file could not be read.",
@@ -4591,6 +4592,7 @@
         "Für diese Konten ist eine Kostenstelle vorgesehen. Die Beträge sind noch keiner Kostenstelle zugeordnet – ein Klick auf das Konto führt zu den Buchungen.": "A cost centre is expected for these accounts. The amounts are not allocated to a cost centre yet – click the account to see its entries.",
         "Rechnungspositionen": "Invoice items",
         "Position %d: Die Kostenstelle gibt es nicht.": "Item %d: the cost centre does not exist.",
+        "Position %d: %s": "Item %d: %s",
         "Beiträge dieser Gruppe werden beim Verbuchen des Einzugs dieser Kostenstelle zugeordnet.": "Contributions of this group are assigned to this cost centre when the collection is booked.",
         "Planwerte dürfen nicht negativ sein.": "Planned values must not be negative.",
         "Abweichung": "Variance",
@@ -5144,7 +5146,7 @@
         "Dimensionen konnten nicht geladen werden": "Dimensions could not be loaded",
         "Dimension nicht gefunden": "Dimension not found",
         "„%1$s“ ist deaktiviert.": "“%1$s” is deactivated.",
-        "Vorgaben sind vorerst nur für „%1$s“ möglich.": "Defaults are only possible for “%1$s” for the time being.",
+        "Je %1$s ist nur eine Vorgabe möglich.": "Only one default per %1$s is possible.",
         "Bitte eine Bezeichnung in Mehrzahl und Einzahl angeben.": "Please enter a name in plural and singular.",
         "Mehr als %1$s Dimensionen sind nicht möglich.": "More than %1$s dimensions are not possible.",
         "Diese Dimension lässt sich nicht löschen, nur umbenennen oder deaktivieren.": "This dimension cannot be deleted, only renamed or deactivated.",
@@ -5160,7 +5162,12 @@
         "Mindestens eine Dimension muss aktiv bleiben.": "At least one dimension must remain active.",
         "Eine Bezeichnung darf höchstens %1$s Zeichen lang sein.": "A name may be at most %1$s characters long.",
         "Die Reihenfolge ist ungültig.": "The order is invalid.",
-        "Für diese Konten ist die Angabe „%1$s“ vorgesehen. Die genannten Beträge sind noch nicht zugeordnet.": "These accounts call for “%1$s”. The amounts listed are not assigned yet."
+        "Für diese Konten ist die Angabe „%1$s“ vorgesehen. Die genannten Beträge sind noch nicht zugeordnet.": "These accounts call for “%1$s”. The amounts listed are not assigned yet.",
+        "Vorgaben": "Defaults",
+        "{label}: {code} (deaktiviert)": "{label}: {code} (deactivated)",
+        "Beim Buchen auf dieses Konto erinnert die App an die gewählten Angaben; der Bericht listet nicht zugeordnete Beträge. Speichern bleibt immer möglich.": "When posting to this account the app reminds you of the selected details; the report lists unallocated amounts. Saving always remains possible.",
+        "Beiträge dieser Gruppe werden beim Verbuchen des Einzugs den hier gewählten Vorgaben zugeordnet.": "When the collection is posted, contributions of this group are assigned to the defaults selected here.",
+        "Weitere Spalten: {names}": "Further columns: {names}"
     },
     "pluralForm": "nplurals=2; plural=(n != 1);"
 }

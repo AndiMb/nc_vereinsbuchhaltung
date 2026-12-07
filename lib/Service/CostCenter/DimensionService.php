@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OCA\Vereinsbuchhaltung\Service\CostCenter;
 
+use OCA\Vereinsbuchhaltung\Db\AccountRequiredDimensionMapper;
 use OCA\Vereinsbuchhaltung\Db\BookingCostCenter;
 use OCA\Vereinsbuchhaltung\Db\BookingCostCenterMapper;
 use OCA\Vereinsbuchhaltung\Db\Dimension;
@@ -40,6 +41,7 @@ class DimensionService {
 		private IL10N $l10n,
 		private CostCenterSettings $settings,
 		private AuditService $audit,
+		private ?AccountRequiredDimensionMapper $required = null,
 	) {
 	}
 
@@ -147,6 +149,7 @@ class DimensionService {
 		if ($dimension->isActive()) {
 			$this->assertAnotherActive($userId, $dimension->getId());
 		}
+		$this->required?->deleteByDimension($dimension->getId());
 		$this->mapper->delete($dimension);
 		$this->audit->log('Dimension gelöscht', 'dimension', $id, [
 			'name' => $dimension->getName(),

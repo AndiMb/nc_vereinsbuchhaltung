@@ -31,16 +31,14 @@
 						:placeholder="t('– Konto wählen –')" />
 				</label>
 				<!-- Vorgabe-Kostenstelle (Issue #331): nur bei eingeschaltetem Modul -->
-				<label v-if="costCentersEnabled">{{ defaultLabel }}
-					<select v-model="ruleForm.costCenterId">
-						<option :value="null">
-							{{ t('– keine –') }}
-						</option>
-						<option v-for="cc in costCenterOptions" :key="cc.id" :value="cc.id">
-							{{ cc.code }} · {{ cc.name }}{{ cc.active ? '' : ' (' + t('inaktiv') + ')' }}
-						</option>
-					</select>
-				</label>
+				<DefaultValueSelects
+					v-if="costCentersEnabled"
+					v-model="ruleForm.defaults"
+					:dimensions="dimensions"
+					:values="costCentersState.bookingCostCenters"
+					:valuesById="costCentersById"
+					idPrefix="vbh-rule-default"
+					showLabels />
 				<label class="vbh-rule-prio">{{ t('Priorität') }}
 					<input v-model.number="ruleForm.priority" type="number" step="1">
 				</label>
@@ -77,17 +75,13 @@
 							:emptyValue="null"
 							class="vbh-num vbh-split-amount"
 							:aria-label="t('Betrag Anteil {n}', { n: i + 1 })" />
-						<select
+						<DefaultValueSelects
 							v-if="costCentersEnabled"
-							v-model="part.costCenterId"
-							:aria-label="partSelectLabel(defaultDimension, i + 1)">
-							<option :value="null">
-								{{ t('– keine –') }}
-							</option>
-							<option v-for="cc in costCenterOptionsFor(part.costCenterId)" :key="cc.id" :value="cc.id">
-								{{ cc.code }} · {{ cc.name }}{{ cc.active ? '' : ' (' + t('inaktiv') + ')' }}
-							</option>
-						</select>
+							v-model="part.defaults"
+							:dimensions="dimensions"
+							:values="costCentersState.bookingCostCenters"
+							:valuesById="costCentersById"
+							:labelFor="(d) => partSelectLabel(d, i + 1)" />
 						<NcButton
 							variant="tertiary"
 							:aria-label="t('Anteil {n} entfernen', { n: i + 1 })"
@@ -111,7 +105,7 @@
 				<thead>
 					<tr>
 						<th>{{ t('Feld') }}</th><th>{{ t('Suchtext') }}</th><th>{{ t('Gegenkonto') }}</th><th v-if="costCentersEnabled">
-							{{ defaultLabel }}
+							{{ columnTitle }}
 						</th><th class="num">
 							{{ t('Prio.') }}
 						</th><th />
@@ -123,7 +117,7 @@
 						<td>{{ rule.matchValue }}</td>
 						<td>{{ ruleTarget(rule) }}</td>
 						<td v-if="costCentersEnabled">
-							{{ costCenterCode(rule.costCenterId) }}
+							{{ defaultsCodes(ruleDefaults(rule), costCentersById, dimensions) }}
 						</td>
 						<td class="num">
 							{{ rule.priority }}
@@ -167,6 +161,7 @@ import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
 import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
 import NcSelect from '@nextcloud/vue/components/NcSelect'
 import AmountInput from './AmountInput.vue'
+import DefaultValueSelects from './DefaultValueSelects.vue'
 import api from '../api.js'
 import { buildAccountOptions, useAccounts } from '../composables/useAccounts.js'
 import { useBookingCostCenters } from '../composables/useBookingCostCenters.js'
@@ -174,7 +169,8 @@ import { useConfirm } from '../composables/useConfirm.js'
 import { useDimensions } from '../composables/useDimensions.js'
 import { useRules } from '../composables/useRules.js'
 import { accountFilterBy, accountLabel } from '../lib/accountLabel.js'
-import { partSelectLabel, withStoredValue } from '../lib/dimensionInput.js'
+import { defaultsCodes, defaultsColumnTitle } from '../lib/dimensionDefaults.js'
+import { partSelectLabel } from '../lib/dimensionInput.js'
 import { dimensionLabel } from '../lib/dimensions.js'
 import { errMsg, formatMoney } from '../lib/format.js'
 import { newUid } from '../lib/rowKeys.js'
@@ -190,7 +186,7 @@ import { isSelectableOption } from '../lib/selectOptions.js'
  */
 export default {
 	name: 'RulesPanel',
-	components: { AmountInput, NcButton, NcSelect, NcEmptyContent, NcIconSvgWrapper },
+	components: { AmountInput, DefaultValueSelects, NcButton, NcSelect, NcEmptyContent, NcIconSvgWrapper },
 	setup() {
 		const accounts = useAccounts()
 		const rulesC = useRules()
@@ -201,9 +197,9 @@ export default {
 			...toRefs(rulesC.state),
 			loadRules: rulesC.loadRules,
 			costCentersEnabled: toRef(costCenters.state, 'enabled'),
-			// Vorgaben gelten nur fuer die Standarddimension (Issue #354)
-			defaultDimensionValues: costCenters.defaultDimensionValues,
-			defaultDimension: useDimensions().defaultDimension,
+			// Vorgaben je Dimension (Issue #354)
+			costCentersState: costCenters.state,
+			dimensions: toRef(useDimensions().state, 'dimensions'),
 			costCentersById: costCenters.bookingCostCentersById,
 			askConfirm: useConfirm().askConfirm,
 		}
@@ -213,7 +209,7 @@ export default {
 		return {
 			mdiPencil,
 			mdiDelete,
-			ruleForm: { matchField: 'counterparty', matchValue: '', contraAccountId: null, priority: 0, costCenterId: null, parts: [] },
+			ruleForm: { matchField: 'counterparty', matchValue: '', contraAccountId: null, priority: 0, defaults: [], parts: [] },
 			ruleEditId: null,
 		}
 	},
@@ -233,12 +229,10 @@ export default {
 			return buildAccountOptions(this.accountsSorted, this.accountUsageCounts, this.t)
 		},
 
-		/** Beschriftung der Vorgabe: die Standarddimension, unbenannt wie bisher „Kostenstelle“. */
-		defaultLabel() { return dimensionLabel(this.defaultDimension) },
-
-		/** Werte der Standarddimension, dazu der an der bearbeiteten Regel gespeicherte. */
-		costCenterOptions() {
-			return this.costCenterOptionsFor(this.ruleForm.costCenterId)
+		/** Spaltenkopf: mit einer Dimension wie bisher ihr Name, sonst „Vorgaben“. */
+		columnTitle() {
+			const own = this.dimensions.find((d) => d.isDefault)
+			return defaultsColumnTitle(this.dimensions, dimensionLabel(own))
 		},
 
 		ruleFormContraOption: {
@@ -269,9 +263,11 @@ export default {
 
 		partSelectLabel,
 
-		/** Werte der Standarddimension, dazu der gespeicherte, falls er nicht (mehr) darunter ist. */
-		costCenterOptionsFor(currentId) {
-			return withStoredValue(this.defaultDimensionValues, currentId, this.costCentersById)
+		defaultsCodes,
+
+		/** Vorgaben einer Regel aus der Antwort; ältere Antworten kennen nur costCenterId. */
+		ruleDefaults(rule) {
+			return rule.defaults ?? (rule.costCenterId ? [rule.costCenterId] : [])
 		},
 
 		partOption(part) {
@@ -281,7 +277,7 @@ export default {
 		},
 
 		addPart() {
-			this.ruleForm.parts.push({ uid: newUid(), accountId: null, amount: null, costCenterId: null })
+			this.ruleForm.parts.push({ uid: newUid(), accountId: null, amount: null, defaults: [] })
 		},
 
 		/**
@@ -295,18 +291,13 @@ export default {
 			return [...parts, this.tRaw('Rest → {account}', { account: number(rule.contraAccountId) })].join(' · ')
 		},
 
-		costCenterCode(id) {
-			if (!id) { return '' }
-			return this.costCentersById[id]?.code ?? `#${id}`
-		},
-
 		matchFieldLabel(field) {
 			return { counterparty: this.t('Zahlungspartner'), purpose: this.t('Verwendungszweck'), iban: this.t('IBAN') }[field] || field
 		},
 
 		resetRuleForm() {
 			this.ruleEditId = null
-			this.ruleForm = { matchField: 'counterparty', matchValue: '', contraAccountId: null, priority: 0, costCenterId: null, parts: [] }
+			this.ruleForm = { matchField: 'counterparty', matchValue: '', contraAccountId: null, priority: 0, defaults: [], parts: [] }
 		},
 
 		editRule(rule) {
@@ -316,8 +307,8 @@ export default {
 				matchValue: rule.matchValue,
 				contraAccountId: rule.contraAccountId,
 				priority: rule.priority || 0,
-				costCenterId: rule.costCenterId ?? null,
-				parts: (rule.parts || []).map((p) => ({ uid: newUid(), accountId: p.accountId, amount: p.amount, costCenterId: p.costCenterId ?? null })),
+				defaults: [...this.ruleDefaults(rule)],
+				parts: (rule.parts || []).map((p) => ({ uid: newUid(), accountId: p.accountId, amount: p.amount, defaults: [...this.ruleDefaults(p)] })),
 			}
 		},
 
@@ -329,14 +320,14 @@ export default {
 				priority: Number(this.ruleForm.priority) || 0,
 				// Nur bei eingeschaltetem Modul mitschicken: fehlt das Feld, laesst der
 				// Server eine gespeicherte Vorgabe stehen.
-				...(this.costCentersEnabled ? { costCenterId: this.ruleForm.costCenterId ?? null } : {}),
+				...(this.costCentersEnabled ? { defaults: this.ruleForm.defaults } : {}),
 				// Feste Anteile (Issue #163) immer mitschicken: eine leere Liste entfernt sie.
 				parts: this.ruleForm.parts.map((p) => ({
 					accountId: p.accountId,
 					amount: Number(p.amount),
 					// Ohne Modul kein Feld (der Server lehnte einen Wert ab); eine
 					// gespeicherte Kostenstelle des Anteils entfaellt dann beim Speichern.
-					...(this.costCentersEnabled ? { costCenterId: p.costCenterId ?? null } : {}),
+					...(this.costCentersEnabled ? { defaults: p.defaults } : {}),
 				})),
 			}
 			if (!payload.matchValue) { showError(this.t('Bitte einen Suchtext eingeben.')); return }

@@ -154,7 +154,8 @@ test.describe('Kostenstellen an Rechnungen', () => {
 		await selects.first().selectOption(String(ctx.aju.id))
 		await selects.nth(1).selectOption(String(ctx.sen.id))
 		await page.getByRole('button', { name: 'Entwurf speichern', exact: true }).click()
-		expect((await savedOn).postDataJSON().lines.map((l) => l.bookingCostCenterId)).toEqual([ctx.aju.id, ctx.sen.id])
+		// Der Editor schickt seit #354 die Vorgaben je Position als Liste.
+		expect((await savedOn).postDataJSON().lines.map((l) => l.defaults)).toEqual([[ctx.aju.id], [ctx.sen.id]])
 		await expect.poll(stored).toEqual([ctx.aju.id, ctx.sen.id])
 
 		// Ausgeschaltet: kein Feld. Wird die erste Position gelöscht, behält die
@@ -168,7 +169,7 @@ test.describe('Kostenstellen an Rechnungen', () => {
 		const savedOff = page.waitForRequest((r) => r.method() === 'PUT' && r.url().includes(`/api/invoices/${draft.id}`))
 		await page.getByRole('button', { name: 'Position entfernen' }).first().click()
 		await page.getByRole('button', { name: 'Entwurf speichern', exact: true }).click()
-		expect((await savedOff).postDataJSON().lines.map((l) => l.bookingCostCenterId)).toEqual([ctx.sen.id])
+		expect((await savedOff).postDataJSON().lines.map((l) => l.defaults)).toEqual([[ctx.sen.id]])
 		await expect.poll(stored).toEqual([ctx.sen.id])
 	})
 

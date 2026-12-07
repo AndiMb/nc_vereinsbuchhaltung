@@ -30,9 +30,11 @@ sonst `CHANGELOG.en.md`. Für deutschsprachige Konten (`de`, `de_DE`) erzeugt
   **Kostenträger** für das Sommerfest 2026. Jeder Betrag einer Buchungszeile
   wird je Dimension unabhängig zugeordnet; der Bericht wertet mit dem Feld
   „Auswertung nach“ je Dimension aus, und der Journal-Export bekommt je
-  Dimension eine eigene Spalte. Vorgaben an Regeln, Rechnungen und
-  Beitragsgruppen, der Sammelimport und „Kostenstelle verpflichtend“ gelten
-  vorerst nur für die erste Dimension (Kapitel 5.8 des Handbuchs).
+  Dimension eine eigene Spalte (Kapitel 5.8 des Handbuchs).
+- **Vorgaben je Dimension (#354):** Regeln, Rechnungspositionen,
+  Beitragsgruppen und Sammelimport geben je Dimension einen Wert vor;
+  „… verpflichtend“ lässt sich am Konto je Dimension setzen (Kapitel 5.8 des
+  Handbuchs).
 - **Hinweise auf neue Versionen abschaltbar:** Der Schalter unter
   *Einstellungen → Darstellung* (ab Werk an) schaltet für alle das Fenster
   „Was ist neu?“ der App und Nextclouds Benachrichtigung „Vereinsbuchhaltung

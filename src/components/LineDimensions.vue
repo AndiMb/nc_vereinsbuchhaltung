@@ -12,7 +12,7 @@
 			:lineAmount="lineAmount"
 			:disabled="disabled"
 			:label="labelsOf(d).aria"
-			:required="required && !!d.isDefault"
+			:required="requiredDimensionIds.includes(d.id)"
 			@update:modelValue="update(d, $event)" />
 	</template>
 
@@ -70,8 +70,8 @@ export default {
 		// Betrag der Zeile in Euro - Obergrenze je Dimension
 		lineAmount: { type: Number, default: 0 },
 		disabled: { type: Boolean, default: false },
-		// Konto trägt „Kostenstelle verpflichtend“ - gilt nur für die Standarddimension
-		required: { type: Boolean, default: false },
+		// Dimensionen, die das Konto verpflichtend vorsieht (requiredDimensionIdsOf)
+		requiredDimensionIds: { type: Array, default: () => [] },
 		// Präfix für die IDs der Beschriftungen (eindeutig je Zeile im Dialog)
 		idPrefix: { type: String, default: '' },
 		// Konto der Zeile, wenn die Beschriftung es nennen soll (Buchungsdialog mit mehreren Zeilen)

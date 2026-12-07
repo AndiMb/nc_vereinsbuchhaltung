@@ -16,6 +16,7 @@ use OCA\Vereinsbuchhaltung\Db\InvoiceMapper;
 use OCA\Vereinsbuchhaltung\Db\TransactionRunner;
 use OCA\Vereinsbuchhaltung\Service\AuditService;
 use OCA\Vereinsbuchhaltung\Service\CostCenter\CostCenterDefaults;
+use OCA\Vereinsbuchhaltung\Service\CostCenter\DimensionService;
 use OCA\Vereinsbuchhaltung\Service\DebtorService;
 use OCA\Vereinsbuchhaltung\Service\InvoiceService;
 use OCA\Vereinsbuchhaltung\Service\OptionalL10n;
@@ -59,6 +60,7 @@ class InvoiceBatchService {
 		// Modul meint die Spalte „Kostenstelle“ diese, sonst wie bisher die
 		// Auswertungsgruppe.
 		private ?CostCenterDefaults $costCenterDefaults = null,
+		private ?DimensionService $dimensions = null,
 	) {
 	}
 
@@ -354,9 +356,27 @@ class InvoiceBatchService {
 			// Der Code geht dem Namen vor, falls ein Name zufällig einem anderen Code gleicht.
 			$costCenters[mb_strtolower(trim($cc->getCode()))] = (int)$cc->getId();
 		}
-		$bookingCostCenters = $this->costCenterDefaults?->lookup(Application::BOOK);
-		if ($bookingCostCenters !== null) {
-			return new BatchSheetParser($templates, $accounts, $bookingCostCenters, $this->l10n, 'bookingCostCenterId');
+		$byDimension = $this->costCenterDefaults?->lookupByDimension(Application::BOOK);
+		if ($byDimension !== null && $this->costCenterDefaults !== null) {
+			$bookingCostCenters = $byDimension[$this->costCenterDefaults->defaultDimensionId(Application::BOOK)] ?? [];
+			$columns = [];
+			if ($this->dimensions !== null) {
+				$list = [];
+				foreach ($this->dimensions->all(Application::BOOK) as $dimension) {
+					if (!$dimension->isActive()) {
+						continue;
+					}
+					$list[] = [
+						'id' => (int)$dimension->getId(),
+						'isDefault' => $dimension->isDefault(),
+						'name' => $dimension->getName(),
+						'singular' => $dimension->getSingular(),
+						'label' => $this->dimensions->label($dimension, false),
+					];
+				}
+				$columns = BatchSheetParser::dimensionColumns($list, $byDimension);
+			}
+			return new BatchSheetParser($templates, $accounts, $bookingCostCenters, $this->l10n, 'bookingCostCenterId', $columns);
 		}
 		return new BatchSheetParser($templates, $accounts, $costCenters, $this->l10n);
 	}

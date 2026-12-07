@@ -47,6 +47,7 @@ class CostCenterRequiredOpenReportTest extends TestCase {
 	 * @return array<string, mixed>
 	 */
 	private function compute(array $ledger, array $allocations, bool $anyRequired = true): array {
+		$requiredIds = $anyRequired ? [self::MIETE, self::AUSRUESTUNG] : [];
 		$cc = new BookingCostCenter();
 		$cc->setId(self::SEN);
 		$cc->setCode('SEN');
@@ -61,6 +62,8 @@ class CostCenterRequiredOpenReportTest extends TestCase {
 			$ledger,
 			array_map(static fn (array $a): array => ['costCenterId' => $a[0], 'accountId' => $a[1], 'debit' => $a[2], 'credit' => $a[3]], $allocations),
 			[$cc],
+			[],
+			$requiredIds,
 		);
 	}
 
@@ -106,18 +109,23 @@ class CostCenterRequiredOpenReportTest extends TestCase {
 		$this->assertSame(['5300', '5400'], array_column($report['requiredOpen'], 'number'));
 	}
 
-	/** „Kostenstelle verpflichtend“ gilt nur für die Standarddimension; in jeder anderen entfällt die Prüfung. */
-	public function testPflichtkontenNurImStandardbericht(): void {
-		$ledger = [self::AUSRUESTUNG => ['debit' => 100000, 'credit' => 0]];
-		$accounts = [$this->account(self::AUSRUESTUNG, 'expense', 'Ausrüstung', true)];
+	/** Die Pflichtmenge gilt je Dimension: nur die übergebenen Konten werden geprüft (#354). */
+	public function testRequiredOpenJeDimension(): void {
+		$ledger = [self::AUSRUESTUNG => ['debit' => 100000, 'credit' => 0], self::MIETE => ['debit' => 5000, 'credit' => 0]];
+		$accounts = [
+			$this->account(self::AUSRUESTUNG, 'expense', 'Ausrüstung', false),
+			$this->account(self::MIETE, 'expense', 'Miete', false),
+		];
 
-		$standard = CostCenterAllocationReportService::compute($accounts, $ledger, [], []);
-		$other = CostCenterAllocationReportService::compute($accounts, $ledger, [], [], [], false);
+		$dimOne = CostCenterAllocationReportService::compute($accounts, $ledger, [], [], [], [self::MIETE]);
+		$dimTwo = CostCenterAllocationReportService::compute($accounts, $ledger, [], [], [], [self::AUSRUESTUNG]);
+		$none = CostCenterAllocationReportService::compute($accounts, $ledger, [], []);
 
-		$this->assertCount(1, $standard['requiredOpen']);
-		$this->assertSame([], $other['requiredOpen']);
-		unset($standard['requiredOpen'], $other['requiredOpen']);
-		$this->assertSame($standard, $other);
+		$this->assertSame([self::MIETE], array_column($dimOne['requiredOpen'], 'accountId'));
+		$this->assertSame([self::AUSRUESTUNG], array_column($dimTwo['requiredOpen'], 'accountId'));
+		$this->assertSame([], $none['requiredOpen']);
+		unset($dimOne['requiredOpen'], $dimTwo['requiredOpen'], $none['requiredOpen']);
+		$this->assertSame($none, $dimOne);
 	}
 
 	public function testDieUebrigenSummenBleibenUnveraendert(): void {

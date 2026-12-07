@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OCA\Vereinsbuchhaltung\Service;
 
 use OCA\Vereinsbuchhaltung\Db\AccountMapper;
+use OCA\Vereinsbuchhaltung\Db\AccountRequiredDimensionMapper;
 use OCA\Vereinsbuchhaltung\Db\AttachmentMapper;
 use OCA\Vereinsbuchhaltung\Db\BankTransactionMapper;
 use OCA\Vereinsbuchhaltung\Db\BankTxSepaDetailMapper;
@@ -14,6 +15,7 @@ use OCA\Vereinsbuchhaltung\Db\ContributionGroupMapper;
 use OCA\Vereinsbuchhaltung\Db\CostCenterBudgetMapper;
 use OCA\Vereinsbuchhaltung\Db\CostCenterMapper;
 use OCA\Vereinsbuchhaltung\Db\Dimension;
+use OCA\Vereinsbuchhaltung\Db\DimensionDefaultMapper;
 use OCA\Vereinsbuchhaltung\Db\DimensionMapper;
 use OCA\Vereinsbuchhaltung\Db\DonationMapper;
 use OCA\Vereinsbuchhaltung\Db\IncomingPaymentRejectionMapper;
@@ -79,6 +81,8 @@ class ResetService {
 		private CostCenterBudgetMapper $costCenterBudgets,
 		private ?DonationMapper $donations = null,
 		private ?DimensionMapper $dimensions = null,
+		private ?DimensionDefaultMapper $dimensionDefaults = null,
+		private ?AccountRequiredDimensionMapper $accountRequiredDimensions = null,
 	) {
 	}
 
@@ -124,6 +128,11 @@ class ResetService {
 			// frischen Verein. Legte sie erst der nächste Abruf an, könnten zwei
 			// gleichzeitige Abrufe zwei anlegen.
 			$this->dimensions?->deleteAllForUser($userId);
+			// Vorgaben und Pflicht je Dimension (#354) zeigen auf Werte, Dimensionen, Regeln,
+			// Positionen, Gruppen und Konten, die hier verschwinden oder – bei den
+			// Beitragsgruppen – ihre Vorgabe verlieren.
+			$this->dimensionDefaults?->deleteAllForUser($userId);
+			$this->accountRequiredDimensions?->deleteAllForUser($userId);
 			$this->dimensions?->insert(Dimension::unnamedDefault($userId));
 			// Beitragsgruppen bleiben stehen; ihre Vorgabe-Kostenstelle (Issue #333)
 			// zeigte sonst auf eine gelöschte – oder später auf eine fremde, neue.

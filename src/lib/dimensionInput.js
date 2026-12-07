@@ -221,15 +221,43 @@ export function lineLabels(dimension, { account = '', row = 0 } = {}) {
 }
 
 /**
- * Beschriftung des Schalters „Kostenstelle verpflichtend“ am Konto (gilt nur
- * fuer die Standarddimension).
+ * Beschriftung des Schalters „… verpflichtend“ am Konto, je Dimension.
  *
- * @param {object|null} defaultDimension Standarddimension (null = nicht geladen)
+ * @param {object|null} dimension Dimension (null = nicht geladen, dann wie bisher)
  * @return {string}
  */
-export function requiredSwitchLabel(defaultDimension) {
-	if (keepsOldTexts(defaultDimension)) { return t('Kostenstelle verpflichtend') }
-	return tRaw('{label} verpflichtend', { label: dimensionLabel(defaultDimension) })
+export function requiredSwitchLabel(dimension) {
+	if (keepsOldTexts(dimension)) { return t('Kostenstelle verpflichtend') }
+	return tRaw('{label} verpflichtend', { label: dimensionLabel(dimension) })
+}
+
+/**
+ * Die Dimensionen, in denen das Konto eine Angabe vorsieht: das Feld des
+ * Servers, sonst (aelterer Stand) das Kennzeichen der Standarddimension.
+ *
+ * @param {object|undefined} account Konto
+ * @param {object|null} defaultDimension Standarddimension (null = nicht geladen)
+ * @return {number[]}
+ */
+export function requiredDimensionIdsOf(account, defaultDimension) {
+	if (Array.isArray(account?.requiredDimensionIds)) { return account.requiredDimensionIds }
+	// Ohne geladene Dimensionen steht null fuer die Ersatzdimension (FALLBACK_DIMENSION)
+	return account?.costCenterRequired ? [defaultDimension?.id ?? null] : []
+}
+
+/**
+ * Hinweis unter den Schaltern am Konto. Genau eine gewaehlte aktive Dimension
+ * nennt sich beim Namen, mehrere bleiben neutral, keine gibt keinen Hinweis.
+ *
+ * @param {Array} activeDimensions aktive Dimensionen (die Schalter)
+ * @param {number[]} requiredIds gewaehlte Dimensionen
+ * @return {string} leer, wenn keine aktive Dimension gewaehlt ist
+ */
+export function accountRequiredHint(activeDimensions, requiredIds) {
+	const chosen = (activeDimensions || []).filter((d) => (requiredIds || []).includes(d.id))
+	if (!chosen.length) { return '' }
+	if (chosen.length === 1) { return requiredHint(chosen[0]) }
+	return t('Beim Buchen auf dieses Konto erinnert die App an die gewählten Angaben; der Bericht listet nicht zugeordnete Beträge. Speichern bleibt immer möglich.')
 }
 
 /**
@@ -271,10 +299,9 @@ export function allocationProblemText(dimensions, dimensionId, where) {
 }
 
 /**
- * Hinweis unter dem Schalter „… verpflichtend“ am Konto (gilt nur fuer die
- * Standarddimension).
+ * Hinweis zu einer Dimension, die am Konto verpflichtend ist.
  *
- * @param {object|null} defaultDimension Standarddimension (null = nicht geladen)
+ * @param {object|null} defaultDimension die Dimension (null = nicht geladen, dann wie bisher)
  * @return {string}
  */
 export function requiredHint(defaultDimension) {
@@ -289,9 +316,13 @@ export function requiredHint(defaultDimension) {
  * Standarddimension).
  *
  * @param {object|null} defaultDimension Standarddimension (null = nicht geladen)
+ * @param {Array} [dimensions] alle Dimensionen; mit mehreren aktiven bleibt der Text neutral
  * @return {string}
  */
-export function contributionDefaultHint(defaultDimension) {
+export function contributionDefaultHint(defaultDimension, dimensions = []) {
+	if (activeOf(dimensions).length > 1) {
+		return t('Beiträge dieser Gruppe werden beim Verbuchen des Einzugs den hier gewählten Vorgaben zugeordnet.')
+	}
 	if (keepsOldTexts(defaultDimension)) {
 		return t('Beiträge dieser Gruppe werden beim Verbuchen des Einzugs dieser Kostenstelle zugeordnet.')
 	}

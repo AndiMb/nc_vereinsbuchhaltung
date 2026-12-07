@@ -1409,15 +1409,33 @@ choose the dimension; headings, budget, print page and CSV follow the choice. In
 then called **Cost centres and dimensions**. The journal export (CSV) gets
 one last column per dimension, named after the dimension.
 
-**What applies to the first dimension only for now:** in this stage the
-dimensions are deliberately kept simple.
+**Defaults and required per dimension:** import rules (and their parts),
+invoice items and contribution groups give one value per active dimension.
+The form has a selection field for each dimension, labelled with the name of
+the dimension. On bank import a matching rule books the whole amount on each
+usable value; the payment of an invoice is distributed per dimension over the
+items, and the collection uses the defaults of the contribution group. The
+lists show the codes separated by " · "; with several dimensions the column
+is called **Defaults**. If a dimension or value has been deactivated in the
+meantime, the form shows the default as "Kostenträger: SOFE (deactivated)"
+with **Remove**; automatic paths silently skip it, the default itself stays
+stored.
 
-- **Defaults** on import rules, invoice items and contribution groups, as
-  well as the *Kostenstelle* column in the **bulk import**, refer to the
-  first dimension (cost centres) only. You assign further dimensions by hand
-  when booking.
-- **Cost centre required** (account dialog) and the block *Mandatory accounts
-  with an open amount* refer to the first dimension only.
+In the **bulk import** of invoices each further dimension has a column of its
+own, recognised by the name in singular or plural (e.g. *Kostenträger*). The
+column *Kostenstelle* always refers to the first dimension, also after it has
+been renamed; in addition the import recognises the first dimension by its
+new name. A dimension named like a fixed column or its alias gets no
+column; if two dimensions have the same header, the first one wins.
+
+In the **account dialog** there is a switch **{dimension} required** for each
+active dimension. The entry dialog shows the hint in the respective
+dimension, and the report of a dimension lists under *Mandatory accounts with
+an open amount* the accounts that require this dimension. "… required" is a
+reminder, not a lock: saving stays possible without a value.
+
+**Further rules:** in this stage the dimensions are deliberately kept simple.
+
 - **Entries cannot be moved to another dimension.** Create them in the right
   dimension.
 - **Codes are unique across all dimensions.** The same code cannot occur in
@@ -1436,7 +1454,7 @@ the account or the amount of a line while the feature is off does that line
 lose its allocation.
 
 **Delete all data** (chapter 12.1) also removes the cost centres, the
-further dimensions and their allocations.
+further dimensions, their allocations, and the defaults and required dimensions.
 
 ### 5.9 Account reconciliation: checking a cash account against the bank statement
 
@@ -2158,7 +2176,9 @@ drafts** that members have not submitted yet (4.6) stay – they belong to the
 members, not to the bookkeeping. Issued **donation receipts** (13.12) stay as
 well, including their PDF: the duplicate must be kept for ten years and contains
 the confirmed payments itself. The **donor assignments** of the bookings, however,
-are deleted along with the bookings. The same applies to
+are deleted along with the bookings. So are the **defaults per dimension** (on rules,
+invoice lines and contribution groups) and the **required dimensions** of accounts.
+The same applies to
 reset mode during the xbuc import. Both are irreversible – so only after
 checking with others, and never by accident. If you really want to remove
 everything, including members, mandates and settings – for instance to restore
@@ -2208,7 +2228,7 @@ a new server, and a backup that works without access to the database and
 
 **What the backup contains:** accounts, postings, fiscal years including
 their locking, bank transactions and rules, open items, invoices, expense
-claims, cost centres and further dimensions, financial plan and report templates, members, mandates
+claims, cost centres and further dimensions (including defaults and required dimensions), financial plan and report templates, members, mandates
 with their history, contribution groups, assignments, direct debit runs, the
 roles, the change log and the club settings including the logo. With the
 switch *Include receipts and documents* (default: on) the files are added:

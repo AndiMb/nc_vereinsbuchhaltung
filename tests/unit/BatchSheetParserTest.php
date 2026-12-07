@@ -220,4 +220,97 @@ class BatchSheetParserTest extends TestCase {
 		$this->expectException(\InvalidArgumentException::class);
 		$this->parse([['Name', 'Position']]);
 	}
+
+	/** @return list<array{id: int, isDefault: bool, name: ?string, singular: ?string, label: string}> */
+	private static function dims(?string $defName = null, ?string $defSingular = null): array {
+		return [
+			['id' => 1, 'isDefault' => true, 'name' => $defName, 'singular' => $defSingular, 'label' => $defSingular ?? 'Kostenstelle'],
+			['id' => 2, 'isDefault' => false, 'name' => 'Kostenträger', 'singular' => 'Kostenträger', 'label' => 'Kostenträger'],
+		];
+	}
+
+	private const LOOKUP = [1 => ['jug' => 11, 'sen' => 12], 2 => ['sf26' => 21]];
+
+	/** @param list<list<string>> $rows */
+	private function parseDims(array $dimensions, array $rows): array {
+		$columns = BatchSheetParser::dimensionColumns($dimensions, self::LOOKUP);
+		$parser = new BatchSheetParser([], ['8200' => 40], self::LOOKUP[1], null, 'bookingCostCenterId', $columns);
+		$keyed = [];
+		foreach ($rows as $i => $row) {
+			$keyed[$i + 1] = $row;
+		}
+		return $parser->parse($keyed);
+	}
+
+	public function testSpalteJeWeitererDimension(): void {
+		$result = $this->parseDims(self::dims(), [
+			['Name', 'Position', 'Preis', 'Kostenstelle', 'Kostenträger'],
+			['A', 'x', '1', 'JUG', 'SF26'],
+			['A', 'y', '1', '', 'SF26'],
+			['A', 'z', '1', 'SEN', ''],
+			['A', 'w', '1', '', ''],
+		]);
+		$items = $result['groups'][0]['items'];
+		$this->assertSame([], $result['groups'][0]['errors']);
+		$this->assertSame([[11, 21], [21], [12], []], array_column($items, 'defaults'));
+		$this->assertSame([11, null, 12, null], array_column($items, 'bookingCostCenterId'));
+	}
+
+	public function testMehrzahlKopfWirdErkannt(): void {
+		$columns = BatchSheetParser::dimensionColumns(self::dims(), self::LOOKUP);
+		$this->assertCount(1, $columns);
+		$this->assertSame(['kostenträger'], $columns[0]['headers']);
+		$this->assertSame(2, $columns[0]['dimensionId']);
+		$this->assertSame(['sf26' => 21], $columns[0]['values']);
+	}
+
+	public function testKollisionMitFesterSpalteGibtKeineSpalte(): void {
+		$dims = self::dims();
+		$dims[1] = ['id' => 2, 'isDefault' => false, 'name' => 'Konto', 'singular' => 'Konto', 'label' => 'Konto'];
+		$this->assertSame([], BatchSheetParser::dimensionColumns($dims, self::LOOKUP));
+	}
+
+	public function testGleicherKopfZweierDimensionenGehtAnDieErste(): void {
+		$dims = [
+			['id' => 2, 'isDefault' => false, 'name' => 'Projekte', 'singular' => 'Projekt', 'label' => 'Projekt'],
+			['id' => 3, 'isDefault' => false, 'name' => 'Projekt', 'singular' => 'Vorhaben', 'label' => 'Vorhaben'],
+		];
+		$columns = BatchSheetParser::dimensionColumns($dims, [2 => ['a' => 1], 3 => ['b' => 2]]);
+		$this->assertSame([2, 3], array_column($columns, 'dimensionId'));
+		$this->assertSame(['projekte', 'projekt'], $columns[0]['headers']);
+		$this->assertSame(['vorhaben'], $columns[1]['headers']);
+	}
+
+	public function testUmbenannteStandarddimensionAuchUnterIhremNamen(): void {
+		$result = $this->parseDims(self::dims('Sparten', 'Sparte'), [
+			['Name', 'Position', 'Preis', 'Sparte'],
+			['A', 'x', '1', 'JUG'],
+		]);
+		$item = $result['groups'][0]['items'][0];
+		$this->assertSame([], $result['groups'][0]['errors']);
+		$this->assertSame(11, $item['bookingCostCenterId']);
+		$this->assertSame([11], $item['defaults']);
+		// Unbenannte Standarddimension bekommt keinen Zusatzkopf.
+		$this->assertSame([2], array_column(BatchSheetParser::dimensionColumns(self::dims(), self::LOOKUP), 'dimensionId'));
+	}
+
+	public function testUnbekannterEintragBenannteDimension(): void {
+		$result = $this->parseDims(self::dims(), [
+			['Name', 'Position', 'Preis', 'Kostenstelle', 'Kostenträger'],
+			['A', 'x', '1', 'XX', ''],
+			['B', 'x', '1', '', 'XY'],
+		]);
+		$this->assertStringContainsString('Die Kostenstelle „XX“ gibt es nicht.', $result['groups'][0]['errors'][0]);
+		$this->assertStringContainsString('Kostenträger „XY“ gibt es nicht.', $result['groups'][1]['errors'][0]);
+	}
+
+	public function testDateiOhneDimensionsspalteUnveraendert(): void {
+		$result = $this->parseDims(self::dims(), [
+			['Name', 'Position', 'Preis', 'Kostenstelle'],
+			['A', 'x', '1', 'JUG'],
+		]);
+		$item = $result['groups'][0]['items'][0];
+		$this->assertSame([11], $item['defaults']);
+		$this->assertSame(11, $item['bookingCostCenterId']);
+	}
 }

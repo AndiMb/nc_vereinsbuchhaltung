@@ -9,6 +9,7 @@ use OCA\Vereinsbuchhaltung\Db\AccountMapper;
 use OCA\Vereinsbuchhaltung\Db\BookingCostCenter;
 use OCA\Vereinsbuchhaltung\Db\BookingCostCenterMapper;
 use OCA\Vereinsbuchhaltung\Db\Dimension;
+use OCA\Vereinsbuchhaltung\Db\DimensionDefaultMapper;
 use OCA\Vereinsbuchhaltung\Db\RuleMapper;
 use OCA\Vereinsbuchhaltung\Service\CostCenter\CostCenterDefaults;
 use OCA\Vereinsbuchhaltung\Service\CostCenter\DimensionService;
@@ -37,15 +38,22 @@ class CostCenterDefaultsTest extends TestCase {
 
 	private bool $enabled = true;
 	private bool $defaultActive = true;
+	private bool $otherActive = true;
 
-	private function defaults(int $rulesUsing = 0): CostCenterDefaults {
+	/** @var array<string, int> */
+	private array $linkCounts = [];
+
+	private function defaults(bool $namesClash = false): CostCenterDefaults {
 		$settings = $this->createMock(CostCenterSettings::class);
 		$settings->method('isEnabled')->willReturnCallback(fn (): bool => $this->enabled);
 
-		$cc = static function (int $id, bool $active): BookingCostCenter {
+		$cc = static function (int $id, bool $active) use ($namesClash): BookingCostCenter {
 			$c = new BookingCostCenter();
 			$c->setId($id);
 			$c->setCode('C' . $id);
+			if ($namesClash && $id === self::SEN) {
+				$c->setName('c4');
+			}
 			$c->setActive($active);
 			return $c;
 		};
@@ -56,8 +64,13 @@ class CostCenterDefaultsTest extends TestCase {
 		$default->setId(self::STANDARD);
 		$default->setActive($this->defaultActive);
 		$default->setIsDefault(true);
+		$other = new Dimension();
+		$other->setId(self::ANDERE);
+		$other->setActive($this->otherActive);
+		$other->setIsDefault(false);
 		$dimensions = $this->createMock(DimensionService::class);
 		$dimensions->method('ensureDefault')->willReturn($default);
+		$dimensions->method('all')->willReturn([$default, $other]);
 		$dimensions->method('valueDimensions')->willReturn([self::SEN => self::STANDARD, self::ALT => self::STANDARD, self::TRAEGER => self::ANDERE]);
 		$dimensions->method('label')->willReturn('Kostenstellen');
 		$l10n = $this->createMock(IL10N::class);
@@ -74,10 +87,11 @@ class CostCenterDefaultsTest extends TestCase {
 			return $a;
 		});
 
-		$rules = $this->createMock(RuleMapper::class);
-		$rules->method('countByCostCenter')->willReturn($rulesUsing);
+		$links = $this->createMock(DimensionDefaultMapper::class);
+		$links->method('countByValue')->willReturnCallback(fn (): array => $this->linkCounts);
+		$links->method('findByOwners')->willReturn([5 => [self::SEN, self::TRAEGER]]);
 
-		return new CostCenterDefaults($settings, $costCenters, $accounts, $rules, $dimensions, $l10n);
+		return new CostCenterDefaults($settings, $costCenters, $accounts, $this->createMock(RuleMapper::class), $dimensions, $l10n, $links);
 	}
 
 	public function testVolleZuordnungBeiAktiverKostenstelleUndAufwandskonto(): void {
@@ -117,7 +131,12 @@ class CostCenterDefaultsTest extends TestCase {
 		$this->assertNull($this->defaults()->fullAllocation('u', self::SEN, self::AUFWAND, -5));
 	}
 
-	public function testUsableIdsNurAktive(): void {
+	public function testUsableIdsUeberAlleAktivenDimensionen(): void {
+		$this->assertSame([self::SEN, self::TRAEGER], $this->defaults()->usableIds('u'));
+	}
+
+	public function testUsableIdsOhneInaktiveDimension(): void {
+		$this->otherActive = false;
 		$this->assertSame([self::SEN], $this->defaults()->usableIds('u'));
 	}
 
@@ -126,37 +145,76 @@ class CostCenterDefaultsTest extends TestCase {
 		$this->assertSame([], $this->defaults()->usableIds('u'));
 	}
 
-	public function testUsableIdsNurStandarddimension(): void {
-		// Der aktive Wert der zweiten Dimension gehört nicht dazu.
-		$this->assertSame([self::SEN], $this->defaults()->usableIds('u'));
-	}
-
 	public function testUsableIdsLeerWennStandarddimensionInaktiv(): void {
 		$this->defaultActive = false;
-		$this->assertSame([], $this->defaults()->usableIds('u'));
+		$this->assertSame([self::TRAEGER], $this->defaults()->usableIds('u'));
 	}
 
-	public function testFullAllocationMitWertAndererDimensionIstNull(): void {
-		$this->assertNull($this->defaults()->fullAllocation('u', self::TRAEGER, self::AUFWAND, 12345));
+	public function testFullAllocationsMitBeidenDimensionen(): void {
+		$this->assertSame(
+			[['costCenterId' => self::SEN, 'amountCents' => 5000], ['costCenterId' => self::TRAEGER, 'amountCents' => 5000]],
+			$this->defaults()->fullAllocations('u', [self::SEN, self::TRAEGER], self::AUFWAND, 5000),
+		);
 	}
 
-	public function testLookupNurStandarddimension(): void {
-		$map = $this->defaults()->lookup('u');
+	public function testFullAllocationsLaesstInaktiveDimensionWeg(): void {
+		$this->otherActive = false;
+		$this->assertSame(
+			[['costCenterId' => self::SEN, 'amountCents' => 5000]],
+			$this->defaults()->fullAllocations('u', [self::SEN, self::TRAEGER], self::AUFWAND, 5000),
+		);
+	}
+
+	public function testFullAllocationsNullOhneTragendesKonto(): void {
+		$this->assertNull($this->defaults()->fullAllocations('u', [self::SEN, self::TRAEGER], self::BANK, 5000));
+		$this->assertNull($this->defaults()->fullAllocations('u', [self::SEN], 4711, 5000));
+	}
+
+	public function testFullAllocationsNullWennKeinerBleibt(): void {
+		$this->otherActive = false;
+		$this->assertNull($this->defaults()->fullAllocations('u', [self::ALT, self::TRAEGER], self::AUFWAND, 5000));
+		$this->assertNull($this->defaults()->fullAllocations('u', [], self::AUFWAND, 5000));
+		$this->assertNull($this->defaults()->fullAllocations('u', [self::SEN], self::AUFWAND, 0));
+	}
+
+	public function testDefaultsOf(): void {
+		$this->assertSame([5 => [self::SEN, self::TRAEGER]], $this->defaults()->defaultsOf('rule', [5]));
+	}
+
+	public function testLookupByDimension(): void {
+		$map = $this->defaults()->lookupByDimension('u');
 		$this->assertNotNull($map);
-		$this->assertSame([self::SEN], array_values(array_unique($map)));
-		$this->assertArrayNotHasKey('c' . self::TRAEGER, $map);
+		$this->assertSame(['c' . self::SEN => self::SEN], $map[self::STANDARD]);
+		$this->assertSame(['c' . self::TRAEGER => self::TRAEGER], $map[self::ANDERE]);
 	}
 
-	public function testAssignableErrorBeiAndererDimension(): void {
-		$error = $this->defaults()->assignableError('u', self::TRAEGER);
-		$this->assertIsString($error);
-		$this->assertStringContainsString('„Kostenstellen“', $error);
+	public function testLookupByDimensionKuerzelVorNameNurInnerhalbDerDimension(): void {
+		// Der Name des Werts 3 gleicht dem Kürzel des Werts 4 – gilt aber nur in dessen eigener Dimension.
+		$map = $this->defaults(namesClash: true)->lookupByDimension('u');
+		$this->assertNotNull($map);
+		$this->assertSame(self::SEN, $map[self::STANDARD]['c4']);
+		$this->assertSame(self::TRAEGER, $map[self::ANDERE]['c4']);
+	}
+
+	public function testLookupByDimensionNullBeiAusgeschaltetemModul(): void {
+		$this->enabled = false;
+		$this->assertNull($this->defaults()->lookupByDimension('u'));
+	}
+
+	public function testAssignableError(): void {
+		$this->assertNull($this->defaults()->assignableError('u', self::TRAEGER));
 		$this->assertNull($this->defaults()->assignableError('u', self::SEN));
 		$this->assertNull($this->defaults()->assignableError('u', self::ALT));
 		$this->assertSame('unknown', $this->defaults()->assignableError('u', 77));
+		$this->enabled = false;
+		$this->assertSame('disabled', $this->defaults()->assignableError('u', self::SEN));
 	}
 
-	public function testUsageZaehltRegeln(): void {
-		$this->assertSame(2, $this->defaults(2)->usage(self::SEN)['rules']);
+	public function testUsageZaehltVerknuepfungen(): void {
+		$this->linkCounts = ['rule' => 1, 'rule_part' => 2, 'contribution_group' => 1];
+		$this->assertSame(
+			['rules' => 3, 'invoiceLines' => 0, 'contributionGroups' => 1],
+			$this->defaults()->usage(self::SEN),
+		);
 	}
 }

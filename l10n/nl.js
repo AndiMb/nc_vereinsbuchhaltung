@@ -4230,6 +4230,7 @@ OC.L10N.register("vereinsbuchhaltung", {
 	"„%s“ ist kein gültiger Steuersatz.": "“%s” is geen geldig belastingtarief.",
 	"Das Erlöskonto %s gibt es nicht.": "De opbrengstrekening %s bestaat niet.",
 	"Die Kostenstelle „%s“ gibt es nicht.": "De kostenplaats “%s” bestaat niet.",
+	"%1$s „%2$s“ gibt es nicht.": "%1$s “%2$s” bestaat niet.",
 	"„%s“ ist kein gültiges Datum.": "“%s” is geen geldige datum.",
 	"Excel-Dateien lassen sich auf diesem Server nicht lesen (PHP-Erweiterung „zip“ fehlt). Bitte als CSV speichern.": "Excel-bestanden kunnen op deze server niet worden gelezen (PHP-extensie “zip” ontbreekt). Sla het bestand op als CSV.",
 	"Die Excel-Datei ließ sich nicht lesen.": "Het Excel-bestand kon niet worden gelezen.",
@@ -4590,6 +4591,7 @@ OC.L10N.register("vereinsbuchhaltung", {
 	"Für diese Konten ist eine Kostenstelle vorgesehen. Die Beträge sind noch keiner Kostenstelle zugeordnet – ein Klick auf das Konto führt zu den Buchungen.": "Voor deze rekeningen is een kostenplaats voorzien. De bedragen zijn nog niet aan een kostenplaats toegewezen – klik op de rekening om de boekingen te zien.",
 	"Rechnungspositionen": "Factuurregels",
 	"Position %d: Die Kostenstelle gibt es nicht.": "Regel %d: de kostenplaats bestaat niet.",
+	"Position %d: %s": "Regel %d: %s",
 	"Beiträge dieser Gruppe werden beim Verbuchen des Einzugs dieser Kostenstelle zugeordnet.": "Bijdragen van deze groep worden bij het boeken van de incasso aan deze kostenplaats toegewezen.",
 	"Planwerte dürfen nicht negativ sein.": "Geplande waarden mogen niet negatief zijn.",
 	"Abweichung": "Afwijking",
@@ -5143,7 +5145,7 @@ OC.L10N.register("vereinsbuchhaltung", {
 	"Dimensionen konnten nicht geladen werden": "Dimensies konden niet worden geladen",
 	"Dimension nicht gefunden": "Dimensie niet gevonden",
 	"„%1$s“ ist deaktiviert.": "‘%1$s’ is gedeactiveerd.",
-	"Vorgaben sind vorerst nur für „%1$s“ möglich.": "Standaardwaarden zijn voorlopig alleen mogelijk voor ‘%1$s’.",
+	"Je %1$s ist nur eine Vorgabe möglich.": "Per %1$s is slechts één standaardwaarde mogelijk.",
 	"Bitte eine Bezeichnung in Mehrzahl und Einzahl angeben.": "Geef een benaming op in meervoud en enkelvoud.",
 	"Mehr als %1$s Dimensionen sind nicht möglich.": "Meer dan %1$s dimensies zijn niet mogelijk.",
 	"Diese Dimension lässt sich nicht löschen, nur umbenennen oder deaktivieren.": "Deze dimensie kan niet worden verwijderd, alleen hernoemd of gedeactiveerd.",
@@ -5159,5 +5161,10 @@ OC.L10N.register("vereinsbuchhaltung", {
 	"Mindestens eine Dimension muss aktiv bleiben.": "Er moet minstens één dimensie actief blijven.",
 	"Eine Bezeichnung darf höchstens %1$s Zeichen lang sein.": "Een benaming mag hoogstens %1$s tekens lang zijn.",
 	"Die Reihenfolge ist ungültig.": "De volgorde is ongeldig.",
-	"Für diese Konten ist die Angabe „%1$s“ vorgesehen. Die genannten Beträge sind noch nicht zugeordnet.": "Voor deze rekeningen is „%1$s” voorzien. De genoemde bedragen zijn nog niet toegewezen."
+	"Für diese Konten ist die Angabe „%1$s“ vorgesehen. Die genannten Beträge sind noch nicht zugeordnet.": "Voor deze rekeningen is „%1$s” voorzien. De genoemde bedragen zijn nog niet toegewezen.",
+	"Vorgaben": "Standaardwaarden",
+	"{label}: {code} (deaktiviert)": "{label}: {code} (gedeactiveerd)",
+	"Beim Buchen auf dieses Konto erinnert die App an die gewählten Angaben; der Bericht listet nicht zugeordnete Beträge. Speichern bleibt immer möglich.": "Bij het boeken op deze rekening herinnert de app aan de gekozen gegevens; het rapport toont niet-toegewezen bedragen. Opslaan blijft altijd mogelijk.",
+	"Beiträge dieser Gruppe werden beim Verbuchen des Einzugs den hier gewählten Vorgaben zugeordnet.": "Bijdragen van deze groep worden bij het boeken van de incasso aan de hier gekozen standaardwaarden toegewezen.",
+	"Weitere Spalten: {names}": "Overige kolommen: {names}"
 }, "nplurals=2; plural=(n != 1);");

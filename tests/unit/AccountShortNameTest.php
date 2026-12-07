@@ -61,7 +61,7 @@ class AccountShortNameTest extends TestCase {
 			$this->createMock(JournalLineMapper::class),
 			$this->createMock(RuleMapper::class),
 			$this->createMock(BudgetMapper::class),
-			$this->createMock(TransactionRunner::class),
+			$this->transactionRunner(),
 			$this->createMock(RowNormalizer::class),
 			$this->createMock(CostCenterService::class),
 			$this->createMock(AccountEvaluationLock::class),
@@ -154,5 +154,11 @@ class AccountShortNameTest extends TestCase {
 			$this->createMock(AuditService::class),
 			$this->createMock(IL10N::class),
 		))->update(7, shortName: '', description: 'Text');
+	}
+
+	private function transactionRunner(): TransactionRunner {
+		$runner = $this->createMock(TransactionRunner::class);
+		$runner->method('run')->willReturnCallback(static fn (callable $work) => $work());
+		return $runner;
 	}
 }

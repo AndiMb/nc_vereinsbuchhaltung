@@ -46,9 +46,9 @@ class AccountController extends Controller {
 	}
 
 	#[NoAdminRequired]
-	public function create(string $number, string $name, string $type, ?string $category = null, bool $isBank = false, ?int $parentId = null, ?string $sphere = null, ?string $reserveKind = null, ?string $iban = null, ?int $costCenterId = null, bool $countInTotal = true, ?string $shortName = null, ?string $description = null, bool $costCenterRequired = false, ?string $paypalEmail = null): DataResponse {
+	public function create(string $number, string $name, string $type, ?string $category = null, bool $isBank = false, ?int $parentId = null, ?string $sphere = null, ?string $reserveKind = null, ?string $iban = null, ?int $costCenterId = null, bool $countInTotal = true, ?string $shortName = null, ?string $description = null, bool $costCenterRequired = false, ?string $paypalEmail = null, ?array $requiredDimensionIds = null): DataResponse {
 		try {
-			$account = $this->service->create($this->userId(), $number, $name, $type, $category, $isBank, $parentId, $sphere, $reserveKind, $iban, $costCenterId, $countInTotal, shortName: $shortName, description: $description, costCenterRequired: $costCenterRequired, paypalEmail: $paypalEmail);
+			$account = $this->service->create($this->userId(), $number, $name, $type, $category, $isBank, $parentId, $sphere, $reserveKind, $iban, $costCenterId, $countInTotal, shortName: $shortName, description: $description, costCenterRequired: $costCenterRequired, paypalEmail: $paypalEmail, requiredDimensionIds: $requiredDimensionIds);
 			return new DataResponse($account, Http::STATUS_CREATED);
 		} catch (\InvalidArgumentException|UserFacingException $e) {
 			return new DataResponse(['message' => $e->getMessage()], Http::STATUS_BAD_REQUEST);
@@ -71,7 +71,7 @@ class AccountController extends Controller {
 	 *                                nicht mitgesendet = unverändert.
 	 */
 	#[NoAdminRequired]
-	public function update(int $id, ?string $number = null, ?string $name = null, ?string $type = null, ?string $category = null, ?bool $isBank = null, ?bool $active = null, int $parentId = 0, ?string $sphere = null, ?string $reserveKind = null, ?string $iban = null, ?int $costCenterId = null, ?bool $countInTotal = null, ?string $shortName = null, ?string $description = null, ?bool $costCenterRequired = null, ?string $paypalEmail = null): DataResponse {
+	public function update(int $id, ?string $number = null, ?string $name = null, ?string $type = null, ?string $category = null, ?bool $isBank = null, ?bool $active = null, int $parentId = 0, ?string $sphere = null, ?string $reserveKind = null, ?string $iban = null, ?int $costCenterId = null, ?bool $countInTotal = null, ?string $shortName = null, ?string $description = null, ?bool $costCenterRequired = null, ?string $paypalEmail = null, ?array $requiredDimensionIds = null): DataResponse {
 		$data = array_filter([
 			'number' => $number,
 			'name' => $name,
@@ -90,6 +90,11 @@ class AccountController extends Controller {
 			'paypalEmail' => $paypalEmail,
 			'costCenterId' => $costCenterId,
 		], static fn ($v) => $v !== null);
+		// „Nicht mitgesendet“ (null) lässt die Pflicht je Dimension unverändert; eine
+		// leere Liste hebt sie auf (#354).
+		if ($requiredDimensionIds !== null) {
+			$data['requiredDimensionIds'] = $requiredDimensionIds;
+		}
 		// parentId immer übernehmen (0 = Wurzel), damit Umhängen/Lösen möglich ist.
 		$data['parentId'] = $parentId;
 		try {

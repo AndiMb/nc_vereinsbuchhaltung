@@ -55,7 +55,7 @@
 						<LineDimensions
 							v-model="allocations"
 							:lineAmount="amountEuro"
-							:required="!!accountsById[account.id]?.costCenterRequired"
+							:requiredDimensionIds="requiredIdsOf(account.id)"
 							idPrefix="vbh-reimb-alloc" />
 					</div>
 					<p class="vbh-hint vbh-hint--info" role="note">
@@ -93,8 +93,10 @@ import LineDimensions from './LineDimensions.vue'
 import api from '../api.js'
 import { useAccounts } from '../composables/useAccounts.js'
 import { useBookingCostCenters } from '../composables/useBookingCostCenters.js'
+import { useDimensions } from '../composables/useDimensions.js'
 import { accountOption } from '../lib/accountLabel.js'
 import { allocationError, toPayload } from '../lib/allocation.js'
+import { requiredDimensionIdsOf } from '../lib/dimensionInput.js'
 import { errMsg, formatDate, formatMoney } from '../lib/format.js'
 
 /**
@@ -120,7 +122,7 @@ export default {
 	setup() {
 		const accounts = useAccounts()
 		const costCenters = useBookingCostCenters()
-		return { accountsSorted: accounts.accountsSorted, accountsById: accounts.accountsById, costCentersEnabled: toRef(costCenters.state, 'enabled'), bookingCostCentersById: costCenters.bookingCostCentersById }
+		return { accountsSorted: accounts.accountsSorted, accountsById: accounts.accountsById, defaultDimension: useDimensions().defaultDimension, costCentersEnabled: toRef(costCenters.state, 'enabled'), bookingCostCentersById: costCenters.bookingCostCentersById }
 	},
 
 	data() {
@@ -154,6 +156,8 @@ export default {
 	},
 
 	methods: {
+		requiredIdsOf(accountId) { return requiredDimensionIdsOf(this.accountsById[accountId], this.defaultDimension) },
+
 		formatDate,
 		formatMoney,
 

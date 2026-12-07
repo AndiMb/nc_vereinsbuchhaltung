@@ -53,6 +53,9 @@ final class BackupSchema {
 			'vbh_costcenters' => $plain,
 			'vbh_dimensions' => $plain,
 			'vbh_booking_cc' => $plain,
+			// Vorgaben und Pflicht je Dimension (#354)
+			'vbh_dim_defaults' => $plain,
+			'vbh_acc_req_dims' => $plain,
 			'vbh_accounts' => $plain,
 			'vbh_bank_tx' => ['encrypted' => ['counterparty_iban'], 'replace' => []],
 			'vbh_bank_tx_sepa_details' => $plain,

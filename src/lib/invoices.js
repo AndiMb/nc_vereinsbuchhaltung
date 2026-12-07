@@ -269,9 +269,14 @@ export function emptyLine(accountId = null, taxKey = 'S1900') {
 		taxKey,
 		// Hat jemand den Satz von Hand gewählt, folgt er dem Konto nicht mehr.
 		taxTouched: false,
-		// Kostenstelle der Position (Issue #332); null = keine.
-		bookingCostCenterId: null,
+		// Vorgaben der Position je Dimension (Issue #332, #354): Wert-IDs, höchstens einer je Dimension.
+		defaults: [],
 	}
+}
+
+/** Vorgaben einer Position aus der Antwort; ältere Antworten kennen nur bookingCostCenterId. */
+function defaultsOf(line) {
+	return [...(line.defaults ?? (line.bookingCostCenterId ? [line.bookingCostCenterId] : []))]
 }
 
 /** Editor-Zeile aus einer gespeicherten Position. */
@@ -288,7 +293,7 @@ export function lineFromServer(line) {
 		accountId: line.accountId,
 		taxKey: taxKeyOf(line.taxCategory, line.taxRateBp),
 		taxTouched: true,
-		bookingCostCenterId: line.bookingCostCenterId ?? null,
+		defaults: defaultsOf(line),
 	}
 }
 
@@ -308,7 +313,7 @@ export function isEmptyLine(line) {
 
 /**
  * Positionen für den Server; leere Zeilen entfallen. Die Steuer geht nur bei
- * Regelbesteuerung mit, die Kostenstelle (Issue #332) nur, wenn
+ * Regelbesteuerung mit, die Vorgaben (Issue #332, #354) nur, wenn
  * {@link sendsCostCenters} es sagt.
  *
  * @param {Array} lines Editor-Zeilen
@@ -326,7 +331,7 @@ export function linesToPayload(lines, regular = false, costCenters = false) {
 		discountPercent: l.discountPercent === '' ? 0 : l.discountPercent,
 		accountId: l.accountId,
 		...(regular ? { taxCategory: TAX_KEYS[l.taxKey || 'S1900'].category, taxRateBp: TAX_KEYS[l.taxKey || 'S1900'].rateBp } : {}),
-		...(costCenters ? { bookingCostCenterId: l.bookingCostCenterId ?? null } : {}),
+		...(costCenters ? { defaults: l.defaults || [] } : {}),
 	}))
 }
 
@@ -345,7 +350,7 @@ export function linesToPayload(lines, regular = false, costCenters = false) {
  * @return {boolean}
  */
 export function sendsCostCenters(lines, enabled) {
-	return !!enabled || (lines || []).some((l) => !!l.bookingCostCenterId)
+	return !!enabled || (lines || []).some((l) => (l.defaults || []).length > 0)
 }
 
 /** Summen der Editor-Zeilen; unlesbare Zeilen zählen mit 0 und melden `invalid`. */
@@ -460,8 +465,8 @@ export function planLinesFromInvoice(invoice) {
 		accountId: l.accountId,
 		taxCategory: l.taxCategory,
 		taxRateBp: l.taxRateBp,
-		// Die Kostenstelle der Position reist in den Plan mit (Issue #332).
-		...(l.bookingCostCenterId ? { bookingCostCenterId: l.bookingCostCenterId } : {}),
+		// Die Vorgaben der Position reisen in den Plan mit (Issue #332, #354).
+		...(defaultsOf(l).length ? { defaults: defaultsOf(l) } : {}),
 	}))
 }
 
@@ -495,7 +500,7 @@ export function lineFromPlan(line) {
 	row.unitPrice = cents === 0 ? '' : cents / 100
 	row.discountPercent = line.discountPercent ? String(line.discountPercent) : ''
 	row.taxTouched = true
-	row.bookingCostCenterId = line.bookingCostCenterId ?? null
+	row.defaults = defaultsOf(line)
 	return row
 }
 

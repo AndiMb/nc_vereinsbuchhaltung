@@ -101,7 +101,7 @@ class SepaImportConfirmationService {
 	 * Kostenstelle bekommt den Schlüssel `allocations` gar nicht und sieht aus
 	 * wie vor der Funktion.
 	 *
-	 * @param list<array{accountId:int, amountCents:int, costCenterId:?int}> $rows ein Eintrag je Posten
+	 * @param list<array{accountId:int, amountCents:int, costCenterIds:list<int>}> $rows ein Eintrag je Posten
 	 * @return list<array{accountId:int, amountCents:int, allocations?: list<array{costCenterId:int, amountCents:int}>}>
 	 */
 	public static function partsWithAllocations(array $rows): array {
@@ -114,8 +114,8 @@ class SepaImportConfirmationService {
 			}
 			$accountId = (int)$row['accountId'];
 			$totals[$accountId] = ($totals[$accountId] ?? 0) + $amountCents;
-			if ($row['costCenterId'] !== null) {
-				$costCenterId = (int)$row['costCenterId'];
+			foreach ($row['costCenterIds'] as $costCenterId) {
+				$costCenterId = (int)$costCenterId;
 				$byCostCenter[$accountId][$costCenterId] = ($byCostCenter[$accountId][$costCenterId] ?? 0) + $amountCents;
 			}
 		}
@@ -131,17 +131,25 @@ class SepaImportConfirmationService {
 	}
 
 	/**
-	 * Vorgabe-Kostenstelle eines Postens – oder null, wenn es keine gibt oder
-	 * sie auf diesem Konto nicht anwendbar ist (Konto trägt keine Kostenstelle,
-	 * Kostenstelle inaktiv, Modul aus). Eine Vorgabe scheitert weich.
+	 * Vorgaben eines Postens, die sich auf diesem Konto anwenden lassen – leer,
+	 * wenn es keine gibt (Konto trägt keine Kostenstelle, Werte inaktiv, Modul
+	 * aus). Eine Vorgabe scheitert weich.
+	 *
+	 * @return list<int>
 	 */
-	private function costCenterOf(OpenItem $openItem, int $accountId, int $amountCents, bool $isReturn = false): ?int {
+	private function costCenterIdsOf(OpenItem $openItem, int $accountId, int $amountCents, bool $isReturn = false): array {
+		$allocations = $this->allocationsOf($openItem, $accountId, $amountCents, $isReturn);
+		return array_values(array_map(static fn (array $allocation): int => $allocation['costCenterId'], $allocations ?? []));
+	}
+
+	/** @return list<array{costCenterId:int, amountCents:int}>|null */
+	private function allocationsOf(OpenItem $openItem, int $accountId, int $amountCents, bool $isReturn = false): ?array {
 		// Bei ausgeschaltetem Modul gar nicht erst nachschlagen.
 		if ($this->costCenterResolver === null || $this->costCenterDefaults === null || $this->costCenterDefaults->usableIds(Application::BOOK) === []) {
 			return null;
 		}
-		$costCenterId = $isReturn ? $this->costCenterResolver->forReturn($openItem) : $this->costCenterResolver->forOpenItem($openItem);
-		return $this->costCenterDefaults->fullAllocation(Application::BOOK, $costCenterId, $accountId, $amountCents) !== null ? $costCenterId : null;
+		$costCenterIds = $isReturn ? $this->costCenterResolver->forReturn($openItem) : $this->costCenterResolver->forOpenItem($openItem);
+		return $this->costCenterDefaults->fullAllocations(Application::BOOK, $costCenterIds, $accountId, $amountCents);
 	}
 
 	// --- Lesen -------------------------------------------------------------------
@@ -304,7 +312,7 @@ class SepaImportConfirmationService {
 			$debitItem = $this->debitItems->find((int)$detail->getDebitItemId());
 			$openItem = $this->openItems->find($debitItem->getOpenItemId());
 			$accountId = $this->revenueAccountId($openItem);
-			$amounts[] = ['accountId' => $accountId, 'amountCents' => $debitItem->getAmountCents(), 'costCenterId' => $this->costCenterOf($openItem, $accountId, $debitItem->getAmountCents())];
+			$amounts[] = ['accountId' => $accountId, 'amountCents' => $debitItem->getAmountCents(), 'costCenterIds' => $this->costCenterIdsOf($openItem, $accountId, $debitItem->getAmountCents())];
 			$rows[] = ['detail' => $detail, 'debitItem' => $debitItem, 'openItem' => $openItem, 'accountId' => $accountId];
 		}
 
@@ -354,7 +362,7 @@ class SepaImportConfirmationService {
 			$originalCents = abs($row['detail']->getAmountCents()) - max(0, $row['detail']->getChargesCents() ?? 0);
 			// Die Rückgabe nimmt den Erlös wieder aus der Kostenstelle heraus, die
 			// der Einzug trug; die Bankgebühr unten gehört keiner.
-			$amounts[] = ['accountId' => $accountId, 'amountCents' => max(0, $originalCents), 'costCenterId' => $this->costCenterOf($row['openItem'], $accountId, max(0, $originalCents), true)];
+			$amounts[] = ['accountId' => $accountId, 'amountCents' => max(0, $originalCents), 'costCenterIds' => $this->costCenterIdsOf($row['openItem'], $accountId, max(0, $originalCents), true)];
 		}
 		$parts = self::partsWithAllocations($amounts);
 		if ($totalCharges > 0) {
@@ -541,11 +549,8 @@ class SepaImportConfirmationService {
 		}
 		$accountId = $this->revenueAccountId($openItem);
 
-		// Vorgabe-Kostenstelle der Beitragsgruppe (Issue #333); null = nichts gesagt.
-		$amountCents = abs($tx->getAmountCents());
-		$costCenterId = $this->costCenterOf($openItem, $accountId, $amountCents);
-		$usable = $this->costCenterDefaults?->usableIds(Application::BOOK) ?? [];
-		$allocations = $costCenterId !== null && in_array($costCenterId, $usable, true) ? [['costCenterId' => $costCenterId, 'amountCents' => $amountCents]] : null;
+		// Vorgaben der Beitragsgruppe (Issue #333, #354); null = nichts gesagt.
+		$allocations = $this->allocationsOf($openItem, $accountId, abs($tx->getAmountCents()));
 
 		return $this->transaction->run(function () use ($tx, $openItem, $accountId, $allocations): OpenItem {
 			$tx = $this->bookingService->assign($tx, $accountId, $allocations);

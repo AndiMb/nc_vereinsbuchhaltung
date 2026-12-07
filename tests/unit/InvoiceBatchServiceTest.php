@@ -9,6 +9,7 @@ use OCA\Vereinsbuchhaltung\Db\AccountMapper;
 use OCA\Vereinsbuchhaltung\Db\CostCenterMapper;
 use OCA\Vereinsbuchhaltung\Db\Debtor;
 use OCA\Vereinsbuchhaltung\Db\DebtorMapper;
+use OCA\Vereinsbuchhaltung\Db\Dimension;
 use OCA\Vereinsbuchhaltung\Db\Invoice;
 use OCA\Vereinsbuchhaltung\Db\InvoiceBatch;
 use OCA\Vereinsbuchhaltung\Db\InvoiceBatchMapper;
@@ -16,6 +17,8 @@ use OCA\Vereinsbuchhaltung\Db\InvoiceItemTemplateMapper;
 use OCA\Vereinsbuchhaltung\Db\InvoiceMapper;
 use OCA\Vereinsbuchhaltung\Db\TransactionRunner;
 use OCA\Vereinsbuchhaltung\Service\AuditService;
+use OCA\Vereinsbuchhaltung\Service\CostCenter\CostCenterDefaults;
+use OCA\Vereinsbuchhaltung\Service\CostCenter\DimensionService;
 use OCA\Vereinsbuchhaltung\Service\DebtorService;
 use OCA\Vereinsbuchhaltung\Service\InvoiceBatch\InvoiceBatchService;
 use OCA\Vereinsbuchhaltung\Service\InvoiceService;
@@ -70,7 +73,7 @@ class InvoiceBatchServiceTest extends TestCase {
 		});
 	}
 
-	private function service(): InvoiceBatchService {
+	private function service(?CostCenterDefaults $defaults = null, ?DimensionService $dimensions = null): InvoiceBatchService {
 		$templates = $this->createMock(InvoiceItemTemplateMapper::class);
 		$templates->method('findAll')->willReturn([]);
 		$accounts = $this->createMock(AccountMapper::class);
@@ -95,6 +98,9 @@ class InvoiceBatchServiceTest extends TestCase {
 			$this->createMock(AuditService::class),
 			$this->createMock(IUserSession::class),
 			$this->temp(),
+			null,
+			$defaults,
+			$dimensions,
 		);
 	}
 
@@ -198,5 +204,33 @@ class InvoiceBatchServiceTest extends TestCase {
 		$this->invoiceService->expects($this->once())->method('deleteDraft')->with(1);
 		$this->batches->expects($this->once())->method('delete')->with($batch);
 		$this->service()->delete(5);
+	}
+
+	/** #354: eine Spalte je weiterer Dimension landet als `defaults` in der Position. */
+	public function testSpalteJeDimensionKommtAlsDefaultsInDenEntwurf(): void {
+		$defaults = $this->createMock(CostCenterDefaults::class);
+		$defaults->method('lookupByDimension')->willReturn([1 => ['jug' => 11], 2 => ['sf26' => 21]]);
+		$defaults->method('defaultDimensionId')->willReturn(1);
+		$standard = new Dimension();
+		$standard->setId(1);
+		$standard->setIsDefault(true);
+		$standard->setActive(true);
+		$traeger = new Dimension();
+		$traeger->setId(2);
+		$traeger->setIsDefault(false);
+		$traeger->setActive(true);
+		$traeger->setName('Kostenträger');
+		$traeger->setSingular('Kostenträger');
+		$dimensions = $this->createMock(DimensionService::class);
+		$dimensions->method('all')->willReturn([$standard, $traeger]);
+		$dimensions->method('label')->willReturn('Kostenträger');
+
+		$csv = implode("\n", ['Name;Position;Preis;Kostenstelle;Kostenträger', 'Anna;Teilnahme;120;JUG;SF26']) . "\n";
+		$this->service($defaults, $dimensions)->import($csv, 'x.csv', 'Test', ['accountId' => 40]);
+
+		$this->assertCount(1, $this->drafts);
+		$line = $this->drafts[0]['lines'][0];
+		$this->assertSame([11, 21], $line['defaults']);
+		$this->assertSame(11, $line['bookingCostCenterId']);
 	}
 }

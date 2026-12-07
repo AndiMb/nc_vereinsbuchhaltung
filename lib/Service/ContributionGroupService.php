@@ -8,9 +8,10 @@ use OCA\Vereinsbuchhaltung\AppInfo\Application;
 use OCA\Vereinsbuchhaltung\Db\AssignmentMapper;
 use OCA\Vereinsbuchhaltung\Db\ContributionGroup;
 use OCA\Vereinsbuchhaltung\Db\ContributionGroupMapper;
+use OCA\Vereinsbuchhaltung\Db\DimensionDefaultMapper;
 use OCA\Vereinsbuchhaltung\Db\MemberMapper;
 use OCA\Vereinsbuchhaltung\Db\TransactionRunner;
-use OCA\Vereinsbuchhaltung\Service\CostCenter\CostCenterDefaults;
+use OCA\Vereinsbuchhaltung\Service\CostCenter\DimensionDefaults;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IL10N;
@@ -39,8 +40,9 @@ class ContributionGroupService {
 		// gelingt ganz oder gar nicht (Review 2026-11-18).
 		private TransactionRunner $transaction,
 		?ClubClock $clock = null,
-		// Vorgabe-Kostenstelle der Gruppe (Issue #333).
-		private ?CostCenterDefaults $costCenterDefaults = null,
+		// Vorgaben je Dimension der Gruppe (Issue #333, #354).
+		private ?DimensionDefaults $dimensionDefaults = null,
+		private ?DimensionDefaultMapper $links = null,
 	) {
 		$this->clock = $clock ?? new ClubClock($this->time);
 	}
@@ -61,12 +63,16 @@ class ContributionGroupService {
 	 * @param int[] $allowedIntervals
 	 * @throws \InvalidArgumentException bei ungültigen Werten
 	 */
-	public function create(string $name, int $minAmountCents, int $defaultAmountCents, array $allowedIntervals, int $defaultInterval, bool $isActive, int|false|null $bookingCostCenterId = false, string $amountBasis = ContributionGroup::BASIS_MONTH, bool $prorate = true): ContributionGroup {
+	public function create(string $name, int $minAmountCents, int $defaultAmountCents, array $allowedIntervals, int $defaultInterval, bool $isActive, int|false|null $bookingCostCenterId = false, string $amountBasis = ContributionGroup::BASIS_MONTH, bool $prorate = true, ?array $defaults = null): ContributionGroup {
 		$group = new ContributionGroup();
 		$this->applyFields($group, $name, $minAmountCents, $defaultAmountCents, $allowedIntervals, $defaultInterval, $isActive, $amountBasis, $prorate);
-		$this->applyCostCenter($group, $bookingCostCenterId);
+		$this->applyCostCenter($group, $bookingCostCenterId, $defaults);
 		$group->setCreatedAt($this->now());
-		return $this->mapper->insert($group);
+		return $this->transaction->run(function () use ($group): ContributionGroup {
+			$saved = $this->mapper->insert($group);
+			$this->links?->replace(Application::BOOK, DimensionDefaultMapper::CONTRIBUTION_GROUP, (int)$saved->getId(), $group->getDefaultsList());
+			return $saved;
+		});
 	}
 
 	/**
@@ -79,7 +85,7 @@ class ContributionGroupService {
 	 *                                   versuchten Erhöhung der Untergrenze
 	 * @throws DoesNotExistException wenn es die Gruppe nicht gibt
 	 */
-	public function update(int $id, string $name, int $minAmountCents, int $defaultAmountCents, array $allowedIntervals, int $defaultInterval, bool $isActive, int|false|null $bookingCostCenterId = false, string $amountBasis = ContributionGroup::BASIS_MONTH, bool $prorate = true): ContributionGroup {
+	public function update(int $id, string $name, int $minAmountCents, int $defaultAmountCents, array $allowedIntervals, int $defaultInterval, bool $isActive, int|false|null $bookingCostCenterId = false, string $amountBasis = ContributionGroup::BASIS_MONTH, bool $prorate = true, ?array $defaults = null): ContributionGroup {
 		$group = $this->mapper->find($id);
 		$basisChanges = ($amountBasis === ContributionGroup::BASIS_YEAR) !== $group->isAnnual();
 		if ($basisChanges) {
@@ -92,8 +98,15 @@ class ContributionGroupService {
 			throw new \InvalidArgumentException($this->l10n->t('Eine Erhöhung der Untergrenze läuft über die eigene Vorschau-Funktion, nicht über das normale Speichern.'));
 		}
 		$this->applyFields($group, $name, $minAmountCents, $defaultAmountCents, $allowedIntervals, $defaultInterval, $isActive, $amountBasis, $prorate);
-		$this->applyCostCenter($group, $bookingCostCenterId);
-		return $this->mapper->update($group);
+		$stored = $group->getDefaultsList();
+		$this->applyCostCenter($group, $bookingCostCenterId, $defaults);
+		return $this->transaction->run(function () use ($group, $id, $stored): ContributionGroup {
+			$saved = $this->mapper->update($group);
+			if ($group->getDefaultsList() !== $stored) {
+				$this->links?->replace(Application::BOOK, DimensionDefaultMapper::CONTRIBUTION_GROUP, $id, $group->getDefaultsList());
+			}
+			return $saved;
+		});
 	}
 
 	/** @throws \InvalidArgumentException wenn noch Zuweisungen an dieser Gruppe hängen */
@@ -102,7 +115,10 @@ class ContributionGroupService {
 		if ($this->assignmentMapper->findByGroup($id) !== []) {
 			throw new \InvalidArgumentException($this->l10n->t('Diese Beitragsgruppe hat noch Zuweisungen und kann nicht gelöscht werden. Stattdessen deaktivieren.'));
 		}
-		$this->mapper->delete($group);
+		$this->transaction->run(function () use ($group, $id): void {
+			$this->links?->deleteByOwners(DimensionDefaultMapper::CONTRIBUTION_GROUP, [$id]);
+			$this->mapper->delete($group);
+		});
 	}
 
 	/**
@@ -266,36 +282,30 @@ class ContributionGroupService {
 	}
 
 	/**
-	 * Vorgabe-Kostenstelle setzen (Issue #333). `false` heißt „nichts gesagt“
-	 * (alter Client, Formular bei ausgeschaltetem Modul): der gespeicherte Wert
-	 * bleibt. `null` oder 0 entfernt sie. Ein Wert wird nur bei eingeschaltetem
-	 * Modul angenommen und muss eine vorhandene Kostenstelle sein; eine
-	 * unveränderte Vorgabe bleibt auch dann stehen, wenn das Modul aus ist.
+	 * Vorgaben je Dimension setzen (Issue #333, #354). `defaults` (Liste von
+	 * Wert-IDs) ersetzt alles; ohne sie ersetzt `$costCenterId` nur den Wert der
+	 * Standarddimension: `false` heißt „nichts gesagt“ (alter Client, Formular
+	 * bei ausgeschaltetem Modul), `null` oder 0 entfernt ihn. Neue Werte müssen
+	 * zuweisbar sein; bereits gespeicherte bleiben auch bei ausgeschaltetem
+	 * Modul stehen. Die alte Spalte spiegelt den Wert der Standarddimension.
 	 *
+	 * @param list<int>|null $defaults null = in der Anfrage nicht enthalten
 	 * @throws \InvalidArgumentException
 	 */
-	private function applyCostCenter(ContributionGroup $group, int|false|null $costCenterId): void {
-		if ($costCenterId === false) {
+	private function applyCostCenter(ContributionGroup $group, int|false|null $costCenterId, ?array $defaults = null): void {
+		if ($this->dimensionDefaults === null) {
 			return;
 		}
-		if ($costCenterId === null || $costCenterId <= 0) {
-			$group->setBookingCcId(null);
-			return;
+		$payload = [];
+		if ($costCenterId !== false) {
+			$payload['bookingCostCenterId'] = $costCenterId;
 		}
-		if ($costCenterId === $group->getBookingCostCenterId()) {
-			return;
+		if ($defaults !== null) {
+			$payload['defaults'] = $defaults;
 		}
-		$error = $this->costCenterDefaults === null ? 'disabled' : $this->costCenterDefaults->assignableError(Application::BOOK, $costCenterId);
-		if ($error === 'disabled') {
-			throw new \InvalidArgumentException($this->l10n->t('Kostenstellen sind in den Einstellungen ausgeschaltet.'));
-		}
-		if ($error === 'unknown') {
-			throw new \InvalidArgumentException($this->l10n->t('Kostenstelle nicht gefunden'));
-		}
-		if ($error !== null) {
-			throw new \InvalidArgumentException($error);
-		}
-		$group->setBookingCcId($costCenterId);
+		$list = $this->dimensionDefaults->fromRequest(Application::BOOK, $payload, 'bookingCostCenterId', $group->getDefaultsList());
+		$group->setDefaultsList($list);
+		$group->setBookingCcId($this->dimensionDefaults->mirror(Application::BOOK, $list));
 	}
 
 	private function now(): string {

@@ -6,12 +6,13 @@ namespace OCA\Vereinsbuchhaltung\Controller;
 
 use OCA\Vereinsbuchhaltung\AppInfo\Application;
 use OCA\Vereinsbuchhaltung\Db\AccountMapper;
+use OCA\Vereinsbuchhaltung\Db\DimensionDefaultMapper;
 use OCA\Vereinsbuchhaltung\Db\Rule;
 use OCA\Vereinsbuchhaltung\Db\RuleMapper;
 use OCA\Vereinsbuchhaltung\Db\RulePart;
 use OCA\Vereinsbuchhaltung\Db\RulePartMapper;
 use OCA\Vereinsbuchhaltung\Db\TransactionRunner;
-use OCA\Vereinsbuchhaltung\Service\CostCenter\CostCenterDefaults;
+use OCA\Vereinsbuchhaltung\Service\CostCenter\DimensionDefaults;
 use OCA\Vereinsbuchhaltung\Service\JournalService;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Db\DoesNotExistException;
@@ -32,10 +33,11 @@ class RuleController extends Controller {
 		IRequest $request,
 		private RuleMapper $mapper,
 		private IL10N $l10n,
-		private CostCenterDefaults $costCenterDefaults,
 		private RulePartMapper $parts,
 		private AccountMapper $accounts,
 		private TransactionRunner $transaction,
+		private DimensionDefaults $dimensionDefaults,
+		private DimensionDefaultMapper $links,
 	) {
 		parent::__construct(Application::APP_ID, $request);
 	}
@@ -52,8 +54,8 @@ class RuleController extends Controller {
 			return new DataResponse(['message' => $this->l10n->t('Ungültige Regel (Feld, Suchtext oder Gegenkonto fehlt).')], Http::STATUS_BAD_REQUEST);
 		}
 		$rule = new Rule();
-		$error = $this->applyCostCenter($rule, $costCenterId);
-		$newParts = $this->parseParts($parts, $error);
+		$error = $this->applyDefaults($rule);
+		$newParts = $this->parseParts($parts, $error, $rule->getPartsList());
 		$error ??= $this->accountConflict($contraAccountId, $newParts ?? $rule->getPartsList());
 		if ($error !== null) {
 			return new DataResponse(['message' => $error], Http::STATUS_BAD_REQUEST);
@@ -77,8 +79,8 @@ class RuleController extends Controller {
 		} catch (DoesNotExistException) {
 			return new DataResponse(['message' => $this->l10n->t('Regel nicht gefunden')], Http::STATUS_NOT_FOUND);
 		}
-		$error = $this->applyCostCenter($rule, $costCenterId);
-		$newParts = $this->parseParts($parts, $error);
+		$error = $this->applyDefaults($rule);
+		$newParts = $this->parseParts($parts, $error, $rule->getPartsList());
 		$error ??= $this->accountConflict($contraAccountId, $newParts ?? $rule->getPartsList());
 		if ($error !== null) {
 			return new DataResponse(['message' => $error], Http::STATUS_BAD_REQUEST);
@@ -99,8 +101,20 @@ class RuleController extends Controller {
 	private function save(Rule $rule, ?array $parts, bool $isNew): Rule {
 		return $this->transaction->run(function () use ($rule, $parts, $isNew): Rule {
 			$kept = $rule->getPartsList();
+			$defaults = $rule->getDefaultsList();
 			$saved = $isNew ? $this->mapper->insert($rule) : $this->mapper->update($rule);
-			$saved->setPartsList($parts === null ? $kept : $this->parts->replaceForRule($this->userId(), (int)$saved->getId(), $parts));
+			$saved->setDefaultsList($defaults);
+			$this->links->replace($this->userId(), DimensionDefaultMapper::RULE, (int)$saved->getId(), $defaults);
+			if ($parts === null) {
+				// Ohne `parts` bleiben Teile samt Vorgaben unberührt.
+				$saved->setPartsList($kept);
+				return $saved;
+			}
+			$newParts = $this->parts->replaceForRule($this->userId(), (int)$saved->getId(), $parts);
+			foreach ($newParts as $part) {
+				$this->links->replace($this->userId(), DimensionDefaultMapper::RULE_PART, (int)$part->getId(), $part->getDefaultsList());
+			}
+			$saved->setPartsList($newParts);
 			return $saved;
 		});
 	}
@@ -108,14 +122,16 @@ class RuleController extends Controller {
 	/**
 	 * Feste Anteile aus dem Request (Issue #163). Fehlt `parts` im Request
 	 * (alter Client), kommt null zurück: die gespeicherten Anteile bleiben.
-	 * Jeder Anteil braucht ein vorhandenes Konto und einen Betrag > 0; eine
-	 * Kostenstelle gilt wie an der Regel selbst.
+	 * Jeder Anteil braucht ein vorhandenes Konto und einen Betrag > 0; seine
+	 * Vorgaben gelten wie an der Regel selbst, gegenüber dem gespeicherten
+	 * Anteil an derselben Stelle der Liste (#354).
 	 *
 	 * @param list<array<string, mixed>>|null $raw
 	 * @param string|null $error Fehlermeldung; ist schon eine gesetzt, wird nichts geprüft
+	 * @param list<RulePart> $stored die Anteile der Regel vor der Änderung
 	 * @return list<RulePart>|null
 	 */
-	private function parseParts(?array $raw, ?string &$error): ?array {
+	private function parseParts(?array $raw, ?string &$error, array $stored): ?array {
 		if ($error !== null || !array_key_exists('parts', $this->request->getParams())) {
 			return null;
 		}
@@ -125,7 +141,7 @@ class RuleController extends Controller {
 			return null;
 		}
 		$parts = [];
-		foreach ($raw ?? [] as $item) {
+		foreach (array_values($raw ?? []) as $i => $item) {
 			$accountId = (int)($item['accountId'] ?? 0);
 			// Je Anteil auf Cent runden, wie bei der Aufteilung von Hand.
 			$cents = (int)round(((float)($item['amount'] ?? 0)) * 100);
@@ -139,45 +155,41 @@ class RuleController extends Controller {
 				$error = $this->l10n->t('Konto nicht gefunden');
 				return null;
 			}
-			$costCenterId = (int)($item['costCenterId'] ?? 0);
-			if ($costCenterId > 0) {
-				$error = $this->costCenterError($costCenterId);
-				if ($error !== null) {
-					return null;
-				}
+			try {
+				$defaults = $this->dimensionDefaults->fromRequest($this->userId(), $item, 'costCenterId', ($stored[$i] ?? null)?->getDefaultsList() ?? []);
+			} catch (\InvalidArgumentException $e) {
+				$error = $e->getMessage();
+				return null;
 			}
 			$part = new RulePart();
 			$part->setAccountId($accountId);
 			$part->setAmountCents($cents);
-			$part->setCostCenterId($costCenterId > 0 ? $costCenterId : null);
+			$part->setDefaultsList($defaults);
+			$part->setCostCenterId($this->dimensionDefaults->mirror($this->userId(), $defaults));
 			$parts[] = $part;
 		}
 		return $parts;
 	}
 
 	/**
-	 * Vorgabe-Kostenstelle der Regel (Issue #331) setzen.
+	 * Vorgaben der Regel je Dimension (Issue #331, #354) setzen.
 	 *
-	 * Fehlt der Parameter im Request (alter Client, Formular bei
-	 * ausgeschaltetem Modul), bleibt die gespeicherte Vorgabe stehen. 0 oder
-	 * null entfernt sie. Ein Wert wird nur bei eingeschaltetem Modul
-	 * angenommen und muss eine vorhandene Kostenstelle sein.
+	 * `defaults` ersetzt alles; nur `costCenterId` ersetzt den Wert der
+	 * Standarddimension (null/0 entfernt ihn); fehlt beides (alter Client,
+	 * Formular bei ausgeschaltetem Modul), bleibt der gespeicherte Stand. Neue
+	 * Werte müssen anwendbar sein. Die Spiegelspalte folgt immer.
 	 *
 	 * @return string|null Fehlermeldung, oder null
 	 */
-	private function applyCostCenter(Rule $rule, ?int $costCenterId): ?string {
-		if (!array_key_exists('costCenterId', $this->request->getParams())) {
-			return null;
+	private function applyDefaults(Rule $rule): ?string {
+		try {
+			$defaults = $this->dimensionDefaults->fromRequest($this->userId(), $this->request->getParams(), 'costCenterId', $rule->getDefaultsList());
+		} catch (\InvalidArgumentException $e) {
+			return $e->getMessage();
 		}
-		if ($costCenterId === null || $costCenterId <= 0) {
-			$rule->setCostCenterId(null);
-			return null;
-		}
-		$error = $this->costCenterError($costCenterId);
-		if ($error === null) {
-			$rule->setCostCenterId($costCenterId);
-		}
-		return $error;
+		$rule->setDefaultsList($defaults);
+		$rule->setCostCenterId($this->dimensionDefaults->mirror($this->userId(), $defaults));
+		return null;
 	}
 
 	/**
@@ -196,17 +208,6 @@ class RuleController extends Controller {
 		return null;
 	}
 
-	/** Darf diese Kostenstelle vorgegeben werden? null = ja, sonst die Meldung. */
-	private function costCenterError(int $costCenterId): ?string {
-		$error = $this->costCenterDefaults->assignableError($this->userId(), $costCenterId);
-		return match ($error) {
-			null => null,
-			'disabled' => $this->l10n->t('Kostenstellen sind in den Einstellungen ausgeschaltet.'),
-			'unknown' => $this->l10n->t('Kostenstelle nicht gefunden'),
-			default => $error,
-		};
-	}
-
 	private function isValid(string $matchField, string $matchValue, int $contraAccountId): bool {
 		return in_array($matchField, ['counterparty', 'purpose', 'iban'], true)
 			&& trim($matchValue) !== ''
@@ -219,6 +220,7 @@ class RuleController extends Controller {
 			$rule = $this->mapper->find($id, $this->userId());
 			$this->transaction->run(function () use ($rule): void {
 				$this->parts->deleteByRule($this->userId(), (int)$rule->getId());
+				$this->links->deleteByOwners(DimensionDefaultMapper::RULE, [(int)$rule->getId()]);
 				$this->mapper->delete($rule);
 			});
 			return new DataResponse([]);

@@ -61,7 +61,7 @@ class ContributionGroupController extends Controller {
 	): DataResponse {
 		try {
 			$annual = $amountBasis === ContributionGroup::BASIS_YEAR;
-			$group = $this->service->create($name, self::cents($annual ? $minAnnualAmount : $minMonthlyAmount), self::cents($annual ? $defaultAnnualAmount : $defaultMonthlyAmount), $allowedIntervals, $defaultInterval, $isActive, $this->costCenterParam($bookingCostCenterId), $amountBasis, $prorate);
+			$group = $this->service->create($name, self::cents($annual ? $minAnnualAmount : $minMonthlyAmount), self::cents($annual ? $defaultAnnualAmount : $defaultMonthlyAmount), $allowedIntervals, $defaultInterval, $isActive, $this->costCenterParam($bookingCostCenterId), $amountBasis, $prorate, $this->defaultsParam());
 			return new DataResponse($group->jsonSerialize(), Http::STATUS_CREATED);
 		} catch (\InvalidArgumentException $e) {
 			return new DataResponse(['message' => $e->getMessage()], Http::STATUS_BAD_REQUEST);
@@ -86,7 +86,7 @@ class ContributionGroupController extends Controller {
 	): DataResponse {
 		try {
 			$annual = $amountBasis === ContributionGroup::BASIS_YEAR;
-			$group = $this->service->update($id, $name, self::cents($annual ? $minAnnualAmount : $minMonthlyAmount), self::cents($annual ? $defaultAnnualAmount : $defaultMonthlyAmount), $allowedIntervals, $defaultInterval, $isActive, $this->costCenterParam($bookingCostCenterId), $amountBasis, $prorate);
+			$group = $this->service->update($id, $name, self::cents($annual ? $minAnnualAmount : $minMonthlyAmount), self::cents($annual ? $defaultAnnualAmount : $defaultMonthlyAmount), $allowedIntervals, $defaultInterval, $isActive, $this->costCenterParam($bookingCostCenterId), $amountBasis, $prorate, $this->defaultsParam());
 			return new DataResponse($group->jsonSerialize());
 		} catch (\InvalidArgumentException $e) {
 			return new DataResponse(['message' => $e->getMessage()], Http::STATUS_BAD_REQUEST);
@@ -105,6 +105,20 @@ class ContributionGroupController extends Controller {
 
 	private function costCenterParam(?int $bookingCostCenterId): int|false|null {
 		return array_key_exists('bookingCostCenterId', $this->request->getParams()) ? $bookingCostCenterId : false;
+	}
+
+	/**
+	 * Vorgaben je Dimension (#354): nur wenn die Anfrage `defaults` enthält,
+	 * sonst null = nichts gesagt.
+	 *
+	 * @return list<int>|null
+	 */
+	private function defaultsParam(): ?array {
+		$params = $this->request->getParams();
+		if (!array_key_exists('defaults', $params)) {
+			return null;
+		}
+		return is_array($params['defaults']) ? array_values(array_map('intval', $params['defaults'])) : [];
 	}
 
 	#[NoAdminRequired]

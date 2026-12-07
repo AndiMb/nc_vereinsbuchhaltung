@@ -14,6 +14,7 @@ use OCA\Vereinsbuchhaltung\Db\InvoicePaymentMapper;
 use OCA\Vereinsbuchhaltung\Db\OpenItem;
 use OCA\Vereinsbuchhaltung\Db\OpenItemMapper;
 use OCA\Vereinsbuchhaltung\Service\CostCenter\CostCenterDefaults;
+use OCA\Vereinsbuchhaltung\Service\CostCenter\DimensionService;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\IL10N;
 
@@ -45,6 +46,8 @@ class InvoicePaymentLedger {
 		// Kostenstellen der Rechnungszeilen (Issue #332); ohne den Helfer bleibt
 		// jede Zahlung ohne Kostenstelle, wie zuvor.
 		private ?CostCenterDefaults $costCenterDefaults = null,
+		// Dimension je Wert und deren Reihenfolge (#354).
+		private ?DimensionService $dimensions = null,
 	) {
 	}
 
@@ -124,7 +127,7 @@ class InvoicePaymentLedger {
 	 * @return array<int, list<array{costCenterId:int, amountCents:int}>> Konto-ID => Anteile; Konten ohne Kostenstelle fehlen
 	 */
 	public function costCenterShares(Invoice $invoice, array $parts): array {
-		if ($this->costCenterDefaults === null) {
+		if ($this->costCenterDefaults === null || $this->dimensions === null) {
 			return [];
 		}
 		$usable = $this->costCenterDefaults->usableIds(Application::BOOK);
@@ -134,7 +137,7 @@ class InvoicePaymentLedger {
 		$lines = array_map(static fn (InvoiceLine $line): array => [
 			'accountId' => $line->getAccountId(),
 			'lineNetCents' => $line->getLineNetCents(),
-			'bookingCostCenterId' => $line->getBookingCostCenterId(),
+			'defaults' => $line->getDefaultsList(),
 		], $this->lines->findByInvoice((int)$invoice->getId()));
 		// Ein Erlöskonto, das inzwischen keine Kostenstelle mehr trägt (Kontotyp
 		// geändert), bleibt ohne: der Schreiber lehnte die Verteilung sonst ab,
@@ -145,7 +148,49 @@ class InvoicePaymentLedger {
 			static fn (int $accountId): bool => $defaults->carries(Application::BOOK, $accountId),
 			ARRAY_FILTER_USE_KEY,
 		);
-		return self::sharesByCostCenter($lines, $carrying, $usable);
+		$order = array_map(static fn ($dimension): int => (int)$dimension->getId(), $this->dimensions->all(Application::BOOK));
+		return self::sharesByDimensions($lines, $carrying, $usable, $this->dimensions->valueDimensions(Application::BOOK), $order);
+	}
+
+	/**
+	 * Wie {@see sharesByCostCenter()}, aber je Dimension (#354): jede Dimension
+	 * verteilt den gezahlten Betrag für sich voll, mit dem Wert, den die Zeile
+	 * in dieser Dimension trägt. Die Anteile eines Kontos stehen hintereinander,
+	 * Dimension für Dimension; je Dimension ergeben sie höchstens den gezahlten
+	 * Betrag, so dass nichts doppelt zählt.
+	 *
+	 * @param list<array{accountId:?int, lineNetCents:int, defaults:list<int>}> $lines
+	 * @param array<int, int> $parts Konto-ID => gezahlte Cent
+	 * @param list<int> $usableIds Werte, die sich neu zuordnen lassen
+	 * @param array<int, int> $dimensionOf Wert-ID => Dimensions-ID; Werte außerhalb zählen nicht
+	 * @param list<int>|null $dimensionOrder Dimensions-IDs in ihrer Reihenfolge; ohne: aufsteigend nach ID
+	 * @return array<int, list<array{costCenterId:int, amountCents:int}>>
+	 */
+	public static function sharesByDimensions(array $lines, array $parts, array $usableIds, array $dimensionOf, ?array $dimensionOrder = null): array {
+		$dimensionIds = array_values(array_unique($dimensionOf));
+		sort($dimensionIds);
+		if ($dimensionOrder !== null) {
+			$rank = array_flip($dimensionOrder);
+			usort($dimensionIds, static fn (int $a, int $b): int => [$rank[$a] ?? PHP_INT_MAX, $a] <=> [$rank[$b] ?? PHP_INT_MAX, $b]);
+		}
+		$out = [];
+		foreach ($dimensionIds as $dimensionId) {
+			$single = [];
+			foreach ($lines as $line) {
+				$value = null;
+				foreach ($line['defaults'] as $valueId) {
+					if (($dimensionOf[$valueId] ?? null) === $dimensionId) {
+						$value = $valueId;
+						break;
+					}
+				}
+				$single[] = ['accountId' => $line['accountId'], 'lineNetCents' => $line['lineNetCents'], 'bookingCostCenterId' => $value];
+			}
+			foreach (self::sharesByCostCenter($single, $parts, $usableIds) as $accountId => $allocations) {
+				$out[$accountId] = array_merge($out[$accountId] ?? [], $allocations);
+			}
+		}
+		return $out;
 	}
 
 	/**

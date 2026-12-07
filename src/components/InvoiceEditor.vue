@@ -263,16 +263,14 @@
 									</select>
 								</label>
 								<!-- Kostenstelle der Position (Issue #332): nur bei eingeschaltetem Modul -->
-								<label v-if="costCentersEnabled">{{ dimensionLabel(defaultDimension) }}
-									<select v-model="line.bookingCostCenterId">
-										<option :value="null">
-											{{ t('– keine –') }}
-										</option>
-										<option v-for="cc in costCenterOptions(line)" :key="cc.id" :value="cc.id">
-											{{ cc.code }} · {{ cc.name }}{{ cc.active ? '' : ' (' + t('inaktiv') + ')' }}
-										</option>
-									</select>
-								</label>
+								<DefaultValueSelects
+									v-if="costCentersEnabled"
+									v-model="line.defaults"
+									:dimensions="dimensions"
+									:values="costCentersState.bookingCostCenters"
+									:valuesById="costCentersById"
+									:idPrefix="'vbh-line-' + line.key"
+									showLabels />
 								<label v-if="regular">{{ t('USt') }}
 									<select v-model="line.taxKey" :aria-label="t('Umsatzsteuer der Position')" @change="line.taxTouched = true">
 										<option v-for="key in taxKeys" :key="key" :value="key">
@@ -542,13 +540,12 @@ import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import NcModal from '@nextcloud/vue/components/NcModal'
 import AmountInput from './AmountInput.vue'
 import DebtorSelect from './DebtorSelect.vue'
+import DefaultValueSelects from './DefaultValueSelects.vue'
 import InvoiceIssueDialog from './InvoiceIssueDialog.vue'
 import api from '../api.js'
 import { useAuth } from '../composables/useAuth.js'
 import { useBookingCostCenters } from '../composables/useBookingCostCenters.js'
 import { useDimensions } from '../composables/useDimensions.js'
-import { withStoredValue } from '../lib/dimensionInput.js'
-import { dimensionLabel } from '../lib/dimensions.js'
 import { errMsg, formatMoney } from '../lib/format.js'
 import {
 	checklistTarget,
@@ -584,7 +581,7 @@ const AUTOSAVE_MS = 1500
  */
 export default {
 	name: 'InvoiceEditor',
-	components: { NcButton, NcIconSvgWrapper, NcLoadingIcon, NcModal, AmountInput, DebtorSelect, InvoiceIssueDialog },
+	components: { NcButton, NcIconSvgWrapper, NcLoadingIcon, NcModal, AmountInput, DebtorSelect, DefaultValueSelects, InvoiceIssueDialog },
 	props: {
 		/** ID eines vorhandenen Entwurfs; ohne Angabe beginnt eine neue Rechnung. */
 		invoiceId: { type: Number, default: null },
@@ -608,9 +605,9 @@ export default {
 		const costCenters = useBookingCostCenters()
 		return {
 			costCentersEnabled: toRef(costCenters.state, 'enabled'),
-			// Vorgabe gilt nur fuer die Standarddimension (Issue #354)
-			defaultDimensionValues: costCenters.defaultDimensionValues,
-			defaultDimension: useDimensions().defaultDimension,
+			// Vorgaben je Dimension (Issue #354)
+			costCentersState: costCenters.state,
+			dimensions: toRef(useDimensions().state, 'dimensions'),
 			costCentersById: costCenters.bookingCostCentersById,
 			auth,
 			mdiArrowDown,
@@ -850,13 +847,6 @@ export default {
 
 		formatRate(rateBp) {
 			return new Intl.NumberFormat('de-DE', { maximumFractionDigits: 2 }).format(rateBp / 100) + ' %'
-		},
-
-		dimensionLabel,
-
-		/** Werte der Standarddimension, dazu der an der Position gespeicherte. */
-		costCenterOptions(line) {
-			return withStoredValue(this.defaultDimensionValues, line.bookingCostCenterId, this.costCentersById)
 		},
 
 		/** Ein neues Erlöskonto schlägt den Steuersatz vor, solange er nicht von Hand gewählt wurde. */

@@ -72,6 +72,14 @@ class InvoiceLine extends Entity implements \JsonSerializable {
 	protected $bookingCcId;
 	protected $deliveryDate;
 
+	/**
+	 * Vorgaben je Dimension (#354), vom Mapper angehängt und beim Einfügen
+	 * geschrieben. `bookingCcId` spiegelt den Wert der Standarddimension.
+	 *
+	 * @var list<int>
+	 */
+	private array $defaultsList = [];
+
 	public function __construct() {
 		$this->addType('invoiceId', 'integer');
 		$this->addType('position', 'integer');
@@ -95,6 +103,16 @@ class InvoiceLine extends Entity implements \JsonSerializable {
 		return $this->bookingCcId !== null ? (int)$this->bookingCcId : null;
 	}
 
+	/** @param list<int> $valueIds */
+	public function setDefaultsList(array $valueIds): void {
+		$this->defaultsList = array_values($valueIds);
+	}
+
+	/** @return list<int> */
+	public function getDefaultsList(): array {
+		return $this->defaultsList;
+	}
+
 	public function jsonSerialize(): array {
 		return [
 			'id' => $this->id,
@@ -114,6 +132,7 @@ class InvoiceLine extends Entity implements \JsonSerializable {
 			'accountId' => $this->accountId,
 			'costCenterId' => $this->costCenterId,
 			'bookingCostCenterId' => $this->getBookingCostCenterId(),
+			'defaults' => $this->defaultsList,
 			'deliveryDate' => $this->deliveryDate,
 		];
 	}
