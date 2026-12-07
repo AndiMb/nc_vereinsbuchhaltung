@@ -5167,7 +5167,11 @@
         "{label}: {code} (deaktiviert)": "{label}: {code} (deactivated)",
         "Beim Buchen auf dieses Konto erinnert die App an die gewählten Angaben; der Bericht listet nicht zugeordnete Beträge. Speichern bleibt immer möglich.": "When posting to this account the app reminds you of the selected details; the report lists unallocated amounts. Saving always remains possible.",
         "Beiträge dieser Gruppe werden beim Verbuchen des Einzugs den hier gewählten Vorgaben zugeordnet.": "When the collection is posted, contributions of this group are assigned to the defaults selected here.",
-        "Weitere Spalten: {names}": "Further columns: {names}"
+        "Weitere Spalten: {names}": "Further columns: {names}",
+        "Neu: Neben den Kostenstellen lassen sich weitere Dimensionen anlegen, etwa Kostenträger für ein Sommerfest; jeder Betrag wird je Dimension zugeordnet und ausgewertet.": "New: besides cost centres you can create further dimensions, such as cost units for a summer fair; every amount is assigned and evaluated per dimension.",
+        "Neu: Regeln, Rechnungspositionen, Beitragsgruppen und der Sammelimport geben je Dimension einen Wert vor; „verpflichtend“ lässt sich am Konto je Dimension setzen.": "New: rules, invoice items, contribution groups and the bulk import give one default value per dimension; \"required\" can be set per dimension on the account.",
+        "Neu: Die Hinweise auf neue Versionen lassen sich für alle abschalten (Einstellungen → Darstellung).": "New: the notices about new versions can be switched off for everyone (Settings → Display).",
+        "Behoben: Ein Anfangsbestand auf einem Konto ohne Geldkonto-Kennzeichen zählt nicht mehr als Einnahme oder Ausgabe des Jahres.": "Fixed: an opening balance on an account that is not marked as a cash/bank account no longer counts as income or expense of the year."
     },
     "pluralForm": "nplurals=2; plural=(n != 1);"
 }

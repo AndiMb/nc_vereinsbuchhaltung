@@ -24,6 +24,8 @@ sonst `CHANGELOG.en.md`. Für deutschsprachige Konten (`de`, `de_DE`) erzeugt
 
 ## [Unreleased]
 
+## [0.58.0] – 2026-12-07
+
 **Neu:**
 - **Weitere Dimensionen neben den Kostenstellen (#354):** Neben den
   Kostenstellen lassen sich frei benannte Dimensionen anlegen, etwa

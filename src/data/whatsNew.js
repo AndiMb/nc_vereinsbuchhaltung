@@ -25,6 +25,16 @@ import { compareVersions, isNewerVersion } from '../lib/version.js'
 export function buildWhatsNewEntries() {
 	return [
 		{
+			version: '0.58.0',
+			roles: ['verwalter', 'buchhalter'],
+			items: [
+				t('Neu: Neben den Kostenstellen lassen sich weitere Dimensionen anlegen, etwa Kostenträger für ein Sommerfest; jeder Betrag wird je Dimension zugeordnet und ausgewertet.'),
+				t('Neu: Regeln, Rechnungspositionen, Beitragsgruppen und der Sammelimport geben je Dimension einen Wert vor; „verpflichtend“ lässt sich am Konto je Dimension setzen.'),
+				t('Neu: Die Hinweise auf neue Versionen lassen sich für alle abschalten (Einstellungen → Darstellung).'),
+				t('Behoben: Ein Anfangsbestand auf einem Konto ohne Geldkonto-Kennzeichen zählt nicht mehr als Einnahme oder Ausgabe des Jahres.'),
+			],
+		},
+		{
 			version: '0.57.0',
 			roles: ['verwalter', 'buchhalter'],
 			items: [

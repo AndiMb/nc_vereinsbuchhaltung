@@ -22,6 +22,8 @@ German-speaking accounts (`de`, `de_DE`), `npm run build` generates
 
 ## [Unreleased]
 
+## [0.58.0] – 2026-12-07
+
 **New:**
 - **Further dimensions besides cost centres (#354):** besides the cost
   centres you can create freely named dimensions, for example **cost units**

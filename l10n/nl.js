@@ -5166,5 +5166,9 @@ OC.L10N.register("vereinsbuchhaltung", {
 	"{label}: {code} (deaktiviert)": "{label}: {code} (gedeactiveerd)",
 	"Beim Buchen auf dieses Konto erinnert die App an die gewählten Angaben; der Bericht listet nicht zugeordnete Beträge. Speichern bleibt immer möglich.": "Bij het boeken op deze rekening herinnert de app aan de gekozen gegevens; het rapport toont niet-toegewezen bedragen. Opslaan blijft altijd mogelijk.",
 	"Beiträge dieser Gruppe werden beim Verbuchen des Einzugs den hier gewählten Vorgaben zugeordnet.": "Bijdragen van deze groep worden bij het boeken van de incasso aan de hier gekozen standaardwaarden toegewezen.",
-	"Weitere Spalten: {names}": "Overige kolommen: {names}"
+	"Weitere Spalten: {names}": "Overige kolommen: {names}",
+	"Neu: Neben den Kostenstellen lassen sich weitere Dimensionen anlegen, etwa Kostenträger für ein Sommerfest; jeder Betrag wird je Dimension zugeordnet und ausgewertet.": "Nieuw: naast kostenplaatsen kunt u extra dimensies aanmaken, zoals kostendragers voor een zomerfeest; elk bedrag wordt per dimensie toegewezen en geëvalueerd.",
+	"Neu: Regeln, Rechnungspositionen, Beitragsgruppen und der Sammelimport geben je Dimension einen Wert vor; „verpflichtend“ lässt sich am Konto je Dimension setzen.": "Nieuw: regels, factuurregels, contributiegroepen en de bulkimport geven per dimensie een standaardwaarde; „verplicht” kan per dimensie op de rekening worden ingesteld.",
+	"Neu: Die Hinweise auf neue Versionen lassen sich für alle abschalten (Einstellungen → Darstellung).": "Nieuw: de meldingen over nieuwe versies kunnen voor iedereen worden uitgeschakeld (Instellingen → Weergave).",
+	"Behoben: Ein Anfangsbestand auf einem Konto ohne Geldkonto-Kennzeichen zählt nicht mehr als Einnahme oder Ausgabe des Jahres.": "Opgelost: een beginsaldo op een rekening die niet als geldrekening is gemarkeerd, telt niet meer als inkomsten of uitgaven van het jaar."
 }, "nplurals=2; plural=(n != 1);");
