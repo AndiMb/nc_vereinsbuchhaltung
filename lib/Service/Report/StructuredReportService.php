@@ -41,7 +41,7 @@ class StructuredReportService {
 	 * @param array{id:string, name:string, definition:array<string, mixed>} $template
 	 * @param list<array{source:string, periodOffset:int}>|null $columnsOverride ersetzt die Spalten der Vorlage (nur für diesen Aufruf)
 	 * @param string|null $actualUntil `YYYY-MM-DD`; begrenzt das Ist der gewählten Periode (Offset 0), frühere Perioden bleiben vollständig
-	 * @param int|null $sourceValueId Dimensionswert als Ist-Quelle (#381): nur Spalten der gew�hlten Periode, Ist und Differenz aus den Zuordnungen des Werts, `$actualUntil` entf�llt
+	 * @param int|null $sourceValueId Dimensionswert als Ist-Quelle (#381): nur Spalten der gewählten Periode, Ist und Differenz aus den Zuordnungen des Werts, `$actualUntil` entfällt
 	 * @return array{
 	 *     template: array{id:string, name:string},
 	 *     period: Period,
@@ -62,7 +62,7 @@ class StructuredReportService {
 		}
 		$hiddenColumns = 0;
 		if ($sourceInfo !== null) {
-			// Das Ist des Werts gilt �ber alle Perioden; Vorjahresspalten haben dort keinen Sinn.
+			// Das Ist des Werts gilt über alle Perioden; Vorjahresspalten haben dort keinen Sinn.
 			$kept = array_values(array_filter($def['columns'], static fn (array $c): bool => $c['periodOffset'] === 0));
 			$hiddenColumns = count($def['columns']) - count($kept);
 			$def['columns'] = $kept;
