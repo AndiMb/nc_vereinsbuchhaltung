@@ -22,6 +22,15 @@ German-speaking accounts (`de`, `de_DE`), `npm run build` generates
 
 ## [Unreleased]
 
+**New:**
+- **Financial plan: "Actuals from" a dimension value (#381):** the financial
+  plan can take its actual from one value of a dimension (e.g. "Budget year
+  2028") across all posting periods, regardless of the booking date; the plan
+  stays that of the selected period, and the comparison is off in this mode.
+  The "Unallocated" block shows entries of the period that are not assigned
+  to any value of the dimension, with a CSV download (chapter 6 of the
+  manual).
+
 ## [0.58.0] – 2026-12-07
 
 **New:**

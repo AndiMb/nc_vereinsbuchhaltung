@@ -1581,6 +1581,38 @@ why:
   come last). Inactive accounts stay visible with their comparison value,
   are marked "inactive" and no longer get a budget field.
 
+**Actuals from a dimension value ("Actuals from").** Some plans follow a
+project or budget year rather than the booking date. Example: a grant of
+€96,000 is paid on 01.07.2027 and covers July 2027 to June 2028; you assign
+€48,000 each to the values "2027" and "2028" of the dimension "Budget year"
+(chapter 5.8). The final settlement for 2028, paid only in March 2029, still
+belongs to "2028". To make the financial plan show "Budget year 2028" this
+way, use the **Actuals from** field next to **Compare with**:
+
+- **Selection:** the default is "Postings of the period". All values of all
+  dimensions are offered, labelled "Dimension: Code Name (all posting
+  periods)"; inactive values carry "(inactive)". The field only appears if
+  cost centres or dimensions are switched on and values exist. Changing the
+  period resets the selection to "Postings of the period".
+- **What "actual" then means:** all amounts assigned to the chosen value
+  count, **regardless of the booking date** - only on income and expense
+  accounts, without opening entries. The **plan** stays the plan of the
+  selected period. These are assigned amounts, not cash flows of the period:
+  a payment of 01.07.2027 can be split half-and-half between "2027" and
+  "2028".
+- **No comparison:** in this mode **Compare with** is switched off. The
+  heading names the source ("Actuals from Budget year: 2028, all posting
+  periods"); the CSV export and the print view name it as well.
+- **Unallocated:** below the table the "Unallocated (posted in the
+  period)" block lists the entry lines on income and expense accounts booked
+  in the selected period whose amount is not assigned (or only partly) to
+  any value of **this dimension**. They are therefore missing from the
+  actual above. An assignment to **another** value of the same dimension
+  counts as done - those lines do not appear here. The block shows totals
+  for income and expenses, can be expanded per account down to the entry
+  lines and offers the lines as a CSV download. If everything is assigned, it
+  says "All bookings of the period have an assignment in "Dimension"."
+
 - **Note per plan figure:** record the rationale, e.g. "40 members ×
   €25". Makes the plan traceable and defensible at the general assembly.
 - **Plan snapshots:** freeze the entire plan as a named, dated snapshot –
