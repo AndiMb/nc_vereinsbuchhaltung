@@ -2981,6 +2981,7 @@ OC.L10N.register("vereinsbuchhaltung", {
 	"Δ zu %s": "Δ vs. %s",
 	"Plan %s": "Plan %s",
 	"Ist %s": "Actual %s",
+	"Ist aus %s": "Actuals from %s",
 	"Abschnitt ohne Überschrift": "Section without heading",
 	"{title} nach oben": "Move {title} up",
 	"Abschnitt": "Section",
