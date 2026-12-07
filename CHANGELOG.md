@@ -31,6 +31,10 @@ sonst `CHANGELOG.en.md`. Für deutschsprachige Konten (`de`, `de_DE`) erzeugt
   der des gewählten Zeitraums, der Vergleich ist in diesem Modus aus. Der
   Block „Nicht zugeordnet“ zeigt Buchungen des Zeitraums, die keinem Wert der
   Dimension zugeordnet sind, mit CSV-Download (Kapitel 6 des Handbuchs).
+  Auch der **Gliederungsbericht** (Tabellenansicht) kennt „Ist aus“: Spalten
+  früherer Zeiträume entfallen mit Hinweis, Druck, PDF und CSV nennen die
+  Quelle, der Block „Nicht zugeordnet“ steht unter der Tabelle (Kapitel 7.4);
+  die visuelle Ansicht bleibt beim Buchungs-Ist.
 
 ## [0.58.0] – 2026-12-07
 
