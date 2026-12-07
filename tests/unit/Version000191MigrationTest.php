@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace OCA\Vereinsbuchhaltung\Tests\Unit;
 
+use Doctrine\DBAL\Schema\Column;
 use OCA\Vereinsbuchhaltung\AppInfo\Application;
+use OCA\Vereinsbuchhaltung\Db\DimensionDefaultMapper;
 use OCA\Vereinsbuchhaltung\Migration\Version000191Date20261202120000;
 use OCP\DB\IResult;
 use OCP\DB\ISchemaWrapper;
@@ -51,6 +53,13 @@ class Version000191MigrationTest extends TestCase {
 
 		$schema = $this->createMock(ISchemaWrapper::class);
 		$schema->method('hasTable')->willReturn($existing);
+		$wide = $this->createMock(Column::class);
+		$wide->method('getLength')->willReturn(Version000191Date20261202120000::OWNER_TYPE_LENGTH);
+		$existingTable = $this->createMock(\Doctrine\DBAL\Schema\Table::class);
+		$existingTable->method('hasColumn')->willReturn(true);
+		$existingTable->method('getColumn')->willReturn($wide);
+		$existingTable->expects($this->never())->method('changeColumn');
+		$schema->method('getTable')->willReturn($existingTable);
 		$schema->method('createTable')->willReturnCallback(static function (string $t) use (&$created, $recorder) {
 			$created[] = $t;
 			return $recorder($t);
@@ -69,7 +78,7 @@ class Version000191MigrationTest extends TestCase {
 		$this->assertSame([
 			'vbh_dim_defaults.id' => [Types::BIGINT, ['autoincrement' => true, 'notnull' => true, 'length' => 20]],
 			'vbh_dim_defaults.user_id' => [Types::STRING, ['notnull' => true, 'length' => 64]],
-			'vbh_dim_defaults.owner_type' => [Types::STRING, ['notnull' => true, 'length' => 16]],
+			'vbh_dim_defaults.owner_type' => [Types::STRING, ['notnull' => true, 'length' => 32]],
 			'vbh_dim_defaults.owner_id' => [Types::BIGINT, ['notnull' => true, 'length' => 20]],
 			'vbh_dim_defaults.value_id' => [Types::BIGINT, ['notnull' => true, 'length' => 20]],
 			'vbh_acc_req_dims.id' => [Types::BIGINT, ['autoincrement' => true, 'notnull' => true, 'length' => 20]],
@@ -95,6 +104,44 @@ class Version000191MigrationTest extends TestCase {
 		$this->assertSame([], $columns);
 		$this->assertSame([], $indexes);
 		$this->assertSame([], $unique);
+	}
+
+	/**
+	 * Jede Trägerart muss in `owner_type` passen. SQLite prüft die Länge nicht,
+	 * MariaDB und PostgreSQL brechen ab („contribution_group“ hat 18 Zeichen).
+	 */
+	public function testJedeTraegerartPasstInDieSpalte(): void {
+		$types = (new \ReflectionClass(DimensionDefaultMapper::class))->getConstants();
+		$this->assertNotEmpty($types);
+		foreach ($types as $name => $type) {
+			$this->assertLessThanOrEqual(Version000191Date20261202120000::OWNER_TYPE_LENGTH, strlen((string)$type), $name);
+		}
+	}
+
+	/**
+	 * Wer die Migration mit der zu kurzen Spalte schon (teilweise) gelaufen hat,
+	 * bekommt sie beim nächsten Lauf verbreitert.
+	 */
+	public function testVerbreitertZuKurzeTraegerartSpalte(): void {
+		$column = $this->createMock(Column::class);
+		$column->method('getLength')->willReturn(16);
+		$changed = [];
+		$table = $this->createMock(\Doctrine\DBAL\Schema\Table::class);
+		$table->method('hasColumn')->willReturnCallback(static fn (string $c) => $c === 'owner_type');
+		$table->method('getColumn')->willReturn($column);
+		$table->method('changeColumn')->willReturnCallback(function (string $c, array $options) use (&$changed, $table) {
+			$changed[$c] = $options;
+			return $table;
+		});
+		$schema = $this->createMock(ISchemaWrapper::class);
+		$schema->method('hasTable')->willReturn(true);
+		$schema->method('getTable')->willReturn($table);
+
+		$migration = new Version000191Date20261202120000($this->createMock(IDBConnection::class));
+		$result = $migration->changeSchema($this->createMock(IOutput::class), static fn () => $schema, []);
+
+		$this->assertNotNull($result);
+		$this->assertSame(['owner_type' => ['length' => Version000191Date20261202120000::OWNER_TYPE_LENGTH]], $changed);
 	}
 
 	/**
