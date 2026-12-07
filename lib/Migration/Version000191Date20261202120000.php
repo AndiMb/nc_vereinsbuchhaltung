@@ -29,6 +29,9 @@ use OCP\Migration\SimpleMigrationStep;
  */
 class Version000191Date20261202120000 extends SimpleMigrationStep {
 
+	/** Länge von `vbh_dim_defaults.owner_type`; jede Trägerart in DimensionDefaultMapper muss hineinpassen. */
+	public const OWNER_TYPE_LENGTH = 32;
+
 	/**
 	 * Alte Spalten, die in die Vorgaben übergehen: Tabelle, Spalte, Trägerart, Besitzerspalte.
 	 * Rechnungspositionen und Beitragsgruppen haben keine `user_id` und gehören `Application::BOOK`.
@@ -54,7 +57,7 @@ class Version000191Date20261202120000 extends SimpleMigrationStep {
 			$table = $schema->createTable('vbh_dim_defaults');
 			$table->addColumn('id', Types::BIGINT, ['autoincrement' => true, 'notnull' => true, 'length' => 20]);
 			$table->addColumn('user_id', Types::STRING, ['notnull' => true, 'length' => 64]);
-			$table->addColumn('owner_type', Types::STRING, ['notnull' => true, 'length' => 16]);
+			$table->addColumn('owner_type', Types::STRING, ['notnull' => true, 'length' => self::OWNER_TYPE_LENGTH]);
 			$table->addColumn('owner_id', Types::BIGINT, ['notnull' => true, 'length' => 20]);
 			$table->addColumn('value_id', Types::BIGINT, ['notnull' => true, 'length' => 20]);
 			$table->setPrimaryKey(['id']);
@@ -62,6 +65,14 @@ class Version000191Date20261202120000 extends SimpleMigrationStep {
 			$table->addIndex(['value_id'], 'vbh_dd_value');
 			$table->addIndex(['user_id'], 'vbh_dd_user');
 			$changed = true;
+		} else {
+			// Erste Fassung hatte 16 Zeichen – zu kurz für „contribution_group“.
+			// SQLite ignoriert das, MariaDB/PostgreSQL brechen ab; hier nachziehen.
+			$table = $schema->getTable('vbh_dim_defaults');
+			if ($table->hasColumn('owner_type') && (int)$table->getColumn('owner_type')->getLength() < self::OWNER_TYPE_LENGTH) {
+				$table->changeColumn('owner_type', ['length' => self::OWNER_TYPE_LENGTH]);
+				$changed = true;
+			}
 		}
 
 		if (!$schema->hasTable('vbh_acc_req_dims')) {
