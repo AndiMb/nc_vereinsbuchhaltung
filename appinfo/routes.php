@@ -426,6 +426,7 @@ return [
 		['name' => 'export#accountStatementPrint', 'url' => '/api/export/account/{id}/print', 'verb' => 'GET'],
 		['name' => 'export#report',   'url' => '/api/export/report',   'verb' => 'GET'],
 		['name' => 'export#budget',   'url' => '/api/export/budget',   'verb' => 'GET'],
+		['name' => 'export#budgetUnallocated', 'url' => '/api/export/budget-unallocated', 'verb' => 'GET'],
 		['name' => 'export#finanzplan', 'url' => '/api/export/finanzplan', 'verb' => 'GET'],
 		['name' => 'export#gliederungsbericht', 'url' => '/api/export/gliederungsbericht', 'verb' => 'GET'],
 		['name' => 'export#gliederungsberichtCsv', 'url' => '/api/export/gliederungsbericht-csv', 'verb' => 'GET'],
