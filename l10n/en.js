@@ -769,6 +769,7 @@ OC.L10N.register("vereinsbuchhaltung", {
 	"Kein Logo hinterlegt": "No logo set",
 	"Zugriff verweigert": "Access denied",
 	"Stand nicht gefunden.": "Snapshot not found.",
+	"Wert nicht gefunden": "Value not found",
 	"Auswertungsgruppe nicht gefunden": "Reporting group not found",
 	"Nur Verwalter dürfen Beispieldaten anlegen.": "Only administrators may create sample data.",
 	"Nur Verwalter dürfen beim Import alle Daten löschen.": "Only administrators may delete all data during import.",

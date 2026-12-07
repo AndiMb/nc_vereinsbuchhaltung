@@ -764,6 +764,7 @@ OC.L10N.register("vereinsbuchhaltung", {
 	"Kein Logo hinterlegt": "Geen logo ingesteld",
 	"Zugriff verweigert": "Toegang geweigerd",
 	"Stand nicht gefunden.": "Moment niet gevonden.",
+	"Wert nicht gefunden": "Waarde niet gevonden",
 	"Auswertungsgruppe nicht gefunden": "Rapportagegroep niet gevonden",
 	"Nur Verwalter dürfen Beispieldaten anlegen.": "Alleen beheerders mogen voorbeeldgegevens aanmaken.",
 	"Nur Verwalter dürfen beim Import alle Daten löschen.": "Alleen beheerders mogen bij het importeren alle gegevens verwijderen.",
