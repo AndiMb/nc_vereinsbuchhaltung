@@ -1235,7 +1235,6 @@ export default {
 			bookingCcPanelOpen: false,
 			allocationRefreshKey: 0,
 			ccBudgetOpen: false,
-			// „Nicht zugeordnet“ im Finanzplan (#381): aufgeklappte Konten und die
 		}
 	},
 

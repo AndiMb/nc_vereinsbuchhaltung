@@ -1821,8 +1821,9 @@ Gliedern in der Tabellenkalkulation.
 2028“) – über alle Buchungszeiträume und unabhängig vom Buchungsdatum. So
 bleibt ein Haushaltsjahr auch über Periodengrenzen zusammen. Das Feld **Ist
 aus** steht neben der Vorlagenauswahl und erscheint nur, wenn Kostenstellen
-bzw. Dimensionen eingeschaltet sind und Werte existieren. Dann zeigen die
-Spalten Plan, Ist und „Ist − Plan“ den gewählten Zeitraum; **Spalten früherer
+bzw. Dimensionen eingeschaltet sind und Werte existieren. Dann bleiben nur
+die Spalten des gewählten Zeitraums (z. B. Plan, Ist, „Ist − Plan“); Ist und
+Differenz kommen aus dem Wert; **Spalten früherer
 Zeiträume entfallen**, ein Hinweis nennt, wie viele ausgeblendet sind. Der
 Plan bleibt der des gewählten Zeitraums. Überschrift, Druckansicht, PDF und
 CSV nennen die Quelle, und der Block **Nicht zugeordnet** erscheint wie im

@@ -105,7 +105,7 @@ import { showError } from '@nextcloud/dialogs'
 import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import api from '../api.js'
-import { formatDate, formatMoney } from '../lib/format.js'
+import { errMsg, formatDate, formatMoney } from '../lib/format.js'
 
 /**
  * Block „Nicht zugeordnet“ unter Finanzplan und Gliederungsbericht (#381) bei
@@ -209,7 +209,7 @@ export default {
 				const { data } = await api.budgetUnallocated(this.periodId, this.source.valueId)
 				if (request === this.request) { this.lines = data.lines }
 			} catch (e) {
-				if (request === this.request) { showError(e?.response?.data?.message || this.t('Buchungszeilen konnten nicht geladen werden')) }
+				if (request === this.request) { showError(errMsg(e, this.t('Buchungszeilen konnten nicht geladen werden'))) }
 			} finally {
 				if (request === this.request) { this.loading = false }
 			}

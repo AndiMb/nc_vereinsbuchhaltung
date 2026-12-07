@@ -1778,8 +1778,9 @@ view can take the actual from one value of a dimension (e.g. "Budget year
 2028") - across all posting periods and regardless of the booking date. A
 budget year thus stays together across period boundaries. The **Actuals
 from** field sits next to the template picker and only appears if cost
-centres or dimensions are switched on and values exist. The plan, actual and
-"actual - budget" columns then show the selected period; **columns of
+centres or dimensions are switched on and values exist. Only the columns of
+the selected period remain (e.g. budget, actual, "Actual − budget"); actual
+and difference come from the value; **columns of
 earlier periods are dropped**, and a notice says how many are hidden. The
 plan stays that of the selected period. Heading, print view, PDF and CSV
 name the source, and the **Unallocated** block appears as in the financial
