@@ -767,6 +767,7 @@
         "Stand nicht gefunden.": "Moment niet gevonden.",
         "Wert nicht gefunden": "Waarde niet gevonden",
         "Ist aus %s: %s, alle Buchungszeiträume": "Werkelijk uit %s: %s, alle boekingsperioden",
+        "Spalten früherer Zeiträume ausgeblendet: %s": "Kolommen van eerdere perioden verborgen: %s",
         "Nicht zugeordnet (gebucht in %s)": "Niet toegewezen (geboekt in %s)",
         "Alle Buchungen des Zeitraums haben eine Zuordnung in „%s“.": "Alle boekingen van de periode hebben een toewijzing in „%s”.",
         "Auswertungsgruppe nicht gefunden": "Rapportagegroep niet gevonden",
@@ -2977,6 +2978,7 @@
         "Δ zu %s": "Δ t.o.v. %s",
         "Plan %s": "Begroting %s",
         "Ist %s": "Werkelijk %s",
+        "Ist aus %s": "Werkelijk uit %s",
         "Abschnitt ohne Überschrift": "Sectie zonder kop",
         "{title} nach oben": "{title} omhoog",
         "Abschnitt": "Sectie",
@@ -5188,7 +5190,11 @@
         "Zeilenbetrag": "Regelbedrag",
         "davon ohne Zuordnung": "waarvan niet toegewezen",
         "Buchungszeilen konnten nicht geladen werden": "Boekingsregels konden niet worden geladen",
-        "Alle Buchungen des Zeitraums haben eine Zuordnung in „{dimension}“.": "Alle boekingen van de periode hebben een toewijzing in „{dimension}”."
+        "Alle Buchungen des Zeitraums haben eine Zuordnung in „{dimension}“.": "Alle boekingen van de periode hebben een toewijzing in „{dimension}”.",
+        "_Eine Spalte eines früheren Zeitraums ist ausgeblendet._::_%n Spalten früherer Zeiträume sind ausgeblendet._": [
+            "Eén kolom van een eerdere periode is verborgen.",
+            "%n kolommen van eerdere perioden zijn verborgen."
+        ]
     },
     "pluralForm": "nplurals=2; plural=(n != 1);"
 }

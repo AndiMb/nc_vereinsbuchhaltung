@@ -1773,6 +1773,21 @@ the PDF file of the visual view see chapter 7.5.
 columns on), **CSV** delivers the same lines with a "level" column for
 outlining in a spreadsheet.
 
+**Actuals from a dimension value:** as in the financial plan, the **Table**
+view can take the actual from one value of a dimension (e.g. "Budget year
+2028") - across all posting periods and regardless of the booking date. A
+budget year thus stays together across period boundaries. The **Actuals
+from** field sits next to the template picker and only appears if cost
+centres or dimensions are switched on and values exist. Only the columns of
+the selected period remain (e.g. budget, actual, "Actual − budget"); actual
+and difference come from the value; **columns of
+earlier periods are dropped**, and a notice says how many are hidden. The
+plan stays that of the selected period. Heading, print view, PDF and CSV
+name the source, and the **Unallocated** block appears as in the financial
+plan (chapter 6). The **visual view** stays with the posted actual, as do
+its print view and PDF. Changing the period resets the selection to
+"Postings of the period".
+
 ### 7.5 Structured report, visual view: budget vs. actual
 
 Tab **Reports → Structured report**, switch **Table | Visual** next to the

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OCA\Vereinsbuchhaltung\Service\Export;
 
 use OCA\Vereinsbuchhaltung\AppInfo\Application;
+use OCA\Vereinsbuchhaltung\Service\BudgetSource;
 use OCA\Vereinsbuchhaltung\Service\ClubClock;
 use OCA\Vereinsbuchhaltung\Service\ClubCurrency;
 use OCA\Vereinsbuchhaltung\Service\Report\StructuredReportBuilder;
@@ -42,6 +43,7 @@ class GliederungsberichtRenderer {
 		$meta = [
 			PrintableReportPage::escape($period->getLabel()),
 			PrintableReportPage::escape($this->l10n->t('Stand: %s', [ReportFormat::date($this->clock->today())])),
+			...array_map(PrintableReportPage::escape(...), $this->sourceMeta($report)),
 		];
 
 		$h = count($columns) > 4 ? '<style>@page { size: A4 landscape; } body { max-width: 297mm; }</style>' : '';
@@ -81,7 +83,31 @@ class GliederungsberichtRenderer {
 			$h .= '<p class="meta">' . implode(' · ', $legend) . '</p>';
 		}
 
+		if (($report['source'] ?? null) !== null && ($report['unallocated'] ?? null) !== null) {
+			$h .= UnallocatedSection::html($this->l10n, $this->currency->symbol(), $report['unallocated'], $period->getLabel(), $report['source']['dimensionLabel']);
+		}
+
 		return PrintableReportPage::document(($clubName !== '' ? $clubName . ' – ' : '') . $heading, $h);
+	}
+
+	/**
+	 * Angaben zur Quelle für den Kopf (Druck und PDF), ungeschützt: die Quelle des
+	 * Ist (#381) und, falls Spalten früherer Zeiträume entfielen, ein Hinweis darauf.
+	 * Leer ohne Quelle.
+	 *
+	 * @param array<string, mixed> $report aus {@see StructuredReportService::build()}
+	 * @return list<string>
+	 */
+	public function sourceMeta(array $report): array {
+		$source = $report['source'] ?? null;
+		if ($source === null) {
+			return [];
+		}
+		$meta = [$this->l10n->t('Ist aus %s: %s, alle Buchungszeiträume', [$source['dimensionLabel'], BudgetSource::valueLabel($source)])];
+		if ((int)($report['hiddenColumns'] ?? 0) > 0) {
+			$meta[] = $this->l10n->t('Spalten früherer Zeiträume ausgeblendet: %s', [(string)(int)$report['hiddenColumns']]);
+		}
+		return $meta;
 	}
 
 	/**

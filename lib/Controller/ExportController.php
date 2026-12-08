@@ -246,17 +246,23 @@ class ExportController extends Controller {
 	/** Gliederungsbericht einer Vorlage als druckfertige HTML-Seite. */
 	#[NoAdminRequired]
 	#[NoCSRFRequired]
-	public function gliederungsbericht(string $template, ?int $period = null): DataDisplayResponse|DataResponse {
-		$report = $this->structuredReport($template, $period);
-		return $report === null ? $this->templateNotFound() : $this->printableResponse($this->gliederungsbericht->render($report));
+	public function gliederungsbericht(string $template, ?int $period = null, ?int $source = null): DataDisplayResponse|DataResponse {
+		$report = $this->structuredReport($template, $period, $source);
+		if ($report instanceof DataResponse || $report === null) {
+			return $report ?? $this->templateNotFound();
+		}
+		return $this->printableResponse($this->gliederungsbericht->render($report));
 	}
 
 	/** Gliederungsbericht einer Vorlage als CSV. */
 	#[NoAdminRequired]
 	#[NoCSRFRequired]
-	public function gliederungsberichtCsv(string $template, ?int $period = null): DataDownloadResponse|DataResponse {
-		$report = $this->structuredReport($template, $period);
-		return $report === null ? $this->templateNotFound() : $this->download($this->csv->gliederungsbericht($report));
+	public function gliederungsberichtCsv(string $template, ?int $period = null, ?int $source = null): DataDownloadResponse|DataResponse {
+		$report = $this->structuredReport($template, $period, $source);
+		if ($report instanceof DataResponse || $report === null) {
+			return $report ?? $this->templateNotFound();
+		}
+		return $this->download($this->csv->gliederungsbericht($report));
 	}
 
 	/**
@@ -265,10 +271,10 @@ class ExportController extends Controller {
 	 */
 	#[NoAdminRequired]
 	#[NoCSRFRequired]
-	public function gliederungsberichtPdf(string $template, ?int $period = null): DataDownloadResponse|DataResponse {
-		$report = $this->structuredReport($template, $period);
-		if ($report === null) {
-			return $this->templateNotFound();
+	public function gliederungsberichtPdf(string $template, ?int $period = null, ?int $source = null): DataDownloadResponse|DataResponse {
+		$report = $this->structuredReport($template, $period, $source);
+		if ($report instanceof DataResponse || $report === null) {
+			return $report ?? $this->templateNotFound();
 		}
 		return $this->pdfResponse(function () use ($report): array {
 			$renderer = $this->gliederungsberichtPdf ?? throw new \RuntimeException('GliederungsberichtPdfRenderer fehlt');
@@ -327,11 +333,21 @@ class ExportController extends Controller {
 		}
 	}
 
-	/** @return array<string, mixed>|null */
-	private function structuredReport(string $template, ?int $period): ?array {
+	/**
+	 * @param ?int $source Dimensionswert (#381): Ist aus dessen Zuordnungen
+	 * @return array<string, mixed>|DataResponse|null Daten, die 404-Antwort bei unbekanntem Wert, null bei unbekannter Vorlage
+	 */
+	private function structuredReport(string $template, ?int $period, ?int $source = null): array|DataResponse|null {
 		$userId = $this->userId();
 		$found = $this->reportTemplates->find($userId, $template);
-		return $found === null ? null : $this->structuredReport->build($userId, $found, $period);
+		if ($found === null) {
+			return null;
+		}
+		try {
+			return $this->structuredReport->build($userId, $found, $period, null, null, $source);
+		} catch (DoesNotExistException) {
+			return $this->valueNotFound();
+		}
 	}
 
 	private function templateNotFound(): DataResponse {

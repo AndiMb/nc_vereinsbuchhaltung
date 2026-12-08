@@ -29,7 +29,10 @@ German-speaking accounts (`de`, `de_DE`), `npm run build` generates
   stays that of the selected period, and the comparison is off in this mode.
   The "Unallocated" block shows entries of the period that are not assigned
   to any value of the dimension, with a CSV download (chapter 6 of the
-  manual).
+  manual). The **structure report** (table view) offers "Actuals from" as
+  well: columns of earlier periods are dropped with a notice, print, PDF and
+  CSV name the source, the "Unallocated" block sits below the table (chapter
+  7.4); the visual view stays with the posted actual.
 
 ## [0.58.0] – 2026-12-07
 

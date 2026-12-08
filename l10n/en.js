@@ -771,6 +771,7 @@ OC.L10N.register("vereinsbuchhaltung", {
 	"Stand nicht gefunden.": "Snapshot not found.",
 	"Wert nicht gefunden": "Value not found",
 	"Ist aus %s: %s, alle Buchungszeiträume": "Actuals from %s: %s, all posting periods",
+	"Spalten früherer Zeiträume ausgeblendet: %s": "Columns of earlier periods hidden: %s",
 	"Nicht zugeordnet (gebucht in %s)": "Unallocated (posted in %s)",
 	"Alle Buchungen des Zeitraums haben eine Zuordnung in „%s“.": "All bookings of the period have an assignment in “%s”.",
 	"Auswertungsgruppe nicht gefunden": "Reporting group not found",
@@ -2981,6 +2982,7 @@ OC.L10N.register("vereinsbuchhaltung", {
 	"Δ zu %s": "Δ vs. %s",
 	"Plan %s": "Plan %s",
 	"Ist %s": "Actual %s",
+	"Ist aus %s": "Actuals from %s",
 	"Abschnitt ohne Überschrift": "Section without heading",
 	"{title} nach oben": "Move {title} up",
 	"Abschnitt": "Section",
@@ -5187,5 +5189,9 @@ OC.L10N.register("vereinsbuchhaltung", {
 	"Zeilenbetrag": "Line amount",
 	"davon ohne Zuordnung": "thereof unallocated",
 	"Buchungszeilen konnten nicht geladen werden": "Posting lines could not be loaded",
-	"Alle Buchungen des Zeitraums haben eine Zuordnung in „{dimension}“.": "All bookings of the period have an assignment in “{dimension}”."
+	"Alle Buchungen des Zeitraums haben eine Zuordnung in „{dimension}“.": "All bookings of the period have an assignment in “{dimension}”.",
+	"_Eine Spalte eines früheren Zeitraums ist ausgeblendet._::_%n Spalten früherer Zeiträume sind ausgeblendet._": [
+		"One column of an earlier period is hidden.",
+		"%n columns of earlier periods are hidden."
+	]
 }, "nplurals=2; plural=(n != 1);");

@@ -157,7 +157,8 @@ export default {
 	addStandardReportTemplates: () => axios.post(url('/report-templates/standard')),
 	updateReportTemplate: (id, name, definition) => axios.put(url(`/report-templates/${encodeURIComponent(id)}`), { name, definition }),
 	deleteReportTemplate: (id) => axios.delete(url(`/report-templates/${encodeURIComponent(id)}`)),
-	structuredReport: (template, period) => axios.get(url('/report/structured'), { params: { template, period: period || undefined } }),
+	// source (#381): ID eines Dimensionswerts – das Ist kommt dann aus dessen Zuordnungen (nur Zahl, sonst ohne)
+	structuredReport: (template, period, source) => axios.get(url('/report/structured'), { params: { template, period: period || undefined, source: Number.isInteger(source) ? source : undefined } }),
 	// asOf: 'YYYY-MM', 'current' oder null (Vorgabe des Servers)
 	visualReport: (template, period, asOf) => axios.get(url('/report/structured/visual'), { params: { template, period: period || undefined, asOf: asOf || undefined } }),
 
@@ -445,9 +446,9 @@ export default {
 	exportFinanzplanUrl: (period, depth = 'plan', compare = 0, basis = 'actual', source = null) => generateUrl(base + '/export/finanzplan') + `?depth=${encodeURIComponent(depth)}&compare=${compare}&basis=${basis}` + (period ? `&period=${period}` : '') + (source ? `&source=${source}` : ''),
 	exportBudgetUnallocatedUrl: (period, source) => generateUrl(base + '/export/budget-unallocated') + queryString({ period, source }),
 	exportMultiyearUrl: () => generateUrl(base + '/export/multiyear'),
-	gliederungsberichtUrl: (template, period) => generateUrl(base + '/export/gliederungsbericht') + `?template=${encodeURIComponent(template)}` + (period ? `&period=${period}` : ''),
-	gliederungsberichtPdfUrl: (template, period) => generateUrl(base + '/export/gliederungsbericht/pdf') + `?template=${encodeURIComponent(template)}` + (period ? `&period=${period}` : ''),
-	gliederungsberichtCsvUrl: (template, period) => generateUrl(base + '/export/gliederungsbericht-csv') + `?template=${encodeURIComponent(template)}` + (period ? `&period=${period}` : ''),
+	gliederungsberichtUrl: (template, period, source) => generateUrl(base + '/export/gliederungsbericht') + `?template=${encodeURIComponent(template)}` + (period ? `&period=${period}` : '') + (Number.isInteger(source) ? `&source=${source}` : ''),
+	gliederungsberichtPdfUrl: (template, period, source) => generateUrl(base + '/export/gliederungsbericht/pdf') + `?template=${encodeURIComponent(template)}` + (period ? `&period=${period}` : '') + (Number.isInteger(source) ? `&source=${source}` : ''),
+	gliederungsberichtCsvUrl: (template, period, source) => generateUrl(base + '/export/gliederungsbericht-csv') + `?template=${encodeURIComponent(template)}` + (period ? `&period=${period}` : '') + (Number.isInteger(source) ? `&source=${source}` : ''),
 	// Visuelle Ansicht (Plan gegen Ist): Stand `YYYY-MM`/`current` (leer = Vorgabe), Basis `year`/`time`.
 	gliederungsberichtVisuellUrl: (template, period, asOf, basis = 'year') => generateUrl(base + '/export/gliederungsbericht-visuell') + `?template=${encodeURIComponent(template)}` + (period ? `&period=${period}` : '') + (asOf ? `&asOf=${encodeURIComponent(asOf)}` : '') + `&basis=${encodeURIComponent(basis)}`,
 	gliederungsberichtVisuellPdfUrl: (template, period, asOf, basis = 'year') => generateUrl(base + '/export/gliederungsbericht-visuell/pdf') + `?template=${encodeURIComponent(template)}` + (period ? `&period=${period}` : '') + (asOf ? `&asOf=${encodeURIComponent(asOf)}` : '') + `&basis=${encodeURIComponent(basis)}`,

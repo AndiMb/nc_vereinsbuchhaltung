@@ -37,3 +37,28 @@ export function budgetSourceOptions(dimensions, values, tRaw = defaultTRaw) {
 	}
 	return options
 }
+
+/**
+ * „2028 Budget 2028“ – Kürzel und Name des Werts, auf den sich das Ist bezieht.
+ *
+ * @param {{valueCode?: string|null, valueName: string}|null} source die Quelle aus dem Bericht
+ * @return {string}
+ */
+export function sourceValueLabel(source) {
+	if (!source) { return '' }
+	return source.valueCode ? `${source.valueCode} ${source.valueName}` : source.valueName
+}
+
+/**
+ * Zusatz zur Überschrift („Ist aus Projekte: Jugend, alle Buchungszeiträume“); die
+ * unbenannte Standarddimension heißt wie bisher „Kostenstellen“.
+ *
+ * @param {object|null} source die Quelle aus dem Bericht
+ * @param {function(string, object=): string} tRaw Übersetzung für Texte mit Nutzerdaten
+ * @param {function(string): string} t Übersetzung für feste Texte
+ * @return {string}
+ */
+export function sourceHeading(source, tRaw, t) {
+	if (!source) { return '' }
+	return tRaw('Ist aus {dimension}: {value}, alle Buchungszeiträume', { dimension: source.dimensionName || t('Kostenstellen'), value: sourceValueLabel(source) })
+}

@@ -14,6 +14,7 @@ use OCA\Vereinsbuchhaltung\Db\JournalLineMapper;
 use OCA\Vereinsbuchhaltung\Db\LineAllocationMapper;
 use OCA\Vereinsbuchhaltung\Db\Period;
 use OCA\Vereinsbuchhaltung\Service\BudgetOverviewService;
+use OCA\Vereinsbuchhaltung\Service\BudgetSourceResolver;
 use OCA\Vereinsbuchhaltung\Service\CostCenter\DimensionService;
 use OCA\Vereinsbuchhaltung\Service\PeriodService;
 use OCP\AppFramework\Db\DoesNotExistException;
@@ -72,9 +73,7 @@ class BudgetOverviewServiceSourceTest extends TestCase {
 			$this->budgetMapper,
 			$this->lineMapper,
 			$this->periods,
-			$this->allocations,
-			$this->values,
-			$this->dimensions,
+			new BudgetSourceResolver($this->allocations, $this->values, $this->dimensions),
 		);
 	}
 

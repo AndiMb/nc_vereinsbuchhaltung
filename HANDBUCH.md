@@ -1816,6 +1816,21 @@ Kapitel 7.5.
 im Querformat), **CSV** liefert dieselben Zeilen mit einer Spalte „Ebene" zum
 Gliedern in der Tabellenkalkulation.
 
+**Ist aus einem Dimensionswert:** Wie im Finanzplan lässt sich in der Ansicht
+**Tabelle** das Ist aus einem Wert einer Dimension nehmen (z. B. „Budgetjahr
+2028“) – über alle Buchungszeiträume und unabhängig vom Buchungsdatum. So
+bleibt ein Haushaltsjahr auch über Periodengrenzen zusammen. Das Feld **Ist
+aus** steht neben der Vorlagenauswahl und erscheint nur, wenn Kostenstellen
+bzw. Dimensionen eingeschaltet sind und Werte existieren. Dann bleiben nur
+die Spalten des gewählten Zeitraums (z. B. Plan, Ist, „Ist − Plan“); Ist und
+Differenz kommen aus dem Wert; **Spalten früherer
+Zeiträume entfallen**, ein Hinweis nennt, wie viele ausgeblendet sind. Der
+Plan bleibt der des gewählten Zeitraums. Überschrift, Druckansicht, PDF und
+CSV nennen die Quelle, und der Block **Nicht zugeordnet** erscheint wie im
+Finanzplan (Kapitel 6). Die **visuelle Ansicht** bleibt beim Buchungs-Ist,
+ebenso deren Druck und PDF. Ein Wechsel des Zeitraums stellt die Auswahl auf
+„Buchungen des Zeitraums“ zurück.
+
 ### 7.5 Gliederungsbericht visuell: Plan gegen Ist
 
 Tab **Berichte → Gliederung**, Schalter **Tabelle | Visuell** neben der

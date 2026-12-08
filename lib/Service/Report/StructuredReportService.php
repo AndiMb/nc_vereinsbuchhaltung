@@ -9,6 +9,8 @@ use OCA\Vereinsbuchhaltung\Db\AccountMapper;
 use OCA\Vereinsbuchhaltung\Db\BudgetMapper;
 use OCA\Vereinsbuchhaltung\Db\JournalLineMapper;
 use OCA\Vereinsbuchhaltung\Db\Period;
+use OCA\Vereinsbuchhaltung\Service\BudgetSource;
+use OCA\Vereinsbuchhaltung\Service\BudgetSourceResolver;
 use OCA\Vereinsbuchhaltung\Service\LedgerAggregator;
 use OCA\Vereinsbuchhaltung\Service\PeriodService;
 use OCA\Vereinsbuchhaltung\Service\ReportService;
@@ -31,6 +33,7 @@ class StructuredReportService {
 		private PeriodService $periods,
 		private ReportService $reports,
 		private IL10N $l10n,
+		private ?BudgetSourceResolver $sources = null,
 	) {
 	}
 
@@ -38,6 +41,7 @@ class StructuredReportService {
 	 * @param array{id:string, name:string, definition:array<string, mixed>} $template
 	 * @param list<array{source:string, periodOffset:int}>|null $columnsOverride ersetzt die Spalten der Vorlage (nur für diesen Aufruf)
 	 * @param string|null $actualUntil `YYYY-MM-DD`; begrenzt das Ist der gewählten Periode (Offset 0), frühere Perioden bleiben vollständig
+	 * @param int|null $sourceValueId Dimensionswert als Ist-Quelle (#381): nur Spalten der gewählten Periode, Ist und Differenz aus den Zuordnungen des Werts, `$actualUntil` entfällt
 	 * @return array{
 	 *     template: array{id:string, name:string},
 	 *     period: Period,
@@ -45,12 +49,24 @@ class StructuredReportService {
 	 *     rows: list<array<string, mixed>>,
 	 *     warnings: list<array{code:string, accounts:list<string>}>,
 	 *     hasSpheres: bool,
+	 *     source: ?array{valueId:int, valueCode:string, valueName:string, dimensionId:int, dimensionName:string, dimensionSingular:string, dimensionLabel:string, dimensionCsvLabel:string},
+	 *     unallocated: ?array{income:int, expense:int, accounts: list<array{accountId:int, number:string, name:string, type:string, amount:int}>},
+	 *     hiddenColumns: int,
 	 * }
 	 */
-	public function build(string $userId, array $template, ?int $periodId, ?array $columnsOverride = null, ?string $actualUntil = null): array {
+	public function build(string $userId, array $template, ?int $periodId, ?array $columnsOverride = null, ?string $actualUntil = null, ?int $sourceValueId = null): array {
+		$sourceInfo = $sourceValueId !== null ? $this->sourceResolver()->resolve($userId, $sourceValueId) : null;
 		$def = $template['definition'];
 		if ($columnsOverride !== null) {
 			$def['columns'] = $columnsOverride;
+		}
+		$hiddenColumns = 0;
+		if ($sourceInfo !== null) {
+			// Das Ist des Werts gilt über alle Perioden; Vorjahresspalten haben dort keinen Sinn.
+			$kept = array_values(array_filter($def['columns'], static fn (array $c): bool => $c['periodOffset'] === 0));
+			$hiddenColumns = count($def['columns']) - count($kept);
+			$def['columns'] = $kept;
+			$actualUntil = null;
 		}
 		$period = $this->periods->selectedOrCurrent($userId, $periodId);
 		$accounts = $this->accountMapper->findAll($userId);
@@ -62,6 +78,7 @@ class StructuredReportService {
 		$columns = [];
 		$values = [];
 		$planColumn = null;
+		$sourceActual = $sourceInfo !== null ? $this->sourceResolver()->actualCents($userId, $sourceInfo['source']['valueId'], $accounts) : null;
 		foreach ($def['columns'] as $i => $c) {
 			$offset = $c['periodOffset'];
 			if (!array_key_exists($offset, $byOffset)) {
@@ -72,7 +89,9 @@ class StructuredReportService {
 				'source' => $c['source'],
 				'periodOffset' => $offset,
 				'periodId' => $p !== null ? (int)$p->getId() : null,
-				'label' => $this->columnLabel($c['source'], $p),
+				'label' => $sourceInfo !== null && $c['source'] === 'actual'
+					? $this->l10n->t('Ist aus %s', [BudgetSource::valueLabel($sourceInfo['source'])])
+					: $this->columnLabel($c['source'], $p),
 			];
 			if ($p === null) {
 				$values[] = null;
@@ -80,7 +99,7 @@ class StructuredReportService {
 			}
 			$pid = (int)$p->getId();
 			$plans[$pid] ??= $this->planCents($userId, $pid);
-			$actuals[$pid] ??= $this->actualCents($userId, $p, $accounts, $offset === 0 ? $actualUntil : null);
+			$actuals[$pid] ??= $sourceActual ?? $this->actualCents($userId, $p, $accounts, $offset === 0 ? $actualUntil : null);
 			$values[] = match ($c['source']) {
 				'plan' => $plans[$pid],
 				'actual' => $actuals[$pid],
@@ -142,6 +161,13 @@ class StructuredReportService {
 			],
 		]);
 
+		$unallocated = null;
+		if ($sourceInfo !== null) {
+			$rest = $this->sourceResolver()->unallocated($userId, $period, $accounts, $sourceInfo['valueIds']);
+			unset($rest['lines']);
+			$unallocated = $rest;
+		}
+
 		return [
 			'template' => ['id' => $template['id'], 'name' => $template['name']],
 			'period' => $period,
@@ -149,7 +175,14 @@ class StructuredReportService {
 			'rows' => $result['rows'],
 			'warnings' => $result['warnings'],
 			'hasSpheres' => $hasSpheres,
+			'source' => $sourceInfo['source'] ?? null,
+			'unallocated' => $unallocated,
+			'hiddenColumns' => $hiddenColumns,
 		];
+	}
+
+	private function sourceResolver(): BudgetSourceResolver {
+		return $this->sources ?? throw new \LogicException('BudgetSourceResolver fehlt');
 	}
 
 	/**
