@@ -22,6 +22,8 @@ German-speaking accounts (`de`, `de_DE`), `npm run build` generates
 
 ## [Unreleased]
 
+## [0.59.0] – 2026-12-08
+
 **New:**
 - **Financial plan: "Actuals from" a dimension value (#381):** the financial
   plan can take its actual from one value of a dimension (e.g. "Budget year

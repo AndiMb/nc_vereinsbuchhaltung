@@ -24,6 +24,8 @@ sonst `CHANGELOG.en.md`. Für deutschsprachige Konten (`de`, `de_DE`) erzeugt
 
 ## [Unreleased]
 
+## [0.59.0] – 2026-12-08
+
 **Neu:**
 - **Finanzplan: „Ist aus“ einem Dimensionswert (#381):** Im Finanzplan lässt
   sich das Ist aus einem Wert einer Dimension (z. B. „Budgetjahr 2028“) über

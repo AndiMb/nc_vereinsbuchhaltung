@@ -5194,7 +5194,8 @@
         "_Eine Spalte eines früheren Zeitraums ist ausgeblendet._::_%n Spalten früherer Zeiträume sind ausgeblendet._": [
             "Eén kolom van een eerdere periode is verborgen.",
             "%n kolommen van eerdere perioden zijn verborgen."
-        ]
+        ],
+        "Neu: Finanzplan und Gliederungsbericht können das Ist aus einem Dimensionswert über alle Buchungszeiträume nehmen, etwa „Budgetjahr 2028“ – mit Aufstellung der Buchungen, die noch keinem Wert zugeordnet sind.": "Nieuw: begroting en indelingsrapport kunnen het werkelijke bedrag uit één dimensiewaarde over alle boekingsperioden halen, zoals „Begrotingsjaar 2028” – met een overzicht van de boekingen die nog aan geen waarde zijn toegewezen."
     },
     "pluralForm": "nplurals=2; plural=(n != 1);"
 }

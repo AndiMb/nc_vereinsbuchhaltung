@@ -5193,5 +5193,6 @@ OC.L10N.register("vereinsbuchhaltung", {
 	"_Eine Spalte eines früheren Zeitraums ist ausgeblendet._::_%n Spalten früherer Zeiträume sind ausgeblendet._": [
 		"One column of an earlier period is hidden.",
 		"%n columns of earlier periods are hidden."
-	]
+	],
+	"Neu: Finanzplan und Gliederungsbericht können das Ist aus einem Dimensionswert über alle Buchungszeiträume nehmen, etwa „Budgetjahr 2028“ – mit Aufstellung der Buchungen, die noch keinem Wert zugeordnet sind.": "New: the budget and the structured report can take their actuals from one dimension value across all posting periods, such as “Budget year 2028” – with a list of the postings not yet assigned to any value."
 }, "nplurals=2; plural=(n != 1);");

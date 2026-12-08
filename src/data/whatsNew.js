@@ -25,6 +25,13 @@ import { compareVersions, isNewerVersion } from '../lib/version.js'
 export function buildWhatsNewEntries() {
 	return [
 		{
+			version: '0.59.0',
+			roles: ['verwalter', 'buchhalter'],
+			items: [
+				t('Neu: Finanzplan und Gliederungsbericht können das Ist aus einem Dimensionswert über alle Buchungszeiträume nehmen, etwa „Budgetjahr 2028“ – mit Aufstellung der Buchungen, die noch keinem Wert zugeordnet sind.'),
+			],
+		},
+		{
 			version: '0.58.0',
 			roles: ['verwalter', 'buchhalter'],
 			items: [
