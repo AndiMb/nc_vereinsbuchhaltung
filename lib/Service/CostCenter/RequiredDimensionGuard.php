@@ -36,6 +36,35 @@ class RequiredDimensionGuard {
 	}
 
 	/**
+	 * Zeilen eines Buchungssatzes (Soll/Haben in Cent) in der Form, die
+	 * {@see assert()} prüft.
+	 *
+	 * @param list<array<string, mixed>> $lines je Zeile `accountId`, `debitCents`,
+	 *                                          `creditCents`, optional `allocations`
+	 * @param bool $statedOnly nur Zeilen, die `allocations` mitbringen. Beim Ändern
+	 *                         heißt ein fehlender Schlüssel „nichts gesagt“: die
+	 *                         gespeicherte Verteilung bleibt
+	 *                         ({@see AllocationRules::carryOver()}), also gibt es
+	 *                         nichts zu beanstanden. Beim Anlegen zählt die Zeile
+	 *                         dagegen als nicht zugeordnet.
+	 * @return list<array<string, mixed>>
+	 */
+	public static function journalLines(array $lines, bool $statedOnly): array {
+		$out = [];
+		foreach ($lines as $line) {
+			if ($statedOnly && !array_key_exists('allocations', $line)) {
+				continue;
+			}
+			$out[] = [
+				'accountId' => (int)($line['accountId'] ?? 0),
+				'amountCents' => max((int)($line['debitCents'] ?? 0), (int)($line['creditCents'] ?? 0)),
+				'allocations' => $line['allocations'] ?? [],
+			];
+		}
+		return $out;
+	}
+
+	/**
 	 * @param list<array<string, mixed>> $lines siehe {@see RequiredAllocationRules::firstGap()}
 	 * @throws \InvalidArgumentException wenn einer Zeile eine Pflichtangabe fehlt
 	 */

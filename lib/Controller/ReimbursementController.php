@@ -13,6 +13,7 @@ use OCA\Vereinsbuchhaltung\Http\ReceiptPreviewPolicy;
 use OCA\Vereinsbuchhaltung\Middleware\RequiresRole;
 use OCA\Vereinsbuchhaltung\Service\ActorContextService;
 use OCA\Vereinsbuchhaltung\Service\CostCenter\AllocationRules;
+use OCA\Vereinsbuchhaltung\Service\CostCenter\RequiredDimensionGuard;
 use OCA\Vereinsbuchhaltung\Service\NumberRangeService;
 use OCA\Vereinsbuchhaltung\Service\PermissionService;
 use OCA\Vereinsbuchhaltung\Service\ReimbursementFileService;
@@ -55,6 +56,7 @@ class ReimbursementController extends Controller {
 		private BankTransactionMapper $txMapper,
 		private NumberRangeService $numberRanges,
 		private IL10N $l10n,
+		private RequiredDimensionGuard $requiredDimensions,
 	) {
 		parent::__construct(Application::APP_ID, $request);
 	}
@@ -205,13 +207,18 @@ class ReimbursementController extends Controller {
 	#[NoAdminRequired]
 	#[RequiresRole(PermissionService::ROLE_WRITE)]
 	public function assignTransaction(int $id, int $bankTxId, int $contraAccountId, ?array $allocations = null): DataResponse {
-		return $this->decide(fn () => $this->service->payFromBankTransaction(
-			$id,
-			$this->txMapper->find($bankTxId, $this->userId()),
-			$contraAccountId,
-			$this->uid(),
-			AllocationRules::parseEuro(['allocations' => $allocations]),
-		));
+		return $this->decide(function () use ($id, $bankTxId, $contraAccountId, $allocations) {
+			$tx = $this->txMapper->find($bankTxId, $this->userId());
+			$parsed = AllocationRules::parseEuro(['allocations' => $allocations]);
+			// Handeingabe wie das Zuordnen im Journal: mit „Pflichtangaben
+			// erzwingen“ (Issue #429) braucht das Aufwandskonto seine Pflicht-Dimensionen.
+			$this->requiredDimensions->assert($this->userId(), [[
+				'accountId' => $contraAccountId,
+				'amountCents' => abs((int)$tx->getAmountCents()),
+				'allocations' => $parsed ?? [],
+			]]);
+			return $this->service->payFromBankTransaction($id, $tx, $contraAccountId, $this->uid(), $parsed);
+		});
 	}
 
 	/**

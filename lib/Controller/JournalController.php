@@ -14,6 +14,7 @@ use OCA\Vereinsbuchhaltung\Service\AccountStatementService;
 use OCA\Vereinsbuchhaltung\Service\ClubCurrency;
 use OCA\Vereinsbuchhaltung\Service\CostCenter\AllocationRules;
 use OCA\Vereinsbuchhaltung\Service\CostCenter\LineAllocationWriter;
+use OCA\Vereinsbuchhaltung\Service\CostCenter\RequiredDimensionGuard;
 use OCA\Vereinsbuchhaltung\Service\CostCenterSettings;
 use OCA\Vereinsbuchhaltung\Service\JournalService;
 use OCA\Vereinsbuchhaltung\Service\LedgerAggregator;
@@ -43,6 +44,7 @@ class JournalController extends Controller {
 		private ClubCurrency $currency,
 		private CostCenterSettings $costCenterSettings,
 		private LineAllocationWriter $allocations,
+		private RequiredDimensionGuard $requiredDimensions,
 	) {
 		parent::__construct(Application::APP_ID, $request);
 	}
@@ -332,6 +334,13 @@ class JournalController extends Controller {
 		if ($error !== null) {
 			return new DataResponse(['message' => $error], Http::STATUS_BAD_REQUEST);
 		}
+		// Der Buchungsdialog ist Handeingabe: mit „Pflichtangaben erzwingen“
+		// (Issue #429) braucht jede Zeile die Pflicht-Dimensionen ihres Kontos.
+		try {
+			$this->requiredDimensions->assert($this->userId(), RequiredDimensionGuard::journalLines($bookingLines, false));
+		} catch (\InvalidArgumentException $e) {
+			return new DataResponse(['message' => $e->getMessage()], Http::STATUS_BAD_REQUEST);
+		}
 		$journal = $this->journalService->createBookingLines($this->userId(), $date, $description, $documentRef, $bookingLines);
 		return new DataResponse($journal, Http::STATUS_CREATED);
 	}
@@ -345,6 +354,11 @@ class JournalController extends Controller {
 		[$error, $bookingLines] = $this->prepareLines($date, $debitAccountId, $creditAccountId, $amount, $lines, $id);
 		if ($error !== null) {
 			return new DataResponse(['message' => $error], Http::STATUS_BAD_REQUEST);
+		}
+		try {
+			$this->requiredDimensions->assert($this->userId(), RequiredDimensionGuard::journalLines($bookingLines, true));
+		} catch (\InvalidArgumentException $e) {
+			return new DataResponse(['message' => $e->getMessage()], Http::STATUS_BAD_REQUEST);
 		}
 		try {
 			$journal = $this->journalService->updateBookingLines($id, $this->userId(), $date, $description, $documentRef, $bookingLines, $updatedAt);

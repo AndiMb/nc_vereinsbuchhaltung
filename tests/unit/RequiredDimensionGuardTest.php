@@ -101,4 +101,31 @@ class RequiredDimensionGuardTest extends TestCase {
 		$this->guard()->assert('u', []);
 		$this->addToAssertionCount(1);
 	}
+
+	// --- Zeilen eines Buchungssatzes ---------------------------------------
+
+	public function testBuchungszeilenTragenDenBetragIhrerSeite(): void {
+		$this->assertSame(
+			[
+				['accountId' => 10, 'amountCents' => 5000, 'allocations' => [['costCenterId' => 100, 'amountCents' => 5000]]],
+				['accountId' => 20, 'amountCents' => 5000, 'allocations' => []],
+			],
+			RequiredDimensionGuard::journalLines([
+				['accountId' => 10, 'debitCents' => 5000, 'creditCents' => 0, 'allocations' => [['costCenterId' => 100, 'amountCents' => 5000]]],
+				['accountId' => 20, 'debitCents' => 0, 'creditCents' => 5000],
+			], false),
+		);
+	}
+
+	public function testBeimAendernZaehlenNurZeilenMitAngabe(): void {
+		// Ohne den Schlüssel hat der Aufrufer nichts gesagt; die gespeicherte
+		// Verteilung bleibt dann stehen und ist nicht zu beanstanden.
+		$this->assertSame(
+			[['accountId' => 10, 'amountCents' => 5000, 'allocations' => []]],
+			RequiredDimensionGuard::journalLines([
+				['accountId' => 10, 'debitCents' => 5000, 'creditCents' => 0, 'allocations' => []],
+				['accountId' => 11, 'debitCents' => 0, 'creditCents' => 5000],
+			], true),
+		);
+	}
 }
