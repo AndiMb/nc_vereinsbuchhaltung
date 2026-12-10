@@ -520,6 +520,7 @@ import { buildWhatsNewEntries, filterWhatsNewEntries, whatsNewBootAction } from 
 import { accountLabel, accountOption } from './lib/accountLabel.js'
 import { allocationError, allocationErrorDimension, bookingLines, carryingLines, defaultAllocation, firstAllocationError, toPayload, withAllocations } from './lib/allocation.js'
 import { takeBootState } from './lib/bootState.js'
+import { setClubCountry } from './lib/clubCountry.js'
 import { setClubCurrency } from './lib/clubCurrency.js'
 import { clubToday, setClubTimeZone } from './lib/clubTime.js'
 import { dimensionIdFromQuery, keptDimensionId } from './lib/dimensionDisplay.js'
@@ -1906,6 +1907,7 @@ export default {
 				this.clubName = data.club_name || ''
 				setClubTimeZone(data.club_time_zone)
 				setClubCurrency(data.club_currency)
+				setClubCountry(data.club_country)
 				this.demoActive = !!data.demo_active
 				this.membershipActive = !!data.membership_active
 				this.invoicesActive = !!data.invoice_module_active

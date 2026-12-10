@@ -8,7 +8,9 @@ use OCA\Vereinsbuchhaltung\Db\Invoice;
 use OCA\Vereinsbuchhaltung\Db\InvoiceLine;
 use OCA\Vereinsbuchhaltung\Service\EpcQrCodeGenerator;
 use OCA\Vereinsbuchhaltung\Service\Invoice\InvoicePdfData;
+use OCA\Vereinsbuchhaltung\Service\Invoice\InvoicePdfDocument;
 use OCA\Vereinsbuchhaltung\Service\Invoice\InvoicePdfRenderer;
+use OCA\Vereinsbuchhaltung\Service\Invoice\SwissQrBill;
 use OCA\Vereinsbuchhaltung\Service\Invoice\SwissQrBillSlip;
 use OCA\Vereinsbuchhaltung\Tests\Unit\Support\ClubClockStub;
 use OCA\Vereinsbuchhaltung\Tests\Unit\Support\ClubCurrencyStub;
@@ -134,5 +136,33 @@ class SwissQrBillSlipTest extends TestCase {
 		$this->assertStringContainsString('LiberationSans', $qrIban);
 		// Eine QR-IBAN gibt es nur in Franken: in Euro bleibt es beim schlichten Zahlungsblock.
 		$this->assertStringNotContainsString('LiberationSans', $this->renderer('EUR')->render($this->data(['iban' => 'CH4431999123000889012', 'currency' => 'EUR']), false));
+	}
+
+	public function testLangeNamenLaufenNichtInBetragOderUeberDenRand(): void {
+		// Namen und Strassen in voller Feldlänge (70 Zeichen), Ort 35, mit und ohne Zahler.
+		$long = static fn (string $word, int $length): string => mb_substr(str_repeat($word . ' ', 20), 0, $length);
+		$issuer = ['name' => 'x', 'street' => $long('Obere Bahnhofstrasse', 70), 'postalCode' => '8001', 'city' => $long('Zürich', 35), 'country' => 'CH'];
+		$bank = ['iban' => 'CH4431999123000889012', 'bic' => '', 'holder' => $long('Turnverein Musterhausen', 70)];
+		$debtor = ['name' => $long('Genossenschaft Sportstudio', 70), 'street' => $long('Untere Marktgasse', 70), 'postalCode' => '78462', 'city' => $long('Konstanz', 35), 'country' => 'DE'];
+
+		foreach ([$debtor, ['name' => 'ohne Anschrift']] as $i => $payer) {
+			$bill = SwissQrBill::forInvoice($issuer, $bank, $payer, 'CHF', 99999999999, 'RE-2026-0042', null);
+			$this->assertNotNull($bill);
+			$pdf = new InvoicePdfDocument('P', 'mm', 'A4', true, 'UTF-8', false, 3);
+			$pdf->setPrintHeader(false);
+			$pdf->setPrintFooter(false);
+			$pdf->AddPage();
+			$pdf->SetFont('dejavusans', '', 9, '', true);
+
+			$extent = (new SwissQrBillSlip())->draw($pdf, $bill);
+			$pages = $pdf->getNumPages();
+			$family = $pdf->getFontFamily();
+			$this->dump('ch-lange-namen-' . $i, $pdf->Output('', 'S'));
+
+			$this->assertLessThanOrEqual(68.0, $extent['receipt'], 'Empfangsschein: die Angaben enden vor Währung und Betrag');
+			$this->assertLessThanOrEqual(90.0, $extent['payment'], 'Zahlteil: die Angaben enden im Angabenfeld');
+			$this->assertSame(1, $pages);
+			$this->assertSame('dejavusans', $family, 'die Schrift des Dokuments steht danach wie zuvor');
+		}
 	}
 }

@@ -55,6 +55,20 @@ class DebtorServiceTest extends TestCase {
 		$this->assertNull($debtor->getStreet());
 	}
 
+	public function testOhneLandGiltDasLandDesVereins(): void {
+		// #425: ein Schweizer Verein schreibt Empfängern ohne Land nicht „DE“ in die Anschrift.
+		$config = $this->createMock(\OCP\IAppConfig::class);
+		$config->method('getValueString')->willReturnCallback(static fn (string $app, string $key, string $default = '') => $key === 'club_country' ? 'ch' : $default);
+		$l10n = $this->createMock(\OCP\IL10N::class);
+		$settings = new \OCA\Vereinsbuchhaltung\Service\InvoiceSettings($config, new \OCA\Vereinsbuchhaltung\Service\FolderPathValidator($l10n), $l10n);
+		$service = new DebtorService($this->mapper, $this->members, $this->invoices, null, null, null, null, $settings);
+
+		$this->assertSame('CH', $service->create(['name' => 'Pia Rutschmann', 'country' => ''])->getCountry());
+		$this->assertSame('AT', $service->create(['name' => 'Pia Rutschmann', 'country' => 'at'])->getCountry());
+		// Ohne Einstellungen bleibt es bei Deutschland.
+		$this->assertSame('DE', $this->service()->create(['name' => 'Pia Rutschmann', 'country' => ''])->getCountry());
+	}
+
 	/** @dataProvider ungueltigeEingaben */
 	public function testUngueltigeEingabenWerdenAbgelehnt(array $data): void {
 		$this->expectException(\InvalidArgumentException::class);

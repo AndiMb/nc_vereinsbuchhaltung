@@ -37,7 +37,18 @@ class DebtorService {
 		private ?InvoicePlanMapper $plans = null,
 		private ?DonationMapper $donations = null,
 		private ?DonationReceiptMapper $donationReceipts = null,
+		private ?InvoiceSettings $settings = null,
 	) {
+	}
+
+	/**
+	 * Land eines Empfängers ohne eigene Angabe: das des Vereins (#425). Ein
+	 * Schweizer Verein schriebe sonst jedem Mitglied ohne Land „DE“ in die
+	 * Anschrift – und in den Zahlteil der QR-Rechnung.
+	 */
+	private function defaultCountry(): string {
+		$country = strtoupper(trim((string)($this->settings?->issuer()['country'] ?? '')));
+		return preg_match('/^[A-Z]{2}$/', $country) === 1 ? $country : 'DE';
 	}
 
 	/** @return Debtor[] */
@@ -100,7 +111,7 @@ class DebtorService {
 			'street' => $member->getStreet(),
 			'postalCode' => $member->getPostalCode(),
 			'city' => $member->getCity(),
-			'country' => $member->getCountry() ?: 'DE',
+			'country' => $member->getCountry() ?: $this->defaultCountry(),
 			'email' => $member->getEmail(),
 			'customerNo' => $member->getMemberNumber(),
 			'memberId' => $memberId,
@@ -171,7 +182,7 @@ class DebtorService {
 		if (array_key_exists('country', $data)) {
 			$country = strtoupper($text('country', 8));
 			if ($country === '') {
-				$country = 'DE';
+				$country = $this->defaultCountry();
 			}
 			if (preg_match('/^[A-Z]{2}$/', $country) !== 1) {
 				throw new \InvalidArgumentException($this->msg('Das Land wird als zweistelliger Ländercode angegeben, z. B. DE.'));
