@@ -168,7 +168,7 @@
 					:removeBooking="removeBooking"
 					:removeTransaction="removeTransaction"
 					:openAccountPicker="openAccountPicker"
-					:onAssign="onAssign"
+					:onAssign="startAssign"
 					:openSplitAssign="openSplitAssign"
 					:applySuggestion="applySuggestion"
 					:watchMode="watchMode"
@@ -382,8 +382,10 @@
 			:show="splitAssign.open"
 			:tx="splitAssign.tx"
 			:parts="splitAssign.parts"
+			:single="splitAssign.single"
 			:isMobile="isMobile"
 			:openAccountPicker="openAccountPicker"
+			@split="splitSingleAssign"
 			@update:show="splitAssign.open = $event"
 			@update:parts="splitAssign.parts = $event"
 			@close="closeSplitAssign"
@@ -519,6 +521,7 @@ import { useTasks } from './composables/useTasks.js'
 import { buildWhatsNewEntries, filterWhatsNewEntries, whatsNewBootAction } from './data/whatsNew.js'
 import { accountLabel, accountOption } from './lib/accountLabel.js'
 import { allocationError, allocationErrorDimension, bookingLines, carryingLines, defaultAllocation, firstAllocationError, firstRequiredGap, toPayload, withAllocations } from './lib/allocation.js'
+import { needsAssignDialog } from './lib/assignFlow.js'
 import { takeBootState } from './lib/bootState.js'
 import { setClubCurrency } from './lib/clubCurrency.js'
 import { clubToday, setClubTimeZone } from './lib/clubTime.js'
@@ -835,7 +838,9 @@ export default {
 			// Kontoauswahl-Sheet (mobil): target = category|money|debit|credit|assign|splitline:<i>
 			accountPicker: { open: false, target: null, title: '', tx: null },
 			// Umsatz beim Zuordnen auf mehrere Gegenkonten aufteilen
-			splitAssign: { open: false, tx: null, parts: [] },
+			// single: Zuordnung auf ein Konto mit Pflicht-Dimension (Issue #429) -
+			// derselbe Dialog mit genau einer Zeile über den ganzen Betrag.
+			splitAssign: { open: false, tx: null, parts: [], single: false },
 			// Belege, die beim Anlegen gesammelt und nach dem Speichern hochgeladen
 			// werden: File-Objekte aus dem Datei-Feld oder { kind: 'link', fileId,
 			// name, size } aus dem Wächter-Ordner (siehe pendingLink())
@@ -2307,6 +2312,45 @@ export default {
 			if (this.activeTab === 'reports' && this.reportView === 'costcenters') { await this.loadReport() }
 		},
 
+		/**
+		 * Einstieg jeder Zuordnung von Hand (Tabelle, mobile Kontowahl,
+		 * Vorschlag, Rückgängig): hat das Konto eine Pflicht-Dimension, die die
+		 * mitgebrachte Verteilung nicht abdeckt, öffnet sich der Dialog zur
+		 * Angabe (Issue #429); sonst wird wie bisher sofort zugeordnet.
+		 *
+		 * @param {object} tx Bankbuchung
+		 * @param {number|string} value Gegenkonto, '' hebt die Zuordnung auf
+		 * @param {Array|undefined} allocations Verteilung aus einer Regel
+		 * @return {Promise<boolean>|undefined}
+		 */
+		startAssign(tx, value, allocations = undefined) {
+			const accountId = value === '' ? null : Number(value)
+			const amount = Math.abs(tx.amountCents || 0) / 100
+			const ctx = {
+				enabled: this.costCentersEnabled,
+				valuesById: this.bookingCostCentersById,
+				requiredIdsOf: (id) => requiredDimensionIdsOf(this.accountsById[id], this.defaultDimension),
+			}
+			if (!needsAssignDialog(accountId, allocations, amount, ctx)) { return this.onAssign(tx, value, allocations) }
+			this.splitAssign = {
+				open: true,
+				single: true,
+				tx,
+				parts: [{ uid: newUid(), accountId, amount, allocations: allocations || [] }],
+			}
+			return undefined
+		},
+
+		/** Aus der Einzelzuordnung in die Aufteilung wechseln: eine zweite, leere Zeile. */
+		splitSingleAssign() {
+			this.splitAssign = {
+				...this.splitAssign,
+				single: false,
+				parts: [...this.splitAssign.parts, { uid: newUid(), accountId: null, amount: null }],
+			}
+		},
+
+		/** @return {Promise<boolean>} false, wenn die Zuordnung scheiterte (bereits gemeldet) */
 		async onAssign(tx, value, allocations = undefined) {
 			const prevContra = tx.contraAccountId
 			const revision = this.attachmentsRevision
@@ -2314,13 +2358,10 @@ export default {
 				if (value === '') {
 					await api.unassignTransaction(tx.id)
 					if (prevContra) {
-						showUndo(this.t('Zuordnung entfernt'), async () => {
-							try {
-								await api.assignTransaction(tx.id, prevContra)
-								this.afterOwnJournalWrite(this.attachmentsRevision)
-								await Promise.all([this.loadTransactions(this.selectedPeriodId), this.loadBalances(), this.loadJournal(), this.loadSphereReport(), this.loadPeriods()])
-							} catch (e) { showError(this.errMsg(e, this.t('Wiederherstellen fehlgeschlagen'))) }
-						})
+						// Über startAssign: ein Konto mit Pflicht-Dimension fragt die
+						// Angabe erneut ab, statt ohne sie (und bei erzwungenen
+						// Pflichtangaben gar nicht) wiederherzustellen.
+						showUndo(this.t('Zuordnung entfernt'), () => this.startAssign(tx, prevContra))
 					}
 				} else {
 					const { data } = await api.assignTransaction(tx.id, Number(value), allocations)
@@ -2331,7 +2372,11 @@ export default {
 				// loest sie wieder auf), und periods[].bookings speist die
 				// "Erste Schritte"-Karte auf der Uebersicht (Issue #60).
 				await Promise.all([this.loadTransactions(this.selectedPeriodId), this.loadBalances(), this.loadJournal(), this.loadSphereReport(), this.loadPeriods()])
-			} catch (e) { showError(this.errMsg(e, this.t('Zuordnung fehlgeschlagen'))) }
+				return true
+			} catch (e) {
+				showError(this.errMsg(e, this.t('Zuordnung fehlgeschlagen')))
+				return false
+			}
 		},
 
 		async removeTransaction(tx) {
@@ -2403,12 +2448,13 @@ export default {
 		},
 
 		closeSplitAssign() {
-			this.splitAssign = { open: false, tx: null, parts: [] }
+			this.splitAssign = { open: false, tx: null, parts: [], single: false }
 		},
 
 		async saveSplitAssign() {
-			const { tx, parts } = this.splitAssign
+			const { tx, parts, single } = this.splitAssign
 			if (!tx) { return }
+			if (single) { await this.saveSingleAssign(tx, parts[0]); return }
 			const rows = parts.filter((p) => p.accountId || p.amount)
 			if (rows.length < 2) { showError(this.t('Eine Aufteilung braucht mindestens zwei Zeilen.')); return }
 			if (rows.some((p) => !p.accountId)) { showError(this.t('Jeder Zeile der Aufteilung fehlt noch ein Konto.')); return }
@@ -2444,6 +2490,27 @@ export default {
 				// periods[].bookings speist die "Erste Schritte"-Karte (Issue #60).
 				await Promise.all([this.loadTransactions(this.selectedPeriodId), this.loadBalances(), this.loadJournal(), this.loadSphereReport(), this.loadPeriods()])
 			} catch (e) { showError(this.errMsg(e, this.t('Zuordnung fehlgeschlagen'))) }
+		},
+
+		/**
+		 * Einzelzuordnung aus dem Dialog (Issue #429): ein Konto, der ganze
+		 * Betrag, dazu die Dimensionen. Gebucht wird über die Einzelzuordnung,
+		 * nicht als Aufteilung - der Umsatz behält so sein Gegenkonto.
+		 *
+		 * @param {object} tx Bankbuchung
+		 * @param {{accountId: number|null, amount: number, allocations?: Array}} part die eine Zeile
+		 */
+		async saveSingleAssign(tx, part) {
+			if (!part?.accountId) { showError(this.t('Bitte ein Konto wählen.')); return }
+			const problem = this.costCentersEnabled ? allocationError(Number(part.amount), part.allocations, this.bookingCostCentersById) : null
+			if (problem) {
+				const dimensionId = allocationErrorDimension(Number(part.amount), part.allocations, this.bookingCostCentersById)
+				showError(allocationProblemText(this.bookingDimensions, dimensionId, 'line'))
+				return
+			}
+			if (this.requiredGapBlocks([part])) { return }
+			const ok = await this.onAssign(tx, part.accountId, this.costCentersEnabled ? toPayload(part.allocations) : undefined)
+			if (ok) { this.closeSplitAssign() }
 		},
 
 		// Vorschlag: passende Regel, sonst häufigste frühere Zuordnung desselben Zahlungspartners
@@ -2508,7 +2575,7 @@ export default {
 			const allocations = this.costCentersEnabled
 				? defaultAllocation(s.costCenterId, Math.abs(tx.amountCents || 0) / 100, this.accountsById[s.accountId], this.bookingCostCentersById, this.dimensionsById)
 				: undefined
-			this.onAssign(tx, s.accountId, allocations)
+			this.startAssign(tx, s.accountId, allocations)
 		},
 
 		async createRuleFromTx(tx) {
@@ -2893,7 +2960,7 @@ export default {
 
 		onAccountPicked(opt) {
 			const p = this.accountPicker
-			if (p.target === 'category') { this.bookingForm.categoryId = opt.id } else if (p.target === 'money') { this.bookingForm.moneyAccountId = opt.id } else if (p.target === 'debit') { this.bookingForm.debitAccountId = opt.id } else if (p.target === 'credit') { this.bookingForm.creditAccountId = opt.id } else if (p.target === 'assign' && p.tx) { this.onAssign(p.tx, opt.id) } else if (p.target && p.target.startsWith('splitline:')) {
+			if (p.target === 'category') { this.bookingForm.categoryId = opt.id } else if (p.target === 'money') { this.bookingForm.moneyAccountId = opt.id } else if (p.target === 'debit') { this.bookingForm.debitAccountId = opt.id } else if (p.target === 'credit') { this.bookingForm.creditAccountId = opt.id } else if (p.target === 'assign' && p.tx) { this.startAssign(p.tx, opt.id) } else if (p.target && p.target.startsWith('splitline:')) {
 				const i = Number(p.target.slice('splitline:'.length))
 				const lines = this.splitAssign.open ? this.splitAssign.parts : this.bookingForm.splitLines
 				if (lines[i]) { lines[i].accountId = opt.id }
