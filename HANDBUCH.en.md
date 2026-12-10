@@ -600,6 +600,17 @@ posting is created automatically from the assignment:
 Anyone who assigned something by mistake can remove it again at any time
 ("– not assigned –") – as long as the period is still open.
 
+**Cost centre right when assigning:** if the chosen account requires a cost
+centre or another entry (the "… required" switch on the account, chapter 5.8),
+nothing is posted straight away. The **Assign transaction** window opens
+with the transaction, the account and the fields for the entries – also
+proportionally via "Distribute across several…". **Assign** posts,
+**Cancel** leaves the transaction unassigned, and "Split…" switches to
+splitting across several accounts. If a suggestion from a rule already
+brings the entry for the whole amount, it is posted directly as usual.
+Accounts without a required entry are still assigned with one click; to
+add a cost centre there, use "Split…" or open the entry afterwards.
+
 **A transaction that contains more than one thing at once: "Split…"**
 
 Sometimes a single transfer contains more than one thing – someone pays
@@ -1318,13 +1329,25 @@ of it.
 **Cost centre required:** if every amount on an account should ideally get a
 cost centre, switch on **Cost centre required** in the account dialog
 (Accounts tab → edit account). It is offered for income and expense
-accounts only. The flag is a reminder, not a lock: the entry dialog and the
-split dialog show the amount not yet allocated on the line, and you can
-still save. At the top, the report lists **Mandatory accounts with an open
+accounts only. At first the flag is a reminder, not a lock: the entry
+dialog, the assign dialog and the split dialog show the amount not yet
+allocated on the line, and you can still save. At the top, the report lists **Mandatory accounts with an open
 amount** – this also includes amounts from automatically created entries,
 where nobody was reminded in a dialog. A click on the account leads to its
 entries. If such an account later becomes a balance-sheet or money account,
 the flag is dropped.
+
+**Enforce mandatory entries:** to turn the reminder into a lock, switch on
+**Enforce mandatory entries** in the admin settings under cost centres. A
+manual booking – in the entry dialog, when assigning or splitting a bank
+transaction and when assigning an expense claim – can then only be saved if
+every required entry covers the whole amount of the line; the message names
+the account, the entry and the amount still open. This also applies when
+you change an older booking that lacks the entry. **Automatic bookings stay
+exempt:** import rules, direct debits, invoice payments and imports keep
+posting, so that no bank statement and no collection gets stuck on a
+missing entry – whatever remains open appears, as before, under *Mandatory
+accounts with an open amount*. A deactivated dimension is not required.
 
 **Evaluating:** the **Reports → Cost centres** tab shows, per cost centre,
 income and expenses by account and the result, followed by the **Without cost
@@ -1432,7 +1455,9 @@ In the **account dialog** there is a switch **{dimension} required** for each
 active dimension. The entry dialog shows the hint in the respective
 dimension, and the report of a dimension lists under *Mandatory accounts with
 an open amount* the accounts that require this dimension. "… required" is a
-reminder, not a lock: saving stays possible without a value.
+reminder, not a lock: saving stays possible without a value – unless the
+setting **Enforce mandatory entries** is switched on (see above); it
+applies to every dimension an account requires.
 
 **Further rules:** in this stage the dimensions are deliberately kept simple.
 

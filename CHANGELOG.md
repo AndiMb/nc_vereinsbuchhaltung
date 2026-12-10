@@ -24,6 +24,24 @@ sonst `CHANGELOG.en.md`. Für deutschsprachige Konten (`de`, `de_DE`) erzeugt
 
 ## [Unreleased]
 
+**Neu:**
+- **Kostenstelle und Kostenträger gleich beim Zuordnen (#429):** Verlangt
+  das gewählte Gegenkonto eine Angabe („… verpflichtend“), öffnet sich unter
+  *Zuzuordnen* das Fenster „Umsatz zuordnen“ mit den Feldern dafür – der
+  Umweg über das erneute Öffnen der Buchung entfällt. Das gilt für die
+  Auswahl in der Liste, die mobile Kontowahl, „Vorschlag übernehmen“ und
+  das Rückgängigmachen einer aufgehobenen Zuordnung; deckt eine Regel die
+  Angabe schon ab, wird wie bisher direkt gebucht (Kapitel 4.1 des
+  Handbuchs).
+- **Einstellung „Pflichtangaben erzwingen“ (#429):** Standardmäßig aus – die
+  Pflicht am Konto bleibt dann eine Erinnerung. Eingeschaltet
+  (Verwaltungseinstellungen → Kostenstellen) speichern Buchungsdialog,
+  Zuordnen, Aufteilen und die Zuordnung einer Auslage nur, wenn jede
+  verlangte Angabe den ganzen Betrag abdeckt; auch der Server lehnt solche
+  Buchungen ab. Automatische Buchungen (Import-Regeln, Einzüge,
+  Rechnungszahlungen, Importe) bleiben ausgenommen und stehen weiter im
+  Bericht „Pflichtkonten mit offenem Betrag“ (Kapitel 5.8).
+
 ## [0.59.0] – 2026-12-08
 
 **Neu:**

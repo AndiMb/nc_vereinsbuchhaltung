@@ -611,6 +611,18 @@ der Zuordnung entsteht automatisch der Buchungssatz:
 Wer eine Zuordnung versehentlich vorgenommen hat, kann sie jederzeit wieder
 entfernen („– nicht zugeordnet –") – solange der Zeitraum noch offen ist.
 
+**Kostenstelle gleich beim Zuordnen:** Verlangt das gewählte Konto eine
+Kostenstelle oder eine andere Angabe (Schalter „… verpflichtend" am Konto,
+Kapitel 5.8), wird nicht sofort gebucht. Es öffnet sich das Fenster **Umsatz
+zuordnen** mit dem Umsatz, dem Konto und den Feldern für die Angaben – auch
+anteilig über „Auf mehrere verteilen…". **Zuordnen** bucht, **Abbrechen**
+lässt den Umsatz unzugeordnet, und „Aufteilen…" wechselt in die Aufteilung
+auf mehrere Konten. Bringt ein Vorschlag aus einer Regel die Angabe schon
+für den ganzen Betrag mit, wird wie gewohnt direkt gebucht. Konten ohne
+Pflichtangabe ordnen Sie weiter mit einem Klick zu; wer dort eine
+Kostenstelle angeben will, nimmt „Aufteilen…" oder öffnet die Buchung
+danach.
+
 **Ein Umsatz, der mehreres zugleich enthält: „Aufteilen…"**
 
 Manchmal steckt in einer einzigen Überweisung mehr als eine Sache – jemand
@@ -1351,13 +1363,26 @@ daran nie.
 **Kostenstelle verpflichtend:** Soll auf einem Konto möglichst jeder Betrag
 eine Kostenstelle bekommen, setzen Sie im Kontodialog (Tab Konten → Konto
 bearbeiten) den Schalter **Kostenstelle verpflichtend**. Er steht nur bei
-Einnahmen- und Ausgabenkonten. Das Kennzeichen ist eine Erinnerung, keine
-Sperre: Buchungs- und Aufteilen-Dialog zeigen an der Zeile den noch nicht
-zugeordneten Betrag, speichern lässt sich trotzdem. Der Bericht führt oben
+Einnahmen- und Ausgabenkonten. Das Kennzeichen ist zunächst eine Erinnerung,
+keine Sperre: Buchungs-, Zuordnen- und Aufteilen-Dialog zeigen an der Zeile
+den noch nicht zugeordneten Betrag, speichern lässt sich trotzdem. Der Bericht führt oben
 den Block **Pflichtkonten mit offenem Betrag** – dort stehen auch Beträge
 aus automatisch erzeugten Buchungen, an die im Dialog niemand erinnert
 wurde. Ein Klick auf das Konto führt zu den Buchungen. Wird ein solches
 Konto später zum Bestands- oder Geldkonto, fällt das Kennzeichen weg.
+
+**Pflichtangaben erzwingen:** Soll aus der Erinnerung eine Sperre werden,
+schalten Sie in den Verwaltungseinstellungen bei den Kostenstellen
+**Pflichtangaben erzwingen** ein. Dann lässt sich eine Buchung von Hand –
+im Buchungsdialog, beim Zuordnen und Aufteilen eines Bankumsatzes und beim
+Zuordnen einer Auslage – nur speichern, wenn jede verlangte Angabe den
+ganzen Betrag der Zeile abdeckt; die Meldung nennt Konto, Angabe und den
+noch offenen Betrag. Das gilt auch, wenn Sie eine ältere Buchung ohne die
+Angabe ändern. **Automatische Buchungen bleiben ausgenommen:** Import-Regeln,
+Einzüge, Rechnungszahlungen und Importe buchen weiter, damit kein
+Kontoauszug und kein Einzug an einer fehlenden Angabe hängen bleibt – was
+dabei offen bleibt, steht wie bisher unter *Pflichtkonten mit offenem
+Betrag*. Eine deaktivierte Dimension wird nicht verlangt.
 
 **Auswerten:** Tab **Berichte → Kostenstellen** zeigt je Kostenstelle die
 Einnahmen und Ausgaben nach Konten und das Ergebnis, darunter den Block
@@ -1469,7 +1494,9 @@ Im **Kontodialog** gibt es je aktiver Dimension den Schalter
 jeweiligen Dimension, und der Bericht einer Dimension führt unter
 *Pflichtkonten mit offenem Betrag* die Konten auf, die diese Dimension
 verlangen. „… verpflichtend“ ist eine Erinnerung, kein Schloss: Das Speichern
-bleibt auch ohne Wert möglich.
+bleibt auch ohne Wert möglich – es sei denn, die Einstellung
+**Pflichtangaben erzwingen** ist eingeschaltet (siehe oben); sie gilt für
+jede Dimension, die ein Konto verlangt.
 
 **Weitere Regeln:** Die Dimensionen sind in dieser Ausbaustufe bewusst einfach
 gehalten.
