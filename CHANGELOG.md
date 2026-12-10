@@ -24,8 +24,8 @@ sonst `CHANGELOG.en.md`. Für deutschsprachige Konten (`de`, `de_DE`) erzeugt
 
 ## [Unreleased]
 
-- **Neu:** **Schweizer QR-Rechnung** (#425). Vereine in der Schweiz und in Liechtenstein bekommen auf Rechnungen und Mahnschreiben den **Zahlteil mit Empfangsschein** samt Swiss QR Code – automatisch, sobald das Land des Vereins CH oder LI ist, das Geldkonto eine IBAN von dort trägt und die Rechnung auf CHF oder EUR lautet. Mit gewöhnlicher IBAN steht die RF-Referenz im Code, mit QR-IBAN eine QR-Referenz aus der Rechnungsnummer; der Bankabgleich erkennt beide im Verwendungszweck. Neue Rechnungsempfänger sind mit dem Land des Vereins vorbelegt statt mit Deutschland. Der Zahlteil folgt den SIX-Vorgaben (Implementation Guidelines 2.4, Schrift Liberation Sans, die die App mitliefert) und bleibt PDF/A-3b (Handbuch Kapitel 15.14).
 **Neu:**
+- **Schweizer QR-Rechnung** (#425). Vereine in der Schweiz und in Liechtenstein bekommen auf Rechnungen und Mahnschreiben den **Zahlteil mit Empfangsschein** samt Swiss QR Code – automatisch, sobald das Land des Vereins CH oder LI ist, das Geldkonto eine IBAN von dort trägt und die Rechnung auf CHF oder EUR lautet. Mit gewöhnlicher IBAN steht die RF-Referenz im Code, mit QR-IBAN eine QR-Referenz aus der Rechnungsnummer; der Bankabgleich erkennt beide im Verwendungszweck. Neue Rechnungsempfänger sind mit dem Land des Vereins vorbelegt statt mit Deutschland. Der Zahlteil folgt den SIX-Vorgaben (Implementation Guidelines 2.4, Schrift Liberation Sans, die die App mitliefert) und bleibt PDF/A-3b (Handbuch Kapitel 15.14).
 - **Journal: Saldo der gefilterten Buchungen (#427):** Sobald im Tab
   Buchungen die Suche oder ein Filter greift (Konto, Von/Bis, „nur ohne
   Beleg“), steht rechts in der Filterzeile der Saldo aller Treffer – mobil
