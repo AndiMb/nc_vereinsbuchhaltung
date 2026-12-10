@@ -23,6 +23,15 @@ German-speaking accounts (`de`, `de_DE`), `npm run build` generates
 ## [Unreleased]
 
 - **New:** Invoices can state their own **bank account** per invoice (#428). If the association has several cash accounts with an IBAN – for adults and youth, say – the invoice editor offers **Bank account for payment** under *More details*; IBAN, GiroCode and e-invoice then state that account. Without a choice the account from the settings applies as before. The BIC from the settings is only stated for the default account. Invoices from batches and recurring plans are still created with the default account (manual chapter 15.1).
+**New:**
+- **Journal: balance of the filtered bookings (#427):** as soon as the
+  search or a filter is active in the Bookings tab (account, From/To, "no
+  receipt only"), the filter row shows the balance of all matches on the
+  right – on mobile in the count line above the cards. Without an account
+  filter this is income minus expenses across the money accounts (transfers
+  and the opening booking do not count); filtered to an account it is "Debit
+  − credit" on that account, with "incl. sub-accounts" including its
+  sub-accounts (chapter 9.1 of the manual).
 
 ## [0.59.0] – 2026-12-08
 

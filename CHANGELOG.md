@@ -25,6 +25,14 @@ sonst `CHANGELOG.en.md`. Für deutschsprachige Konten (`de`, `de_DE`) erzeugt
 ## [Unreleased]
 
 - **Neu:** Rechnungen können je Rechnung ein eigenes **Bankkonto** nennen (#428). Hat der Verein mehrere Geldkonten mit IBAN – etwa für Aktive und Jugend –, steht im Rechnungseditor unter *Weitere Angaben* die Auswahl **Bankkonto für die Zahlung**; IBAN, GiroCode und E-Rechnung nennen dann dieses Konto. Ohne Wahl gilt wie bisher das Konto aus den Einstellungen. Die BIC aus den Einstellungen wird nur beim Standardkonto genannt. Rechnungen aus Sammelrechnungen und wiederkehrenden Plänen entstehen weiter mit dem Standardkonto (Handbuch Kapitel 15.1).
+**Neu:**
+- **Journal: Saldo der gefilterten Buchungen (#427):** Sobald im Tab
+  Buchungen die Suche oder ein Filter greift (Konto, Von/Bis, „nur ohne
+  Beleg“), steht rechts in der Filterzeile der Saldo aller Treffer – mobil
+  in der Zählzeile über den Karten. Ohne Kontofilter sind das Einnahmen minus
+  Ausgaben über die Geldkonten (Umbuchungen und die Eröffnungsbuchung zählen
+  nicht), mit Filter auf ein Konto „Soll − Haben“ auf diesem Konto, mit
+  „inkl. Unterkonten“ samt seinen Unterkonten (Kapitel 9.1 des Handbuchs).
 
 ## [0.59.0] – 2026-12-08
 
