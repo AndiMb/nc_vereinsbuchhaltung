@@ -33,11 +33,12 @@ class NumberRangeServiceTest extends TestCase {
 			return $r;
 		});
 		$this->mapper->method('update')->willReturnArgument(0);
-		$this->mapper->method('advance')->willReturnCallback(function (int $id, int $expected, int $new, ?string $key, string $at): bool {
+		$this->mapper->method('advance')->willReturnCallback(function (int $id, int $expected, ?string $expectedKey, int $new, ?string $key, ?string $counters, string $at): bool {
 			foreach ($this->rows as $row) {
-				if ((int)$row->getId() === $id && $row->getNextNo() === $expected) {
+				if ((int)$row->getId() === $id && $row->getNextNo() === $expected && $row->getCounterKey() === $expectedKey) {
 					$row->setNextNo($new);
 					$row->setCounterKey($key);
+					$row->setPeriodCounters($counters);
 					return true;
 				}
 			}
@@ -74,6 +75,60 @@ class NumberRangeServiceTest extends TestCase {
 		$s->issue('rechnung', new \DateTimeImmutable('2026-12-31'));
 	}
 
+	public function testZweiJahreLaufenNebeneinander(): void {
+		$s = $this->service();
+		$s->issue('rechnung', new \DateTimeImmutable('2026-11-02'));
+		$s->issue('rechnung', new \DateTimeImmutable('2026-11-03'));
+
+		// Auftritte im Januar 2027, berechnet im November 2026 (#392).
+		$this->assertSame('RE-2027-0001', $s->issue('rechnung', new \DateTimeImmutable('2027-01-15'))['number']);
+		// Zurück im alten Jahr läuft dessen Zähler weiter, statt bei 1 zu beginnen.
+		$this->assertSame('RE-2026-0003', $s->peek('rechnung', new \DateTimeImmutable('2026-11-20')));
+		$this->assertSame('RE-2026-0003', $s->issue('rechnung', new \DateTimeImmutable('2026-11-20'))['number']);
+		$this->assertSame('RE-2027-0002', $s->issue('rechnung', new \DateTimeImmutable('2027-02-01'))['number']);
+		$this->assertSame('RE-2026-0004', $s->issue('rechnung', new \DateTimeImmutable('2026-12-01'))['number']);
+		// Ein drittes Jahr beginnt bei 1, die beiden anderen bleiben erhalten.
+		$this->assertSame('RE-2028-0001', $s->issue('rechnung', new \DateTimeImmutable('2028-01-14'))['number']);
+		$this->assertSame('RE-2027-0003', $s->issue('rechnung', new \DateTimeImmutable('2027-03-01'))['number']);
+		$this->assertSame('RE-2026-0005', $s->issue('rechnung', new \DateTimeImmutable('2026-12-02'))['number']);
+	}
+
+	public function testJahrOhneBekanntenStandVorDemZaehlerBleibtAbgelehnt(): void {
+		$s = $this->service();
+		$s->issue('rechnung', new \DateTimeImmutable('2026-11-02'));
+		$s->issue('rechnung', new \DateTimeImmutable('2027-01-15'));
+
+		// 2026 ist gemerkt, 2025 nicht: dort begänne der Zähler bei 1.
+		try {
+			$s->issue('rechnung', new \DateTimeImmutable('2025-12-31'), true);
+			$this->fail('Ein Jahr ohne bekannten Zählerstand wurde angenommen.');
+		} catch (\InvalidArgumentException $e) {
+			$this->assertStringContainsString('Leistungsdatum', $e->getMessage());
+			$this->assertStringContainsString('2027', $e->getMessage());
+		}
+		$this->assertSame('RE-2027-0002', $s->issue('rechnung', new \DateTimeImmutable('2027-01-16'))['number'], 'Die abgelehnte Vergabe verbraucht keine Nummer.');
+	}
+
+	public function testMonateLaufenNebeneinander(): void {
+		$s = $this->service();
+		$s->update('rechnung', 'RE-{JJJJ}{MM}-{NNN}', NumberRange::RESET_MONTHLY, null);
+
+		$this->assertSame('RE-202611-001', $s->issue('rechnung', new \DateTimeImmutable('2026-11-30'))['number']);
+		$this->assertSame('RE-202701-001', $s->issue('rechnung', new \DateTimeImmutable('2027-01-10'))['number']);
+		$this->assertSame('RE-202611-002', $s->issue('rechnung', new \DateTimeImmutable('2026-11-30'))['number']);
+		$this->assertSame('RE-202701-002', $s->issue('rechnung', new \DateTimeImmutable('2027-01-11'))['number']);
+	}
+
+	public function testStartwertDesVerwaltersGiltNurFuerDenLaufendenZeitraum(): void {
+		$s = $this->service();
+		$s->issue('rechnung', new \DateTimeImmutable('2026-11-02'));
+		$s->issue('rechnung', new \DateTimeImmutable('2027-01-15'));
+		$s->update('rechnung', 'RE-{JJJJ}-{NNNN}', NumberRange::RESET_YEARLY, 50);
+
+		$this->assertSame('RE-2027-0050', $s->issue('rechnung', new \DateTimeImmutable('2027-01-16'))['number']);
+		$this->assertSame('RE-2026-0002', $s->issue('rechnung', new \DateTimeImmutable('2026-12-01'))['number']);
+	}
+
 	public function testZaehlerOhneJahresneubeginnLaeuftDurch(): void {
 		$s = $this->service();
 		$s->update('rechnung', 'R{NNNNN}', NumberRange::RESET_NEVER, null);
@@ -107,7 +162,7 @@ class NumberRangeServiceTest extends TestCase {
 		$calls = 0;
 		$mapper = $this->createMock(NumberRangeMapper::class);
 		$mapper->method('findByKind')->willReturnCallback(fn () => $this->rows['rechnung']);
-		$mapper->method('advance')->willReturnCallback(function (int $id, int $expected, int $new, ?string $key) use (&$calls): bool {
+		$mapper->method('advance')->willReturnCallback(function (int $id, int $expected, ?string $expectedKey, int $new, ?string $key) use (&$calls): bool {
 			$calls++;
 			if ($calls === 1) {
 				// Eine gleichzeitige Festschreibung zieht den Zähler vor.

@@ -5228,7 +5228,11 @@
             "One column of an earlier period is hidden.",
             "%n columns of earlier periods are hidden."
         ],
-        "Neu: Finanzplan und Gliederungsbericht können das Ist aus einem Dimensionswert über alle Buchungszeiträume nehmen, etwa „Budgetjahr 2028“ – mit Aufstellung der Buchungen, die noch keinem Wert zugeordnet sind.": "New: the budget and the structured report can take their actuals from one dimension value across all posting periods, such as “Budget year 2028” – with a list of the postings not yet assigned to any value."
+        "Neu: Finanzplan und Gliederungsbericht können das Ist aus einem Dimensionswert über alle Buchungszeiträume nehmen, etwa „Budgetjahr 2028“ – mit Aufstellung der Buchungen, die noch keinem Wert zugeordnet sind.": "New: the budget and the structured report can take their actuals from one dimension value across all posting periods, such as “Budget year 2028” – with a list of the postings not yet assigned to any value.",
+        "Unbekannter Bezug für die Rechnungsnummer.": "Unknown reference date for the invoice number.",
+        "Das Leistungsdatum liegt vor dem Zeitraum der zuletzt vergebenen Rechnungsnummer (%s), und für die Zeit davor ist kein Zählerstand bekannt. Bitte die Rechnungsnummer in den Einstellungen vorübergehend nach dem Rechnungsdatum vergeben.": "The service date lies before the period of the most recently assigned invoice number (%s), and no counter reading is known for the time before that. Please temporarily assign the invoice number by invoice date in the settings.",
+        "Rechnungsnummer nach dem Leistungsdatum vergeben": "Assign invoice number by service date",
+        "Jahr und Monat der Rechnungsnummer folgen dann dem Leistungsdatum statt dem Rechnungsdatum, bei einem Leistungszeitraum dessen Beginn. Ein Auftritt im Januar 2027 bekommt so eine Nummer des Jahres 2027, auch wenn die Rechnung schon 2026 geschrieben wird; jedes Jahr zählt für sich weiter. Stornorechnungen folgen immer ihrem eigenen Datum. Der Schalter wirkt sofort.": "Year and month of the invoice number then follow the service date instead of the invoice date; for a service period, its start. A performance in January 2027 thus gets a number of the year 2027 even if the invoice is written in 2026; each year keeps counting on its own. Credit notes always follow their own date. The switch takes effect immediately."
     },
     "pluralForm": "nplurals=2; plural=(n != 1);"
 }

@@ -9,6 +9,7 @@ use OCA\Vereinsbuchhaltung\Db\Invoice;
 use OCA\Vereinsbuchhaltung\Service\Invoice\InvoiceDueDate;
 use OCA\Vereinsbuchhaltung\Service\Invoice\InvoiceDunningService;
 use OCA\Vereinsbuchhaltung\Service\Invoice\InvoiceMailService;
+use OCA\Vereinsbuchhaltung\Service\Invoice\InvoiceNumberDate;
 use OCP\IAppConfig;
 use OCP\IL10N;
 
@@ -49,6 +50,8 @@ class InvoiceSettings {
 	public const SETTING_DUE_DAYS = 'invoice_default_due_days';
 	/** Ab wann die Zahlungsfrist zählt: Rechnungsdatum oder Leistungszeitpunkt (Issue #391). */
 	public const SETTING_DUE_BASIS = 'invoice_due_basis';
+	/** Welches Datum Jahr und Monat der Rechnungsnummer bestimmt: Rechnungsdatum oder Leistungszeitpunkt (Issue #392). */
+	public const SETTING_NUMBER_BASIS = 'invoice_number_basis';
 	public const SETTING_PAYMENT_TERMS = 'invoice_payment_terms';
 	public const SETTING_NOTE_HEAD = 'invoice_note_head';
 	public const SETTING_NOTE_FOOT = 'invoice_note_foot';
@@ -208,6 +211,12 @@ class InvoiceSettings {
 		return in_array($basis, InvoiceDueDate::BASES, true) ? $basis : InvoiceDueDate::BASIS_ISSUE;
 	}
 
+	/** Datum für Jahr und Monat der Rechnungsnummer: `issue` (Rechnungsdatum) oder `delivery` (Leistungszeitpunkt). */
+	public function numberBasis(): string {
+		$basis = $this->get(self::SETTING_NUMBER_BASIS, InvoiceNumberDate::BASIS_ISSUE);
+		return in_array($basis, InvoiceNumberDate::BASES, true) ? $basis : InvoiceNumberDate::BASIS_ISSUE;
+	}
+
 	public function folder(): string {
 		$folder = trim($this->get(self::SETTING_FOLDER, ''), '/');
 		return $folder !== '' ? $folder : self::DEFAULT_FOLDER;
@@ -347,6 +356,7 @@ class InvoiceSettings {
 			self::SETTING_EXEMPTION_TEXT => $this->get(self::SETTING_EXEMPTION_TEXT),
 			self::SETTING_DUE_DAYS => $this->defaultDueDays(),
 			self::SETTING_DUE_BASIS => $this->dueBasis(),
+			self::SETTING_NUMBER_BASIS => $this->numberBasis(),
 			self::SETTING_PAYMENT_TERMS => $this->get(self::SETTING_PAYMENT_TERMS),
 			self::SETTING_NOTE_HEAD => $this->get(self::SETTING_NOTE_HEAD),
 			self::SETTING_NOTE_FOOT => $this->get(self::SETTING_NOTE_FOOT),
@@ -488,6 +498,14 @@ class InvoiceSettings {
 				return $this->msg('Der Text für „%s“ ist zu lang (höchstens %d Zeichen).', [$key, $max]);
 			}
 			$writes[$key] = $value;
+		}
+
+		if (array_key_exists(self::SETTING_NUMBER_BASIS, $params)) {
+			$numberBasis = (string)$params[self::SETTING_NUMBER_BASIS];
+			if (!in_array($numberBasis, InvoiceNumberDate::BASES, true)) {
+				return $this->msg('Unbekannter Bezug für die Rechnungsnummer.');
+			}
+			$writes[self::SETTING_NUMBER_BASIS] = $numberBasis;
 		}
 
 		$dueBasis = $this->dueBasis();
