@@ -736,6 +736,19 @@ span.vbh-attachment-name.vbh-attachment-name { font-size: 0.9em; color: var(--co
 .vbh-table tr.assigned td { opacity: 0.85; }
 
 .vbh-tablecount { padding: 4px 10px; font-size: 0.82em; opacity: 0.7; }
+/* Saldo der gefilterten Buchungen (Issue #427, BookingsTab.vue): am Desktop
+   rechts in der Filterzeile, mobil rechts in der Zählzeile über den Karten. */
+.vbh-filter-balance { margin-inline-start: auto; display: inline-flex; align-items: baseline; gap: 6px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+.vbh-filter-balance-label { font-size: 0.9em; color: var(--color-text-maxcontrast); }
+
+.vbh-filter-balance strong.pos { color: var(--color-success-text); }
+
+.vbh-filter-balance strong.neg { color: var(--color-error-text); }
+
+.vbh-tablecount--balance { display: flex; align-items: baseline; gap: 8px; opacity: 1; }
+
+.vbh-tablecount--balance > span:first-child { opacity: 0.7; }
 /* Aktionsleiste der Mehrfachauswahl im Journal (BookingsTab.vue): steht hinter
    der Tabelle und klebt am unteren Rand des scrollenden .vbh-sectionbody, so
    bleibt sie beim Markieren weit unten in der Liste sichtbar. Nur so breit wie
