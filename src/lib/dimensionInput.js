@@ -177,6 +177,7 @@ export function editorTexts(dimension) {
 			duplicate: () => t('Jede Kostenstelle nur einmal je Zeile.'),
 			rest: (amount) => t('Rest ohne Kostenstelle: {amount}', { amount }),
 			required: (amount) => t('Für dieses Konto ist eine Kostenstelle vorgesehen; {amount} sind noch nicht zugeordnet.', { amount }),
+			requiredEnforced: (amount) => t('Für dieses Konto ist eine Kostenstelle verpflichtend; {amount} sind noch nicht zugeordnet.', { amount }),
 		}
 	}
 	const label = dimensionLabel(dimension)
@@ -191,6 +192,7 @@ export function editorTexts(dimension) {
 		duplicate: () => tRaw('Jeden Eintrag „{label}“ nur einmal je Zeile.', { label }),
 		rest: (amount) => tRaw('Rest ohne {name}: {amount}', { name: label }, { amount }),
 		required: (amount) => tRaw('Für dieses Konto ist die Angabe „{label}“ vorgesehen; {amount} sind noch nicht zugeordnet.', { label }, { amount }),
+		requiredEnforced: (amount) => tRaw('Für dieses Konto ist die Angabe „{label}“ verpflichtend; {amount} sind noch nicht zugeordnet.', { label }, { amount }),
 	}
 }
 
@@ -253,9 +255,14 @@ export function requiredDimensionIdsOf(account, defaultDimension) {
  * @param {number[]} requiredIds gewaehlte Dimensionen
  * @return {string} leer, wenn keine aktive Dimension gewaehlt ist
  */
-export function accountRequiredHint(activeDimensions, requiredIds) {
+export function accountRequiredHint(activeDimensions, requiredIds, enforced = false) {
 	const chosen = (activeDimensions || []).filter((d) => (requiredIds || []).includes(d.id))
 	if (!chosen.length) { return '' }
+	// Mit der Einstellung "Pflichtangaben erzwingen" (Issue #429) stimmt
+	// "Speichern bleibt immer möglich" nicht mehr.
+	if (enforced) {
+		return t('Buchungen von Hand auf dieses Konto lassen sich nur mit den gewählten Angaben speichern. Automatische Buchungen (Import-Regeln, Einzüge, Rechnungszahlungen) werden weiter gebucht; der Bericht listet nicht zugeordnete Beträge.')
+	}
 	if (chosen.length === 1) { return requiredHint(chosen[0]) }
 	return t('Beim Buchen auf dieses Konto erinnert die App an die gewählten Angaben; der Bericht listet nicht zugeordnete Beträge. Speichern bleibt immer möglich.')
 }
@@ -327,4 +334,33 @@ export function contributionDefaultHint(defaultDimension, dimensions = []) {
 		return t('Beiträge dieser Gruppe werden beim Verbuchen des Einzugs dieser Kostenstelle zugeordnet.')
 	}
 	return tRaw('Beiträge dieser Gruppe werden beim Verbuchen des Einzugs dem hier gewählten Eintrag „{label}“ zugeordnet.', { label: dimensionLabel(defaultDimension) })
+}
+
+/**
+ * Fehlermeldung der Sperre "Pflichtangaben erzwingen" (Issue #429): welchem
+ * Konto welche Angabe fehlt. Gleicher Wortlaut wie die Meldung des Servers
+ * (RequiredDimensionGuard).
+ *
+ * @param {string} account Kontobezeichnung (Nummer und Name)
+ * @param {object|null} dimension die fehlende Dimension (null = nicht geladen)
+ * @param {string} amount offener Betrag, fertig formatiert
+ * @return {string}
+ */
+export function requiredProblemText(account, dimension, amount) {
+	return tRaw('Für das Konto „{account}“ ist die Angabe „{label}“ verpflichtend; {amount} sind noch nicht zugeordnet.', { account, label: dimensionLabel(dimension) }, { amount })
+}
+
+/**
+ * Die Pflicht-Dimensionen, die sich tatsächlich angeben lassen (Issue #429):
+ * eine deaktivierte Dimension hat kein Eingabefeld und wird deshalb nicht
+ * verlangt - so hält es auch der Server (RequiredDimensionGuard). Für die
+ * Sperre und den Zuordnen-Dialog; der Hinweis im Feld braucht das nicht, weil
+ * es für eine deaktivierte Dimension gar kein Feld gibt.
+ *
+ * @param {Array<number|null>|undefined} ids Pflicht-Dimensionen eines Kontos (requiredDimensionIdsOf)
+ * @param {object} dimensionsById Dimensionen nach ID
+ * @return {Array<number|null>}
+ */
+export function activeRequiredIds(ids, dimensionsById) {
+	return (ids || []).filter((id) => id === null || dimensionsById?.[id]?.active !== false)
 }

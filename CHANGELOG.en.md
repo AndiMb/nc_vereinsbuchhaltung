@@ -24,6 +24,21 @@ German-speaking accounts (`de`, `de_DE`), `npm run build` generates
 
 **New:**
 - **Swiss QR-bill** (#425). Associations in Switzerland and Liechtenstein get the **payment part with receipt** including the Swiss QR Code on invoices and dunning letters – automatically, as soon as the association's country is CH or LI, the cash account has an IBAN from there and the invoice is in CHF or EUR. With an ordinary IBAN the code carries the RF reference, with a QR-IBAN a QR reference built from the invoice number; the bank matching recognises both in the payment reference text. New invoice recipients are pre-filled with the association's country instead of Germany. The payment part follows the SIX specifications (Implementation Guidelines 2.4, Liberation Sans typeface shipped with the app) and stays PDF/A-3b (manual chapter 15.14).
+- **Cost centre and cost unit right when assigning (#429):** if the chosen
+  contra account requires an entry ("… required"), the "Assign transaction"
+  window opens under *To assign* with the fields for it – no more detour via
+  reopening the booking. This applies to the selection in the list, the
+  mobile account picker, "Apply suggestion" and undoing a removed
+  assignment; if a rule already covers the entry, it is posted directly as
+  before (chapter 4.1 of the manual).
+- **Setting "Enforce mandatory entries" (#429):** off by default – the
+  requirement on the account then stays a reminder. Switched on (admin
+  settings → cost centres), the entry dialog, assigning, splitting and
+  assigning an expense claim only save when every required entry covers the
+  whole amount; the server rejects such bookings as well. Automatic
+  bookings (import rules, direct debits, invoice payments, imports) stay
+  exempt and still appear in the report "Mandatory accounts with an open
+  amount" (chapter 5.8).
 - **Journal: balance of the filtered bookings (#427):** as soon as the
   search or a filter is active in the Bookings tab (account, From/To, "no
   receipt only"), the filter row shows the balance of all matches on the

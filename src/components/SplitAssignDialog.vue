@@ -2,7 +2,7 @@
 	<NcModal
 		v-if="show"
 		:show="show"
-		:name="isMobile ? t('Umsatz aufteilen') : ''"
+		:name="isMobile ? title : ''"
 		:labelId="isMobile ? undefined : 'vbh-modal-title-split'"
 		:size="isMobile ? 'full' : 'normal'"
 		:closeOnClickOutside="true"
@@ -10,9 +10,12 @@
 		@update:show="$emit('update:show', $event)">
 		<div class="vbh-modal-inner">
 			<h2 v-if="!isMobile" id="vbh-modal-title-split" class="vbh-modal-title">
-				{{ t('Umsatz aufteilen') }}
+				{{ title }}
 			</h2>
-			<p class="vbh-hint vbh-hint--info">
+			<p v-if="single" class="vbh-hint vbh-hint--info">
+				{{ t('Für dieses Konto sind weitere Angaben vorgesehen. Sie lassen sich hier gleich mit eintragen.') }}
+			</p>
+			<p v-else class="vbh-hint vbh-hint--info">
 				{{ t('Der Umsatz wird auf mehrere Gegenkonten verteilt – für eine Überweisung, die mehreres zugleich enthält (z. B. Beitrag und Spende). Das Geldkonto bleibt unverändert.') }}
 			</p>
 
@@ -30,7 +33,7 @@
 			</div>
 
 			<div class="vbh-split">
-				<div class="vbh-split-head">
+				<div v-if="!single" class="vbh-split-head">
 					<span class="vbh-split-title">{{ t('Aufteilung') }}</span>
 					<span class="vbh-split-rest" :class="{ ok: restOk, bad: !restOk }">
 						{{ restOk ? t('✓ geht auf') : t('Rest: {amount}', { amount: formatMoney(rest) }) }}
@@ -63,12 +66,14 @@
 							:placeholder="t('– Konto wählen –')"
 							@update:modelValue="setAccount(i, $event)" />
 						<AmountInput
+							v-if="!single"
 							:modelValue="part.amount"
 							:emptyValue="null"
 							class="vbh-num vbh-split-amount"
 							:aria-label="t('Teilbetrag Zeile {n}', { n: i + 1 })"
 							@update:modelValue="setAmount(i, $event)" />
 						<NcButton
+							v-if="!single"
 							variant="tertiary"
 							:aria-label="t('Zeile {n} entfernen', { n: i + 1 })"
 							@click="removePart(i)">
@@ -89,7 +94,13 @@
 						</div>
 					</li>
 				</ul>
-				<div class="vbh-split-actions">
+				<!-- Einzelzuordnung (Issue #429): von hier in die Aufteilung wechseln. -->
+				<div v-if="single" class="vbh-split-actions">
+					<NcButton variant="tertiary" @click="$emit('split')">
+						{{ t('Aufteilen…') }}
+					</NcButton>
+				</div>
+				<div v-else class="vbh-split-actions">
 					<NcButton variant="tertiary" @click="addPart">
 						{{ t('+ Zeile hinzufügen') }}
 					</NcButton>
@@ -155,11 +166,15 @@ export default {
 		show: { type: Boolean, default: false },
 		tx: { type: Object, default: null },
 		parts: { type: Array, required: true },
+		// Einzelzuordnung (Issue #429): genau eine Zeile über den ganzen Betrag,
+		// nur Konto und Dimensionen sind zu wählen. App.vue bucht sie dann als
+		// einfache Zuordnung, nicht als Aufteilung.
+		single: { type: Boolean, default: false },
 		isMobile: { type: Boolean, required: true },
 		openAccountPicker: { type: Function, required: true },
 	},
 
-	emits: ['close', 'save', 'update:parts', 'update:show'],
+	emits: ['close', 'save', 'split', 'update:parts', 'update:show'],
 
 	setup() {
 		const accounts = useAccounts()
@@ -178,6 +193,8 @@ export default {
 	},
 
 	computed: {
+		title() { return this.single ? this.t('Umsatz zuordnen') : this.t('Umsatz aufteilen') },
+
 		/** Betrag des Umsatzes ohne Vorzeichen - aufgeteilt wird die Summe. */
 		totalEuro() {
 			return this.tx ? Math.abs(this.tx.amountCents || 0) / 100 : 0

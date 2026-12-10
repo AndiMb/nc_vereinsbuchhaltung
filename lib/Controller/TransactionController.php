@@ -8,6 +8,7 @@ use OCA\Vereinsbuchhaltung\AppInfo\Application;
 use OCA\Vereinsbuchhaltung\Db\BankTransactionMapper;
 use OCA\Vereinsbuchhaltung\Service\BookingService;
 use OCA\Vereinsbuchhaltung\Service\CostCenter\AllocationRules;
+use OCA\Vereinsbuchhaltung\Service\CostCenter\RequiredDimensionGuard;
 use OCA\Vereinsbuchhaltung\Service\PeriodService;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Db\DoesNotExistException;
@@ -27,6 +28,7 @@ class TransactionController extends Controller {
 		private BookingService $bookingService,
 		private PeriodService $periods,
 		private IL10N $l10n,
+		private RequiredDimensionGuard $requiredDimensions,
 	) {
 		parent::__construct(Application::APP_ID, $request);
 	}
@@ -82,12 +84,20 @@ class TransactionController extends Controller {
 	public function assign(int $id, int $contraAccountId = 0, array $parts = [], ?array $allocations = null): DataResponse {
 		try {
 			$tx = $this->txMapper->find($id, $this->userId());
+			// Zuordnen ist Handeingabe: mit „Pflichtangaben erzwingen“ (Issue #429)
+			// muss jede Gegenzeile die Pflicht-Dimensionen ihres Kontos tragen.
 			if ($parts === []) {
-				$tx = $this->bookingService->assign($tx, $contraAccountId, AllocationRules::parseEuro(['allocations' => $allocations]));
+				$single = AllocationRules::parseEuro(['allocations' => $allocations]);
+				$this->requiredDimensions->assert($this->userId(), [[
+					'accountId' => $contraAccountId,
+					'amountCents' => abs((int)$tx->getAmountCents()),
+					'allocations' => $single ?? [],
+				]]);
+				$tx = $this->bookingService->assign($tx, $contraAccountId, $single);
 			} else {
 				// Beträge kommen in Euro und werden je Teil einzeln auf Cent
 				// gerundet – erst danach prüft validateParts() die Summe.
-				$tx = $this->bookingService->assignParts($tx, array_map(
+				$parsedParts = array_map(
 					static function ($part): array {
 						$parsed = [
 							'accountId' => (int)($part['accountId'] ?? 0),
@@ -102,7 +112,9 @@ class TransactionController extends Controller {
 						return $parsed;
 					},
 					array_values(array_filter($parts, 'is_array')),
-				));
+				);
+				$this->requiredDimensions->assert($this->userId(), $parsedParts);
+				$tx = $this->bookingService->assignParts($tx, $parsedParts);
 			}
 			return new DataResponse($tx);
 		} catch (DoesNotExistException) {

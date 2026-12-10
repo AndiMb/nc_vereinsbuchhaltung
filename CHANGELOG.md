@@ -26,6 +26,22 @@ sonst `CHANGELOG.en.md`. Für deutschsprachige Konten (`de`, `de_DE`) erzeugt
 
 **Neu:**
 - **Schweizer QR-Rechnung** (#425). Vereine in der Schweiz und in Liechtenstein bekommen auf Rechnungen und Mahnschreiben den **Zahlteil mit Empfangsschein** samt Swiss QR Code – automatisch, sobald das Land des Vereins CH oder LI ist, das Geldkonto eine IBAN von dort trägt und die Rechnung auf CHF oder EUR lautet. Mit gewöhnlicher IBAN steht die RF-Referenz im Code, mit QR-IBAN eine QR-Referenz aus der Rechnungsnummer; der Bankabgleich erkennt beide im Verwendungszweck. Neue Rechnungsempfänger sind mit dem Land des Vereins vorbelegt statt mit Deutschland. Der Zahlteil folgt den SIX-Vorgaben (Implementation Guidelines 2.4, Schrift Liberation Sans, die die App mitliefert) und bleibt PDF/A-3b (Handbuch Kapitel 15.14).
+- **Kostenstelle und Kostenträger gleich beim Zuordnen (#429):** Verlangt
+  das gewählte Gegenkonto eine Angabe („… verpflichtend“), öffnet sich unter
+  *Zuzuordnen* das Fenster „Umsatz zuordnen“ mit den Feldern dafür – der
+  Umweg über das erneute Öffnen der Buchung entfällt. Das gilt für die
+  Auswahl in der Liste, die mobile Kontowahl, „Vorschlag übernehmen“ und
+  das Rückgängigmachen einer aufgehobenen Zuordnung; deckt eine Regel die
+  Angabe schon ab, wird wie bisher direkt gebucht (Kapitel 4.1 des
+  Handbuchs).
+- **Einstellung „Pflichtangaben erzwingen“ (#429):** Standardmäßig aus – die
+  Pflicht am Konto bleibt dann eine Erinnerung. Eingeschaltet
+  (Verwaltungseinstellungen → Kostenstellen) speichern Buchungsdialog,
+  Zuordnen, Aufteilen und die Zuordnung einer Auslage nur, wenn jede
+  verlangte Angabe den ganzen Betrag abdeckt; auch der Server lehnt solche
+  Buchungen ab. Automatische Buchungen (Import-Regeln, Einzüge,
+  Rechnungszahlungen, Importe) bleiben ausgenommen und stehen weiter im
+  Bericht „Pflichtkonten mit offenem Betrag“ (Kapitel 5.8).
 - **Journal: Saldo der gefilterten Buchungen (#427):** Sobald im Tab
   Buchungen die Suche oder ein Filter greift (Konto, Von/Bis, „nur ohne
   Beleg“), steht rechts in der Filterzeile der Saldo aller Treffer – mobil
