@@ -87,6 +87,8 @@ use OCP\AppFramework\Db\Entity;
  * @method void setCancelReason(?string $cancelReason)
  * @method int|null getBatchId()
  * @method void setBatchId(?int $batchId)
+ * @method int|null getBankAccountId()
+ * @method void setBankAccountId(?int $bankAccountId)
  */
 class Invoice extends Entity implements \JsonSerializable {
 	public const KIND_INVOICE = 'rechnung';
@@ -148,6 +150,8 @@ class Invoice extends Entity implements \JsonSerializable {
 	protected $cancelReason;
 	/** Stapel einer Sammelrechnung (#243), sonst null. */
 	protected $batchId;
+	/** Geldkonto, dessen IBAN die Rechnung nennt (#428); null = Konto aus den Einstellungen. */
+	protected $bankAccountId;
 
 	public function __construct() {
 		$this->addType('numberRangeId', 'integer');
@@ -158,6 +162,7 @@ class Invoice extends Entity implements \JsonSerializable {
 		$this->addType('precedingInvoiceId', 'integer');
 		$this->addType('openItemId', 'integer');
 		$this->addType('batchId', 'integer');
+		$this->addType('bankAccountId', 'integer');
 	}
 
 	public function isDraft(): bool {
@@ -218,6 +223,7 @@ class Invoice extends Entity implements \JsonSerializable {
 			'cancelledAt' => $this->cancelledAt,
 			'cancelReason' => $this->cancelReason,
 			'batchId' => $this->batchId,
+			'bankAccountId' => $this->bankAccountId,
 		];
 	}
 }

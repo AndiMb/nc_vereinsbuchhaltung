@@ -417,6 +417,20 @@
 								<input v-model="form.orderReference" maxlength="255">
 							</label>
 						</div>
+						<label v-if="!isPlan && bankChoice.show" class="vbh-inv-wide">{{ t('Bankkonto für die Zahlung') }}
+							<select v-model="form.bankAccountId" data-testid="invoice-bank-account">
+								<option :value="null">
+									{{ bankChoice.defaultAccount ? tRaw('Standard: {account}', { account: bankChoice.defaultAccount.text }) : t('Standard (aus den Einstellungen)') }}
+								</option>
+								<option v-if="bankChoice.missing" :value="form.bankAccountId">
+									{{ t('Gewähltes Konto (nicht mehr verfügbar)') }}
+								</option>
+								<option v-for="account in bankChoice.options" :key="account.id" :value="account.id">
+									{{ account.text }}
+								</option>
+							</select>
+							<span class="vbh-hint">{{ t('Diese IBAN steht auf der Rechnung und im QR-Code. Die BIC aus den Einstellungen wird nur beim Standardkonto genannt.') }}</span>
+						</label>
 						<template v-if="!isPlan">
 							<div class="vbh-inv-grid">
 								<label>{{ t('Umsatzsteuer') }}
@@ -547,6 +561,7 @@ import { useAuth } from '../composables/useAuth.js'
 import { useBookingCostCenters } from '../composables/useBookingCostCenters.js'
 import { useDimensions } from '../composables/useDimensions.js'
 import { errMsg, formatMoney } from '../lib/format.js'
+import { bankAccountChoice } from '../lib/invoiceBankAccount.js'
 import {
 	checklistTarget,
 	defaultDueDate,
@@ -667,6 +682,11 @@ export default {
 		requiredChecks() { return this.checklist.filter((c) => c.required) },
 		/** Empfehlungen, die das Festschreiben nicht verhindern (z. B. Spendenkonto als Position). */
 		hintChecks() { return this.checklist.filter((c) => !c.required && !c.ok) },
+		/** Bankkonto je Rechnung (#428): Auswahl nur, wenn es mehrere Geldkonten mit IBAN gibt. */
+		bankChoice() {
+			return bankAccountChoice(this.meta?.bankAccounts, this.form.bankAccountId ?? null)
+		},
+
 		/** Kurzer Hinweis neben „Weitere Angaben“, damit man nicht aufklappen muss, um zu sehen, was drinsteht. */
 		moreHint() {
 			const f = this.form
@@ -674,6 +694,10 @@ export default {
 			if (f.buyerReference) { parts.push(this.tRaw('Referenz: {ref}', { ref: f.buyerReference })) }
 			if (f.orderReference) { parts.push(this.tRaw('Bestellnummer: {ref}', { ref: f.orderReference })) }
 			if (!this.isPlan && f.taxMode !== (this.meta?.taxMode || 'kleinunternehmer')) { parts.push(this.taxModeLabel(f.taxMode)) }
+			if (!this.isPlan && f.bankAccountId !== null) {
+				const account = this.bankChoice.options.find((option) => option.id === f.bankAccountId)
+				if (account) { parts.push(this.tRaw('Bankkonto: {account}', { account: account.label })) }
+			}
 			if (parts.length === 0) { return this.t('Referenzen, Umsatzsteuer, Einleitungs- und Schlusstext, Zahlungsbedingungen') }
 			return parts.join(' · ')
 		},
@@ -827,6 +851,7 @@ export default {
 				noteHead: d.noteHead || '',
 				noteFoot: d.noteFoot || '',
 				paymentTerms: d.paymentTerms || '',
+				bankAccountId: null,
 				lines: [emptyLine()],
 			}
 		},
@@ -935,9 +960,10 @@ export default {
 				noteHead: data.noteHead || '',
 				noteFoot: data.noteFoot || '',
 				paymentTerms: data.paymentTerms || '',
+				bankAccountId: data.bankAccountId ?? null,
 				lines: data.lines.length ? data.lines.map(lineFromServer) : [emptyLine()],
 			}
-			this.moreOpen = Boolean(this.form.buyerReference || this.form.orderReference)
+			this.moreOpen = Boolean(this.form.buyerReference || this.form.orderReference || this.form.bankAccountId !== null)
 		},
 
 		payload() {
@@ -956,6 +982,7 @@ export default {
 				noteHead: f.noteHead,
 				noteFoot: f.noteFoot,
 				paymentTerms: f.paymentTerms,
+				bankAccountId: f.bankAccountId ?? null,
 				lines: linesToPayload(f.lines, this.regular, sendsCostCenters(f.lines, this.costCentersEnabled)),
 			}
 		},
