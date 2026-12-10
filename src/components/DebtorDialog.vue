@@ -97,11 +97,12 @@ import NcButton from '@nextcloud/vue/components/NcButton'
 import NcModal from '@nextcloud/vue/components/NcModal'
 import CountrySelect from './CountrySelect.vue'
 import api from '../api.js'
+import { clubCountry } from '../lib/clubCountry.js'
 import { errMsg } from '../lib/format.js'
 import { focusOnOpen } from '../lib/modalFocus.js'
 
 function emptyForm() {
-	return { kind: 'organisation', name: '', name2: '', street: '', postalCode: '', city: '', country: 'DE', email: '', vatId: '', leitwegId: '', customerNo: '', note: '' }
+	return { kind: 'organisation', name: '', name2: '', street: '', postalCode: '', city: '', country: clubCountry(), email: '', vatId: '', leitwegId: '', customerNo: '', note: '' }
 }
 
 /**

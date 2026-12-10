@@ -157,6 +157,8 @@ class FrontendStateService {
 			// Nur lesbar: Zeitzone des Vereins (Server-Zeitzone, sonst Europe/Berlin, #263).
 			'club_time_zone' => ClubClock::zone()->getName(),
 			// Vereinswährung (#202); SEPA-Lastschrift und GiroCode nur in Euro.
+			// Land des Vereins: Vorgabe für neue Rechnungsempfänger (#425).
+			'club_country' => strtoupper(trim($this->config->getValueString(Application::APP_ID, 'club_country', 'DE'))) ?: 'DE',
 			'club_currency' => $this->currency->code(),
 			'club_currency_symbol' => $this->currency->symbol(),
 			'club_currencies' => ClubCurrency::options(),

@@ -112,6 +112,7 @@ class InvoicePdfRenderer {
 			$pdf->Ln(6);
 			$this->paragraph($pdf, (string)$invoice->getNoteFoot());
 		}
+		$this->swissSlip($pdf, $data);
 
 		return $pdf->Output('', 'S');
 	}
@@ -207,6 +208,7 @@ class InvoicePdfRenderer {
 		$pdf->Ln(8);
 
 		$this->payment($pdf, $data, $remainingCents, $this->msg('Bitte überweisen Sie den offenen Betrag von %s auf das folgende Konto:', [$this->money($remainingCents)]));
+		$this->swissSlip($pdf, $data, $remainingCents);
 
 		return $pdf->Output('', 'S');
 	}
@@ -443,6 +445,17 @@ class InvoicePdfRenderer {
 		$pdf->Cell(110, 5, $this->msg('Zahlung'), 0, 1, 'L');
 		$pdf->SetFont(self::FONT, '', 9, '', true);
 		$due = $invoice->getDueDate() !== null ? $this->date($invoice->getDueDate()) : '';
+		if ($this->swissBill($data, $amountCents) !== null) {
+			// Schweizer QR-Rechnung (#425): Konto, Referenz und Betrag stehen im Zahlteil am
+			// Seitenende. Sie hier zu wiederholen kostete den Platz, den der Zahlteil braucht;
+			// ein GiroCode daneben wäre ein zweiter Code für dieselbe Zahlung.
+			$pdf->MultiCell(0, 4.5, match (true) {
+				$amountCents !== null => $this->msg('Bitte überweisen Sie den offenen Betrag von %s mit dem Zahlteil am Ende dieses Schreibens.', [$this->money($amountCents)]),
+				$due !== '' => $this->msg('Bitte überweisen Sie den Rechnungsbetrag bis zum %s mit dem Zahlteil am Ende dieser Rechnung.', [$due]),
+				default => $this->msg('Bitte überweisen Sie den Rechnungsbetrag mit dem Zahlteil am Ende dieser Rechnung.'),
+			}, 0, 'L', false, 1);
+			return;
+		}
 		$pdf->MultiCell(84, 4.5, $intro ?? ($due !== ''
 			? $this->msg('Bitte überweisen Sie den Rechnungsbetrag bis zum %s auf das folgende Konto:', [$due])
 			: $this->msg('Bitte überweisen Sie den Rechnungsbetrag auf das folgende Konto:')), 0, 'L', false, 1);
@@ -490,6 +503,36 @@ class InvoicePdfRenderer {
 			$pdf->SetFont(self::FONT, '', 9, '', true);
 			$pdf->SetY(max($pdf->GetY(), $y + $boxH));
 		}
+	}
+
+	/**
+	 * Zahlteil der Schweizer QR-Rechnung (#425) für diese Rechnung; null, wenn
+	 * sie keinen bekommt (Verein nicht in CH/LI, keine IBAN von dort, andere
+	 * Währung als CHF/EUR, Stornorechnung, kein offener Betrag).
+	 */
+	private function swissBill(InvoicePdfData $data, ?int $amountCents = null): ?SwissQrBill {
+		$invoice = $data->invoice;
+		if ($invoice->isCredit() || $data->bank === null) {
+			return null;
+		}
+		return SwissQrBill::forInvoice($data->issuer, $data->bank, $data->debtor, $invoice->getCurrency(), $amountCents ?? $invoice->getGrossCents(), $invoice->getNumber(), $data->paymentReference);
+	}
+
+	/** Zahlteil und Empfangsschein an den Fuß der letzten Seite; reicht der Platz nicht, auf eine neue. */
+	private function swissSlip(InvoicePdfDocument $pdf, InvoicePdfData $data, ?int $amountCents = null): void {
+		$bill = $this->swissBill($data, $amountCents);
+		if ($bill === null) {
+			return;
+		}
+		// Über dem Zahlteil steht auf dieser Seite noch die Fußzeile (27 mm) mit etwas Luft.
+		if ($pdf->GetY() > $pdf->getPageHeight() - InvoicePdfDocument::SLIP_SHIFT - 27 - 4) {
+			$pdf->AddPage();
+			if ($data->preview) {
+				$this->watermark($pdf);
+			}
+		}
+		$pdf->slipPage = $pdf->getPage();
+		(new SwissQrBillSlip($this->l10n))->draw($pdf, $bill);
 	}
 
 	private function giroCodePayload(InvoicePdfData $data, ?int $amountCents = null): ?string {

@@ -78,6 +78,19 @@ class InvoiceMatchingServiceTest extends TestCase {
 		$this->assertSame(InvoiceMatchingService::REASON_REFERENCE, $result[1][0]['reason']);
 	}
 
+	public function testQrReferenzDerSchweizerQrRechnungWirdErkannt(): void {
+		// Zahlteil mit QR-IBAN (#425): der Auszug nennt die 27-stellige QR-Referenz, gedruckt in Gruppen.
+		$this->addInvoice(1, 'RE-2026-0042', 15000, 'Muster GmbH');
+		$this->addInvoice(2, 'RE-2026-0043', 15000, 'Muster GmbH');
+
+		$result = $this->service()->suggestForMany([$this->tx(1, 15000, 'QRR 00 00000 00000 00000 02026 00427')]);
+
+		$this->assertCount(1, $result[1]);
+		$this->assertSame(1, $result[1][0]['invoiceId']);
+		$this->assertSame(InvoiceMatchingService::REASON_REFERENCE, $result[1][0]['reason']);
+		$this->assertSame(['invoiceId' => 1, 'number' => 'RE-2026-0042'], $this->service()->autoMatch($this->tx(2, 15000, '000000000000000000202600427')));
+	}
+
 	public function testRfReferenzMitGenauemBetragDarfDerImportSelbstBuchen(): void {
 		$this->addInvoice(1, 'RE-2026-0042', 15000, 'Muster GmbH');
 		$reference = (string)CreditorReference::fromInvoiceNumber('RE-2026-0042');

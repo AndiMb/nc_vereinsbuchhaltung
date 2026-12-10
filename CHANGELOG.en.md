@@ -23,6 +23,7 @@ German-speaking accounts (`de`, `de_DE`), `npm run build` generates
 ## [Unreleased]
 
 **New:**
+- **Swiss QR-bill** (#425). Associations in Switzerland and Liechtenstein get the **payment part with receipt** including the Swiss QR Code on invoices and dunning letters – automatically, as soon as the association's country is CH or LI, the cash account has an IBAN from there and the invoice is in CHF or EUR. With an ordinary IBAN the code carries the RF reference, with a QR-IBAN a QR reference built from the invoice number; the bank matching recognises both in the payment reference text. New invoice recipients are pre-filled with the association's country instead of Germany. The payment part follows the SIX specifications (Implementation Guidelines 2.4, Liberation Sans typeface shipped with the app) and stays PDF/A-3b (manual chapter 15.14).
 - Invoices can state their own **bank account** per invoice (#428). If the association has several cash accounts with an IBAN – for adults and youth, say – the invoice editor offers **Bank account for payment** under *More details*; IBAN, GiroCode and e-invoice then state that account. Without a choice the account from the settings applies as before. The BIC from the settings is only stated for the default account. Invoices from batches and recurring plans are still created with the default account (manual chapter 15.1).
 - **Cost centre and cost unit right when assigning (#429):** if the chosen
   contra account requires an entry ("… required"), the "Assign transaction"
