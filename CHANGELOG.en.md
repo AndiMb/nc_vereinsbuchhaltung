@@ -22,6 +22,8 @@ German-speaking accounts (`de`, `de_DE`), `npm run build` generates
 
 ## [Unreleased]
 
+- **New:** Invoices can state their own **bank account** per invoice (#428). If the association has several cash accounts with an IBAN – for adults and youth, say – the invoice editor offers **Bank account for payment** under *More details*; IBAN, GiroCode and e-invoice then state that account. Without a choice the account from the settings applies as before. The BIC from the settings is only stated for the default account. Batch invoices and recurring invoices keep the default account (manual chapter 15.1).
+
 ## [0.59.0] – 2026-12-08
 
 **New:**

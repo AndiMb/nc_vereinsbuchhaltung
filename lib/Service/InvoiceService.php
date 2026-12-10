@@ -185,7 +185,7 @@ class InvoiceService {
 				$add('exemption', $this->msg('Hinweis auf die Steuerbefreiung (z. B. § 4 Nr. 22 UStG)'), trim((string)$invoice->getExemptionText()) !== '');
 			}
 		}
-		$bankFix = $this->bankAccount->fix();
+		$bankFix = $this->bankAccount->fixFor($invoice->getBankAccountId());
 		$add('bank', $this->msg('Bankverbindung für die Überweisung'), $bankFix === null, false);
 		if ($bankFix !== null) {
 			// Wo der Editor hinverlinkt: Kontenplan oder Einstellungen (Issue #215).
@@ -337,6 +337,8 @@ class InvoiceService {
 				'paymentTerms' => $source->getPaymentTerms(),
 				'noteHead' => $source->getNoteHead(),
 				'noteFoot' => $source->getNoteFoot(),
+				// Nur, solange sich das Konto noch wählen lässt – sonst Standard.
+				'bankAccountId' => $this->bankAccount->resolveFor($source->getBankAccountId()) !== null ? $source->getBankAccountId() : null,
 				'lines' => $lines,
 			], true);
 			$this->audit->log('Rechnung dupliziert', 'invoice', $draft->getId(), ['source' => $id]);
@@ -465,6 +467,7 @@ class InvoiceService {
 			$credit->setPrecedingInvoiceId($id);
 			$credit->setDebtorId($original->getDebtorId());
 			$credit->setDebtorSnapshot($original->getDebtorSnapshot());
+			$credit->setBankAccountId($original->getBankAccountId());
 			$credit->setTaxMode($original->getTaxMode());
 			$credit->setExemptionText($original->getExemptionText());
 			$credit->setBuyerReference($original->getBuyerReference());
@@ -641,6 +644,23 @@ class InvoiceService {
 		return $data;
 	}
 
+	/**
+	 * Was der Editor als Bankkonto der Rechnung anbietet (#428): die aktiven
+	 * Geldkonten mit IBAN und das Konto, das ohne eigene Wahl gilt.
+	 *
+	 * @return array{accounts: list<array{id: int, label: string, iban: string}>, defaultId: int|null}
+	 */
+	public function bankAccountOptions(): array {
+		return [
+			'accounts' => array_map(static fn ($account): array => [
+				'id' => (int)$account->getId(),
+				'label' => trim($account->getNumber() . ' ' . $account->getName()),
+				'iban' => (string)$account->getIban(),
+			], $this->bankAccount->selectable()),
+			'defaultId' => $this->bankAccount->resolve()?->getId(),
+		];
+	}
+
 	/** @param array<string, mixed> $data */
 	private function applyHeader(Invoice $invoice, array $data): void {
 		foreach (['issueDate' => 'setIssueDate', 'deliveryDate' => 'setDeliveryDate', 'periodStart' => 'setPeriodStart', 'periodEnd' => 'setPeriodEnd', 'dueDate' => 'setDueDate'] as $key => $setter) {
@@ -665,6 +685,16 @@ class InvoiceService {
 				}
 			}
 			$invoice->setDebtorId($debtorId);
+		}
+
+		// Bankkonto der Rechnung (#428): leer = das Konto aus den Einstellungen.
+		if (array_key_exists('bankAccountId', $data)) {
+			$bankAccountId = $data['bankAccountId'] !== null && $data['bankAccountId'] !== '' ? (int)$data['bankAccountId'] : null;
+			if ($bankAccountId !== null && $bankAccountId !== $invoice->getBankAccountId()
+				&& !in_array($bankAccountId, array_map(static fn ($account): int => (int)$account->getId(), $this->bankAccount->selectable()), true)) {
+				throw new \InvalidArgumentException($this->msg('Als Bankkonto der Rechnung kommt nur ein aktives Geldkonto mit IBAN in Frage.'));
+			}
+			$invoice->setBankAccountId($bankAccountId);
 		}
 
 		if (array_key_exists('taxMode', $data) && $data['taxMode'] !== null) {
