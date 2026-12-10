@@ -121,4 +121,84 @@ class InvoiceBankAccountServiceTest extends TestCase {
 
 		$this->assertSame(['fix' => 'account', 'accountId' => null], $this->service()->fix());
 	}
+
+	// --- Bankkonto je Rechnung (Issue #428) ---------------------------------
+
+	public function testWahlDerRechnungGehtVorDerEinstellung(): void {
+		$this->account(1, 'DE02120300000000202051');
+		$this->account(2, 'DE02500105170137075030');
+		$this->config = ['invoice_account_id' => '1'];
+
+		$this->assertSame(2, $this->service()->resolveFor(2)?->getId());
+		$this->assertNull($this->service()->fixFor(2));
+		$this->assertFalse($this->service()->isDefault(2));
+	}
+
+	public function testOhneWahlDerRechnungGiltDieBisherigeErmittlung(): void {
+		$this->account(1, 'DE02120300000000202051');
+		$this->account(2, 'DE02500105170137075030');
+		$this->config = ['invoice_account_id' => '1'];
+
+		$this->assertSame(1, $this->service()->resolveFor(null)?->getId());
+		$this->assertTrue($this->service()->isDefault(null));
+		// Ausdrücklich das Standardkonto gewählt: die BIC der Einstellungen passt weiter.
+		$this->assertTrue($this->service()->isDefault(1));
+	}
+
+	public function testWahlDerRechnungOhneIbanWeichtNichtAus(): void {
+		$this->account(1, 'DE02120300000000202051');
+		$this->account(2, '');
+		$this->config = ['invoice_account_id' => '1'];
+
+		$this->assertNull($this->service()->resolveFor(2));
+		$this->assertSame(['fix' => 'account', 'accountId' => 2], $this->service()->fixFor(2));
+	}
+
+	public function testDeaktiviertesKontoDerRechnungBleibtGueltigGeloeschtesNicht(): void {
+		$this->account(1, 'DE02120300000000202051');
+		$this->account(2, 'DE02500105170137075030', true, false);
+		$this->account(3, 'DE02300209000106531065', false);
+		$this->config = ['invoice_account_id' => '1'];
+
+		// Deaktiviert: die offene Rechnung (Mahnung, E-Rechnung) nennt ihr Konto weiter.
+		$this->assertSame(2, $this->service()->resolveFor(2)?->getId());
+		$this->assertNull($this->service()->fixFor(2));
+		// Kein Geldkonto mehr oder gelöscht: keine Bankverbindung, kein Ausweichen.
+		$this->assertNull($this->service()->resolveFor(3));
+		$this->assertSame(['fix' => 'account', 'accountId' => null], $this->service()->fixFor(3));
+		$this->assertNull($this->service()->resolveFor(99));
+		$this->assertSame(['fix' => 'account', 'accountId' => null], $this->service()->fixFor(99));
+	}
+
+	public function testZurWahlStehenAktiveGeldkontenMitIban(): void {
+		$this->account(1, 'DE02120300000000202051');
+		$this->account(2, 'DE02500105170137075030', true, false);
+		$this->account(3, '');
+		$this->account(4, 'DE02500105170137075030', false);
+		$this->account(5, 'DE02300209000106531065');
+
+		$this->assertSame([1, 5], array_map(static fn (Account $a): int => $a->getId(), $this->service()->selectable()));
+	}
+
+	public function testBankverbindungDerRechnungNenntDieBicNurZumStandardkonto(): void {
+		$this->account(1, 'DE02120300000000202051');
+		$this->account(2, 'DE02500105170137075030');
+		$this->config = ['invoice_account_id' => '1', 'invoice_bic' => 'BYLADEM1001', 'club_name' => 'TSV Beispiel e. V.'];
+
+		$this->assertSame(['iban' => 'DE02120300000000202051', 'bic' => 'BYLADEM1001', 'holder' => 'TSV Beispiel e. V.'], $this->service()->detailsFor(null));
+		$this->assertSame(['iban' => 'DE02120300000000202051', 'bic' => 'BYLADEM1001', 'holder' => 'TSV Beispiel e. V.'], $this->service()->detailsFor(1));
+		$this->assertSame(['iban' => 'DE02500105170137075030', 'bic' => '', 'holder' => 'TSV Beispiel e. V.'], $this->service()->detailsFor(2));
+		$this->assertNull($this->service()->detailsFor(99));
+	}
+
+	public function testOhneStandardkontoStehtAmGewaehltenKontoKeineBic(): void {
+		// Zwei Konten mit IBAN, keines in den Einstellungen gewählt: es gibt kein Standardkonto.
+		$this->account(1, 'DE02120300000000202051');
+		$this->account(2, 'DE02500105170137075030');
+		$this->config = ['invoice_bic' => 'BYLADEM1001', 'club_name' => 'TSV Beispiel e. V.'];
+
+		$this->assertNull($this->service()->detailsFor(null));
+		$this->assertFalse($this->service()->isDefault(2));
+		$this->assertSame('', $this->service()->detailsFor(2)['bic'] ?? null);
+	}
 }

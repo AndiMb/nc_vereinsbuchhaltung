@@ -207,7 +207,7 @@ class InvoiceDocumentService {
 			$lines,
 			$snapshot ?? ['name' => $this->msg('(Empfänger fehlt)')],
 			$this->settings->issuer(),
-			$this->bank(),
+			$this->bank($invoice),
 			$precedingNumber,
 			$precedingDate,
 			$preview,
@@ -217,12 +217,8 @@ class InvoiceDocumentService {
 	}
 
 	/** @return array{iban: string, bic: string, holder: string}|null */
-	private function bank(): ?array {
-		$account = $this->bankAccount->resolve();
-		if ($account === null) {
-			return null;
-		}
-		return ['iban' => (string)$account->getIban(), 'bic' => $this->settings->bic(), 'holder' => $this->settings->accountHolder()];
+	private function bank(Invoice $invoice): ?array {
+		return $this->bankAccount->detailsFor($invoice->getBankAccountId());
 	}
 
 	/** @param list<int|string> $params */

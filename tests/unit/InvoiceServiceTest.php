@@ -66,8 +66,23 @@ class InvoiceServiceTest extends TestCase {
 	private AuditService&MockObject $audit;
 	private DebtorMapper&MockObject $debtors;
 	private AccountMapper&MockObject $accounts;
+	/** @var array<int, Account> Geldkonten für das Bankkonto je Rechnung (#428) */
+	private array $bankRows = [];
+
+	private function bankAccount(int $id, string $iban, bool $active = true): void {
+		$a = new Account();
+		$a->setId($id);
+		$a->setNumber((string)$id);
+		$a->setName('Bank ' . $id);
+		$a->setType('asset');
+		$a->setIsBank(true);
+		$a->setActive($active);
+		$a->setIban($iban === '' ? null : $iban);
+		$this->bankRows[$id] = $a;
+	}
 
 	protected function setUp(): void {
+		$this->bankRows = [];
 		$this->invoiceRows = [];
 		$this->lineRows = [];
 		$this->openItemRows = [];
@@ -144,9 +159,13 @@ class InvoiceServiceTest extends TestCase {
 		$openItems->method('findByIds')->willReturnCallback(fn (array $ids) => array_intersect_key($this->openItemRows, array_flip($ids)));
 
 		$this->accounts = $this->createMock(AccountMapper::class);
+		$this->accounts->method('findAll')->willReturnCallback(fn () => array_values($this->bankRows));
 		$this->accounts->method('find')->willReturnCallback(function (int $id): Account {
 			if ($id === 404) {
 				throw new DoesNotExistException('');
+			}
+			if (isset($this->bankRows[$id])) {
+				return $this->bankRows[$id];
 			}
 			$a = new Account();
 			$a->setId($id);
@@ -680,6 +699,82 @@ class InvoiceServiceTest extends TestCase {
 		$this->assertSame(1000, $rows[0]['settledCents']);
 		$this->assertSame(10250, $rows[0]['remainingCents']);
 		$this->assertTrue($rows[0]['overdue']);
+	}
+
+	// --- Bankkonto je Rechnung (Issue #428) ---------------------------------
+
+	public function testBankkontoDerRechnungWirdGespeichertUndWiederGeleert(): void {
+		$this->bankAccount(901, 'DE02120300000000202051');
+		$this->bankAccount(902, 'DE02500105170137075030');
+		$s = $this->service();
+
+		$invoice = $s->createDraft($this->draftData(['bankAccountId' => 902]));
+		$this->assertSame(902, $invoice->getBankAccountId());
+		$this->assertSame(902, $invoice->jsonSerialize()['bankAccountId']);
+
+		// Ohne den Schlüssel bleibt die Wahl stehen, mit null gilt wieder der Standard.
+		$this->assertSame(902, $s->updateDraft((int)$invoice->getId(), ['noteHead' => 'Hallo'])->getBankAccountId());
+		$this->assertNull($s->updateDraft((int)$invoice->getId(), ['bankAccountId' => null])->getBankAccountId());
+	}
+
+	public function testBankkontoDerRechnungMussEinAktivesGeldkontoMitIbanSein(): void {
+		$this->bankAccount(901, 'DE02120300000000202051');
+		$this->bankAccount(903, '');
+		$this->bankAccount(904, 'DE02300209000106531065', false);
+		$s = $this->service();
+
+		foreach ([903, 904, 77, 404] as $id) {
+			try {
+				$s->createDraft($this->draftData(['bankAccountId' => $id]));
+				$this->fail('Konto ' . $id . ' wurde angenommen.');
+			} catch (\InvalidArgumentException $e) {
+				$this->assertStringContainsString('Geldkonto mit IBAN', $e->getMessage());
+			}
+		}
+	}
+
+	public function testEntwurfBleibtSpeicherbarWennSeinBankkontoDieIbanVerliert(): void {
+		$this->bankAccount(902, 'DE02500105170137075030');
+		$s = $this->service();
+		$invoice = $s->createDraft($this->draftData(['bankAccountId' => 902]));
+		$this->assertTrue($this->checklistItem($s, (int)$invoice->getId(), 'bank')['ok']);
+
+		$this->bankRows[902]->setIban(null);
+
+		// Der Editor schickt die unveränderte Wahl mit: das ist kein Fehler …
+		$this->assertSame(902, $s->updateDraft((int)$invoice->getId(), ['bankAccountId' => 902])->getBankAccountId());
+		// … aber die Prüfliste zeigt, an welchem Konto die IBAN fehlt.
+		$item = $this->checklistItem($s, (int)$invoice->getId(), 'bank');
+		$this->assertFalse($item['ok']);
+		$this->assertSame('account', $item['fix'] ?? null);
+		$this->assertSame(902, $item['accountId'] ?? null);
+	}
+
+	public function testDuplikatUndStornoUebernehmenDasBankkonto(): void {
+		$this->bankAccount(902, 'DE02500105170137075030');
+		$s = $this->service();
+		$original = $s->issue((int)$s->createDraft($this->draftData(['bankAccountId' => 902]))->getId());
+
+		$this->assertSame(902, $s->duplicate((int)$original->getId())->getBankAccountId());
+		$this->assertSame(902, $s->cancel((int)$original->getId(), 'Irrtum')->getBankAccountId());
+
+		// Lässt sich das Konto nicht mehr wählen, startet die Kopie mit dem Standard.
+		$this->bankRows[902]->setActive(false);
+		$this->assertNull($s->duplicate((int)$original->getId())->getBankAccountId());
+	}
+
+	public function testBankkontoAuswahlNenntKontenUndStandard(): void {
+		$this->bankAccount(9, 'DE02120300000000202051');
+		$this->bankAccount(902, 'DE02500105170137075030');
+		$this->bankAccount(903, '');
+
+		$this->assertSame([
+			'accounts' => [
+				['id' => 9, 'label' => '9 Bank 9', 'iban' => 'DE02120300000000202051'],
+				['id' => 902, 'label' => '902 Bank 902', 'iban' => 'DE02500105170137075030'],
+			],
+			'defaultId' => 9,
+		], $this->service()->bankAccountOptions());
 	}
 
 	public function testDetailEnthaeltPruflisteNurFuerEntwuerfe(): void {

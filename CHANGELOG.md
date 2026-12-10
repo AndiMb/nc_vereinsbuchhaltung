@@ -25,6 +25,7 @@ sonst `CHANGELOG.en.md`. Für deutschsprachige Konten (`de`, `de_DE`) erzeugt
 ## [Unreleased]
 
 **Neu:**
+- Rechnungen können je Rechnung ein eigenes **Bankkonto** nennen (#428). Hat der Verein mehrere Geldkonten mit IBAN – etwa für Aktive und Jugend –, steht im Rechnungseditor unter *Weitere Angaben* die Auswahl **Bankkonto für die Zahlung**; IBAN, GiroCode und E-Rechnung nennen dann dieses Konto. Ohne Wahl gilt wie bisher das Konto aus den Einstellungen. Die BIC aus den Einstellungen wird nur beim Standardkonto genannt. Rechnungen aus Sammelrechnungen und wiederkehrenden Plänen entstehen weiter mit dem Standardkonto (Handbuch Kapitel 15.1).
 - **Kostenstelle und Kostenträger gleich beim Zuordnen (#429):** Verlangt
   das gewählte Gegenkonto eine Angabe („… verpflichtend“), öffnet sich unter
   *Zuzuordnen* das Fenster „Umsatz zuordnen“ mit den Feldern dafür – der

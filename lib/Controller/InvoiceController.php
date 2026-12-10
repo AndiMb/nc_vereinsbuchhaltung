@@ -50,7 +50,7 @@ class InvoiceController extends Controller {
 	private const FIELDS = [
 		'debtorId', 'issueDate', 'deliveryDate', 'periodStart', 'periodEnd', 'dueDate',
 		'taxMode', 'exemptionText', 'buyerReference', 'orderReference', 'paymentTerms',
-		'noteHead', 'noteFoot', 'lines',
+		'noteHead', 'noteFoot', 'bankAccountId', 'lines',
 	];
 
 	public function __construct(
@@ -92,6 +92,8 @@ class InvoiceController extends Controller {
 			'defaultDueBasis' => $this->settings->dueBasis(),
 			'missingIssuerFields' => array_keys($this->settings->missingIssuerFields()),
 			'active' => $this->settings->isActive(),
+			// Bankkonto je Rechnung (#428): Auswahl und das Konto, das ohne Wahl gilt.
+			'bankAccounts' => $this->service->bankAccountOptions(),
 			// Vorgaben für einen neuen Entwurf; der Server übernimmt dieselben Texte beim Anlegen.
 			// Steuer bei Regelbesteuerung: vorgeschlagene Sätze je Sphäre und die Umsatzsteuerkonten.
 			'rates' => $this->settings->defaultRates(),
