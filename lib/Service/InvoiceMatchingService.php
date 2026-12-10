@@ -10,6 +10,7 @@ use OCA\Vereinsbuchhaltung\Db\InvoiceMapper;
 use OCA\Vereinsbuchhaltung\Db\OpenItem;
 use OCA\Vereinsbuchhaltung\Db\OpenItemMapper;
 use OCA\Vereinsbuchhaltung\Service\Invoice\CreditorReference;
+use OCA\Vereinsbuchhaltung\Service\Invoice\SwissQrBill;
 use OCP\IL10N;
 
 /**
@@ -98,7 +99,7 @@ class InvoiceMatchingService {
 	/**
 	 * Offene Rechnungen mit Nummer, Rest und Empfängername.
 	 *
-	 * @return list<array{invoiceId: int, number: string, normalized: string, reference: string, debtorName: string, remainingCents: int}>
+	 * @return list<array{invoiceId: int, number: string, normalized: string, reference: string, qrReference: string, debtorName: string, remainingCents: int}>
 	 */
 	private function candidates(): array {
 		$items = $this->openItems->findOpenInvoiceItems();
@@ -119,6 +120,8 @@ class InvoiceMatchingService {
 				'number' => $invoice->getNumber(),
 				'normalized' => self::normalize($invoice->getNumber()),
 				'reference' => CreditorReference::fromInvoiceNumber($invoice->getNumber()) ?? '',
+				// Schweizer QR-Rechnung mit QR-IBAN (#425): der Auszug nennt die 27-stellige QR-Referenz.
+				'qrReference' => SwissQrBill::qrReference($invoice->getNumber()) ?? '',
 				'debtorName' => (string)($invoice->debtorSnapshotData()['name'] ?? $item->getDebtor()),
 				'remainingCents' => $item->remainingCents(),
 			];
@@ -127,7 +130,7 @@ class InvoiceMatchingService {
 	}
 
 	/**
-	 * @param list<array{invoiceId: int, number: string, normalized: string, reference: string, debtorName: string, remainingCents: int}> $candidates
+	 * @param list<array{invoiceId: int, number: string, normalized: string, reference: string, qrReference: string, debtorName: string, remainingCents: int}> $candidates
 	 * @return list<array{invoiceId: int, number: string, debtorName: string, remainingCents: int, reason: string, text: string, exact: bool, overpay: bool}>
 	 */
 	private function matchOne(BankTransaction $tx, array $candidates): array {
@@ -137,7 +140,8 @@ class InvoiceMatchingService {
 		$found = [];
 
 		foreach ($candidates as $c) {
-			if ($c['reference'] !== '' && str_contains($purpose, $c['reference'])) {
+			if (($c['reference'] !== '' && str_contains($purpose, $c['reference']))
+				|| ($c['qrReference'] !== '' && str_contains($purpose, $c['qrReference']))) {
 				$found[] = $this->suggestion($c, self::REASON_REFERENCE, $amount);
 			}
 		}
@@ -170,7 +174,7 @@ class InvoiceMatchingService {
 	}
 
 	/**
-	 * @param array{invoiceId: int, number: string, normalized: string, reference: string, debtorName: string, remainingCents: int} $c
+	 * @param array{invoiceId: int, number: string, normalized: string, reference: string, qrReference: string, debtorName: string, remainingCents: int} $c
 	 * @return array{invoiceId: int, number: string, debtorName: string, remainingCents: int, reason: string, text: string, exact: bool, overpay: bool}
 	 */
 	private function suggestion(array $c, string $reason, int $amount): array {

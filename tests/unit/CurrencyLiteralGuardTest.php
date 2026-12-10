@@ -19,6 +19,8 @@ class CurrencyLiteralGuardTest extends TestCase {
 		'Service/ClubCurrency.php',
 		'Service/ClubCurrencySwitchGuard.php',
 		'Service/EpcQrCodeGenerator.php',
+		// Schweizer QR-Rechnung (#425): der Standard kennt genau CHF und EUR, und € gehört zu seinem Zeichensatz.
+		'Service/Invoice/SwissQrBill.php',
 		'Service/Sepa/PainXmlBuilder.php',
 		'Service/Sepa/SepaText.php',
 		'Service/Sepa/SepaMatchingService.php',

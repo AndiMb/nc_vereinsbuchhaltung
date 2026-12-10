@@ -19,6 +19,13 @@ class InvoicePdfDocument extends \TCPDF {
 	/** @var list<string> */
 	public array $footerRight = [];
 	public string $pageLabel = 'Seite {page} von {pages}';
+	/**
+	 * Seite, an deren unterem Rand der Zahlteil der Schweizer QR-Rechnung
+	 * steht (#425); 0 = keine. Dort rückt die Fußzeile über den Zahlteil.
+	 */
+	public int $slipPage = 0;
+	/** Um so viele mm steht die Fußzeile auf der Seite mit dem Zahlteil höher. */
+	public const SLIP_SHIFT = 107.0;
 
 	/**
 	 * Schriften immer aus dem eigenen vendor/ laden (Issue #206). TCPDF sucht
@@ -50,7 +57,8 @@ class InvoicePdfDocument extends \TCPDF {
 	public function Footer(): void {
 		$left = $this->lMargin;
 		$width = $this->getPageWidth() - $this->lMargin - $this->rMargin;
-		$top = $this->getPageHeight() - 27;
+		$shift = $this->slipPage === $this->getPage() ? self::SLIP_SHIFT : 0.0;
+		$top = $this->getPageHeight() - 27 - $shift;
 		// Die Spalten sind verschieden breit: die mittlere trägt die langen Registerangaben.
 		// Zwischen ihnen bleibt Luft, und der Text steht auf der Linie des Fließtextes (1 mm Zellrand).
 		$gap = 5;
@@ -83,7 +91,7 @@ class InvoicePdfDocument extends \TCPDF {
 		$page = $this->getPage();
 		$measure = strtr($this->pageLabel, ['{page}' => (string)$page, '{pages}' => str_repeat('0', strlen((string)$page))]);
 		$textWidth = $this->GetStringWidth($measure);
-		$this->SetXY($this->getPageWidth() / 2 - $textWidth / 2 - $this->getCellPaddings()['L'], $this->getPageHeight() - 10);
+		$this->SetXY($this->getPageWidth() / 2 - $textWidth / 2 - $this->getCellPaddings()['L'], $this->getPageHeight() - 10 - $shift);
 		$this->Cell($textWidth + 4, 3, strtr($this->pageLabel, ['{page}' => $this->getAliasNumPage(), '{pages}' => $this->getAliasNbPages()]), 0, 0, 'L');
 		$this->SetTextColor(0, 0, 0);
 	}
