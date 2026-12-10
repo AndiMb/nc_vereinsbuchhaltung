@@ -4616,6 +4616,7 @@
         "Budget planen": "Budget plannen",
         "Die Kontonummer %s ist bereits vergeben.": "Het rekeningnummer %s is al in gebruik.",
         "Buchungsdatum": "Boekingsdatum",
+        "Für das Konto „%1$s“ ist die Angabe „%2$s“ verpflichtend; %3$s sind noch nicht zugeordnet.": "Voor de rekening \"%1$s\" is de opgave \"%2$s\" verplicht; %3$s is nog niet toegewezen.",
         "Datumsfilter aufheben": "Datumfilter wissen",
         "Auch die Buchungen aller Unterkonten dieses Kontos zeigen": "Ook de boekingen van alle subrekeningen van deze rekening tonen",
         "Neu: Kostenstellen (optional, unter Einstellungen einschaltbar). Ein Betrag lässt sich auf demselben Konto einer oder mehreren Kostenstellen zuordnen – beim Buchen, in Importregeln, an Rechnungen, bei Auslagen und im SEPA-Einzug.": "Nieuw: kostenplaatsen (optioneel, in te schakelen onder Instellingen). Een bedrag kan op dezelfde rekening aan een of meer kostenplaatsen worden toegewezen – bij het boeken, in importregels, op facturen, bij declaraties en in de SEPA-incasso.",

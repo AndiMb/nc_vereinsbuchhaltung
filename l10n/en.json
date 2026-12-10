@@ -4616,6 +4616,7 @@
         "Budget planen": "Plan budget",
         "Die Kontonummer %s ist bereits vergeben.": "The account number %s is already in use.",
         "Buchungsdatum": "Booking date",
+        "Für das Konto „%1$s“ ist die Angabe „%2$s“ verpflichtend; %3$s sind noch nicht zugeordnet.": "For the account \"%1$s\" the entry \"%2$s\" is mandatory; %3$s are not allocated yet.",
         "Datumsfilter aufheben": "Clear date filter",
         "Auch die Buchungen aller Unterkonten dieses Kontos zeigen": "Also show the bookings of all sub-accounts of this account",
         "Neu: Kostenstellen (optional, unter Einstellungen einschaltbar). Ein Betrag lässt sich auf demselben Konto einer oder mehreren Kostenstellen zuordnen – beim Buchen, in Importregeln, an Rechnungen, bei Auslagen und im SEPA-Einzug.": "New: cost centres (optional, switched on under Settings). An amount can be allocated to one or more cost centres on the same account – when posting, in import rules, on invoices, for expense claims and in the SEPA collection.",
