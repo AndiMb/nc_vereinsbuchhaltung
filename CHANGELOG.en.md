@@ -23,6 +23,15 @@ German-speaking accounts (`de`, `de_DE`), `npm run build` generates
 ## [Unreleased]
 
 - **New:** **Swiss QR-bill** (#425). Associations in Switzerland and Liechtenstein get the **payment part with receipt** including the Swiss QR Code on invoices and dunning letters – automatically, as soon as the association's country is CH or LI, the cash account has an IBAN from there and the invoice is in CHF or EUR. With an ordinary IBAN the code carries the RF reference, with a QR-IBAN a QR reference built from the invoice number; the bank matching recognises both in the payment reference text. New invoice recipients are pre-filled with the association's country instead of Germany. The payment part follows the SIX specifications (Implementation Guidelines 2.4, Liberation Sans typeface shipped with the app) and stays PDF/A-3b (manual chapter 15.14).
+**New:**
+- **Journal: balance of the filtered bookings (#427):** as soon as the
+  search or a filter is active in the Bookings tab (account, From/To, "no
+  receipt only"), the filter row shows the balance of all matches on the
+  right – on mobile in the count line above the cards. Without an account
+  filter this is income minus expenses across the money accounts (transfers
+  and the opening booking do not count); filtered to an account it is "Debit
+  − credit" on that account, with "incl. sub-accounts" including its
+  sub-accounts (chapter 9.1 of the manual).
 
 ## [0.59.0] – 2026-12-08
 
