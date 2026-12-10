@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
 	accountRequiredHint,
+	activeRequiredIds,
 	allocationProblemText,
 	contributionDefaultHint,
 	editorDimensions,
@@ -15,6 +16,7 @@ import {
 	partSelectLabel,
 	requiredDimensionIdsOf,
 	requiredHint,
+	requiredProblemText,
 	requiredSwitchLabel,
 	withStoredValue,
 } from './dimensionInput.js'
@@ -313,5 +315,28 @@ describe('contributionDefaultHint bei mehreren aktiven Dimensionen', () => {
 	it('wird neutral', () => {
 		expect(contributionDefaultHint(KST, [KST, KTR])).toBe('Beiträge dieser Gruppe werden beim Verbuchen des Einzugs den hier gewählten Vorgaben zugeordnet.')
 		expect(contributionDefaultHint(KST, [KST, { ...KTR, active: false }])).toBe(contributionDefaultHint(KST))
+	})
+})
+
+describe('requiredProblemText (Issue #429)', () => {
+	it('nennt Konto, Dimension und offenen Betrag', () => {
+		expect(requiredProblemText('5000 Miete', { id: 2, singular: 'Kostenträger' }, '70,00 €'))
+			.toBe('Für das Konto „5000 Miete“ ist die Angabe „Kostenträger“ verpflichtend; 70,00 € sind noch nicht zugeordnet.')
+	})
+	it('ohne geladene Dimension heisst sie Kostenstelle', () => {
+		expect(requiredProblemText('5000 Miete', null, '5,00 €')).toContain('„Kostenstelle“')
+	})
+})
+
+describe('activeRequiredIds (Issue #429)', () => {
+	const dimensionsById = { 1: { id: 1, active: true }, 2: { id: 2, active: false } }
+	it('eine deaktivierte Dimension wird nicht verlangt - wie am Server', () => {
+		expect(activeRequiredIds([1, 2], dimensionsById)).toEqual([1])
+	})
+	it('unbekannte Dimension und Ersatzdimension (null) bleiben verlangt', () => {
+		expect(activeRequiredIds([null, 7], dimensionsById)).toEqual([null, 7])
+	})
+	it('ohne Liste leer', () => {
+		expect(activeRequiredIds(undefined, dimensionsById)).toEqual([])
 	})
 })

@@ -81,9 +81,14 @@
 		<p v-if="!multi && error" class="vbh-hint vbh-hint--error" role="alert">
 			{{ statusText }}
 		</p>
-		<!-- Pflichtkonto (Issue #334): Erinnerung, Speichern bleibt möglich. -->
-		<p v-if="openRequired > 0" class="vbh-hint vbh-hint--warning vbh-alloc-required" role="status">
-			{{ texts.required(formatMoney(openRequired)) }}
+		<!-- Pflichtkonto (Issue #334): Erinnerung, Speichern bleibt möglich -
+		     außer mit der Einstellung „Pflichtangaben erzwingen“ (Issue #429). -->
+		<p
+			v-if="openRequired > 0"
+			class="vbh-hint vbh-alloc-required"
+			:class="enforced ? 'vbh-hint--error' : 'vbh-hint--warning'"
+			role="status">
+			{{ enforced ? texts.requiredEnforced(formatMoney(openRequired)) : texts.required(formatMoney(openRequired)) }}
 		</p>
 	</div>
 </template>
@@ -161,6 +166,8 @@ export default {
 		},
 
 		texts() { return editorTexts(this.dimension) },
+
+		enforced() { return !!this.costCentersState.enforceRequired },
 
 		singleValue() {
 			return this.rows.length && this.rows[0].costCenterId ? String(this.rows[0].costCenterId) : ''

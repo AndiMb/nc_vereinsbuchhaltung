@@ -193,6 +193,8 @@ class FrontendStateService {
 			'reimbursement_required_approvals' => $this->reimbursementSettings->requiredApprovals(),
 			// Kostenstellen an der Buchungszeile (Issue #7), standardmäßig aus.
 			'cost_centers_enabled' => $this->config->getValueString(Application::APP_ID, CostCenterSettings::SETTING_ENABLED, '0') === '1',
+			// Pflichtangaben erzwingen (Issue #429), standardmäßig aus.
+			'cost_centers_enforce_required' => $this->config->getValueString(Application::APP_ID, CostCenterSettings::SETTING_ENFORCE_REQUIRED, '0') === '1',
 			// Ampel-Schwellen der visuellen Gliederungsansicht, vereinsweit.
 			BudgetStatusSettings::KEY => $this->budgetStatusSettings->thresholds(),
 			// Kassenbericht beim Jahresabschluss als PDF ablegen (Issue #364), standardmäßig aus.

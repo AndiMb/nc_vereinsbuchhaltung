@@ -73,6 +73,7 @@ class JournalIndexCompatibilityTest extends TestCase {
 			$this->createMock(ClubCurrency::class),
 			$settings,
 			$writer,
+			$this->createMock(\OCA\Vereinsbuchhaltung\Service\CostCenter\RequiredDimensionGuard::class),
 		);
 	}
 

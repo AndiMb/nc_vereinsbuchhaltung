@@ -23,6 +23,21 @@ German-speaking accounts (`de`, `de_DE`), `npm run build` generates
 ## [Unreleased]
 
 **New:**
+- **Cost centre and cost unit right when assigning (#429):** if the chosen
+  contra account requires an entry ("… required"), the "Assign transaction"
+  window opens under *To assign* with the fields for it – no more detour via
+  reopening the booking. This applies to the selection in the list, the
+  mobile account picker, "Apply suggestion" and undoing a removed
+  assignment; if a rule already covers the entry, it is posted directly as
+  before (chapter 4.1 of the manual).
+- **Setting "Enforce mandatory entries" (#429):** off by default – the
+  requirement on the account then stays a reminder. Switched on (admin
+  settings → cost centres), the entry dialog, assigning, splitting and
+  assigning an expense claim only save when every required entry covers the
+  whole amount; the server rejects such bookings as well. Automatic
+  bookings (import rules, direct debits, invoice payments, imports) stay
+  exempt and still appear in the report "Mandatory accounts with an open
+  amount" (chapter 5.8).
 - **Journal: balance of the filtered bookings (#427):** as soon as the
   search or a filter is active in the Bookings tab (account, From/To, "no
   receipt only"), the filter row shows the balance of all matches on the

@@ -38,6 +38,25 @@ class CostCenterSettingsTest extends TestCase {
 		$this->assertFalse($this->settings()->isEnabled());
 	}
 
+	// Pflichtangaben erzwingen (Issue #429): eigener Schalter, standardmäßig
+	// aus, und ohne eingeschaltete Kostenstellen wirkungslos.
+	public function testPflichtangabenSindStandardmaessigNurErinnerung(): void {
+		$this->store['cost_centers_enabled'] = '1';
+		$this->assertFalse($this->settings()->enforcesRequired());
+	}
+
+	public function testPflichtangabenLassenSichErzwingen(): void {
+		$this->store['cost_centers_enabled'] = '1';
+		$this->store['cost_centers_enforce_required'] = '1';
+		$this->assertTrue($this->settings()->enforcesRequired());
+		$this->assertSame('cost_centers_enforce_required', CostCenterSettings::SETTING_ENFORCE_REQUIRED);
+	}
+
+	public function testOhneKostenstellenWirdNichtsErzwungen(): void {
+		$this->store['cost_centers_enforce_required'] = '1';
+		$this->assertFalse($this->settings()->enforcesRequired());
+	}
+
 	public function testSchluesselHeisstWieInDerSpezifikation(): void {
 		$this->assertSame('cost_centers_enabled', CostCenterSettings::SETTING_ENABLED);
 	}
