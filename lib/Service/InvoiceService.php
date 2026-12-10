@@ -338,7 +338,7 @@ class InvoiceService {
 				'noteHead' => $source->getNoteHead(),
 				'noteFoot' => $source->getNoteFoot(),
 				// Nur, solange sich das Konto noch wählen lässt – sonst Standard.
-				'bankAccountId' => $this->bankAccount->resolveFor($source->getBankAccountId()) !== null ? $source->getBankAccountId() : null,
+				'bankAccountId' => $this->selectableBankAccountId($source->getBankAccountId()),
 				'lines' => $lines,
 			], true);
 			$this->audit->log('Rechnung dupliziert', 'invoice', $draft->getId(), ['source' => $id]);
@@ -661,6 +661,16 @@ class InvoiceService {
 		];
 	}
 
+	/** Das Konto, wenn es sich an einer Rechnung (noch) wählen lässt; sonst null. */
+	private function selectableBankAccountId(?int $accountId): ?int {
+		foreach ($this->bankAccount->selectable() as $account) {
+			if ($accountId !== null && (int)$account->getId() === $accountId) {
+				return $accountId;
+			}
+		}
+		return null;
+	}
+
 	/** @param array<string, mixed> $data */
 	private function applyHeader(Invoice $invoice, array $data): void {
 		foreach (['issueDate' => 'setIssueDate', 'deliveryDate' => 'setDeliveryDate', 'periodStart' => 'setPeriodStart', 'periodEnd' => 'setPeriodEnd', 'dueDate' => 'setDueDate'] as $key => $setter) {
@@ -690,8 +700,7 @@ class InvoiceService {
 		// Bankkonto der Rechnung (#428): leer = das Konto aus den Einstellungen.
 		if (array_key_exists('bankAccountId', $data)) {
 			$bankAccountId = $data['bankAccountId'] !== null && $data['bankAccountId'] !== '' ? (int)$data['bankAccountId'] : null;
-			if ($bankAccountId !== null && $bankAccountId !== $invoice->getBankAccountId()
-				&& !in_array($bankAccountId, array_map(static fn ($account): int => (int)$account->getId(), $this->bankAccount->selectable()), true)) {
+			if ($bankAccountId !== null && $bankAccountId !== $invoice->getBankAccountId() && $this->selectableBankAccountId($bankAccountId) === null) {
 				throw new \InvalidArgumentException($this->msg('Als Bankkonto der Rechnung kommt nur ein aktives Geldkonto mit IBAN in Frage.'));
 			}
 			$invoice->setBankAccountId($bankAccountId);

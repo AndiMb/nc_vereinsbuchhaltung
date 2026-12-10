@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { api, BANK_ACCOUNT, BANK_ACCOUNT_IBAN, INCOME_ACCOUNT, openApp, USERS } from './fixtures/nextcloud.mjs'
+import { api, BANK_ACCOUNT, BANK_ACCOUNT_IBAN, BASE_URL, INCOME_ACCOUNT, openApp, USERS } from './fixtures/nextcloud.mjs'
 
 // Bankkonto je Rechnung (#428): ein Verein mit mehreren Geldkonten (Aktive,
 // Jugend) nennt je Rechnung das passende. Ohne Wahl gilt das Konto aus den
@@ -100,10 +100,9 @@ test.describe.serial('Rechnung: Bankkonto je Rechnung', () => {
 		const draft = await (await api.raw(request, 'POST', '/invoices', { data: draftBody() })).json()
 
 		await openApp(page, USERS.verwalter)
-		await page.getByRole('button', { name: 'Neu', exact: true }).click()
-		await page.getByRole('menuitem', { name: 'Rechnung', exact: true }).click()
-		await expect(page.getByText('Neue Rechnung', { exact: true })).toBeVisible()
-		await page.getByText('Weitere Angaben', { exact: true }).click()
+		await page.goto(`${BASE_URL}/apps/vereinsbuchhaltung/invoices/${draft.id}`)
+		await page.getByRole('button', { name: 'Entwurf bearbeiten', exact: true }).click()
+		// „Weitere Angaben“ steht schon offen: der Entwurf trägt eine Referenz.
 
 		const select = page.getByTestId('invoice-bank-account')
 		await expect(select).toBeVisible()
@@ -111,9 +110,14 @@ test.describe.serial('Rechnung: Bankkonto je Rechnung', () => {
 		await expect(select.locator('option').first()).toContainText(`Standard: ${BANK_ACCOUNT}`)
 		await expect(select.locator('option', { hasText: 'Jugendkonto' })).toContainText('DE02 5001 0517 0137 0750 30')
 
-		// Die Wahl geht über die API in den Entwurf und bleibt dort stehen.
-		const saved = await (await api.raw(request, 'PUT', `/invoices/${draft.id}`, { data: { bankAccountId: youth.id } })).json()
-		expect(saved.bankAccountId).toBe(youth.id)
+		// Wählen und speichern: der Editor schickt die Wahl mit, der Entwurf behält sie.
+		const savedOn = page.waitForRequest((r) => r.method() === 'PUT' && r.url().includes(`/api/invoices/${draft.id}`))
+		await select.selectOption(String(youth.id))
+		await page.getByRole('button', { name: 'Entwurf speichern', exact: true }).click()
+		expect((await savedOn).postDataJSON().bankAccountId).toBe(youth.id)
+		await expect.poll(async () => (await api.getJson(request, `/invoices/${draft.id}`)).bankAccountId).toBe(youth.id)
+
+		// Die Kopie übernimmt das Konto.
 		const copy = await (await api.raw(request, 'POST', `/invoices/${draft.id}/duplicate`, { data: {} })).json()
 		expect(copy.bankAccountId).toBe(youth.id)
 	})

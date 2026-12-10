@@ -682,12 +682,12 @@ export default {
 		requiredChecks() { return this.checklist.filter((c) => c.required) },
 		/** Empfehlungen, die das Festschreiben nicht verhindern (z. B. Spendenkonto als Position). */
 		hintChecks() { return this.checklist.filter((c) => !c.required && !c.ok) },
-		/** Kurzer Hinweis neben „Weitere Angaben“, damit man nicht aufklappen muss, um zu sehen, was drinsteht. */
 		/** Bankkonto je Rechnung (#428): Auswahl nur, wenn es mehrere Geldkonten mit IBAN gibt. */
 		bankChoice() {
 			return bankAccountChoice(this.meta?.bankAccounts, this.form.bankAccountId ?? null)
 		},
 
+		/** Kurzer Hinweis neben „Weitere Angaben“, damit man nicht aufklappen muss, um zu sehen, was drinsteht. */
 		moreHint() {
 			const f = this.form
 			const parts = []

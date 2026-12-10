@@ -59,8 +59,12 @@ class InvoiceBankAccountService {
 	/**
 	 * Geldkonto mit IBAN, das diese Rechnung nennt. Die Wahl der Rechnung gilt
 	 * wie die der Einstellungen auch dann, wenn ihr Konto inzwischen keine IBAN
-	 * mehr hat, deaktiviert oder gelöscht ist: dann fehlt die Bankverbindung,
-	 * statt still auf ein anderes Konto auszuweichen.
+	 * mehr hat oder gelöscht ist: dann fehlt die Bankverbindung, statt still auf
+	 * ein anderes Konto auszuweichen. Ein nur deaktiviertes Konto bleibt gültig
+	 * (wie beim Konto der Einstellungen): eine offene Rechnung verliert ihre
+	 * Zahlungsangaben nicht, weil das Konto aus den Auswahllisten genommen wurde
+	 * – Mahnung und nachträgliche E-Rechnung nennen es weiter. Neu wählen lässt
+	 * es sich nicht mehr ({@see selectable()}).
 	 *
 	 * @param int|null $accountId `bank_account_id` der Rechnung; null = Standard
 	 */
@@ -126,7 +130,7 @@ class InvoiceBankAccountService {
 		}
 		$chosen = $this->bankAccount($accountId);
 		return [
-			'account' => $chosen !== null && $chosen->getActive() && $this->hasIban($chosen) ? $chosen : null,
+			'account' => $chosen !== null && $this->hasIban($chosen) ? $chosen : null,
 			'fix' => ['fix' => self::FIX_ACCOUNT, 'accountId' => $chosen !== null ? (int)$chosen->getId() : null],
 		];
 	}
