@@ -569,6 +569,10 @@ class SettingsController extends Controller {
 		if (array_key_exists(CostCenterSettings::SETTING_ENABLED, $params)) {
 			$this->config->setValueString($appId, CostCenterSettings::SETTING_ENABLED, (string)$params[CostCenterSettings::SETTING_ENABLED] === '1' ? '1' : '0');
 		}
+		// Pflichtangaben erzwingen (Issue #429), standardmäßig aus.
+		if (array_key_exists(CostCenterSettings::SETTING_ENFORCE_REQUIRED, $params)) {
+			$this->config->setValueString($appId, CostCenterSettings::SETTING_ENFORCE_REQUIRED, (string)$params[CostCenterSettings::SETTING_ENFORCE_REQUIRED] === '1' ? '1' : '0');
+		}
 
 		// Hinweise auf neue Versionen (UpdateHintSettings), standardmäßig an.
 		if (array_key_exists(UpdateHintSettings::SETTING_ENABLED, $params)) {

@@ -10,6 +10,7 @@ import {
 	defaultAllocation,
 	dimensionOfEntry,
 	firstAllocationError,
+	firstRequiredGap,
 	followAmount,
 	isSingleFull,
 	mergeDimension,
@@ -583,5 +584,39 @@ describe('requiredRemainder', () => {
 	it('ist 0 bei Ueberverteilung', () => {
 		// Das meldet allocationError; eine zweite, widerspruechliche Meldung waere nur Laerm.
 		expect(requiredRemainder(1000, [{ costCenterId: SEN, amount: 1200 }], required)).toBe(0)
+	})
+})
+
+// Pflichtangaben als Sperre (Issue #429): Konto 10 verlangt Dimension 1,
+// Konto 11 die Dimensionen 1 und 2. Werte 100/101 gehoeren zu Dimension 1,
+// 200 zu Dimension 2.
+describe('firstRequiredGap', () => {
+	const values = { 100: { id: 100, dimensionId: 1 }, 101: { id: 101, dimensionId: 1 }, 200: { id: 200, dimensionId: 2 } }
+	const requiredIdsOf = (accountId) => ({ 10: [1], 11: [1, 2] })[accountId] || []
+	const gap = (lines) => firstRequiredGap(lines, values, requiredIdsOf)
+
+	it('volle Abdeckung ist keine Luecke', () => {
+		expect(gap([{ accountId: 10, amount: 100, allocations: [{ costCenterId: 100, amount: 40 }, { costCenterId: 101, amount: 60 }] }])).toBeNull()
+	})
+	it('ohne Verteilung fehlt der ganze Betrag', () => {
+		expect(gap([{ accountId: 10, amount: 100 }])).toEqual({ accountId: 10, dimensionId: 1, missing: 100 })
+	})
+	it('teilweise Verteilung nennt den Rest', () => {
+		expect(gap([{ accountId: 10, amount: 100, allocations: [{ costCenterId: 100, amount: 30 }] }])).toEqual({ accountId: 10, dimensionId: 1, missing: 70 })
+	})
+	it('die zweite Pflicht-Dimension fehlt', () => {
+		expect(gap([{ accountId: 11, amount: 50, allocations: [{ costCenterId: 100, amount: 50 }] }])).toEqual({ accountId: 11, dimensionId: 2, missing: 50 })
+	})
+	it('Werte einer anderen Dimension zaehlen nicht', () => {
+		expect(gap([{ accountId: 10, amount: 50, allocations: [{ costCenterId: 200, amount: 50 }] }])).toEqual({ accountId: 10, dimensionId: 1, missing: 50 })
+	})
+	it('Konto ohne Pflicht und Nullbetrag werden uebergangen', () => {
+		expect(gap([{ accountId: 99, amount: 50 }, { accountId: 10, amount: 0 }])).toBeNull()
+	})
+	it('rechnet in Cent', () => {
+		expect(gap([{ accountId: 10, amount: 0.3, allocations: [{ costCenterId: 100, amount: 0.1 }, { costCenterId: 101, amount: 0.2 }] }])).toBeNull()
+	})
+	it('unbekannte Standarddimension (null) zaehlt jeden Wert', () => {
+		expect(firstRequiredGap([{ accountId: 10, amount: 50, allocations: [{ costCenterId: 200, amount: 50 }] }], values, () => [null])).toBeNull()
 	})
 })

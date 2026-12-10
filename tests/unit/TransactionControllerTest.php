@@ -8,6 +8,7 @@ use OCA\Vereinsbuchhaltung\Controller\TransactionController;
 use OCA\Vereinsbuchhaltung\Db\BankTransaction;
 use OCA\Vereinsbuchhaltung\Db\BankTransactionMapper;
 use OCA\Vereinsbuchhaltung\Service\BookingService;
+use OCA\Vereinsbuchhaltung\Service\CostCenter\RequiredDimensionGuard;
 use OCA\Vereinsbuchhaltung\Service\PeriodService;
 use OCP\IL10N;
 use OCP\IRequest;
@@ -23,19 +24,24 @@ class TransactionControllerTest extends TestCase {
 
 	private BankTransactionMapper&MockObject $txMapper;
 	private PeriodService&MockObject $periods;
+	private BookingService&MockObject $bookingService;
+	private RequiredDimensionGuard&MockObject $requiredDimensions;
 
 	protected function setUp(): void {
 		$this->txMapper = $this->createMock(BankTransactionMapper::class);
 		$this->periods = $this->createMock(PeriodService::class);
+		$this->bookingService = $this->createMock(BookingService::class);
+		$this->requiredDimensions = $this->createMock(RequiredDimensionGuard::class);
 	}
 
 	private function controller(): TransactionController {
 		return new TransactionController(
 			$this->createMock(IRequest::class),
 			$this->txMapper,
-			$this->createMock(BookingService::class),
+			$this->bookingService,
 			$this->periods,
 			$this->createMock(IL10N::class),
+			$this->requiredDimensions,
 		);
 	}
 
@@ -84,5 +90,69 @@ class TransactionControllerTest extends TestCase {
 
 		$this->assertInstanceOf(\stdClass::class, $data['byJournal']);
 		$this->assertSame('{}', json_encode($data['byJournal']));
+	}
+
+	// --- Pflichtangaben beim Zuordnen (Issue #429) ---------------------------
+
+	private function unassigned(int $amountCents): BankTransaction {
+		$tx = new BankTransaction();
+		$tx->setId(5);
+		$tx->setAmountCents($amountCents);
+		return $tx;
+	}
+
+	public function testEinzelzuordnungReichtKontoBetragUndVerteilungAnDiePruefung(): void {
+		$tx = $this->unassigned(-12050);
+		$this->txMapper->method('find')->willReturn($tx);
+		$this->requiredDimensions->expects($this->once())->method('assert')->with($this->anything(), [[
+			'accountId' => 4200,
+			'amountCents' => 12050,
+			'allocations' => [['costCenterId' => 7, 'amountCents' => 12050]],
+		]]);
+		$this->bookingService->expects($this->once())->method('assign')->willReturn($tx);
+
+		$response = $this->controller()->assign(5, 4200, [], [['costCenterId' => 7, 'amount' => 120.5]]);
+
+		$this->assertSame(200, $response->getStatus());
+	}
+
+	public function testEinzelzuordnungOhneVerteilungZaehltAlsNichtZugeordnet(): void {
+		$tx = $this->unassigned(5000);
+		$this->txMapper->method('find')->willReturn($tx);
+		$this->requiredDimensions->expects($this->once())->method('assert')->with($this->anything(), [[
+			'accountId' => 4200,
+			'amountCents' => 5000,
+			'allocations' => [],
+		]]);
+		$this->bookingService->method('assign')->willReturn($tx);
+
+		$this->controller()->assign(5, 4200);
+	}
+
+	public function testFehlendePflichtangabeWirdAbgelehntUndNichtGebucht(): void {
+		$this->txMapper->method('find')->willReturn($this->unassigned(5000));
+		$this->requiredDimensions->method('assert')->willThrowException(new \InvalidArgumentException('Pflichtangabe fehlt'));
+		$this->bookingService->expects($this->never())->method('assign');
+		$this->bookingService->expects($this->never())->method('assignParts');
+
+		$response = $this->controller()->assign(5, 4200);
+
+		$this->assertSame(400, $response->getStatus());
+		$this->assertSame(['message' => 'Pflichtangabe fehlt'], $response->getData());
+	}
+
+	public function testAufteilungReichtJedenTeilAnDiePruefung(): void {
+		$tx = $this->unassigned(10000);
+		$this->txMapper->method('find')->willReturn($tx);
+		$this->requiredDimensions->expects($this->once())->method('assert')->with($this->anything(), [
+			['accountId' => 4200, 'amountCents' => 6000, 'allocations' => [['costCenterId' => 7, 'amountCents' => 6000]]],
+			['accountId' => 4300, 'amountCents' => 4000],
+		]);
+		$this->bookingService->expects($this->once())->method('assignParts')->willReturn($tx);
+
+		$this->controller()->assign(5, 0, [
+			['accountId' => 4200, 'amount' => 60, 'allocations' => [['costCenterId' => 7, 'amount' => 60]]],
+			['accountId' => 4300, 'amount' => 40],
+		]);
 	}
 }

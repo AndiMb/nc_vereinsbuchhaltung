@@ -18,6 +18,9 @@ import { useDimensions } from './useDimensions.js'
  */
 const state = reactive({
 	enabled: false,
+	// Einstellung "Pflichtangaben erzwingen" (Issue #429): Pflicht-Dimensionen
+	// eines Kontos sperren dann das Speichern von Hand, statt nur zu erinnern.
+	enforceRequired: false,
 	// Erst wenn die Einstellungen gelesen sind, ist `enabled` verlaesslich -
 	// bis dahin darf niemand aus "aus" Schluesse ziehen (Deep-Link).
 	known: false,
@@ -81,10 +84,12 @@ async function loadBookingCostCenterData() {
  * die Funktion eingeschaltet ist.
  *
  * @param {boolean} enabled Wert von `cost_centers_enabled`
+ * @param {boolean} enforceRequired Wert von `cost_centers_enforce_required`; gilt nur eingeschaltet
  * @return {Promise<void>} erfüllt, wenn geladen (oder geleert) ist
  */
-function setBookingCostCentersEnabled(enabled) {
+function setBookingCostCentersEnabled(enabled, enforceRequired = false) {
 	state.enabled = !!enabled
+	state.enforceRequired = !!enabled && !!enforceRequired
 	state.known = true
 	if (state.enabled) {
 		return loadBookingCostCenterData()
