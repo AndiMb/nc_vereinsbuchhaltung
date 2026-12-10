@@ -164,6 +164,16 @@
 				<input v-model="journalOnlyNoAttachment" type="checkbox">
 				{{ t('nur ohne Beleg') }}
 			</label>
+			<!-- Saldo der Treffer (Issue #427); mobil steht er in der Zählzeile
+			     über den Karten, damit er auch bei zugeklappten Filtern sichtbar ist. -->
+			<span
+				v-if="journalBalance && !isMobile"
+				class="vbh-filter-balance"
+				data-testid="journal-filter-balance"
+				:title="journalBalance.title">
+				<span class="vbh-filter-balance-label">{{ t('Saldo') }}</span>
+				<strong :class="journalBalance.cls">{{ journalBalance.text }}</strong>
+			</span>
 		</div>
 
 		<div class="vbh-sectionbody vbh-sectionbody--contained">
@@ -194,8 +204,16 @@
 					</NcButton>
 				</div>
 				<div v-if="filteredJournalRows.length && isMobile" class="vbh-cardlist">
-					<div class="vbh-tablecount">
-						{{ filteredJournalRows.length !== sortedJournalRows.length ? t('{n} von {total} Buchungssätze', { n: filteredJournalRows.length, total: sortedJournalRows.length }) : t('{n} Buchungssätze', { n: filteredJournalRows.length }) }}
+					<div class="vbh-tablecount vbh-tablecount--balance">
+						<span>{{ filteredJournalRows.length !== sortedJournalRows.length ? t('{n} von {total} Buchungssätze', { n: filteredJournalRows.length, total: sortedJournalRows.length }) : t('{n} Buchungssätze', { n: filteredJournalRows.length }) }}</span>
+						<span
+							v-if="journalBalance"
+							class="vbh-filter-balance"
+							data-testid="journal-filter-balance"
+							:title="journalBalance.title">
+							<span class="vbh-filter-balance-label">{{ t('Saldo') }}</span>
+							<strong :class="journalBalance.cls">{{ journalBalance.text }}</strong>
+						</span>
 					</div>
 					<!-- Eine flache Liste statt Monatsgruppen: v-memo wirkt nur auf
 					     dem v-for selbst, nicht innerhalb eines weiteren v-for. Auf
@@ -901,6 +919,7 @@ import { claimTypeLabel } from '../lib/claims.js'
 import { currencySymbol } from '../lib/clubCurrency.js'
 import { bookingFlow, flowClass, flowLabel, formatFlowMoney, transactionFlow } from '../lib/flow.js'
 import { amountClass, errMsg, formatDate, formatMoney } from '../lib/format.js'
+import { filteredBalance } from '../lib/journalBalance.js'
 import { journalRowInDateRange } from '../lib/journalDateFilter.js'
 import { openItemStatusLabel } from '../lib/openItems.js'
 import { rangeIds } from '../lib/receiptBatch.js'
@@ -1152,6 +1171,29 @@ export default {
 				rows = rows.filter((r) => !this.attachmentCountMap[r.id])
 			}
 			return rows
+		},
+
+		// Saldo aller Treffer (Issue #427), nicht nur der dargestellten Zeilen;
+		// null ohne Filter und ohne Suche. Die Rechenweise hängt am Kontofilter,
+		// siehe lib/journalBalance.js. Vorzeichen und Farbe gelten unabhängig
+		// von der Einstellung amount_display: ein Saldo ohne Richtung sagt nichts.
+		journalBalance() {
+			if (this.bookingView !== 'journal' || (!this.journalFilterActive && !this.searchQuery) || !this.filteredJournalRows.length) { return null }
+			const filter = this.effectiveBookingFilter
+			const { cents, mode } = filteredBalance(this.filteredJournalRows, filter, this.accountsById)
+			const money = formatMoney(cents / 100)
+			let title = this.t('Einnahmen minus Ausgaben der gefilterten Buchungen')
+			if (mode === 'account') {
+				const account = this.accountLabel(filter.accountId)
+				title = filter.accountIds
+					? this.tRaw('Soll minus Haben auf {account} inkl. Unterkonten', { account })
+					: this.tRaw('Soll minus Haben auf {account}', { account })
+			}
+			return {
+				text: mode === 'flow' && cents > 0 ? '+' + money : money,
+				cls: cents > 0 ? 'pos' : (cents < 0 ? 'neg' : ''),
+				title,
+			}
 		},
 
 		// Die tatsächlich dargestellten Buchungen: erst gefiltert, dann begrenzt.

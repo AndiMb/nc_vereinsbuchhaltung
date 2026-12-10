@@ -2150,6 +2150,14 @@ Handbuch einzulesen.
   Spanne des Buchungsdatums ein, beide Tage eingeschlossen – etwa ein Quartal
   oder einen einzelnen Tag. Jedes Feld gilt für sich; das Kreuz daneben hebt
   den Filter auf. Die Spanne steht wie der Kontofilter im Link der Seite.
+- **Saldo der gefilterten Buchungen:** Sobald die Suche oder ein Filter
+  greift, steht rechts in der Filterzeile (am Handy über den Karten) der
+  **Saldo** aller Treffer – auch derer, die erst nach „Weitere Buchungen anzeigen“
+  erscheinen. Ohne Kontofilter sind das Einnahmen minus Ausgaben über die
+  Geldkonten; Umbuchungen zwischen Bank und Kasse zählen nicht. Ist auf ein
+  Konto gefiltert, ist es Soll minus Haben auf diesem Konto – mit „inkl.
+  Unterkonten“ samt seinen Unterkonten –, bei einer Splittbuchung also nur
+  ihr Teil auf dem Konto. Welche Rechnung gilt, nennt der Tooltip.
 - **Kontofilter „inkl. Unterkonten“** im Journal: Ist auf ein Konto mit
   Unterkonten gefiltert, erscheint daneben dieses Häkchen. Eingeschaltet
   zeigt die Liste die Buchungen des Kontos und aller seiner Unterkonten in

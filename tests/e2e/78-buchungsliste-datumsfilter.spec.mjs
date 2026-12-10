@@ -140,6 +140,30 @@ test.describe('Buchungsliste: Datumsfilter', () => {
 		await expectVisibleRows(page, ROWS)
 	})
 
+	// Issue #427: Saldo der Treffer in der Filterzeile. Ohne Kontofilter
+	// Einnahmen minus Ausgaben, mit Kontofilter Soll minus Haben auf dem Konto.
+	test('Saldo der gefilterten Buchungen steht in der Filterzeile', async ({ page }) => {
+		await openApp(page, USERS.verwalter)
+		await switchTab(page, 'Buchungen')
+		await expectVisibleRows(page, ROWS)
+		await expect(visibleSection(page).getByTestId('journal-filter-balance')).toHaveCount(0)
+
+		await page.goto(`${APP_URL}/bookings?period=${period.id}&from=${months[1]}-01&to=${lastDay(months[2])}`)
+		await waitForAppLoaded(page)
+		await expectVisibleRows(page, [ROWS[1], ROWS[2]])
+		const flow = visibleSection(page).getByTestId('journal-filter-balance')
+		await expect(flow).toContainText(/[-−]600,00/)
+		await expect(flow).toHaveAttribute('title', 'Einnahmen minus Ausgaben der gefilterten Buchungen')
+
+		await page.goto(`${APP_URL}/bookings?period=${period.id}&account=${expense.id}&from=${months[0]}-01&to=${lastDay(months[1])}`)
+		await waitForAppLoaded(page)
+		await expectVisibleRows(page, [ROWS[0], ROWS[1]])
+		const account = visibleSection(page).getByTestId('journal-filter-balance')
+		await expect(account).toContainText('300,00')
+		await expect(account).not.toContainText(/[-−+]/)
+		await expect(account).toHaveAttribute('title', /^Soll minus Haben auf 5000 /)
+	})
+
 	test.describe('Handybreite', () => {
 		test.use({ viewport: { width: 390, height: 844 }, hasTouch: true })
 
