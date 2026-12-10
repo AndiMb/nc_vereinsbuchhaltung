@@ -4617,6 +4617,7 @@
         "Die Kontonummer %s ist bereits vergeben.": "The account number %s is already in use.",
         "Buchungsdatum": "Booking date",
         "Datumsfilter aufheben": "Clear date filter",
+        "Soll − Haben": "Debit − credit",
         "Einnahmen minus Ausgaben der gefilterten Buchungen": "Income minus expenses of the filtered bookings",
         "Soll minus Haben auf {account}": "Debit minus credit on {account}",
         "Soll minus Haben auf {account} inkl. Unterkonten": "Debit minus credit on {account} incl. sub-accounts",

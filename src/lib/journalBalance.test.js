@@ -52,6 +52,31 @@ describe('filteredBalance', () => {
 	it('rechnet in Cent ohne Gleitkomma-Rest', () => {
 		expect(filteredBalance([simple(1, 20, 0.1), simple(1, 20, 0.2)], null, accountsById).cents).toBe(30)
 	})
+	it('gemischte Splittbuchung: die Bewegung auf den Geldkonten zaehlt netto', () => {
+		// Kasseneinzahlung: Bank 500 an Ertrag 450 + Kasse 50 -> 450 kamen neu herein.
+		const mixed = {
+			debitAccountId: 1,
+			creditAccountId: 20,
+			amount: 500,
+			isSplit: true,
+			splitSide: 'credit',
+			lines: [
+				{ accountId: 1, debitCents: 50000, creditCents: 0 },
+				{ accountId: 20, debitCents: 0, creditCents: 45000 },
+				{ accountId: 2, debitCents: 0, creditCents: 5000 },
+			],
+		}
+		expect(filteredBalance([mixed], null, accountsById).cents).toBe(45000)
+	})
+	it('Eroeffnungsbuchung (Beleg EB) ist Anfangsbestand, keine Einnahme', () => {
+		expect(filteredBalance([{ ...simple(1, 20, 12000), documentRef: 'EB' }, simple(10, 1, 45)], null, accountsById).cents).toBe(-4500)
+	})
+	it('Kontofilter zaehlt die Eroeffnungsbuchung des Kontos mit', () => {
+		expect(filteredBalance([{ ...simple(1, 20, 12000), documentRef: 'EB' }], { accountId: 1 }, accountsById).cents).toBe(1200000)
+	})
+	it('dasselbe Konto auf beiden Seiten hebt sich auf', () => {
+		expect(filteredBalance([simple(10, 10, 30)], { accountId: 10 }, accountsById).cents).toBe(0)
+	})
 	it('leere Liste ergibt 0', () => {
 		expect(filteredBalance([], null, accountsById)).toEqual({ cents: 0, mode: 'flow' })
 	})

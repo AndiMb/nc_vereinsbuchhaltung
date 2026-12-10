@@ -171,8 +171,9 @@
 				class="vbh-filter-balance"
 				data-testid="journal-filter-balance"
 				:title="journalBalance.title">
-				<span class="vbh-filter-balance-label">{{ t('Saldo') }}</span>
+				<span class="vbh-filter-balance-label">{{ journalBalance.label }}</span>
 				<strong :class="journalBalance.cls">{{ journalBalance.text }}</strong>
+				<span class="hidden-visually">{{ journalBalance.title }}</span>
 			</span>
 		</div>
 
@@ -211,8 +212,9 @@
 							class="vbh-filter-balance"
 							data-testid="journal-filter-balance"
 							:title="journalBalance.title">
-							<span class="vbh-filter-balance-label">{{ t('Saldo') }}</span>
+							<span class="vbh-filter-balance-label">{{ journalBalance.label }}</span>
 							<strong :class="journalBalance.cls">{{ journalBalance.text }}</strong>
+							<span class="hidden-visually">{{ journalBalance.title }}</span>
 						</span>
 					</div>
 					<!-- Eine flache Liste statt Monatsgruppen: v-memo wirkt nur auf
@@ -1175,8 +1177,11 @@ export default {
 
 		// Saldo aller Treffer (Issue #427), nicht nur der dargestellten Zeilen;
 		// null ohne Filter und ohne Suche. Die Rechenweise hängt am Kontofilter,
-		// siehe lib/journalBalance.js. Vorzeichen und Farbe gelten unabhängig
-		// von der Einstellung amount_display: ein Saldo ohne Richtung sagt nichts.
+		// siehe lib/journalBalance.js; die Beschriftung nennt sie, weil der
+		// Tooltip mobil und per Tastatur nicht erreichbar ist. Einnahmen minus
+		// Ausgaben tragen Vorzeichen und Farbe unabhängig von der Einstellung
+		// amount_display. Soll minus Haben eines Kontos bleibt ohne Farbe: ob
+		// ein Sollsaldo gut oder schlecht ist, hängt an der Kontoart.
 		journalBalance() {
 			if (this.bookingView !== 'journal' || (!this.journalFilterActive && !this.searchQuery) || !this.filteredJournalRows.length) { return null }
 			const filter = this.effectiveBookingFilter
@@ -1190,8 +1195,9 @@ export default {
 					: this.tRaw('Soll minus Haben auf {account}', { account })
 			}
 			return {
+				label: mode === 'flow' ? this.t('Saldo') : this.t('Soll − Haben'),
 				text: mode === 'flow' && cents > 0 ? '+' + money : money,
-				cls: cents > 0 ? 'pos' : (cents < 0 ? 'neg' : ''),
+				cls: mode === 'flow' ? (cents > 0 ? 'pos' : (cents < 0 ? 'neg' : '')) : '',
 				title,
 			}
 		},

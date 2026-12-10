@@ -2153,11 +2153,13 @@ Handbuch einzulesen.
 - **Saldo der gefilterten Buchungen:** Sobald die Suche oder ein Filter
   greift, steht rechts in der Filterzeile (am Handy über den Karten) der
   **Saldo** aller Treffer – auch derer, die erst nach „Weitere Buchungen anzeigen“
-  erscheinen. Ohne Kontofilter sind das Einnahmen minus Ausgaben über die
-  Geldkonten; Umbuchungen zwischen Bank und Kasse zählen nicht. Ist auf ein
-  Konto gefiltert, ist es Soll minus Haben auf diesem Konto – mit „inkl.
-  Unterkonten“ samt seinen Unterkonten –, bei einer Splittbuchung also nur
-  ihr Teil auf dem Konto. Welche Rechnung gilt, nennt der Tooltip.
+  erscheinen. Ohne Kontofilter sind das Einnahmen minus Ausgaben, also was
+  die Treffer an Bank und Kasse bewegen; Umbuchungen zwischen Geldkonten,
+  Buchungen ohne Geldkonto (etwa eine Forderung) und die Eröffnungsbuchung
+  zählen nicht. Ist auf ein Konto gefiltert, heißt die Angabe **Soll − Haben**
+  und meint die Bewegung auf diesem Konto – mit „inkl. Unterkonten“ samt
+  seinen Unterkonten –, bei einer Splittbuchung also nur ihren Teil auf dem
+  Konto. Bei einem Ertragskonto ist dieser Wert daher negativ.
 - **Kontofilter „inkl. Unterkonten“** im Journal: Ist auf ein Konto mit
   Unterkonten gefiltert, erscheint daneben dieses Häkchen. Eingeschaltet
   zeigt die Liste die Buchungen des Kontos und aller seiner Unterkonten in

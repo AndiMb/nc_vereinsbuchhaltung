@@ -6,39 +6,34 @@
 // - 'account': der Filter nennt ein Konto (ggf. samt Unterkonten). Dann
 //   zählt Soll minus Haben der Buchungszeilen auf genau diesen Konten - bei
 //   einer Splittbuchung also nur ihr Teil, nicht der Gesamtbetrag.
-// - 'flow': ohne Kontofilter oder mit Kategoriefilter. Dann zählt die
-//   Geldrichtung (bookingFlow): Einnahmen minus Ausgaben; Umbuchungen und
-//   Buchungen ohne Geldkonto zählen 0.
+// - 'flow': ohne Kontofilter oder mit Kategoriefilter. Dann zählt, was die
+//   Treffer an den Geldkonten (isBank: Bank, Kasse) bewegen: Soll minus Haben
+//   über alle Geldkonten, also Einnahmen minus Ausgaben. Eine Umbuchung
+//   zwischen Geldkonten hebt sich auf, eine Buchung ohne Geldkonto zählt 0.
+//   Bewusst zeilenweise und nicht über bookingFlow(): das ist eine
+//   Anzeigehilfe, die gemischte Splittbuchungen neutral lässt - hier ginge
+//   deren Geld verloren. Die Eröffnungsbuchung ist Anfangsbestand, keine
+//   Einnahme, und bleibt außen vor.
 //
 // Gerechnet wird in Cent, damit viele Zeilen keinen Gleitkomma-Rest ergeben.
-import { bookingFlow } from './flow.js'
+
+// Belegnummer der Eröffnungsbuchung (JournalMapper::OPENING_REF).
+const OPENING_REF = 'EB'
 
 /**
  * @param {object} row Journalzeile aus useJournal
- * @param {Set<number>} ids Konten des Filters
+ * @param {(id: number) => boolean} counts gehört das Konto zur Rechnung?
  * @return {number} Soll minus Haben der Zeile auf diesen Konten, in Cent
  */
-function accountCents(row, ids) {
+function netCents(row, counts) {
 	const lines = row.lines || []
 	if (lines.length) {
 		return lines
-			.filter((l) => ids.has(l.accountId))
+			.filter((l) => counts(l.accountId))
 			.reduce((sum, l) => sum + (l.debitCents || 0) - (l.creditCents || 0), 0)
 	}
 	const cents = Math.round((Number(row.amount) || 0) * 100)
-	return (ids.has(row.debitAccountId) ? cents : 0) - (ids.has(row.creditAccountId) ? cents : 0)
-}
-
-/**
- * @param {object} row Journalzeile aus useJournal
- * @param {Object<number, object>} accountsById Konten nach ID
- * @return {number} Betrag in Cent mit dem Vorzeichen der Geldrichtung
- */
-function flowCents(row, accountsById) {
-	const flow = bookingFlow(row, accountsById)
-	if (!flow) { return 0 }
-	const cents = Math.round((Number(row.amount) || 0) * 100)
-	return flow === 'in' ? cents : -cents
+	return (counts(row.debitAccountId) ? cents : 0) - (counts(row.creditAccountId) ? cents : 0)
 }
 
 /**
@@ -53,7 +48,11 @@ function flowCents(row, accountsById) {
 export function filteredBalance(rows, filter, accountsById) {
 	if (filter?.accountId) {
 		const ids = filter.accountIds || new Set([filter.accountId])
-		return { cents: rows.reduce((sum, r) => sum + accountCents(r, ids), 0), mode: 'account' }
+		return { cents: rows.reduce((sum, r) => sum + netCents(r, (id) => ids.has(id)), 0), mode: 'account' }
 	}
-	return { cents: rows.reduce((sum, r) => sum + flowCents(r, accountsById), 0), mode: 'flow' }
+	const isMoney = (id) => !!accountsById[id]?.isBank
+	const cents = rows
+		.filter((r) => r.documentRef !== OPENING_REF)
+		.reduce((sum, r) => sum + netCents(r, isMoney), 0)
+	return { cents, mode: 'flow' }
 }

@@ -4616,6 +4616,7 @@ OC.L10N.register("vereinsbuchhaltung", {
 	"Die Kontonummer %s ist bereits vergeben.": "Het rekeningnummer %s is al in gebruik.",
 	"Buchungsdatum": "Boekingsdatum",
 	"Datumsfilter aufheben": "Datumfilter wissen",
+	"Soll − Haben": "Debet − credit",
 	"Einnahmen minus Ausgaben der gefilterten Buchungen": "Inkomsten min uitgaven van de gefilterde boekingen",
 	"Soll minus Haben auf {account}": "Debet min credit op {account}",
 	"Soll minus Haben auf {account} inkl. Unterkonten": "Debet min credit op {account} incl. subrekeningen",

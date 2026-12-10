@@ -28,9 +28,9 @@ German-speaking accounts (`de`, `de_DE`), `npm run build` generates
   receipt only"), the filter row shows the balance of all matches on the
   right – on mobile in the count line above the cards. Without an account
   filter this is income minus expenses across the money accounts (transfers
-  do not count); filtered to an account it is debit minus credit on that
-  account, with "incl. sub-accounts" including its sub-accounts (chapter 9.1
-  of the manual).
+  and the opening booking do not count); filtered to an account it is "Debit
+  − credit" on that account, with "incl. sub-accounts" including its
+  sub-accounts (chapter 9.1 of the manual).
 
 ## [0.59.0] – 2026-12-08
 

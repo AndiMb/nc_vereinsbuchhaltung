@@ -153,14 +153,17 @@ test.describe('Buchungsliste: Datumsfilter', () => {
 		await expectVisibleRows(page, [ROWS[1], ROWS[2]])
 		const flow = visibleSection(page).getByTestId('journal-filter-balance')
 		await expect(flow).toContainText(/[-−]600,00/)
+		await expect(flow).toContainText('Saldo')
 		await expect(flow).toHaveAttribute('title', 'Einnahmen minus Ausgaben der gefilterten Buchungen')
 
 		await page.goto(`${APP_URL}/bookings?period=${period.id}&account=${expense.id}&from=${months[0]}-01&to=${lastDay(months[1])}`)
 		await waitForAppLoaded(page)
 		await expectVisibleRows(page, [ROWS[0], ROWS[1]])
 		const account = visibleSection(page).getByTestId('journal-filter-balance')
-		await expect(account).toContainText('300,00')
-		await expect(account).not.toContainText(/[-−+]/)
+		// Soll minus Haben des Kontos: so beschriftet, ohne Pluszeichen und ohne Farbe.
+		await expect(account).toContainText('Soll − Haben')
+		await expect(account.locator('strong')).toHaveText(/^300,00/)
+		await expect(account.locator('strong')).not.toHaveClass(/pos|neg/)
 		await expect(account).toHaveAttribute('title', /^Soll minus Haben auf 5000 /)
 	})
 

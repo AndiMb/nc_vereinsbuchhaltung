@@ -2095,11 +2095,14 @@ the auditor from having to read through this entire manual.
 - **Balance of the filtered bookings:** as soon as the search or a filter is
   active, the filter row shows the **balance** of all matches on the right
   (on a phone above the cards) – including those that only appear after
-  "Show more entries". Without an account filter this is income minus expenses
-  across the money accounts; transfers between bank and cash do not count.
-  Filtered to an account, it is debit minus credit on that account – with
+  "Show more entries". Without an account filter this is income minus
+  expenses, i.e. what the matches move on bank and cash; transfers between
+  money accounts, bookings without a money account (a receivable, say) and
+  the opening booking do not count. Filtered to an account, the figure is
+  labelled **Debit − credit** and means the movement on that account – with
   "incl. sub-accounts" including its sub-accounts – so for a split booking
-  only its part on the account. The tooltip says which calculation applies.
+  only its part on the account. For an income account it is therefore
+  negative.
 - **Account filter "incl. sub-accounts"** in the journal: when the list is
   filtered to an account that has sub-accounts, this checkbox appears next
   to it. Switched on, the list shows the bookings of the account and of all
