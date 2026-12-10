@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
 	accountRequiredHint,
+	activeRequiredIds,
 	allocationProblemText,
 	contributionDefaultHint,
 	editorDimensions,
@@ -324,5 +325,18 @@ describe('requiredProblemText (Issue #429)', () => {
 	})
 	it('ohne geladene Dimension heisst sie Kostenstelle', () => {
 		expect(requiredProblemText('5000 Miete', null, '5,00 €')).toContain('„Kostenstelle“')
+	})
+})
+
+describe('activeRequiredIds (Issue #429)', () => {
+	const dimensionsById = { 1: { id: 1, active: true }, 2: { id: 2, active: false } }
+	it('eine deaktivierte Dimension wird nicht verlangt - wie am Server', () => {
+		expect(activeRequiredIds([1, 2], dimensionsById)).toEqual([1])
+	})
+	it('unbekannte Dimension und Ersatzdimension (null) bleiben verlangt', () => {
+		expect(activeRequiredIds([null, 7], dimensionsById)).toEqual([null, 7])
+	})
+	it('ohne Liste leer', () => {
+		expect(activeRequiredIds(undefined, dimensionsById)).toEqual([])
 	})
 })

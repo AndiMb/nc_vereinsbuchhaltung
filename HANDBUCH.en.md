@@ -1343,7 +1343,9 @@ manual booking – in the entry dialog, when assigning or splitting a bank
 transaction and when assigning an expense claim – can then only be saved if
 every required entry covers the whole amount of the line; the message names
 the account, the entry and the amount still open. This also applies when
-you change an older booking that lacks the entry. **Automatic bookings stay
+you change an older booking that lacks the entry in the entry dialog – even
+if you only adjust the text there; attaching receipts and commenting from
+the list stay possible without the entry. **Automatic bookings stay
 exempt:** import rules, direct debits, invoice payments and imports keep
 posting, so that no bank statement and no collection gets stuck on a
 missing entry – whatever remains open appears, as before, under *Mandatory

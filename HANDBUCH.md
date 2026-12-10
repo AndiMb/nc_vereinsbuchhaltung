@@ -1378,7 +1378,9 @@ im Buchungsdialog, beim Zuordnen und Aufteilen eines Bankumsatzes und beim
 Zuordnen einer Auslage – nur speichern, wenn jede verlangte Angabe den
 ganzen Betrag der Zeile abdeckt; die Meldung nennt Konto, Angabe und den
 noch offenen Betrag. Das gilt auch, wenn Sie eine ältere Buchung ohne die
-Angabe ändern. **Automatische Buchungen bleiben ausgenommen:** Import-Regeln,
+Angabe im Buchungsdialog ändern – selbst wenn Sie dort nur den Text
+anpassen; Belege anhängen und Kommentare über die Liste bleiben ohne die
+Angabe möglich. **Automatische Buchungen bleiben ausgenommen:** Import-Regeln,
 Einzüge, Rechnungszahlungen und Importe buchen weiter, damit kein
 Kontoauszug und kein Einzug an einer fehlenden Angabe hängen bleibt – was
 dabei offen bleibt, steht wie bisher unter *Pflichtkonten mit offenem

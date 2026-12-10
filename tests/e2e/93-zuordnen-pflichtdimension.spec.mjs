@@ -159,6 +159,33 @@ test.describe('Zuordnen mit Pflicht-Dimension', () => {
 			expect(ok.status()).toBe(200)
 		})
 
+		test('eine bestehende Buchung ohne Angabe: Ändern verlangt sie, „nichts gesagt“ lässt sie stehen', async ({ request }) => {
+			// Entstanden, bevor die Sperre eingeschaltet wurde.
+			await setSettings(request, { module: true, enforce: false })
+			const bank = await api.accountByNumber(request, BANK_ACCOUNT)
+			const created = await (await api.raw(request, 'POST', '/journal', { expectOk: true, data: { date: `${YEAR}-03-09`, description: 'E429 Altbuchung', debitAccountId: expense.id, creditAccountId: bank.id, amount: 21 } })).json()
+			await setSettings(request, { module: true, enforce: true })
+			const lines = (allocations) => [
+				{ accountId: expense.id, debit: 21, credit: 0, ...(allocations === undefined ? {} : { allocations }) },
+				{ accountId: bank.id, debit: 0, credit: 21 },
+			]
+			// updatedAt ist der Stand, den der Aufrufer kennt (sonst 409); nach jeder gelungenen Änderung der neue.
+			let updatedAt = created.updatedAt
+			const put = (description, allocations) => api.raw(request, 'PUT', `/journal/${created.id}`, { expectOk: false, data: { date: `${YEAR}-03-09`, description, updatedAt, lines: lines(allocations) } })
+
+			// So schickt es der Buchungsdialog: mit dem Schlüssel, hier leer.
+			const blocked = await put('E429 Altbuchung geändert', [])
+			expect(blocked.status()).toBe(400)
+			expect((await blocked.json()).message).toMatch(MESSAGE)
+			// Ohne den Schlüssel hat der Aufrufer zur Verteilung nichts gesagt.
+			const renamed = await put('E429 Altbuchung umbenannt', undefined)
+			expect(renamed.status()).toBe(200)
+			updatedAt = (await renamed.json()).updatedAt
+			// Mit der Angabe geht die Änderung durch.
+			expect((await put('E429 Altbuchung mit Angabe', [{ costCenterId: costCenter.id, amount: 21 }])).status()).toBe(200)
+			expect(await allocationsOf(request, expense.id, 2100)).toEqual([[costCenter.id, 2100]])
+		})
+
 		test('der Buchungsdialog speichert erst mit der Angabe', async ({ page, request }) => {
 			await openApp(page, USERS.verwalter)
 			await neuAnlegen(page)

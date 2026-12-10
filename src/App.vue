@@ -526,7 +526,7 @@ import { takeBootState } from './lib/bootState.js'
 import { setClubCurrency } from './lib/clubCurrency.js'
 import { clubToday, setClubTimeZone } from './lib/clubTime.js'
 import { dimensionIdFromQuery, keptDimensionId } from './lib/dimensionDisplay.js'
-import { allocationProblemText, requiredDimensionIdsOf, requiredProblemText } from './lib/dimensionInput.js'
+import { activeRequiredIds, allocationProblemText, requiredDimensionIdsOf, requiredProblemText } from './lib/dimensionInput.js'
 import { amountClass, budgetDiffClass, errMsg, formatDate, formatDateTime, formatMoney, typeLabel } from './lib/format.js'
 import { createHeaderCollapse } from './lib/headerCollapse.js'
 import { parseDateParam } from './lib/journalDateFilter.js'
@@ -841,6 +841,7 @@ export default {
 			// single: Zuordnung auf ein Konto mit Pflicht-Dimension (Issue #429) -
 			// derselbe Dialog mit genau einer Zeile über den ganzen Betrag.
 			splitAssign: { open: false, tx: null, parts: [], single: false },
+			singleAssignSaving: false,
 			// Belege, die beim Anlegen gesammelt und nach dem Speichern hochgeladen
 			// werden: File-Objekte aus dem Datei-Feld oder { kind: 'link', fileId,
 			// name, size } aus dem Wächter-Ordner (siehe pendingLink())
@@ -2329,7 +2330,7 @@ export default {
 			const ctx = {
 				enabled: this.costCentersEnabled,
 				valuesById: this.bookingCostCentersById,
-				requiredIdsOf: (id) => requiredDimensionIdsOf(this.accountsById[id], this.defaultDimension),
+				requiredIdsOf: (id) => this.enforceableRequiredIds(id),
 			}
 			if (!needsAssignDialog(accountId, allocations, amount, ctx)) { return this.onAssign(tx, value, allocations) }
 			this.splitAssign = {
@@ -2387,6 +2388,11 @@ export default {
 			} catch (e) { showError(this.errMsg(e, this.t('Löschen fehlgeschlagen'))) }
 		},
 
+		/** Pflicht-Dimensionen eines Kontos, die sich angeben lassen (ohne deaktivierte). */
+		enforceableRequiredIds(accountId) {
+			return activeRequiredIds(requiredDimensionIdsOf(this.accountsById[accountId], this.defaultDimension), this.dimensionsById)
+		},
+
 		/**
 		 * Einstellung "Pflichtangaben erzwingen" (Issue #429): fehlt einer
 		 * Zeile eine Pflicht-Dimension ihres Kontos, wird das gemeldet und nicht
@@ -2400,7 +2406,7 @@ export default {
 			const gap = firstRequiredGap(
 				lines.map((l) => ({ accountId: l.accountId, amount: Number(l.amount), allocations: l.allocations })),
 				this.bookingCostCentersById,
-				(accountId) => requiredDimensionIdsOf(this.accountsById[accountId], this.defaultDimension),
+				(accountId) => this.enforceableRequiredIds(accountId),
 			)
 			if (!gap) { return false }
 			showError(requiredProblemText(this.accountLabel(gap.accountId), this.dimensionsById[gap.dimensionId] || null, formatMoney(gap.missing)))
@@ -2509,8 +2515,16 @@ export default {
 				return
 			}
 			if (this.requiredGapBlocks([part])) { return }
-			const ok = await this.onAssign(tx, part.accountId, this.costCentersEnabled ? toPayload(part.allocations) : undefined)
-			if (ok) { this.closeSplitAssign() }
+			// onAssign kehrt erst nach dem Neuladen zurück; ein zweiter Klick in
+			// dieser Zeit würde den Umsatz ein zweites Mal zuordnen.
+			if (this.singleAssignSaving) { return }
+			this.singleAssignSaving = true
+			try {
+				const ok = await this.onAssign(tx, part.accountId, this.costCentersEnabled ? toPayload(part.allocations) : undefined)
+				if (ok) { this.closeSplitAssign() }
+			} finally {
+				this.singleAssignSaving = false
+			}
 		},
 
 		// Vorschlag: passende Regel, sonst häufigste frühere Zuordnung desselben Zahlungspartners
@@ -2963,7 +2977,13 @@ export default {
 			if (p.target === 'category') { this.bookingForm.categoryId = opt.id } else if (p.target === 'money') { this.bookingForm.moneyAccountId = opt.id } else if (p.target === 'debit') { this.bookingForm.debitAccountId = opt.id } else if (p.target === 'credit') { this.bookingForm.creditAccountId = opt.id } else if (p.target === 'assign' && p.tx) { this.startAssign(p.tx, opt.id) } else if (p.target && p.target.startsWith('splitline:')) {
 				const i = Number(p.target.slice('splitline:'.length))
 				const lines = this.splitAssign.open ? this.splitAssign.parts : this.bookingForm.splitLines
-				if (lines[i]) { lines[i].accountId = opt.id }
+				if (lines[i]) {
+					lines[i].accountId = opt.id
+					// Wie SplitAssignDialog.patch() am Desktop: ein Konto, das keine
+					// Kostenstelle trägt, behält keine - sonst ginge eine unsichtbare
+					// Verteilung mit und der Server lehnte sie ab.
+					if (this.splitAssign.open && lines[i].allocations?.length && !carryingLines([{ accountId: opt.id }], this.accountsById).length) { lines[i].allocations = [] }
+				}
 			}
 			this.pushRecentAccount(opt.id)
 			this.closeAccountPicker()

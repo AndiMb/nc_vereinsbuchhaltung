@@ -349,3 +349,18 @@ export function contributionDefaultHint(defaultDimension, dimensions = []) {
 export function requiredProblemText(account, dimension, amount) {
 	return tRaw('Für das Konto „{account}“ ist die Angabe „{label}“ verpflichtend; {amount} sind noch nicht zugeordnet.', { account, label: dimensionLabel(dimension) }, { amount })
 }
+
+/**
+ * Die Pflicht-Dimensionen, die sich tatsächlich angeben lassen (Issue #429):
+ * eine deaktivierte Dimension hat kein Eingabefeld und wird deshalb nicht
+ * verlangt - so hält es auch der Server (RequiredDimensionGuard). Für die
+ * Sperre und den Zuordnen-Dialog; der Hinweis im Feld braucht das nicht, weil
+ * es für eine deaktivierte Dimension gar kein Feld gibt.
+ *
+ * @param {Array<number|null>|undefined} ids Pflicht-Dimensionen eines Kontos (requiredDimensionIdsOf)
+ * @param {object} dimensionsById Dimensionen nach ID
+ * @return {Array<number|null>}
+ */
+export function activeRequiredIds(ids, dimensionsById) {
+	return (ids || []).filter((id) => id === null || dimensionsById?.[id]?.active !== false)
+}
