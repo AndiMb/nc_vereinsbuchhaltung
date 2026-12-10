@@ -409,3 +409,33 @@ export function allocationBadges(allocations, valuesById, dimensions) {
 	}
 	return badges
 }
+
+/**
+ * Die erste Zeile, der eine Pflichtangabe ihres Kontos fehlt (Issue #429) -
+ * Grundlage der Sperre bei eingeschalteter Einstellung "Pflichtangaben
+ * erzwingen". Dieselbe Regel prüft der Server (RequiredAllocationRules):
+ * jede Pflicht-Dimension muss den vollen Zeilenbetrag tragen. Ohne die
+ * Einstellung bleibt es beim Hinweis aus requiredRemainder().
+ *
+ * @param {Array<{accountId: number, amount: number, allocations?: Array}>} lines Zeilen, Beträge in Euro
+ * @param {object} valuesById Werte nach ID (liefern die Dimension)
+ * @param {(accountId: number) => Array<number|null>} requiredIdsOf Pflicht-Dimensionen eines Kontos;
+ *   null steht für die Standarddimension, solange die Dimensionen nicht geladen sind - dann zählt jeder Wert
+ * @return {{accountId: number, dimensionId: number|null, missing: number}|null} missing in Euro
+ */
+export function firstRequiredGap(lines, valuesById, requiredIdsOf) {
+	for (const line of lines || []) {
+		const amount = cents(line.amount)
+		const required = requiredIdsOf(line.accountId) || []
+		if (amount <= 0 || !required.length) { continue }
+		const entries = (line.allocations || []).filter((a) => a.costCenterId)
+		for (const dimensionId of required) {
+			const part = dimensionId === null
+				? entries
+				: entries.filter((a) => valuesById[a.costCenterId]?.dimensionId === dimensionId)
+			const missing = amount - allocatedCents(part)
+			if (missing > 0) { return { accountId: line.accountId, dimensionId, missing: missing / 100 } }
+		}
+	}
+	return null
+}

@@ -13,8 +13,17 @@
 				@update:modelValue="toggle">
 				{{ t('Schaltet das Feld „Kostenstelle“ beim Buchen und den Bericht „Kostenstellen“ ein. Die Angabe bleibt bei jeder Buchung freiwillig. Ausgeschaltet ist von der Funktion nichts zu sehen; bereits gespeicherte Zuordnungen bleiben erhalten und erscheinen wieder, sobald Sie die Funktion erneut einschalten.') }}
 			</SettingsToggle>
+			<!-- Pflichtangaben eines Kontos als Sperre (Issue #429), standardmäßig aus. -->
+			<SettingsToggle
+				v-if="enabled"
+				:modelValue="enforceRequired"
+				:disabled="saving"
+				:label="t('Pflichtangaben erzwingen')"
+				@update:modelValue="toggleEnforce">
+				{{ t('Verlangt ein Konto eine Kostenstelle oder eine andere Angabe, lässt sich eine Buchung von Hand (Buchungsdialog, Zuordnen, Aufteilen, Auslagen) nur damit speichern. Ausgeschaltet erinnert die App nur daran. Automatische Buchungen – Import-Regeln, Einzüge, Rechnungszahlungen – werden in beiden Fällen gebucht und stehen im Bericht unter „Pflichtkonten mit offenem Betrag“.') }}
+			</SettingsToggle>
 			<p class="vbh-hint">
-				{{ t('Der Schalter wirkt sofort, ein Speichern ist nicht nötig.') }}
+				{{ t('Die Schalter wirken sofort, ein Speichern ist nicht nötig.') }}
 			</p>
 			<p v-if="error" class="vbh-hint vbh-hint--error" role="alert">
 				{{ error }}
@@ -57,6 +66,7 @@ export default {
 		return {
 			loaded: false,
 			enabled: false,
+			enforceRequired: false,
 		}
 	},
 
@@ -64,6 +74,7 @@ export default {
 		try {
 			const { data } = await api.getSettings()
 			this.enabled = !!data.cost_centers_enabled
+			this.enforceRequired = !!data.cost_centers_enforce_required
 			this.$emit('active', this.enabled)
 		} finally {
 			this.loaded = true
@@ -78,6 +89,14 @@ export default {
 			})
 			if (!saved) { this.enabled = !on }
 			this.$emit('active', this.enabled)
+		},
+
+		async toggleEnforce(on) {
+			this.enforceRequired = on
+			const saved = await this.run(() => null, async () => {
+				await api.saveSettings({ cost_centers_enforce_required: on ? '1' : '0' })
+			})
+			if (!saved) { this.enforceRequired = !on }
 		},
 	},
 }

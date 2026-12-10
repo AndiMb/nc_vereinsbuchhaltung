@@ -518,12 +518,12 @@ import { useSync } from './composables/useSync.js'
 import { useTasks } from './composables/useTasks.js'
 import { buildWhatsNewEntries, filterWhatsNewEntries, whatsNewBootAction } from './data/whatsNew.js'
 import { accountLabel, accountOption } from './lib/accountLabel.js'
-import { allocationError, allocationErrorDimension, bookingLines, carryingLines, defaultAllocation, firstAllocationError, toPayload, withAllocations } from './lib/allocation.js'
+import { allocationError, allocationErrorDimension, bookingLines, carryingLines, defaultAllocation, firstAllocationError, firstRequiredGap, toPayload, withAllocations } from './lib/allocation.js'
 import { takeBootState } from './lib/bootState.js'
 import { setClubCurrency } from './lib/clubCurrency.js'
 import { clubToday, setClubTimeZone } from './lib/clubTime.js'
 import { dimensionIdFromQuery, keptDimensionId } from './lib/dimensionDisplay.js'
-import { allocationProblemText, requiredDimensionIdsOf } from './lib/dimensionInput.js'
+import { allocationProblemText, requiredDimensionIdsOf, requiredProblemText } from './lib/dimensionInput.js'
 import { amountClass, budgetDiffClass, errMsg, formatDate, formatDateTime, formatMoney, typeLabel } from './lib/format.js'
 import { createHeaderCollapse } from './lib/headerCollapse.js'
 import { parseDateParam } from './lib/journalDateFilter.js'
@@ -658,6 +658,7 @@ export default {
 			loadCostCenters: costCenters.loadCostCenters,
 			setBookingCostCentersEnabled: bookingCostCenters.setBookingCostCentersEnabled,
 			costCentersEnabled: toRef(bookingCostCenters.state, 'enabled'),
+			enforceRequiredDimensions: toRef(bookingCostCenters.state, 'enforceRequired'),
 			costCentersKnown: toRef(bookingCostCenters.state, 'known'),
 			bookingCostCentersById: bookingCostCenters.bookingCostCentersById,
 			// Dimensionen (Issue #354): Vorgaben greifen nur in einer aktiven Dimension
@@ -1913,7 +1914,7 @@ export default {
 				// Kostenstellen an der Buchungszeile (Issue #7): standardmaessig aus;
 				// ausgeschaltet gibt es den Bericht nicht, ein Deep-Link dorthin
 				// faellt auf die Auswertung zurueck.
-				this.setBookingCostCentersEnabled(!!data.cost_centers_enabled)
+				this.setBookingCostCentersEnabled(!!data.cost_centers_enabled, !!data.cost_centers_enforce_required)
 				this.leaveDisabledAllocationView()
 			} catch { /* ignorieren */ }
 		},
@@ -2341,6 +2342,26 @@ export default {
 			} catch (e) { showError(this.errMsg(e, this.t('Löschen fehlgeschlagen'))) }
 		},
 
+		/**
+		 * Einstellung "Pflichtangaben erzwingen" (Issue #429): fehlt einer
+		 * Zeile eine Pflicht-Dimension ihres Kontos, wird das gemeldet und nicht
+		 * gespeichert. Ohne die Einstellung bleibt es beim Hinweis im Feld.
+		 *
+		 * @param {Array<{accountId: number, amount: number, allocations?: Array}>} lines Zeilen in Euro
+		 * @return {boolean} true, wenn eine Meldung gezeigt wurde
+		 */
+		requiredGapBlocks(lines) {
+			if (!this.enforceRequiredDimensions) { return false }
+			const gap = firstRequiredGap(
+				lines.map((l) => ({ accountId: l.accountId, amount: Number(l.amount), allocations: l.allocations })),
+				this.bookingCostCentersById,
+				(accountId) => requiredDimensionIdsOf(this.accountsById[accountId], this.defaultDimension),
+			)
+			if (!gap) { return false }
+			showError(requiredProblemText(this.accountLabel(gap.accountId), this.dimensionsById[gap.dimensionId] || null, formatMoney(gap.missing)))
+			return true
+		},
+
 		// --- Umsatz aufteilen (Zuordnen) ------------------------------------
 		/**
 		 * @param {object} tx Bankbuchung
@@ -2398,6 +2419,7 @@ export default {
 				showError(allocationProblemText(this.bookingDimensions, dimensionId, 'line'))
 				return
 			}
+			if (this.requiredGapBlocks(rows)) { return }
 			const total = Math.abs(tx.amountCents || 0) / 100
 			if (!splitBalanced(total, rows)) {
 				const rest = splitRemainder(total, rows)
@@ -3134,6 +3156,7 @@ export default {
 				showError(allocationProblemText(this.bookingDimensions, dimensionId, 'section'))
 				return null
 			}
+			if (this.requiredGapBlocks(carrying.map((l) => ({ ...l, allocations: (f.allocations || {})[l.accountId] })))) { return null }
 			const lines = payload.lines ?? [
 				{ accountId: payload.debitAccountId, debit: payload.amount, credit: 0 },
 				{ accountId: payload.creditAccountId, debit: 0, credit: payload.amount },

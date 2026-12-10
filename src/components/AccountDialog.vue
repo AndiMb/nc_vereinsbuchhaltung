@@ -223,6 +223,7 @@ export default {
 			accountsSorted: accounts.accountsSorted,
 			...toRefs(costCenters.state),
 			bookingCostCentersEnabled: toRef(useBookingCostCenters().state, 'enabled'),
+			enforceRequired: toRef(useBookingCostCenters().state, 'enforceRequired'),
 			// Ein Schalter je aktiver Dimension (Issue #354)
 			activeDimensions: useDimensions().activeDimensions,
 		}
@@ -253,7 +254,7 @@ export default {
 		},
 
 		requiredHintText() {
-			return accountRequiredHint(this.activeDimensions, this.form.requiredDimensionIds)
+			return accountRequiredHint(this.activeDimensions, this.form.requiredDimensionIds, this.enforceRequired)
 		},
 
 		parentOptions() {
