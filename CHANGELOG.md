@@ -41,6 +41,13 @@ sonst `CHANGELOG.en.md`. Für deutschsprachige Konten (`de`, `de_DE`) erzeugt
   Buchungen ab. Automatische Buchungen (Import-Regeln, Einzüge,
   Rechnungszahlungen, Importe) bleiben ausgenommen und stehen weiter im
   Bericht „Pflichtkonten mit offenem Betrag“ (Kapitel 5.8).
+- **Journal: Saldo der gefilterten Buchungen (#427):** Sobald im Tab
+  Buchungen die Suche oder ein Filter greift (Konto, Von/Bis, „nur ohne
+  Beleg“), steht rechts in der Filterzeile der Saldo aller Treffer – mobil
+  in der Zählzeile über den Karten. Ohne Kontofilter sind das Einnahmen minus
+  Ausgaben über die Geldkonten (Umbuchungen und die Eröffnungsbuchung zählen
+  nicht), mit Filter auf ein Konto „Soll − Haben“ auf diesem Konto, mit
+  „inkl. Unterkonten“ samt seinen Unterkonten (Kapitel 9.1 des Handbuchs).
 
 ## [0.59.0] – 2026-12-08
 
