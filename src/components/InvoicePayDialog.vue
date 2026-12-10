@@ -30,6 +30,15 @@
 					@click="mode = 'cash'">
 					{{ t('Barzahlung buchen') }}
 				</button>
+				<button
+					v-if="creditSources.length"
+					role="tab"
+					data-testid="invoice-pay-tab-credit"
+					:aria-selected="mode === 'credit'"
+					:class="{ active: mode === 'credit' }"
+					@click="mode = 'credit'">
+					{{ t('Zahlung übernehmen') }}
+				</button>
 			</div>
 
 			<div v-if="mode === 'bank'" class="vbh-inv-pay-body">
@@ -65,6 +74,42 @@
 				</p>
 				<p v-else-if="selectedPartial" class="vbh-hint vbh-hint--info">
 					{{ t('Das ist eine Teilzahlung. Die Rechnung bleibt offen, bis der Rest eingeht.') }}
+				</p>
+			</div>
+
+			<div v-else-if="mode === 'credit'" class="vbh-inv-pay-body">
+				<ul
+					class="vbh-inv-pay-list"
+					role="listbox"
+					:aria-label="t('Stornierte Rechnungen mit eingegangener Zahlung')">
+					<li
+						v-for="s in creditSources"
+						:key="s.invoiceId"
+						role="option"
+						:aria-selected="credit.sourceId === s.invoiceId"
+						:class="{ selected: credit.sourceId === s.invoiceId }"
+						tabindex="0"
+						@click="selectSource(s)"
+						@keydown.enter.prevent="selectSource(s)"
+						@keydown.space.prevent="selectSource(s)">
+						<span class="vbh-inv-pay-date">{{ formatDate(s.issueDate) }}</span>
+						<span class="vbh-inv-pay-who">
+							<strong>{{ s.number }}</strong>
+							<small>{{ t('storniert, Zahlung eingegangen') }}</small>
+						</span>
+						<span class="vbh-inv-pay-amount">{{ formatMoney(s.availableCents / 100) }}</span>
+					</li>
+				</ul>
+				<div class="vbh-form">
+					<label>{{ t('Datum der Umbuchung') }}
+						<input v-model="credit.date" type="date">
+					</label>
+					<label>{{ t('Betrag') }}
+						<AmountInput v-model="credit.amount" class="vbh-short" />
+					</label>
+				</div>
+				<p class="vbh-hint">
+					{{ t('Das Geld zur stornierten Rechnung ist schon eingegangen und gleicht nun diese Rechnung aus. Die ursprüngliche Zahlungsbuchung bleibt stehen; gebucht wird nur, was sich zwischen den Konten der beiden Rechnungen verschiebt, ohne Geldkonto. Der Betrag, der zur stornierten Rechnung zurückzuzahlen ist, sinkt entsprechend.') }}
 				</p>
 			</div>
 
@@ -115,7 +160,9 @@ import { todayIso } from '../lib/invoices.js'
 /**
  * Zahlung zu einer Rechnung erfassen (Epic #168): entweder einen
  * unzugeordneten Zahlungseingang vom Kontoauszug zuordnen oder eine
- * Barzahlung buchen. Meldet `paid` mit dem neuen Stand der Rechnung.
+ * Barzahlung buchen – oder, wenn es eine stornierte Rechnung desselben
+ * Empfängers mit eingegangener Zahlung gibt (#398), diese Zahlung übernehmen.
+ * Meldet `paid` mit dem neuen Stand der Rechnung.
  */
 export default {
 	name: 'InvoicePayDialog',
@@ -139,11 +186,16 @@ export default {
 			transactions: [],
 			selectedTx: null,
 			cash: { date: todayIso(), amount: '', accountId: null },
+			credit: { sourceId: null, date: todayIso(), amount: '' },
 		}
 	},
 
 	computed: {
 		cashAccounts() { return this.accounts.filter((a) => a.isBank && a.active) },
+
+		/** Stornierte Rechnungen desselben Empfängers, deren Zahlung sich übernehmen lässt (#398). */
+		creditSources() { return this.invoice?.creditSources || [] },
+		creditSource() { return this.creditSources.find((s) => s.invoiceId === this.credit.sourceId) || null },
 
 		candidates() {
 			// Passende zuerst: genau der offene Rest, dann alle anderen nach Datum.
@@ -159,6 +211,10 @@ export default {
 
 		canSubmit() {
 			if (this.mode === 'bank') { return !!this.selected && !this.selectedOver }
+			if (this.mode === 'credit') {
+				const amount = Math.round(Number(this.credit.amount) * 100)
+				return !!this.creditSource && !!this.credit.date && amount > 0 && amount <= this.invoice.remainingCents && amount <= this.creditSource.availableCents
+			}
 			const cents = Math.round(Number(this.cash.amount) * 100)
 			return !!this.cash.date && !!this.cash.accountId && cents > 0 && cents <= this.invoice.remainingCents
 		},
@@ -171,6 +227,8 @@ export default {
 			this.error = ''
 			this.selectedTx = null
 			this.cash = { date: todayIso(), amount: this.invoice.remainingCents / 100, accountId: this.cashAccounts.length === 1 ? this.cashAccounts[0].id : null }
+			this.credit = { sourceId: null, date: todayIso(), amount: '' }
+			if (this.creditSources.length === 1) { this.selectSource(this.creditSources[0]) }
 			this.loadTransactions()
 		},
 	},
@@ -191,17 +249,33 @@ export default {
 			}
 		},
 
+		/** Quelle wählen; der Betrag ist so viel wie möglich: der offene Rest, höchstens die eingegangene Zahlung. */
+		selectSource(source) {
+			this.credit.sourceId = source.invoiceId
+			this.credit.amount = Math.min(this.invoice.remainingCents, source.availableCents) / 100
+		},
+
+		send() {
+			if (this.mode === 'bank') { return api.payInvoice(this.invoice.id, this.selectedTx) }
+			if (this.mode === 'credit') {
+				return api.payInvoiceFromInvoice(this.invoice.id, {
+					sourceInvoiceId: this.credit.sourceId,
+					date: this.credit.date,
+					amountCents: Math.round(Number(this.credit.amount) * 100),
+				})
+			}
+			return api.payInvoiceManually(this.invoice.id, {
+				date: this.cash.date,
+				accountId: this.cash.accountId,
+				amountCents: Math.round(Number(this.cash.amount) * 100),
+			})
+		},
+
 		async submit() {
 			this.busy = true
 			this.error = ''
 			try {
-				const { data } = this.mode === 'bank'
-					? await api.payInvoice(this.invoice.id, this.selectedTx)
-					: await api.payInvoiceManually(this.invoice.id, {
-							date: this.cash.date,
-							accountId: this.cash.accountId,
-							amountCents: Math.round(Number(this.cash.amount) * 100),
-						})
+				const { data } = await this.send()
 				this.$emit('paid', data)
 			} catch (e) {
 				this.error = errMsg(e, this.t('Die Zahlung konnte nicht gebucht werden.'))

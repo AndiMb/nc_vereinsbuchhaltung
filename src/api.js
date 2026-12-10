@@ -197,6 +197,7 @@ export default {
 	cancelInvoice: (id, reason) => axios.post(url(`/invoices/${id}/cancel`), { reason }),
 	payInvoice: (id, bankTxId) => axios.post(url(`/invoices/${id}/payments`), { bankTxId }),
 	payInvoiceManually: (id, data) => axios.post(url(`/invoices/${id}/payments/manual`), data),
+	payInvoiceFromInvoice: (id, data) => axios.post(url(`/invoices/${id}/payments/transfer`), data),
 	revertInvoicePayment: (id, paymentId) => axios.delete(url(`/invoices/${id}/payments/${paymentId}`)),
 	invoiceMailDefaults: (id) => axios.get(url(`/invoices/${id}/mail-defaults`)),
 	sendInvoice: (id, data) => axios.post(url(`/invoices/${id}/send`), data),

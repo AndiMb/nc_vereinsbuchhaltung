@@ -105,10 +105,18 @@
 					<template v-if="invoice.refundDueCents > 0">
 						<br>{{ t('Zurückzuzahlen sind {amount}. Ordnen Sie die Auszahlung in „Buchungen → Zuzuordnen“ dem Erlöskonto zu.', { amount: formatMoney(invoice.refundDueCents / 100) }) }}
 					</template>
+					<template v-for="tr in invoice.transfersOut || []" :key="tr.invoiceId">
+						<br>{{ t('Von der eingegangenen Zahlung gleichen {amount} die Rechnung {number} aus.', { amount: formatMoney(tr.amountCents / 100), number: tr.number }) }}
+						<a href="#" @click.prevent="$emit('open', tr.invoiceId)">{{ t('Zur Rechnung') }}</a>
+					</template>
 				</p>
 				<p v-if="invoice.status === 'cancelled'" class="vbh-hint vbh-hint--warning">
 					{{ tRaw('Storniert am {date}: {reason}', { date: formatDate(invoice.cancelledAt), reason: invoice.cancelReason }) }}
 					<a v-if="invoice.creditInvoiceId" href="#" @click.prevent="$emit('open', invoice.creditInvoiceId)">{{ t('Zur Stornorechnung') }}</a>
+					<template v-for="tr in invoice.transfersOut || []" :key="tr.invoiceId">
+						<br>{{ t('Von der eingegangenen Zahlung gleichen {amount} die Rechnung {number} aus.', { amount: formatMoney(tr.amountCents / 100), number: tr.number }) }}
+						<a href="#" @click.prevent="$emit('open', tr.invoiceId)">{{ t('Zur Rechnung') }}</a>
+					</template>
 				</p>
 
 				<div class="vbh-inv-detail-cols">
@@ -233,7 +241,7 @@
 						</p>
 						<ul v-else class="vbh-inv-list">
 							<li v-for="p in invoice.payments" :key="p.id">
-								<span>{{ formatDate(p.createdAt) }} · {{ formatMoney(p.amountCents / 100) }} <small>{{ p.bankTxId ? t('Bankumsatz') : t('Barzahlung') }}</small></span>
+								<span>{{ formatDate(p.createdAt) }} · {{ formatMoney(p.amountCents / 100) }} <small>{{ paymentKind(p) }}</small></span>
 								<NcButton
 									v-if="canWrite"
 									variant="tertiary"
@@ -498,6 +506,16 @@ export default {
 	},
 
 	methods: {
+		/** Woher eine Zahlung kam: Kontoauszug, bar oder aus einer stornierten Rechnung übernommen (#398). */
+		paymentKind(payment) {
+			if (payment.sourceInvoiceId) {
+				return payment.sourceNumber
+					? this.t('übernommen aus {number}', { number: payment.sourceNumber })
+					: this.t('aus stornierter Rechnung übernommen')
+			}
+			return payment.bankTxId ? this.t('Bankumsatz') : this.t('Barzahlung')
+		},
+
 		openMail(testOnly) {
 			this.mail.testOnly = testOnly
 			this.mail.open = true

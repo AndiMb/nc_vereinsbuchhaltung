@@ -118,6 +118,22 @@ class InvoiceMapper extends QBMapper {
 		return $rows[0] ?? null;
 	}
 
+	/**
+	 * Stornierte Rechnungen eines Empfängers (#398): ihr Guthaben kann eine
+	 * andere Rechnung desselben Empfängers ausgleichen.
+	 *
+	 * @return Invoice[]
+	 */
+	public function findCancelledByDebtor(int $debtorId): array {
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('*')->from($this->getTableName())
+			->where($qb->expr()->eq('debtor_id', $qb->createNamedParameter($debtorId, IQueryBuilder::PARAM_INT)))
+			->andWhere($qb->expr()->eq('status', $qb->createNamedParameter(Invoice::STATUS_CANCELLED)))
+			->andWhere($qb->expr()->eq('kind', $qb->createNamedParameter(Invoice::KIND_INVOICE)))
+			->orderBy('id', 'ASC');
+		return $this->findEntities($qb);
+	}
+
 	/** @param list<int> $ids @return array<int, Invoice> */
 	public function findByIds(array $ids): array {
 		$found = [];

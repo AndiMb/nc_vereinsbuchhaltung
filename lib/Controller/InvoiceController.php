@@ -256,6 +256,20 @@ class InvoiceController extends Controller {
 		}
 	}
 
+	/** Gleicht die Rechnung mit dem Guthaben einer stornierten Rechnung desselben Empfängers aus (#398). */
+	#[NoAdminRequired]
+	#[RequiresRole(PermissionService::ROLE_WRITE)]
+	public function payFromInvoice(int $id, int $sourceInvoiceId, string $date, ?int $amountCents = null): DataResponse {
+		try {
+			$this->paymentService->payFromInvoice($id, $sourceInvoiceId, $date, $amountCents);
+			return new DataResponse($this->detail($id));
+		} catch (DoesNotExistException) {
+			return $this->notFound();
+		} catch (\InvalidArgumentException $e) {
+			return $this->bad($e);
+		}
+	}
+
 	/** Nimmt eine Zahlung zurück (löst die Zuordnung bzw. löscht die Barbuchung). */
 	#[NoAdminRequired]
 	#[RequiresRole(PermissionService::ROLE_WRITE)]

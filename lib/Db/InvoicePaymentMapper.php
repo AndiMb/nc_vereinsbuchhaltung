@@ -41,6 +41,20 @@ class InvoicePaymentMapper extends QBMapper {
 		return $this->findEntity($qb);
 	}
 
+	/**
+	 * Zahlungen anderer Rechnungen, die aus dem Guthaben dieser (stornierten)
+	 * Rechnung stammen (#398).
+	 *
+	 * @return InvoicePayment[]
+	 */
+	public function findBySourceInvoice(int $invoiceId): array {
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('*')->from($this->getTableName())
+			->where($qb->expr()->eq('source_invoice_id', $qb->createNamedParameter($invoiceId, IQueryBuilder::PARAM_INT)))
+			->orderBy('id', 'ASC');
+		return $this->findEntities($qb);
+	}
+
 	public function deleteAll(): void {
 		$qb = $this->db->getQueryBuilder();
 		$qb->delete($this->getTableName());
