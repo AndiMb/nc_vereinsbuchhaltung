@@ -12,6 +12,7 @@ use OCA\Vereinsbuchhaltung\Db\InvoicePayment;
 use OCA\Vereinsbuchhaltung\Db\InvoicePaymentMapper;
 use OCA\Vereinsbuchhaltung\Db\OpenItem;
 use OCA\Vereinsbuchhaltung\Db\OpenItemMapper;
+use OCA\Vereinsbuchhaltung\Service\InvoiceCalculator;
 use OCA\Vereinsbuchhaltung\Service\InvoicePaymentLedger;
 use OCA\Vereinsbuchhaltung\Service\InvoiceSettings;
 use PHPUnit\Framework\TestCase;
@@ -27,9 +28,14 @@ class InvoicePaymentLedgerTest extends TestCase {
 	private Invoice $invoice;
 	private OpenItem $item;
 	private InvoiceSettings&\PHPUnit\Framework\MockObject\MockObject $settings;
+	/** @var list<InvoiceLine>|null eigene Positionen statt der beiden Standardzeilen */
+	private ?array $lines = null;
+	private ?int $discountAccountId = null;
 
 	protected function setUp(): void {
 		$this->payments = [];
+		$this->lines = null;
+		$this->discountAccountId = null;
 		$this->invoice = new Invoice();
 		$this->invoice->setId(1);
 		$this->invoice->setStatus(Invoice::STATUS_SENT);
@@ -45,6 +51,7 @@ class InvoicePaymentLedgerTest extends TestCase {
 			700 => 32,
 			default => null,
 		});
+		$this->settings->method('discountAccountId')->willReturnCallback(fn (): ?int => $this->discountAccountId);
 	}
 
 	private function ledger(): InvoicePaymentLedger {
@@ -56,6 +63,8 @@ class InvoicePaymentLedgerTest extends TestCase {
 		});
 		$payments->method('findByInvoice')->willReturnCallback(fn () => array_values($this->payments));
 		$payments->method('findByJournal')->willReturnCallback(fn (int $j) => array_values(array_filter($this->payments, static fn (InvoicePayment $p) => $p->getJournalId() === $j)));
+		$payments->method('findByDiscountJournal')->willReturnCallback(fn (int $j) => array_values(array_filter($this->payments, static fn (InvoicePayment $p) => $p->getDiscountJournalId() === $j)));
+		$payments->method('update')->willReturnArgument(0);
 		$payments->method('delete')->willReturnCallback(function (InvoicePayment $p): InvoicePayment {
 			unset($this->payments[(int)$p->getId()]);
 			return $p;
@@ -67,7 +76,7 @@ class InvoicePaymentLedgerTest extends TestCase {
 		$openItems->method('find')->willReturn($this->item);
 		$openItems->method('update')->willReturnArgument(0);
 		$lines = $this->createMock(InvoiceLineMapper::class);
-		$lines->method('findByInvoice')->willReturn([
+		$lines->method('findByInvoice')->willReturn($this->lines ?? [
 			$this->line(3001, 10),
 			$this->line(7000, 11),
 		]);
@@ -79,6 +88,120 @@ class InvoicePaymentLedgerTest extends TestCase {
 		$line->setLineNetCents($netCents);
 		$line->setAccountId($accountId);
 		return $line;
+	}
+
+	/** Position mit Menge, Einzelpreis und Rabatt in Prozent; das Netto wie beim Speichern der Rechnung. */
+	private function discounted(int $quantity, int $unitPriceCents, int $discountPercent, int $accountId): InvoiceLine {
+		$line = new InvoiceLine();
+		$line->setQuantityE4($quantity * InvoiceLine::QUANTITY_ONE);
+		$line->setUnitPriceCents($unitPriceCents);
+		$line->setDiscountBp($discountPercent * 100);
+		$line->setLineNetCents(InvoiceCalculator::lineNet($quantity * InvoiceLine::QUANTITY_ONE, $unitPriceCents, $discountPercent * 100));
+		$line->setAccountId($accountId);
+		return $line;
+	}
+
+	/** Rechnung über 148,00: 100,00 mit 20 % (Konto 10), 50,00 ohne und 2 × 10,00 mit 10 % (Konto 11). */
+	private function withDiscounts(): void {
+		$this->lines = [
+			$this->discounted(1, 10000, 20, 10),
+			$this->discounted(1, 5000, 0, 11),
+			$this->discounted(2, 1000, 10, 11),
+		];
+		$this->invoice->setGrossCents(14800);
+		$this->item->setAmountCents(14800);
+		$this->discountAccountId = 60;
+	}
+
+	public function testOhneRabattkontoGibtEsKeineRabattbuchung(): void {
+		$this->withDiscounts();
+		$this->discountAccountId = null;
+
+		$this->assertNull($this->ledger()->discountParts($this->invoice, $this->item, 14800));
+	}
+
+	public function testOhneRabattInDenPositionenGibtEsKeineRabattbuchung(): void {
+		$this->discountAccountId = 60;
+
+		$this->assertNull($this->ledger()->discountParts($this->invoice, $this->item, 10001));
+	}
+
+	public function testVolleZahlungBuchtDenGanzenRabattJeErloeskontoUm(): void {
+		$this->withDiscounts();
+
+		$this->assertSame(
+			['accountId' => 60, 'parts' => [10 => 2000, 11 => 200]],
+			$this->ledger()->discountParts($this->invoice, $this->item, 14800),
+		);
+	}
+
+	public function testTeilzahlungenNehmenDenRabattAnteiligMitUndDieLetzteDenRest(): void {
+		$this->withDiscounts();
+		$ledger = $this->ledger();
+		$total = [10 => 0, 11 => 0];
+
+		foreach ([5000, 5000, 4800] as $i => $amount) {
+			$discount = $ledger->discountParts($this->invoice, $this->item, $amount);
+			$this->assertNotNull($discount);
+			if ($i === 0) {
+				// 50,00 von 148,00 nehmen 7,43 von 22,00 Rabatt mit.
+				$this->assertSame(743, array_sum($discount['parts']));
+			}
+			$ledger->record($this->invoice, $this->item, $amount, null, 100 + $i, $ledger->allocate($this->invoice, $amount), 'admin', 200 + $i, $discount['parts']);
+			foreach ($discount['parts'] as $account => $cents) {
+				$total[$account] += $cents;
+			}
+		}
+
+		$this->assertSame([10 => 2000, 11 => 200], $total, 'Am Ende steht je Erlöskonto genau der Rabatt seiner Positionen.');
+		$this->assertSame('paid', $this->item->getStatus());
+	}
+
+	public function testRabattkontoNachEinerTeilzahlungEingeschaltetHoltDenRabattMitDerLetztenZahlungNach(): void {
+		$this->withDiscounts();
+		$this->discountAccountId = null;
+		$ledger = $this->ledger();
+		$ledger->record($this->invoice, $this->item, 5000, null, 100, $ledger->allocate($this->invoice, 5000), 'admin');
+
+		$this->discountAccountId = 60;
+
+		$this->assertSame([10 => 2000, 11 => 200], $ledger->discountParts($this->invoice, $this->item, 9800)['parts'] ?? null);
+	}
+
+	public function testPositionAufDemRabattkontoSelbstZaehltNicht(): void {
+		$this->withDiscounts();
+		$this->discountAccountId = 10;
+
+		$this->assertSame(['accountId' => 10, 'parts' => [11 => 200]], $this->ledger()->discountParts($this->invoice, $this->item, 14800));
+	}
+
+	public function testStornorechnungBekommtKeineRabattbuchung(): void {
+		$this->withDiscounts();
+		$this->invoice->setKind(Invoice::KIND_CREDIT);
+
+		$this->assertNull($this->ledger()->discountParts($this->invoice, $this->item, 14800));
+	}
+
+	public function testZurueckgenommeneZahlungNenntIhreRabattbuchung(): void {
+		$this->withDiscounts();
+		$ledger = $this->ledger();
+		$ledger->record($this->invoice, $this->item, 14800, 7, 100, $ledger->allocate($this->invoice, 14800), 'admin', 201, [10 => 2000, 11 => 200]);
+
+		$this->assertSame([201], $ledger->revertForJournal(100));
+		$this->assertSame([], $this->payments);
+	}
+
+	public function testGeloeschteRabattbuchungLaesstDieZahlungStehen(): void {
+		$this->withDiscounts();
+		$ledger = $this->ledger();
+		$payment = $ledger->record($this->invoice, $this->item, 14800, 7, 100, $ledger->allocate($this->invoice, 14800), 'admin', 201, [10 => 2000, 11 => 200]);
+
+		$this->assertSame([], $ledger->revertForJournal(201));
+
+		$this->assertCount(1, $this->payments);
+		$this->assertNull($payment->getDiscountJournalId());
+		$this->assertSame([], $payment->discountPartsMap());
+		$this->assertSame('paid', $this->item->getStatus());
 	}
 
 	public function testGewichteFolgenDenPositionenUndDenBisherigenZahlungen(): void {

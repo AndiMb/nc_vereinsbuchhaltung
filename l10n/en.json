@@ -5077,7 +5077,6 @@
         "Name, Anschrift und Steuernummer des Vereins stehen auf Rechnungen und Zuwendungsbestätigungen. Für Rechnungen sind Name und Anschrift sowie die Steuernummer oder USt-IdNr. Pflicht (§ 14 Abs. 4 UStG). Den Vereinsnamen pflegen Sie oben in der Karte „Vereinsname“.": "The club's name, address and tax number appear on invoices and donation receipts. For invoices, the name and address as well as the tax number or VAT ID are mandatory (section 14 (4) UStG). You maintain the club name above in the \"Club name\" card.",
         "Name und Anschrift des Vereins fehlen noch; ohne sie stellt die App keine Zuwendungsbestätigung aus.": "The club's name and address are still missing; without them the app does not issue donation receipts.",
         "Erweitert": "Advanced",
-        "Eigener Hinweistext zur Steuer, BIC": "Custom tax note, BIC",
         "E-Rechnung": "E-invoice",
         "Eingeschaltet: {list}": "Switched on: {list}",
         "Zahlungsreferenz und E-Rechnung beim Festschreiben, beide aus": "Payment reference and e-invoice on finalising, both off",
@@ -5228,7 +5227,13 @@
             "One column of an earlier period is hidden.",
             "%n columns of earlier periods are hidden."
         ],
-        "Neu: Finanzplan und Gliederungsbericht können das Ist aus einem Dimensionswert über alle Buchungszeiträume nehmen, etwa „Budgetjahr 2028“ – mit Aufstellung der Buchungen, die noch keinem Wert zugeordnet sind.": "New: the budget and the structured report can take their actuals from one dimension value across all posting periods, such as “Budget year 2028” – with a list of the postings not yet assigned to any value."
+        "Neu: Finanzplan und Gliederungsbericht können das Ist aus einem Dimensionswert über alle Buchungszeiträume nehmen, etwa „Budgetjahr 2028“ – mit Aufstellung der Buchungen, die noch keinem Wert zugeordnet sind.": "New: the budget and the structured report can take their actuals from one dimension value across all posting periods, such as “Budget year 2028” – with a list of the postings not yet assigned to any value.",
+        "Das gewählte Rabattkonto wurde nicht gefunden.": "The selected discount account was not found.",
+        "Das Rabattkonto muss ein Ertrags- oder Aufwandskonto sein, kein Geldkonto.": "The discount account must be an income or expense account, not a cash account.",
+        "Rabatt zu %s": "Discount on %s",
+        "Eigener Hinweistext zur Steuer, BIC, Rabattkonto": "Custom tax note, BIC, discount account",
+        "Rabattkonto (optional)": "Discount account (optional)",
+        "Mit einem Rabattkonto bucht die App bei jedem Zahlungseingang den Rabatt der Positionen zusätzlich um: Rabattkonto an Erlöskonto. Das Erlöskonto zeigt dann den vollen Preis, das Rabattkonto den gewährten Nachlass. Ohne Konto mindert der Rabatt wie bisher nur den Erlös. Zur Auswahl stehen Ertrags- und Aufwandskonten.": "With a discount account, the app additionally rebooks the line items' discount with every incoming payment: discount account to revenue account. The revenue account then shows the full price, the discount account the reduction granted. Without an account the discount only reduces the revenue, as before. Income and expense accounts are available."
     },
     "pluralForm": "nplurals=2; plural=(n != 1);"
 }

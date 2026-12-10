@@ -34,6 +34,19 @@ class InvoicePaymentMapper extends QBMapper {
 		return $this->findEntities($qb);
 	}
 
+	/**
+	 * Zahlungen, deren Rabatt-Begleitbuchung (#403) dieser Buchungssatz ist.
+	 *
+	 * @return InvoicePayment[]
+	 */
+	public function findByDiscountJournal(int $journalId): array {
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('*')->from($this->getTableName())
+			->where($qb->expr()->eq('discount_journal_id', $qb->createNamedParameter($journalId, IQueryBuilder::PARAM_INT)))
+			->orderBy('id', 'ASC');
+		return $this->findEntities($qb);
+	}
+
 	public function find(int $id): InvoicePayment {
 		$qb = $this->db->getQueryBuilder();
 		$qb->select('*')->from($this->getTableName())

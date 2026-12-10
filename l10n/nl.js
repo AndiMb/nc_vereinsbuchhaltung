@@ -5076,7 +5076,6 @@ OC.L10N.register("vereinsbuchhaltung", {
 	"Name, Anschrift und Steuernummer des Vereins stehen auf Rechnungen und Zuwendungsbestätigungen. Für Rechnungen sind Name und Anschrift sowie die Steuernummer oder USt-IdNr. Pflicht (§ 14 Abs. 4 UStG). Den Vereinsnamen pflegen Sie oben in der Karte „Vereinsname“.": "Naam, adres en belastingnummer van de vereniging staan op facturen en giftbevestigingen. Voor facturen zijn naam en adres en het belastingnummer of btw-id verplicht (§ 14 lid 4 UStG). De naam van de vereniging beheert u hierboven op de kaart “Naam van de vereniging”.",
 	"Name und Anschrift des Vereins fehlen noch; ohne sie stellt die App keine Zuwendungsbestätigung aus.": "Naam en adres van de vereniging ontbreken nog; zonder deze stelt de app geen giftbevestiging uit.",
 	"Erweitert": "Geavanceerd",
-	"Eigener Hinweistext zur Steuer, BIC": "Eigen belastingtekst, BIC",
 	"E-Rechnung": "E-factuur",
 	"Eingeschaltet: {list}": "Ingeschakeld: {list}",
 	"Zahlungsreferenz und E-Rechnung beim Festschreiben, beide aus": "Betalingsreferentie en e-factuur bij vastleggen, beide uit",
@@ -5227,5 +5226,11 @@ OC.L10N.register("vereinsbuchhaltung", {
 		"Eén kolom van een eerdere periode is verborgen.",
 		"%n kolommen van eerdere perioden zijn verborgen."
 	],
-	"Neu: Finanzplan und Gliederungsbericht können das Ist aus einem Dimensionswert über alle Buchungszeiträume nehmen, etwa „Budgetjahr 2028“ – mit Aufstellung der Buchungen, die noch keinem Wert zugeordnet sind.": "Nieuw: begroting en indelingsrapport kunnen het werkelijke bedrag uit één dimensiewaarde over alle boekingsperioden halen, zoals „Begrotingsjaar 2028” – met een overzicht van de boekingen die nog aan geen waarde zijn toegewezen."
+	"Neu: Finanzplan und Gliederungsbericht können das Ist aus einem Dimensionswert über alle Buchungszeiträume nehmen, etwa „Budgetjahr 2028“ – mit Aufstellung der Buchungen, die noch keinem Wert zugeordnet sind.": "Nieuw: begroting en indelingsrapport kunnen het werkelijke bedrag uit één dimensiewaarde over alle boekingsperioden halen, zoals „Begrotingsjaar 2028” – met een overzicht van de boekingen die nog aan geen waarde zijn toegewezen.",
+	"Das gewählte Rabattkonto wurde nicht gefunden.": "De gekozen kortingsrekening is niet gevonden.",
+	"Das Rabattkonto muss ein Ertrags- oder Aufwandskonto sein, kein Geldkonto.": "De kortingsrekening moet een opbrengsten- of kostenrekening zijn, geen geldrekening.",
+	"Rabatt zu %s": "Korting op %s",
+	"Eigener Hinweistext zur Steuer, BIC, Rabattkonto": "Eigen belastingtekst, BIC, kortingsrekening",
+	"Rabattkonto (optional)": "Kortingsrekening (optioneel)",
+	"Mit einem Rabattkonto bucht die App bei jedem Zahlungseingang den Rabatt der Positionen zusätzlich um: Rabattkonto an Erlöskonto. Das Erlöskonto zeigt dann den vollen Preis, das Rabattkonto den gewährten Nachlass. Ohne Konto mindert der Rabatt wie bisher nur den Erlös. Zur Auswahl stehen Ertrags- und Aufwandskonten.": "Met een kortingsrekening boekt de app bij elke ontvangen betaling de korting van de regels extra om: kortingsrekening aan opbrengstrekening. De opbrengstrekening toont dan de volle prijs, de kortingsrekening de verleende korting. Zonder rekening verlaagt de korting zoals voorheen alleen de opbrengst. Opbrengsten- en kostenrekeningen staan ter keuze."
 }, "nplurals=2; plural=(n != 1);");

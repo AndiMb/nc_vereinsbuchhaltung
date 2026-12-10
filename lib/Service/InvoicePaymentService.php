@@ -80,6 +80,7 @@ class InvoicePaymentService {
 			$this->assertWithinRemaining($item, $amount);
 
 			$parts = $this->ledger->allocate($invoice, $amount);
+			$discount = $this->ledger->discountParts($invoice, $item, $amount);
 			// Kostenstellen der Rechnungszeilen (Issue #332): je Erlöskonto anteilig.
 			// Der Schlüssel steht nur, wo es Anteile gibt – sonst wie zuvor.
 			$shares = $this->ledger->costCenterShares($invoice, $parts);
@@ -95,7 +96,8 @@ class InvoicePaymentService {
 			$journalId = (int)$tx->getJournalId();
 			$this->labelJournal($journalId, $invoice, $tx->getCounterparty());
 			$this->receipts?->linkToJournal($invoice, $journalId);
-			$this->ledger->record($invoice, $item, $amount, (int)$tx->getId(), $journalId, $parts, $this->actor());
+			$discountJournalId = $this->bookDiscount($invoice, $discount, (string)$tx->getBookingDate(), $tx->getCounterparty());
+			$this->ledger->record($invoice, $item, $amount, (int)$tx->getId(), $journalId, $parts, $this->actor(), $discountJournalId, $discount['parts'] ?? []);
 
 			$this->audit->log('Rechnung bezahlt (Bankumsatz)', 'invoice', $invoiceId, [
 				'number' => $invoice->getNumber(),
@@ -134,6 +136,7 @@ class InvoicePaymentService {
 			$this->assertWithinRemaining($item, $amount);
 
 			$parts = $this->ledger->allocate($invoice, $amount);
+			$discount = $this->ledger->discountParts($invoice, $item, $amount);
 			$lines = [['accountId' => $cashAccountId, 'debitCents' => $amount, 'creditCents' => 0]];
 			$shares = $this->ledger->costCenterShares($invoice, $parts);
 			foreach ($parts as $accountId => $cents) {
@@ -150,7 +153,8 @@ class InvoicePaymentService {
 				$invoice->getNumber(),
 				$lines,
 			);
-			$this->ledger->record($invoice, $item, $amount, null, (int)$journal->getId(), $parts, $this->actor());
+			$discountJournalId = $this->bookDiscount($invoice, $discount, $date, null);
+			$this->ledger->record($invoice, $item, $amount, null, (int)$journal->getId(), $parts, $this->actor(), $discountJournalId, $discount['parts'] ?? []);
 			$this->receipts?->linkToJournal($invoice, (int)$journal->getId());
 			$this->audit->log('Rechnung bezahlt (Barzahlung)', 'invoice', $invoiceId, [
 				'number' => $invoice->getNumber(),
@@ -180,10 +184,55 @@ class InvoicePaymentService {
 			} elseif ($payment->getJournalId() !== null) {
 				$this->journals->deleteBooking($payment->getJournalId(), Application::BOOK);
 			} else {
-				$this->ledger->revert($payment);
+				$companion = $this->ledger->revert($payment);
+				if ($companion !== null) {
+					$this->journals->deleteBooking($companion, Application::BOOK);
+				}
 			}
 			$this->audit->log('Rechnungszahlung zurückgenommen', 'invoice', $invoiceId, ['amount' => $payment->getAmountCents() / 100]);
 		});
+	}
+
+	/**
+	 * Bucht den Rabatt der Positionen um: Rabattkonto an Erlöskonten (#403).
+	 * Die Zahlung selbst bleibt „Geldkonto an Erlöskonto" über den gezahlten
+	 * Betrag; mit dieser Begleitbuchung zeigt das Erlöskonto den vollen Preis
+	 * und das Rabattkonto den Nachlass.
+	 *
+	 * Gibt es das eingestellte Konto nicht mehr oder ist es stillgelegt,
+	 * entfällt die Begleitbuchung. Die Zahlung soll daran nicht scheitern, sie
+	 * kommt auch aus dem Import.
+	 *
+	 * @param array{accountId: int, parts: array<int, int>}|null $discount aus {@see InvoicePaymentLedger::discountParts()}
+	 * @return int|null der Buchungssatz, oder null, wenn nichts umzubuchen war
+	 */
+	private function bookDiscount(Invoice $invoice, ?array &$discount, string $date, ?string $counterparty): ?int {
+		if ($discount === null) {
+			return null;
+		}
+		try {
+			$account = $this->accounts->find($discount['accountId'], Application::BOOK);
+		} catch (DoesNotExistException) {
+			$account = null;
+		}
+		if ($account === null || !$account->getActive() || $account->getIsBank()) {
+			$discount = null;
+			return null;
+		}
+		$shares = $this->ledger->discountCostCenterShares($invoice, $discount['accountId'], $discount['parts']);
+		$withShares = static fn (array $line): array => isset($shares[$line['accountId']]) ? $line + ['allocations' => $shares[$line['accountId']]] : $line;
+		$lines = [$withShares(['accountId' => $discount['accountId'], 'debitCents' => array_sum($discount['parts']), 'creditCents' => 0])];
+		foreach ($discount['parts'] as $accountId => $cents) {
+			$lines[] = $withShares(['accountId' => $accountId, 'debitCents' => 0, 'creditCents' => $cents]);
+		}
+		$journal = $this->journals->createBookingLines(
+			Application::BOOK,
+			$date,
+			mb_substr($this->msg('Rabatt zu %s', [$this->description($invoice, $counterparty)]), 0, 255),
+			$invoice->getNumber() !== null ? mb_substr($invoice->getNumber(), 0, 64) : null,
+			$lines,
+		);
+		return (int)$journal->getId();
 	}
 
 	private function assertPayable(Invoice $invoice): void {

@@ -190,7 +190,7 @@
 					@toggle="taxMoreOpen = $event.target.open">
 					<summary>
 						<strong>{{ t('Erweitert') }}</strong>
-						<span class="vbh-hint">{{ t('Eigener Hinweistext zur Steuer, BIC') }}</span>
+						<span class="vbh-hint">{{ t('Eigener Hinweistext zur Steuer, BIC, Rabattkonto') }}</span>
 					</summary>
 					<div class="vbh-form">
 						<label class="vbh-grow">{{ t('Standard-Hinweistext zur Steuer (optional)') }}
@@ -200,6 +200,17 @@
 							<input v-model="form.invoice_bic" class="vbh-short" maxlength="11">
 						</label>
 					</div>
+					<div class="vbh-form">
+						<label class="vbh-grow">{{ t('Rabattkonto (optional)') }}
+							<select v-model="form.invoice_discount_account" data-testid="settings-invoice-discount-account">
+								<option :value="null">{{ t('– kein Konto –') }}</option>
+								<option v-for="a in discountAccounts" :key="a.id" :value="a.id">{{ a.number }} {{ a.name }}</option>
+							</select>
+						</label>
+					</div>
+					<p class="vbh-hint">
+						{{ t('Mit einem Rabattkonto bucht die App bei jedem Zahlungseingang den Rabatt der Positionen zusätzlich um: Rabattkonto an Erlöskonto. Das Erlöskonto zeigt dann den vollen Preis, das Rabattkonto den gewährten Nachlass. Ohne Konto mindert der Rabatt wie bisher nur den Erlös. Zur Auswahl stehen Ertrags- und Aufwandskonten.') }}
+					</p>
 				</details>
 				<p v-if="taxError" class="vbh-hint vbh-hint--error" role="alert">
 					{{ taxError }}
@@ -387,6 +398,7 @@ const KEYS = [
 	'invoice_bic',
 	'invoice_vat_account_19',
 	'invoice_vat_account_7',
+	'invoice_discount_account',
 	'invoice_rate_zweckbetrieb',
 	'invoice_rate_wirtschaftlich',
 	'invoice_folder',
@@ -456,6 +468,8 @@ export default {
 
 		bankAccounts() { return this.accounts.filter((a) => a.isBank && a.iban) },
 		vatAccounts() { return this.accounts.filter((a) => !a.isBank && a.active && ['liability', 'income'].includes(a.type)) },
+		/** Rabattkonto (#403): Erlösschmälerung oder Aufwand; das gewählte bleibt sichtbar, auch wenn es stillgelegt ist. */
+		discountAccounts() { return this.accounts.filter((a) => !a.isBank && ['income', 'expense'].includes(a.type) && (a.active || a.id === this.form.invoice_discount_account)) },
 		/**
 		 * Wo sich die fehlende IBAN eintragen lässt (Issue #215), wie
 		 * InvoiceBankAccountService::fix(): das Konto des SEPA-Einzugs, sonst das einzige
@@ -491,7 +505,7 @@ export default {
 	methods: {
 		apply(data) {
 			this.form = this.normalize(data)
-			this.taxMoreOpen = !!(String(this.form.invoice_default_exemption_text).trim() || String(this.form.invoice_bic).trim())
+			this.taxMoreOpen = !!(String(this.form.invoice_default_exemption_text).trim() || String(this.form.invoice_bic).trim() || this.form.invoice_discount_account)
 			this.defaults = data.invoice_default_texts || {}
 		},
 
@@ -502,6 +516,7 @@ export default {
 			form.invoice_account_id = data.invoice_account_id ?? null
 			form.invoice_vat_account_19 = data.invoice_vat_account_19 ?? null
 			form.invoice_vat_account_7 = data.invoice_vat_account_7 ?? null
+			form.invoice_discount_account = data.invoice_discount_account ?? null
 			form.invoice_rate_zweckbetrieb = data.invoice_rate_zweckbetrieb ?? 700
 			form.invoice_rate_wirtschaftlich = data.invoice_rate_wirtschaftlich ?? 1900
 			form.invoice_default_due_days = data.invoice_default_due_days ?? 14
@@ -543,7 +558,7 @@ export default {
 		saveModule() { return this.store(['invoice_module_active', 'invoice_auto_assign', 'invoice_einvoice_auto', 'invoice_rf_reference'], 'stateError') },
 
 		saveTax() {
-			return this.store(['invoice_tax_mode', 'invoice_vat_account_19', 'invoice_vat_account_7', 'invoice_rate_zweckbetrieb', 'invoice_rate_wirtschaftlich', 'invoice_default_due_days', 'invoice_due_basis', 'invoice_default_exemption_text', 'invoice_account_id', 'invoice_bic', 'invoice_payment_terms', 'invoice_note_head', 'invoice_note_foot', 'invoice_folder'], 'taxError')
+			return this.store(['invoice_tax_mode', 'invoice_vat_account_19', 'invoice_vat_account_7', 'invoice_discount_account', 'invoice_rate_zweckbetrieb', 'invoice_rate_wirtschaftlich', 'invoice_default_due_days', 'invoice_due_basis', 'invoice_default_exemption_text', 'invoice_account_id', 'invoice_bic', 'invoice_payment_terms', 'invoice_note_head', 'invoice_note_foot', 'invoice_folder'], 'taxError')
 		},
 
 		saveDunning() {
