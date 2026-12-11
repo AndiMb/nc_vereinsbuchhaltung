@@ -12,6 +12,10 @@ use OCP\AppFramework\Db\Entity;
  * `{MM}` (Monat) und `{NNNN}` (Zähler, Länge über `padding`), z. B.
  * `RE-{JJJJ}-{NNNN}`. Der Zähler beginnt jährlich, monatlich oder nie neu.
  *
+ * `nextNo` gehört zum Zeitraum `counterKey` (dem der zuletzt vergebenen
+ * Nummer). Die Stände anderer, schon benutzter Zeiträume stehen in
+ * `periodCounters` (#392), damit etwa 2026 und 2027 nebeneinander laufen.
+ *
  * @method string getKind()
  * @method void setKind(string $kind)
  * @method string getPrefixPattern()
@@ -26,6 +30,8 @@ use OCP\AppFramework\Db\Entity;
  * @method void setCounterKey(?string $counterKey)
  * @method string|null getLastIssuedAt()
  * @method void setLastIssuedAt(?string $lastIssuedAt)
+ * @method string|null getPeriodCounters()
+ * @method void setPeriodCounters(?string $periodCounters)
  */
 class NumberRange extends Entity implements \JsonSerializable {
 	public const KIND_INVOICE = 'rechnung';
@@ -50,10 +56,24 @@ class NumberRange extends Entity implements \JsonSerializable {
 	protected $nextNo = 1;
 	protected $counterKey;
 	protected $lastIssuedAt;
+	/** JSON: Zeitraum (`2026`, `2026-11`) => nächster Zählerstand. */
+	protected $periodCounters;
 
 	public function __construct() {
 		$this->addType('padding', 'integer');
 		$this->addType('nextNo', 'integer');
+	}
+
+	/** @return array<string, int> Zeitraum => nächster Zählerstand, ohne den laufenden Zeitraum */
+	public function periodCountersMap(): array {
+		$raw = json_decode((string)$this->periodCounters, true);
+		$map = [];
+		foreach (is_array($raw) ? $raw : [] as $key => $no) {
+			if (is_int($no) && $no >= 1) {
+				$map[(string)$key] = $no;
+			}
+		}
+		return $map;
 	}
 
 	public function jsonSerialize(): array {

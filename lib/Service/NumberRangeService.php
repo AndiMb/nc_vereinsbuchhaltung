@@ -29,10 +29,14 @@ use OCP\IL10N;
  * jede doppelte Vergabe.
  *
  * Neubeginn: Steht der Zähler auf `yearly` (`monthly`), beginnt er mit dem
- * ersten Rechnungsdatum eines neuen Jahres (Monats) wieder bei 1. Der Zähler
- * gehört zum Zeitraum der zuletzt vergebenen Nummer; eine nachträglich
- * ausgestellte Rechnung mit Datum davor würde den Kreis zurückdrehen. Deshalb
- * lehnt {@see issue()} ein Datum ab, das vor dem Zeitraum des Zählers liegt.
+ * ersten Datum eines neuen Jahres (Monats) wieder bei 1. Der Zähler gehört zum
+ * Zeitraum der zuletzt vergebenen Nummer. Wechselt der Zeitraum, merkt sich
+ * der Kreis den Stand des bisherigen (`periodCounters`, #392) und setzt ihn
+ * fort, sobald wieder ein Datum aus diesem Zeitraum kommt. So laufen die
+ * Nummern zweier Jahre nebeneinander, etwa wenn die Rechnungsnummer dem
+ * Leistungsjahr folgt ({@see Invoice\InvoiceNumberDate}). Ein Datum vor dem
+ * Zeitraum des Zählers, zu dem kein Stand bekannt ist, lehnt {@see issue()}
+ * ab: dort begänne der Zähler bei 1 und vergäbe alte Nummern noch einmal.
  */
 class NumberRangeService {
 
@@ -128,27 +132,32 @@ class NumberRangeService {
 	 * Vergibt die nächste Nummer. Muss in der Transaktion der Festschreibung
 	 * laufen.
 	 *
+	 * @param bool $byServiceDate Ob `$date` das Leistungsdatum statt des Rechnungsdatums ist (nur für die Fehlermeldung)
 	 * @return array{number: string, rangeId: int}
-	 * @throws \InvalidArgumentException wenn das Datum vor dem Jahr der zuletzt vergebenen Nummer liegt
+	 * @throws \InvalidArgumentException wenn das Datum vor dem Zeitraum der zuletzt vergebenen Nummer liegt und dazu kein Zählerstand bekannt ist
 	 * @throws \RuntimeException wenn der Zähler trotz Wiederholungen nicht weiterkam
 	 */
-	public function issue(string $kind, \DateTimeInterface $date): array {
+	public function issue(string $kind, \DateTimeInterface $date, bool $byServiceDate = false): array {
 		for ($attempt = 1; $attempt <= self::MAX_ATTEMPTS; $attempt++) {
 			$range = $this->ensure($kind);
 			$key = self::periodKey($range->getResetMode(), $date);
 			$counterKey = $range->getCounterKey();
-			if ($counterKey !== null && $key !== self::KEY_ALL && $counterKey !== self::KEY_ALL) {
+			$next = self::resolve($range, $key);
+			if ($next === null) {
 				// Bei gewechselter Regel (Jahr ↔ Monat) zählt der gemeinsame Teil, also das Jahr.
-				$len = min(strlen($key), strlen($counterKey));
-				if (substr($key, 0, $len) < substr($counterKey, 0, $len)) {
-					throw new \InvalidArgumentException($len > 4
-						? $this->msg('Das Rechnungsdatum liegt vor dem Monat der zuletzt vergebenen Rechnungsnummer (%s). Bitte ein Datum ab diesem Monat wählen.', [substr($counterKey, 5, 2) . '/' . substr($counterKey, 0, 4)])
-						: $this->msg('Das Rechnungsdatum liegt vor dem Jahr der zuletzt vergebenen Rechnungsnummer (%s). Bitte ein Datum ab diesem Jahr wählen.', [substr($counterKey, 0, 4)]));
+				$monthly = min(strlen($key), strlen((string)$counterKey)) > 4;
+				$period = $monthly ? substr((string)$counterKey, 5, 2) . '/' . substr((string)$counterKey, 0, 4) : substr((string)$counterKey, 0, 4);
+				if ($byServiceDate) {
+					throw new \InvalidArgumentException($this->msg('Das Leistungsdatum liegt vor dem Zeitraum der zuletzt vergebenen Rechnungsnummer (%s), und für die Zeit davor ist kein Zählerstand bekannt. Bitte die Rechnungsnummer in den Einstellungen vorübergehend nach dem Rechnungsdatum vergeben.', [$period]));
 				}
+				throw new \InvalidArgumentException($monthly
+					? $this->msg('Das Rechnungsdatum liegt vor dem Monat der zuletzt vergebenen Rechnungsnummer (%s). Bitte ein Datum ab diesem Monat wählen.', [$period])
+					: $this->msg('Das Rechnungsdatum liegt vor dem Jahr der zuletzt vergebenen Rechnungsnummer (%s). Bitte ein Datum ab diesem Jahr wählen.', [$period]));
 			}
-			$no = self::startNo($range, $key);
+			$no = $next['no'];
 			$issuedAt = (new \DateTimeImmutable())->format(\DateTimeInterface::ATOM); // UTC-Zeitstempel (#263)
-			if ($this->mapper->advance((int)$range->getId(), $range->getNextNo(), $no + 1, $key, $issuedAt)) {
+			$counters = $next['counters'] === [] ? null : (json_encode($next['counters']) ?: null);
+			if ($this->mapper->advance((int)$range->getId(), $range->getNextNo(), $counterKey, $no + 1, $key, $counters, $issuedAt)) {
 				return [
 					'number' => self::format($range->getPrefixPattern(), $date, $no),
 					'rangeId' => (int)$range->getId(),
@@ -161,8 +170,8 @@ class NumberRangeService {
 	/** Die Nummer, die {@see issue()} jetzt vergäbe, ohne den Zähler zu verändern. */
 	public function peek(string $kind, \DateTimeInterface $date): string {
 		$range = $this->ensure($kind);
-		$no = self::startNo($range, self::periodKey($range->getResetMode(), $date));
-		return self::format($range->getPrefixPattern(), $date, $no);
+		$next = self::resolve($range, self::periodKey($range->getResetMode(), $date));
+		return self::format($range->getPrefixPattern(), $date, $next['no'] ?? 1);
 	}
 
 	/** Zeitraum, zu dem der Zähler gehört: `2026`, `2026-11` oder `all`. */
@@ -175,23 +184,48 @@ class NumberRangeService {
 	}
 
 	/**
-	 * Zählerstand für eine Nummer im Zeitraum `$key`. Beginnt ein neuer Zeitraum,
-	 * startet der Zähler bei 1. Ist der Zähler noch unbenutzt (kein Schlüssel),
-	 * gilt ein vom Verwalter gesetzter Startwert.
+	 * Zählerstand für eine Nummer im Zeitraum `$key` und die Stände der übrigen
+	 * Zeiträume danach.
 	 *
-	 * Wurde die Regel zwischen jährlich und monatlich gewechselt, überlappen sich
-	 * altes und neues Format (`2026` und `2026-11`): dann läuft der Zähler weiter,
-	 * statt bei 1 zu beginnen. Sonst vergäbe ein Muster wie `RE-{JJJJ}{MM}-{NNNN}`
-	 * nach dem Wechsel eine schon ausgestellte Nummer ein zweites Mal.
+	 * - Derselbe Zeitraum wie der des Zählers, oder der Zähler ist noch
+	 *   unbenutzt (dann gilt ein vom Verwalter gesetzter Startwert): der Zähler
+	 *   läuft weiter.
+	 * - Wurde die Regel zwischen jährlich und monatlich gewechselt, überlappen
+	 *   sich altes und neues Format (`2026` und `2026-11`): auch dann läuft der
+	 *   Zähler weiter, statt bei 1 zu beginnen. Sonst vergäbe ein Muster wie
+	 *   `RE-{JJJJ}{MM}-{NNNN}` nach dem Wechsel eine schon ausgestellte Nummer
+	 *   ein zweites Mal.
+	 * - Ein anderer Zeitraum: der bisherige Stand wird gemerkt. Der neue setzt
+	 *   seinen gemerkten Stand fort oder beginnt bei 1. Liegt er vor dem
+	 *   Zeitraum des Zählers und ist kein Stand gemerkt, gibt es keine Nummer
+	 *   (`null`).
+	 *
+	 * @return array{no: int, counters: array<string, int>}|null
 	 */
-	private static function startNo(NumberRange $range, string $key): int {
+	private static function resolve(NumberRange $range, string $key): ?array {
 		$counterKey = $range->getCounterKey();
+		$counters = $range->periodCountersMap();
 		if ($counterKey === null || $counterKey === $key) {
-			return $range->getNextNo();
+			return ['no' => $range->getNextNo(), 'counters' => $counters];
 		}
-		$overlaps = $key !== self::KEY_ALL && $counterKey !== self::KEY_ALL
-			&& (str_starts_with($key, $counterKey) || str_starts_with($counterKey, $key));
-		return $overlaps ? $range->getNextNo() : 1;
+		if ($key === self::KEY_ALL || $counterKey === self::KEY_ALL) {
+			return ['no' => 1, 'counters' => $counters];
+		}
+		if (str_starts_with($key, $counterKey) || str_starts_with($counterKey, $key)) {
+			return ['no' => $range->getNextNo(), 'counters' => $counters];
+		}
+		$known = $counters[$key] ?? null;
+		if ($known === null) {
+			// Bei gewechselter Regel (Jahr ↔ Monat) zählt der gemeinsame Teil, also das Jahr.
+			$len = min(strlen($key), strlen($counterKey));
+			if (substr($key, 0, $len) < substr($counterKey, 0, $len)) {
+				return null;
+			}
+		}
+		unset($counters[$key]);
+		$counters[$counterKey] = $range->getNextNo();
+		ksort($counters);
+		return ['no' => $known ?? 1, 'counters' => $counters];
 	}
 
 	public static function format(string $pattern, \DateTimeInterface $date, int $no): string {

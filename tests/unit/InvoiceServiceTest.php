@@ -60,6 +60,7 @@ class InvoiceServiceTest extends TestCase {
 	private array $config = [];
 	private bool $claimSucceeds = true;
 	private int $nextNumber = 1;
+	private bool $issuedByServiceDate = false;
 	private ?CostCenterDefaults $costCenterDefaults = null;
 	private ?DimensionDefaults $dimensionDefaults = null;
 
@@ -177,7 +178,8 @@ class InvoiceServiceTest extends TestCase {
 		});
 
 		$numbers = $this->createMock(NumberRangeService::class);
-		$numbers->method('issue')->willReturnCallback(function (string $kind, \DateTimeInterface $date): array {
+		$numbers->method('issue')->willReturnCallback(function (string $kind, \DateTimeInterface $date, bool $byServiceDate = false): array {
+			$this->issuedByServiceDate = $byServiceDate;
 			return ['number' => sprintf('RE-%s-%04d', $date->format('Y'), $this->nextNumber++), 'rangeId' => 1];
 		});
 
@@ -525,6 +527,35 @@ class InvoiceServiceTest extends TestCase {
 
 		$this->assertSame('2026-04-01', $issued->getIssueDate());
 		$this->assertSame('RE-2026-0001', $issued->getNumber());
+	}
+
+	public function testRechnungsnummerFolgtAufWunschDemLeistungsjahr(): void {
+		$s = $this->service();
+		$this->config['invoice_number_basis'] = 'delivery';
+
+		// Auftritt im Januar 2027, berechnet im November 2026 (#392).
+		$invoice = $s->createDraft($this->draftData(['issueDate' => '2026-11-20', 'deliveryDate' => '2027-01-15']));
+		$issued = $s->issue((int)$invoice->getId());
+		$this->assertSame('RE-2027-0001', $issued->getNumber());
+		$this->assertSame('2026-11-20', $issued->getIssueDate(), 'Das Rechnungsdatum bleibt, wie es eingegeben wurde.');
+		$this->assertTrue($this->issuedByServiceDate);
+
+		// Leistungszeitraum: sein Beginn zählt.
+		$invoice = $s->createDraft($this->draftData(['issueDate' => '2027-02-01', 'deliveryDate' => null, 'periodStart' => '2026-12-28', 'periodEnd' => '2027-01-03']));
+		$this->assertSame('RE-2026-0002', $s->issue((int)$invoice->getId())->getNumber());
+
+		// Leistung und Rechnung am selben Tag: kein Unterschied zum Rechnungsdatum.
+		$invoice = $s->createDraft($this->draftData(['issueDate' => '2027-02-01', 'deliveryDate' => '2027-02-01']));
+		$this->assertSame('RE-2027-0003', $s->issue((int)$invoice->getId())->getNumber());
+		$this->assertFalse($this->issuedByServiceDate);
+	}
+
+	public function testOhneEinstellungFolgtDieRechnungsnummerDemRechnungsdatum(): void {
+		$s = $this->service();
+
+		$invoice = $s->createDraft($this->draftData(['issueDate' => '2026-11-20', 'deliveryDate' => '2027-01-15']));
+
+		$this->assertSame('RE-2026-0001', $s->issue((int)$invoice->getId())->getNumber());
 	}
 
 	public function testFestgeschriebeneRechnungIstUnveraenderlich(): void {

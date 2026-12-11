@@ -22,6 +22,7 @@ use OCA\Vereinsbuchhaltung\Exception\InvoiceNotIssuableException;
 use OCA\Vereinsbuchhaltung\Service\CostCenter\CostCenterDefaults;
 use OCA\Vereinsbuchhaltung\Service\CostCenter\DimensionDefaults;
 use OCA\Vereinsbuchhaltung\Service\Invoice\InvoiceDueDate;
+use OCA\Vereinsbuchhaltung\Service\Invoice\InvoiceNumberDate;
 use OCA\Vereinsbuchhaltung\Service\Text\Utf8;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\IL10N;
@@ -392,7 +393,10 @@ class InvoiceService {
 				throw new ConflictException($this->msg('Die Rechnung wurde gerade von jemand anderem festgeschrieben.'));
 			}
 
-			$issued = $this->numbers->issue($invoice->getKind(), new \DateTimeImmutable($date));
+			// Jahr und Monat der Nummer folgen dem Rechnungsdatum oder, je nach
+			// Einstellung, dem Leistungszeitpunkt (#392).
+			$numberDate = InvoiceNumberDate::forInvoice($invoice, $date, $this->settings->numberBasis());
+			$issued = $this->numbers->issue($invoice->getKind(), new \DateTimeImmutable($numberDate), $numberDate !== $date);
 			$dueDate = $invoice->getDueDate();
 			if ($dueDate === null) {
 				$dueDate = InvoiceDueDate::forInvoice($invoice, $date, $this->settings->defaultDueDays(), $this->settings->dueBasis());
