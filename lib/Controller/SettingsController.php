@@ -615,6 +615,22 @@ class SettingsController extends Controller {
 			}
 			$this->invoiceSettings->setVatAccountId($vatKey, $vatAccountId);
 		}
+		// Rabattkonto (#403): ein Ertrags- oder Aufwandskonto, kein Geldkonto.
+		if (array_key_exists(InvoiceSettings::SETTING_DISCOUNT_ACCOUNT, $params)) {
+			$discountParam = $params[InvoiceSettings::SETTING_DISCOUNT_ACCOUNT];
+			$discountAccountId = $discountParam !== null && $discountParam !== '' ? (int)$discountParam : null;
+			if ($discountAccountId !== null) {
+				try {
+					$discountAccount = $this->accountMapper->find($discountAccountId, $this->userId());
+				} catch (DoesNotExistException) {
+					return new DataResponse(['message' => $this->l10n->t('Das gewählte Rabattkonto wurde nicht gefunden.')], Http::STATUS_BAD_REQUEST);
+				}
+				if ($discountAccount->getIsBank() || !in_array($discountAccount->getType(), ['income', 'expense'], true)) {
+					return new DataResponse(['message' => $this->l10n->t('Das Rabattkonto muss ein Ertrags- oder Aufwandskonto sein, kein Geldkonto.')], Http::STATUS_BAD_REQUEST);
+				}
+			}
+			$this->invoiceSettings->setDiscountAccountId($discountAccountId);
+		}
 		$invoiceError = $this->invoiceSettings->update($params);
 		if ($invoiceError !== null) {
 			return new DataResponse(['message' => $invoiceError], Http::STATUS_BAD_REQUEST);

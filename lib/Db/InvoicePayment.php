@@ -10,6 +10,9 @@ use OCP\AppFramework\Db\Entity;
  * Eine Zahlung zu einer Rechnung. `parts` hält die Aufteilung auf die
  * Erlöskonten als JSON `{"<Konto-ID>": <Cent>}`.
  *
+ * Ist ein Rabattkonto eingestellt (#403), gehört zur Zahlung eine
+ * Begleitbuchung „Rabattkonto an Erlöskonto" (`discountJournalId`);
+ * `discountParts` hält, wie viel Rabatt sie je Erlöskonto umgebucht hat.
  * Stammt die Zahlung aus dem Guthaben einer stornierten Rechnung (#398), nennt
  * `sourceInvoiceId` diese Rechnung und `sourceParts`, wie viel dabei von
  * welchem ihrer Konten kam.
@@ -26,6 +29,10 @@ use OCP\AppFramework\Db\Entity;
  * @method void setAmountCents(int $amountCents)
  * @method string|null getParts()
  * @method void setParts(?string $parts)
+ * @method int|null getDiscountJournalId()
+ * @method void setDiscountJournalId(?int $discountJournalId)
+ * @method string|null getDiscountParts()
+ * @method void setDiscountParts(?string $discountParts)
  * @method int|null getSourceInvoiceId()
  * @method void setSourceInvoiceId(?int $sourceInvoiceId)
  * @method string|null getSourceParts()
@@ -42,6 +49,8 @@ class InvoicePayment extends Entity implements \JsonSerializable {
 	protected $journalId;
 	protected $amountCents = 0;
 	protected $parts;
+	protected $discountJournalId;
+	protected $discountParts;
 	protected $createdAt;
 	protected $createdBy;
 	protected $sourceInvoiceId;
@@ -55,6 +64,7 @@ class InvoicePayment extends Entity implements \JsonSerializable {
 		$this->addType('openItemId', 'integer');
 		$this->addType('bankTxId', 'integer');
 		$this->addType('journalId', 'integer');
+		$this->addType('discountJournalId', 'integer');
 		$this->addType('amountCents', 'integer');
 		$this->addType('sourceInvoiceId', 'integer');
 	}
@@ -73,7 +83,17 @@ class InvoicePayment extends Entity implements \JsonSerializable {
 
 	/** @return array<int, int> Konto-ID => Cent */
 	public function partsMap(): array {
-		$data = $this->parts !== null ? json_decode($this->parts, true) : null;
+		return self::decodeParts($this->parts);
+	}
+
+	/** @return array<int, int> Erlöskonto-ID => umgebuchter Rabatt in Cent */
+	public function discountPartsMap(): array {
+		return self::decodeParts($this->discountParts);
+	}
+
+	/** @return array<int, int> */
+	private static function decodeParts(?string $json): array {
+		$data = $json !== null ? json_decode($json, true) : null;
 		$out = [];
 		if (is_array($data)) {
 			foreach ($data as $accountId => $cents) {
@@ -89,6 +109,8 @@ class InvoicePayment extends Entity implements \JsonSerializable {
 			'invoiceId' => $this->invoiceId,
 			'bankTxId' => $this->bankTxId,
 			'journalId' => $this->journalId,
+			'discountJournalId' => $this->discountJournalId,
+			'discountCents' => array_sum($this->discountPartsMap()),
 			'amountCents' => $this->amountCents,
 			'createdAt' => $this->createdAt,
 			'createdBy' => $this->createdBy,

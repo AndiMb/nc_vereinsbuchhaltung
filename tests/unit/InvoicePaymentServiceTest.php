@@ -85,8 +85,9 @@ class InvoicePaymentServiceTest extends TestCase {
 			}
 			$a = new Account();
 			$a->setId($id);
-			$a->setIsBank($cashAccountIsBank);
-			$a->setActive(true);
+			// 60: ein Rabattkonto, 61: ein stillgelegtes (#403).
+			$a->setIsBank(in_array($id, [60, 61], true) ? false : $cashAccountIsBank);
+			$a->setActive($id !== 61);
 			return $a;
 		});
 		return new InvoicePaymentService(
@@ -296,6 +297,69 @@ class InvoicePaymentServiceTest extends TestCase {
 		$s->payManually(1, '2026-03-10', 3);
 	}
 
+	/** Issue #403: der Rabatt der Positionen wird in einer Begleitbuchung auf das Rabattkonto umgebucht. */
+	public function testBankzahlungBuchtDenRabattInEinerBegleitbuchungUm(): void {
+		$s = $this->service();
+		$tx = $this->tx(8000);
+		$tx->setBookingDate('2026-03-10');
+		$this->item->setAmountCents(8000);
+		$this->ledger->method('allocate')->willReturn([10 => 8000]);
+		$this->ledger->method('discountParts')->willReturn(['accountId' => 60, 'parts' => [10 => 2000]]);
+		$this->ledger->method('discountCostCenterShares')->with($this->invoice, 60, [10 => 2000])
+			->willReturn([10 => [['costCenterId' => 3, 'amountCents' => 2000]]]);
+		$this->booking->method('assignParts')->willReturnCallback(function (BankTransaction $t): BankTransaction {
+			$t->setJournalId(55);
+			return $t;
+		});
+		$companion = new Journal();
+		$companion->setId(56);
+		$this->journals->expects($this->once())->method('createBookingLines')
+			->with('__verein__', '2026-03-10', 'Rabatt zu Rechnung RE-2026-0001 – Max Zahler', 'RE-2026-0001', [
+				['accountId' => 60, 'debitCents' => 2000, 'creditCents' => 0],
+				['accountId' => 10, 'debitCents' => 0, 'creditCents' => 2000, 'allocations' => [['costCenterId' => 3, 'amountCents' => 2000]]],
+			])
+			->willReturn($companion);
+		$this->ledger->expects($this->once())->method('record')
+			->with($this->invoice, $this->item, 8000, 7, 55, [10 => 8000], $this->anything(), 56, [10 => 2000]);
+
+		$s->payFromBankTransaction($tx, 1);
+	}
+
+	public function testBarzahlungBuchtDenRabattAmSelbenTagUm(): void {
+		$s = $this->service();
+		$this->ledger->method('allocate')->willReturn([10 => 10000]);
+		$this->ledger->method('discountParts')->willReturn(['accountId' => 60, 'parts' => [10 => 1500, 11 => 500]]);
+		$companion = new Journal();
+		$companion->setId(56);
+		$calls = [];
+		$this->journals->method('createBookingLines')->willReturnCallback(function (string $user, string $date, string $text, ?string $ref, array $lines) use (&$calls, $companion): Journal {
+			$calls[] = [$date, $text, $lines];
+			return count($calls) === 1 ? $this->journal : $companion;
+		});
+		$this->ledger->expects($this->once())->method('record')
+			->with($this->invoice, $this->item, 10000, null, 55, [10 => 10000], $this->anything(), 56, [10 => 1500, 11 => 500]);
+
+		$s->payManually(1, '2026-03-10', 2);
+
+		$this->assertCount(2, $calls);
+		$this->assertSame(['2026-03-10', 'Rabatt zu Rechnung RE-2026-0001 – Muster GmbH', [
+			['accountId' => 60, 'debitCents' => 2000, 'creditCents' => 0],
+			['accountId' => 10, 'debitCents' => 0, 'creditCents' => 1500],
+			['accountId' => 11, 'debitCents' => 0, 'creditCents' => 500],
+		]], $calls[1]);
+	}
+
+	public function testStillgelegtesRabattkontoLaesstDieZahlungOhneBegleitbuchungDurch(): void {
+		$s = $this->service();
+		$this->ledger->method('allocate')->willReturn([10 => 10000]);
+		$this->ledger->method('discountParts')->willReturn(['accountId' => 61, 'parts' => [10 => 2000]]);
+		$this->journals->expects($this->once())->method('createBookingLines')->willReturn($this->journal);
+		$this->ledger->expects($this->once())->method('record')
+			->with($this->invoice, $this->item, 10000, null, 55, [10 => 10000], $this->anything(), null, []);
+
+		$s->payManually(1, '2026-03-10', 2);
+	}
+
 	/** Issue #398: Fall aus #396 – 593,85 mit 7 % USt bezahlt, storniert, Ersatz über 555,00 ohne Steuer. */
 	public function testZahlungAusStornierterRechnungBuchtNurDenUnterschiedDerKonten(): void {
 		$s = $this->service();
@@ -328,6 +392,26 @@ class InvoicePaymentServiceTest extends TestCase {
 			->with($this->invoice, $this->item, 10000, null, null, [10 => 6000, 11 => 4000], $this->anything())
 			->willReturn(new InvoicePayment());
 		$this->ledger->expects($this->once())->method('markTransfer')->with($this->anything(), 2, [10 => 6000, 11 => 4000]);
+
+		$s->payFromInvoice(1, 2, '2026-12-10');
+	}
+
+	/** Mit Rabattkonto (#403) bekommt auch die übernommene Zahlung ihre Begleitbuchung, selbst ohne Umbuchung. */
+	public function testUebernommeneZahlungBuchtDenRabattDerNeuenRechnungUm(): void {
+		$s = $this->service();
+		$this->ledger->method('creditParts')->willReturn([10 => 10000]);
+		$this->ledger->method('allocate')->willReturn([10 => 10000]);
+		$this->ledger->method('discountParts')->willReturn(['accountId' => 60, 'parts' => [10 => 2000]]);
+		$this->journal->setId(77);
+		$this->journals->expects($this->once())->method('createBookingLines')
+			->with('__verein__', '2026-12-10', $this->stringContains('Rabatt'), $this->anything(), [
+				['accountId' => 60, 'debitCents' => 2000, 'creditCents' => 0],
+				['accountId' => 10, 'debitCents' => 0, 'creditCents' => 2000],
+			])
+			->willReturn($this->journal);
+		$this->ledger->expects($this->once())->method('record')
+			->with($this->invoice, $this->item, 10000, null, null, [10 => 10000], $this->anything(), 77, [10 => 2000])
+			->willReturn(new InvoicePayment());
 
 		$s->payFromInvoice(1, 2, '2026-12-10');
 	}

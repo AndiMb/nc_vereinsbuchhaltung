@@ -63,6 +63,8 @@ class InvoiceSettings {
 	/** Umsatzsteuerkonten je Satz (Konto-ID), nur bei Regelbesteuerung gebraucht. */
 	public const SETTING_VAT_ACCOUNT_19 = 'invoice_vat_account_19';
 	public const SETTING_VAT_ACCOUNT_7 = 'invoice_vat_account_7';
+	/** Konto für gewährte Rabatte (Konto-ID); leer: der Rabatt mindert nur den Erlös (Issue #403). */
+	public const SETTING_DISCOUNT_ACCOUNT = 'invoice_discount_account';
 	/** Vorgeschlagener Steuersatz (Basispunkte) je Sphäre des Erlöskontos. */
 	public const SETTING_RATE_ZWECKBETRIEB = 'invoice_rate_zweckbetrieb';
 	public const SETTING_RATE_WIRTSCHAFTLICH = 'invoice_rate_wirtschaftlich';
@@ -248,6 +250,24 @@ class InvoiceSettings {
 		return $id > 0 ? $id : null;
 	}
 
+	/**
+	 * Das Rabattkonto (#403): ist eines eingestellt, bucht jede Zahlung den
+	 * Rabatt der Positionen zusätzlich „Rabattkonto an Erlöskonto" um. Das
+	 * Erlöskonto zeigt dann den vollen Preis, das Rabattkonto den Nachlass.
+	 */
+	public function discountAccountId(): ?int {
+		$id = (int)$this->get(self::SETTING_DISCOUNT_ACCOUNT, '0');
+		return $id > 0 ? $id : null;
+	}
+
+	public function setDiscountAccountId(?int $accountId): void {
+		if ($accountId === null) {
+			$this->config->deleteKey(Application::APP_ID, self::SETTING_DISCOUNT_ACCOUNT);
+			return;
+		}
+		$this->config->setValueString(Application::APP_ID, self::SETTING_DISCOUNT_ACCOUNT, (string)$accountId);
+	}
+
 	public function setVatAccountId(string $key, ?int $accountId): void {
 		if (!in_array($key, [self::SETTING_VAT_ACCOUNT_19, self::SETTING_VAT_ACCOUNT_7], true)) {
 			throw new \InvalidArgumentException('Unbekanntes Umsatzsteuerkonto');
@@ -351,6 +371,7 @@ class InvoiceSettings {
 			self::SETTING_TAX_MODE => $this->taxMode(),
 			self::SETTING_VAT_ACCOUNT_19 => $this->vatAccountId(1900),
 			self::SETTING_VAT_ACCOUNT_7 => $this->vatAccountId(700),
+			self::SETTING_DISCOUNT_ACCOUNT => $this->discountAccountId(),
 			self::SETTING_RATE_ZWECKBETRIEB => $this->defaultRates()['zweckbetrieb'],
 			self::SETTING_RATE_WIRTSCHAFTLICH => $this->defaultRates()['wirtschaftlich'],
 			self::SETTING_EXEMPTION_TEXT => $this->get(self::SETTING_EXEMPTION_TEXT),

@@ -333,7 +333,7 @@ class BookingService {
 		$this->periods->assertOpen($userId, (string)$journal->getDate());
 		$periodId = (int)$journal->getPeriodId();
 		// Lief eine Rechnungszahlung über diesen Buchungssatz, wird sie zurückgenommen.
-		$this->invoicePayments?->revertForJournal($journal->getId());
+		$companions = $this->invoicePayments?->revertForJournal($journal->getId()) ?? [];
 		// Ebenso die Auszahlung einer Auslage; sie holt die Belege zurück, bevor sie mit der Buchung gehen.
 		$this->reimbursementPayments?->revertForJournal($journal->getId());
 		$this->attachmentStorage->deleteForJournal($journal->getId());
@@ -341,6 +341,10 @@ class BookingService {
 		$this->lineMapper->deleteByJournal($journal->getId());
 		$this->journalMapper->delete($journal);
 		$this->entryNumbers->renumberPeriod($userId, $periodId);
+		// Die Rabatt-Begleitbuchung der Zahlung geht mit (#403).
+		foreach ($companions as $companionId) {
+			$this->removeJournal($companionId, $userId);
+		}
 	}
 
 	/**
