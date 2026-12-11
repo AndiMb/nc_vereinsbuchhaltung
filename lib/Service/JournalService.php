@@ -472,7 +472,7 @@ class JournalService {
 
 			$released = $this->releaseBankTransaction($journal);
 			// Lief eine Rechnungszahlung über diesen Buchungssatz, wird sie zurückgenommen.
-			$this->invoicePayments?->revertForJournal($journal->getId());
+			$companions = $this->invoicePayments?->revertForJournal($journal->getId()) ?? [];
 			$this->reimbursementPayments?->revertForJournal($journal->getId());
 			$this->attachmentStorage->deleteForJournal($journal->getId());
 			$this->allocations?->deleteByJournal($journal->getId());
@@ -490,6 +490,15 @@ class JournalService {
 				// Nur erwähnen, wenn tatsächlich ein Umsatz betroffen war.
 				...($released ? ['umsatz' => 'wieder unter „Zuzuordnen"'] : []),
 			]);
+
+			// Die Rabatt-Begleitbuchung der Zahlung geht mit (#403).
+			foreach ($companions as $companionId) {
+				try {
+					$this->deleteBooking($companionId, $userId);
+				} catch (DoesNotExistException) {
+					// Schon von Hand gelöscht.
+				}
+			}
 		});
 	}
 

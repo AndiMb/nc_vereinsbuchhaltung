@@ -5077,7 +5077,6 @@
         "Name, Anschrift und Steuernummer des Vereins stehen auf Rechnungen und Zuwendungsbestätigungen. Für Rechnungen sind Name und Anschrift sowie die Steuernummer oder USt-IdNr. Pflicht (§ 14 Abs. 4 UStG). Den Vereinsnamen pflegen Sie oben in der Karte „Vereinsname“.": "The club's name, address and tax number appear on invoices and donation receipts. For invoices, the name and address as well as the tax number or VAT ID are mandatory (section 14 (4) UStG). You maintain the club name above in the \"Club name\" card.",
         "Name und Anschrift des Vereins fehlen noch; ohne sie stellt die App keine Zuwendungsbestätigung aus.": "The club's name and address are still missing; without them the app does not issue donation receipts.",
         "Erweitert": "Advanced",
-        "Eigener Hinweistext zur Steuer, BIC": "Custom tax note, BIC",
         "E-Rechnung": "E-invoice",
         "Eingeschaltet: {list}": "Switched on: {list}",
         "Zahlungsreferenz und E-Rechnung beim Festschreiben, beide aus": "Payment reference and e-invoice on finalising, both off",
@@ -5232,7 +5231,13 @@
         "Unbekannter Bezug für die Rechnungsnummer.": "Unknown reference date for the invoice number.",
         "Das Leistungsdatum liegt vor dem Zeitraum der zuletzt vergebenen Rechnungsnummer (%s), und für die Zeit davor ist kein Zählerstand bekannt. Bitte die Rechnungsnummer in den Einstellungen vorübergehend nach dem Rechnungsdatum vergeben.": "The service date lies before the period of the most recently assigned invoice number (%s), and no counter reading is known for the time before that. Please temporarily assign the invoice number by invoice date in the settings.",
         "Rechnungsnummer nach dem Leistungsdatum vergeben": "Assign invoice number by service date",
-        "Jahr und Monat der Rechnungsnummer folgen dann dem Leistungsdatum statt dem Rechnungsdatum, bei einem Leistungszeitraum dessen Beginn. Ein Auftritt im Januar 2027 bekommt so eine Nummer des Jahres 2027, auch wenn die Rechnung schon 2026 geschrieben wird; jedes Jahr zählt für sich weiter. Stornorechnungen folgen immer ihrem eigenen Datum. Der Schalter wirkt sofort.": "Year and month of the invoice number then follow the service date instead of the invoice date; for a service period, its start. A performance in January 2027 thus gets a number of the year 2027 even if the invoice is written in 2026; each year keeps counting on its own. Credit notes always follow their own date. The switch takes effect immediately."
+        "Jahr und Monat der Rechnungsnummer folgen dann dem Leistungsdatum statt dem Rechnungsdatum, bei einem Leistungszeitraum dessen Beginn. Ein Auftritt im Januar 2027 bekommt so eine Nummer des Jahres 2027, auch wenn die Rechnung schon 2026 geschrieben wird; jedes Jahr zählt für sich weiter. Stornorechnungen folgen immer ihrem eigenen Datum. Der Schalter wirkt sofort.": "Year and month of the invoice number then follow the service date instead of the invoice date; for a service period, its start. A performance in January 2027 thus gets a number of the year 2027 even if the invoice is written in 2026; each year keeps counting on its own. Credit notes always follow their own date. The switch takes effect immediately.",
+        "Das gewählte Rabattkonto wurde nicht gefunden.": "The selected discount account was not found.",
+        "Das Rabattkonto muss ein Ertrags- oder Aufwandskonto sein, kein Geldkonto.": "The discount account must be an income or expense account, not a cash account.",
+        "Rabatt zu %s": "Discount on %s",
+        "Eigener Hinweistext zur Steuer, BIC, Rabattkonto": "Custom tax note, BIC, discount account",
+        "Rabattkonto (optional)": "Discount account (optional)",
+        "Mit einem Rabattkonto bucht die App bei jedem Zahlungseingang den Rabatt der Positionen zusätzlich um: Rabattkonto an Erlöskonto. Das Erlöskonto zeigt dann den vollen Preis, das Rabattkonto den gewährten Nachlass. Ohne Konto mindert der Rabatt wie bisher nur den Erlös. Zur Auswahl stehen Ertrags- und Aufwandskonten.": "With a discount account, the app additionally rebooks the line items' discount with every incoming payment: discount account to revenue account. The revenue account then shows the full price, the discount account the reduction granted. Without an account the discount only reduces the revenue, as before. Income and expense accounts are available."
     },
     "pluralForm": "nplurals=2; plural=(n != 1);"
 }

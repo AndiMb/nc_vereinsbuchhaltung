@@ -5077,7 +5077,6 @@
         "Name, Anschrift und Steuernummer des Vereins stehen auf Rechnungen und Zuwendungsbestätigungen. Für Rechnungen sind Name und Anschrift sowie die Steuernummer oder USt-IdNr. Pflicht (§ 14 Abs. 4 UStG). Den Vereinsnamen pflegen Sie oben in der Karte „Vereinsname“.": "Naam, adres en belastingnummer van de vereniging staan op facturen en giftbevestigingen. Voor facturen zijn naam en adres en het belastingnummer of btw-id verplicht (§ 14 lid 4 UStG). De naam van de vereniging beheert u hierboven op de kaart “Naam van de vereniging”.",
         "Name und Anschrift des Vereins fehlen noch; ohne sie stellt die App keine Zuwendungsbestätigung aus.": "Naam en adres van de vereniging ontbreken nog; zonder deze stelt de app geen giftbevestiging uit.",
         "Erweitert": "Geavanceerd",
-        "Eigener Hinweistext zur Steuer, BIC": "Eigen belastingtekst, BIC",
         "E-Rechnung": "E-factuur",
         "Eingeschaltet: {list}": "Ingeschakeld: {list}",
         "Zahlungsreferenz und E-Rechnung beim Festschreiben, beide aus": "Betalingsreferentie en e-factuur bij vastleggen, beide uit",
@@ -5232,7 +5231,13 @@
         "Unbekannter Bezug für die Rechnungsnummer.": "Onbekende referentiedatum voor het factuurnummer.",
         "Das Leistungsdatum liegt vor dem Zeitraum der zuletzt vergebenen Rechnungsnummer (%s), und für die Zeit davor ist kein Zählerstand bekannt. Bitte die Rechnungsnummer in den Einstellungen vorübergehend nach dem Rechnungsdatum vergeben.": "De leveringsdatum ligt vóór de periode van het laatst toegekende factuurnummer (%s), en voor de tijd daarvoor is geen tellerstand bekend. Ken het factuurnummer in de instellingen tijdelijk toe op basis van de factuurdatum.",
         "Rechnungsnummer nach dem Leistungsdatum vergeben": "Factuurnummer toekennen op basis van de leveringsdatum",
-        "Jahr und Monat der Rechnungsnummer folgen dann dem Leistungsdatum statt dem Rechnungsdatum, bei einem Leistungszeitraum dessen Beginn. Ein Auftritt im Januar 2027 bekommt so eine Nummer des Jahres 2027, auch wenn die Rechnung schon 2026 geschrieben wird; jedes Jahr zählt für sich weiter. Stornorechnungen folgen immer ihrem eigenen Datum. Der Schalter wirkt sofort.": "Jaar en maand van het factuurnummer volgen dan de leveringsdatum in plaats van de factuurdatum; bij een leveringsperiode het begin daarvan. Een optreden in januari 2027 krijgt zo een nummer van het jaar 2027, ook als de factuur al in 2026 wordt geschreven; elk jaar telt afzonderlijk door. Creditnota's volgen altijd hun eigen datum. De schakelaar werkt direct."
+        "Jahr und Monat der Rechnungsnummer folgen dann dem Leistungsdatum statt dem Rechnungsdatum, bei einem Leistungszeitraum dessen Beginn. Ein Auftritt im Januar 2027 bekommt so eine Nummer des Jahres 2027, auch wenn die Rechnung schon 2026 geschrieben wird; jedes Jahr zählt für sich weiter. Stornorechnungen folgen immer ihrem eigenen Datum. Der Schalter wirkt sofort.": "Jaar en maand van het factuurnummer volgen dan de leveringsdatum in plaats van de factuurdatum; bij een leveringsperiode het begin daarvan. Een optreden in januari 2027 krijgt zo een nummer van het jaar 2027, ook als de factuur al in 2026 wordt geschreven; elk jaar telt afzonderlijk door. Creditnota's volgen altijd hun eigen datum. De schakelaar werkt direct.",
+        "Das gewählte Rabattkonto wurde nicht gefunden.": "De gekozen kortingsrekening is niet gevonden.",
+        "Das Rabattkonto muss ein Ertrags- oder Aufwandskonto sein, kein Geldkonto.": "De kortingsrekening moet een opbrengsten- of kostenrekening zijn, geen geldrekening.",
+        "Rabatt zu %s": "Korting op %s",
+        "Eigener Hinweistext zur Steuer, BIC, Rabattkonto": "Eigen belastingtekst, BIC, kortingsrekening",
+        "Rabattkonto (optional)": "Kortingsrekening (optioneel)",
+        "Mit einem Rabattkonto bucht die App bei jedem Zahlungseingang den Rabatt der Positionen zusätzlich um: Rabattkonto an Erlöskonto. Das Erlöskonto zeigt dann den vollen Preis, das Rabattkonto den gewährten Nachlass. Ohne Konto mindert der Rabatt wie bisher nur den Erlös. Zur Auswahl stehen Ertrags- und Aufwandskonten.": "Met een kortingsrekening boekt de app bij elke ontvangen betaling de korting van de regels extra om: kortingsrekening aan opbrengstrekening. De opbrengstrekening toont dan de volle prijs, de kortingsrekening de verleende korting. Zonder rekening verlaagt de korting zoals voorheen alleen de opbrengst. Opbrengsten- en kostenrekeningen staan ter keuze."
     },
     "pluralForm": "nplurals=2; plural=(n != 1);"
 }

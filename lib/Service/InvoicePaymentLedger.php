@@ -33,6 +33,13 @@ use OCP\IL10N;
  * noch nicht ausgeglichenen Anteils der Konten. Bei der letzten Zahlung bleibt
  * damit genau der Rest übrig, und die Summe je Konto entspricht am Ende exakt
  * den Rechnungspositionen.
+ *
+ * Rabattkonto (#403): Ist eines eingestellt, gehört zu jeder Zahlung eine
+ * Begleitbuchung „Rabattkonto an Erlöskonto" über den anteiligen Rabatt der
+ * Positionen ({@see discountParts()}). Die Zahlung selbst bleibt, wie sie ist;
+ * das Erlöskonto zeigt danach den vollen Preis. Verschwindet die Zahlung,
+ * nennt {@see revertForJournal()} die Begleitbuchung, damit der Aufrufer sie
+ * mit entfernt.
  */
 class InvoicePaymentLedger {
 
@@ -117,6 +124,93 @@ class InvoicePaymentLedger {
 	}
 
 	/**
+	 * Der Rabatt, den die Begleitbuchung dieser Zahlung umbucht (#403).
+	 *
+	 * Rabatt einer Position ist Menge × Einzelpreis minus ihr Netto. Eine
+	 * Teilzahlung nimmt den Rabatt im Verhältnis ihres Betrags zum
+	 * Rechnungsbetrag mit, die letzte Zahlung den ganzen Rest: am Ende steht je
+	 * Erlöskonto genau der Rabatt seiner Positionen auf dem Rabattkonto.
+	 * Positionen, die selbst auf das Rabattkonto buchen, zählen nicht.
+	 *
+	 * @param OpenItem $item der offene Posten vor dieser Zahlung
+	 * @return array{accountId: int, parts: array<int, int>}|null Rabattkonto und Erlöskonto-ID => Cent; null, wenn nichts umzubuchen ist
+	 */
+	public function discountParts(Invoice $invoice, OpenItem $item, int $amountCents): ?array {
+		$discountAccountId = $this->settings->discountAccountId();
+		if ($discountAccountId === null || $invoice->isCredit() || $amountCents <= 0) {
+			return null;
+		}
+		$total = [];
+		foreach ($this->discountLines($invoice, $discountAccountId) as $line) {
+			$total[$line['accountId']] = ($total[$line['accountId']] ?? 0) + $line['discountCents'];
+		}
+		if ($total === []) {
+			return null;
+		}
+		$remaining = $total;
+		foreach ($this->payments->findByInvoice((int)$invoice->getId()) as $payment) {
+			foreach ($payment->discountPartsMap() as $accountId => $cents) {
+				if (isset($remaining[$accountId])) {
+					$remaining[$accountId] = max(0, $remaining[$accountId] - $cents);
+				}
+			}
+		}
+		if ($amountCents >= $item->remainingCents()) {
+			$parts = $remaining;
+		} else {
+			$gross = $invoice->getGrossCents();
+			if ($gross <= 0) {
+				return null;
+			}
+			$share = min(array_sum($remaining), InvoiceCalculator::roundDiv($amountCents * array_sum($total), $gross));
+			$parts = array_combine(array_keys($remaining), InvoiceCalculator::allocate($share, array_values($remaining)));
+		}
+		$parts = array_filter($parts, static fn (int $cents): bool => $cents > 0);
+		return $parts === [] ? null : ['accountId' => $discountAccountId, 'parts' => $parts];
+	}
+
+	/**
+	 * Kostenstellen der Begleitbuchung (#403): je Erlöskonto und für das
+	 * Rabattkonto, gewichtet mit dem Rabatt der Positionen. So mindert der
+	 * Rabatt dieselbe Kostenstelle, der der volle Erlös zugeordnet ist.
+	 *
+	 * @param array<int, int> $parts Erlöskonto-ID => Cent, aus {@see discountParts()}
+	 * @return array<int, list<array{costCenterId:int, amountCents:int}>> Konto-ID => Anteile; Konten ohne Kostenstelle fehlen
+	 */
+	public function discountCostCenterShares(Invoice $invoice, int $discountAccountId, array $parts): array {
+		$lines = [];
+		foreach ($this->discountLines($invoice, $discountAccountId) as $line) {
+			$lines[] = ['accountId' => $line['accountId'], 'lineNetCents' => $line['discountCents'], 'defaults' => $line['defaults']];
+			// Dieselbe Zeile noch einmal für das Rabattkonto, das alle Rabatte trägt.
+			if (isset($parts[$line['accountId']])) {
+				$lines[] = ['accountId' => $discountAccountId, 'lineNetCents' => $line['discountCents'], 'defaults' => $line['defaults']];
+			}
+		}
+		return $this->sharesFor($lines, $parts + [$discountAccountId => array_sum($parts)]);
+	}
+
+	/**
+	 * Positionen mit Rabatt und Erlöskonto, ohne die, die selbst auf das Rabattkonto buchen.
+	 *
+	 * @return list<array{accountId: int, discountCents: int, defaults: list<int>}>
+	 */
+	private function discountLines(Invoice $invoice, int $discountAccountId): array {
+		$out = [];
+		foreach ($this->lines->findByInvoice((int)$invoice->getId()) as $line) {
+			$accountId = $line->getAccountId();
+			if ($accountId === null || $accountId === $discountAccountId || $line->getDiscountBp() <= 0) {
+				continue;
+			}
+			$base = InvoiceCalculator::roundDiv($line->getQuantityE4() * $line->getUnitPriceCents(), 10_000);
+			$discount = $base - $line->getLineNetCents();
+			if ($discount > 0) {
+				$out[] = ['accountId' => (int)$accountId, 'discountCents' => $discount, 'defaults' => $line->getDefaultsList()];
+			}
+		}
+		return $out;
+	}
+
+	/**
 	 * Anteile der Kostenstellen an einer Zahlung, je Erlöskonto (Issue #332).
 	 *
 	 * Zweiter Schritt nach {@see allocate()}: dessen Aufteilung auf die
@@ -127,6 +221,19 @@ class InvoicePaymentLedger {
 	 * @return array<int, list<array{costCenterId:int, amountCents:int}>> Konto-ID => Anteile; Konten ohne Kostenstelle fehlen
 	 */
 	public function costCenterShares(Invoice $invoice, array $parts): array {
+		return $this->sharesFor(array_map(static fn (InvoiceLine $line): array => [
+			'accountId' => $line->getAccountId(),
+			'lineNetCents' => $line->getLineNetCents(),
+			'defaults' => $line->getDefaultsList(),
+		], $this->lines->findByInvoice((int)$invoice->getId())), $parts);
+	}
+
+	/**
+	 * @param list<array{accountId:?int, lineNetCents:int, defaults:list<int>}> $lines
+	 * @param array<int, int> $parts Konto-ID => Cent
+	 * @return array<int, list<array{costCenterId:int, amountCents:int}>>
+	 */
+	private function sharesFor(array $lines, array $parts): array {
 		if ($this->costCenterDefaults === null || $this->dimensions === null) {
 			return [];
 		}
@@ -134,11 +241,6 @@ class InvoicePaymentLedger {
 		if ($usable === []) {
 			return [];
 		}
-		$lines = array_map(static fn (InvoiceLine $line): array => [
-			'accountId' => $line->getAccountId(),
-			'lineNetCents' => $line->getLineNetCents(),
-			'defaults' => $line->getDefaultsList(),
-		], $this->lines->findByInvoice((int)$invoice->getId()));
 		// Ein Erlöskonto, das inzwischen keine Kostenstelle mehr trägt (Kontotyp
 		// geändert), bleibt ohne: der Schreiber lehnte die Verteilung sonst ab,
 		// und die Zahlung scheiterte an einer Vorgabe.
@@ -254,8 +356,10 @@ class InvoicePaymentLedger {
 	 * Verbucht eine Zahlung im Zahlungsbuch.
 	 *
 	 * @param array<int, int> $parts Konto-ID => Cent
+	 * @param int|null $discountJournalId Begleitbuchung „Rabattkonto an Erlöskonto" (#403)
+	 * @param array<int, int> $discountParts Erlöskonto-ID => umgebuchter Rabatt in Cent
 	 */
-	public function record(Invoice $invoice, OpenItem $item, int $amountCents, ?int $bankTxId, ?int $journalId, array $parts, string $actor): InvoicePayment {
+	public function record(Invoice $invoice, OpenItem $item, int $amountCents, ?int $bankTxId, ?int $journalId, array $parts, string $actor, ?int $discountJournalId = null, array $discountParts = []): InvoicePayment {
 		$now = (new \DateTimeImmutable())->format(\DateTimeInterface::ATOM); // UTC-Zeitstempel (#263)
 		$payment = new InvoicePayment();
 		$payment->setInvoiceId((int)$invoice->getId());
@@ -264,6 +368,10 @@ class InvoicePaymentLedger {
 		$payment->setJournalId($journalId);
 		$payment->setAmountCents($amountCents);
 		$payment->setParts(json_encode($parts) ?: null);
+		if ($discountJournalId !== null) {
+			$payment->setDiscountJournalId($discountJournalId);
+			$payment->setDiscountParts(json_encode($discountParts) ?: null);
+		}
 		$payment->setCreatedAt($now);
 		$payment->setCreatedBy($actor);
 		$payment = $this->payments->insert($payment);
@@ -289,14 +397,30 @@ class InvoicePaymentLedger {
 	 * aufgerufen, wenn ein Buchungssatz verschwindet (Zuordnung gelöst,
 	 * Buchung gelöscht, Umsatz neu zugeordnet). Ohne Zahlung zu dem
 	 * Buchungssatz passiert nichts.
+	 *
+	 * Verschwindet nur die Rabatt-Begleitbuchung einer Zahlung (#403), bleibt
+	 * die Zahlung bestehen; sie gilt dann als ohne Rabattbuchung.
+	 *
+	 * @return list<int> Begleitbuchungen der zurückgenommenen Zahlungen; der Aufrufer entfernt sie
 	 */
-	public function revertForJournal(int $journalId): void {
+	public function revertForJournal(int $journalId): array {
+		$companions = [];
 		foreach ($this->payments->findByJournal($journalId) as $payment) {
-			$this->revert($payment);
+			$companion = $this->revert($payment);
+			if ($companion !== null && $companion !== $journalId) {
+				$companions[] = $companion;
+			}
 		}
+		foreach ($this->payments->findByDiscountJournal($journalId) as $payment) {
+			$payment->setDiscountJournalId(null);
+			$payment->setDiscountParts(null);
+			$this->payments->update($payment);
+		}
+		return $companions;
 	}
 
-	public function revert(InvoicePayment $payment): void {
+	/** @return int|null die Rabatt-Begleitbuchung der Zahlung (#403), die der Aufrufer entfernt */
+	public function revert(InvoicePayment $payment): ?int {
 		$now = (new \DateTimeImmutable())->format(\DateTimeInterface::ATOM); // UTC-Zeitstempel (#263)
 		try {
 			$item = $this->openItems->find($payment->getOpenItemId());
@@ -320,6 +444,7 @@ class InvoicePaymentLedger {
 		} catch (DoesNotExistException) {
 		}
 		$this->payments->delete($payment);
+		return $payment->getDiscountJournalId();
 	}
 
 	/** @return InvoicePayment[] */

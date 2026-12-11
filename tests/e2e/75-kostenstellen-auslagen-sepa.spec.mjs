@@ -183,7 +183,9 @@ test.describe('Kostenstellen: Vorgabe je Beitragsgruppe im SEPA-Einzug', () => {
 		const member = await api.createMember(request, { firstName: 'Kostenstelle', lastName, email: `ks.${lastName}@example.org`.toLowerCase().replace(/\s+/g, '') })
 		const mandate = await (await api.createMandate(request, { memberId: member.id, iban: DEBIT_IBAN, signedAt: '2024-01-01' })).json()
 		await api.activateMandate(request, mandate.id)
-		await post(request, '/assignments', { memberId: member.id, groupId: group.id, intervalMonths: 12, monthlyAmount, paymentMethod: 'direct_debit', validFrom: TODAY })
+		// Die Zuweisung endet mit dem Jahr: Ab 21 Tage vor dem Jahreswechsel legte der Zyklus sonst
+		// auch schon die Forderung der nächsten Periode an (Vorwarnfenster), und sie liefe mit ein.
+		await post(request, '/assignments', { memberId: member.id, groupId: group.id, intervalMonths: 12, monthlyAmount, paymentMethod: 'direct_debit', validFrom: TODAY, validTo: `${TODAY.slice(0, 4)}-12-31` })
 		return member
 	}
 
