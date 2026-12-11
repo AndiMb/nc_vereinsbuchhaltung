@@ -353,7 +353,7 @@ class SettingsControllerSepaTest extends TestCase {
 		try {
 			$data = $this->controller()->index()->getData();
 			$this->assertSame('America/New_York', $data['club_time_zone']);
-			$this->assertSame('America/New_York', $this->frontendState?->me()['clubTimeZone']);
+			$this->assertSame('America/New_York', $this->frontendState->me()['clubTimeZone']);
 		} finally {
 			ClubClock::configureZone('');
 		}
