@@ -235,6 +235,17 @@
 					:saving="saving"
 					:error="rangeErrors[range.kind] || ''"
 					@save="saveRange(ranges[i])" />
+				<SettingsToggle
+					:modelValue="form.invoice_number_basis === 'delivery'"
+					:disabled="saving"
+					:label="t('Rechnungsnummer nach dem Leistungsdatum vergeben')"
+					data-testid="settings-invoice-number-basis"
+					@update:modelValue="setNumberBasis($event)">
+					{{ t('Jahr und Monat der Rechnungsnummer folgen dann dem Leistungsdatum statt dem Rechnungsdatum, bei einem Leistungszeitraum dessen Beginn. Ein Auftritt im Januar 2027 bekommt so eine Nummer des Jahres 2027, auch wenn die Rechnung schon 2026 geschrieben wird; jedes Jahr zählt für sich weiter. Stornorechnungen folgen immer ihrem eigenen Datum. Der Schalter wirkt sofort.') }}
+				</SettingsToggle>
+				<p v-if="numberBasisError" class="vbh-hint vbh-hint--error" role="alert">
+					{{ numberBasisError }}
+				</p>
 			</div>
 
 			<SettingsInvoiceTemplates :accounts="accounts" />
@@ -391,6 +402,7 @@ const KEYS = [
 	'invoice_default_exemption_text',
 	'invoice_default_due_days',
 	'invoice_due_basis',
+	'invoice_number_basis',
 	'invoice_payment_terms',
 	'invoice_note_head',
 	'invoice_note_foot',
@@ -444,6 +456,7 @@ export default {
 			mailError: '',
 			dunningError: '',
 			rangeErrors: {},
+			numberBasisError: '',
 			// „Erweitert“ in der Steuerkarte: beim Laden offen, wenn dort etwas
 			// gespeichert ist; danach bestimmt der Nutzer.
 			taxMoreOpen: false,
@@ -521,6 +534,7 @@ export default {
 			form.invoice_rate_wirtschaftlich = data.invoice_rate_wirtschaftlich ?? 1900
 			form.invoice_default_due_days = data.invoice_default_due_days ?? 14
 			form.invoice_due_basis = data.invoice_due_basis || 'issue'
+			form.invoice_number_basis = data.invoice_number_basis || 'issue'
 			return form
 		},
 
@@ -569,6 +583,13 @@ export default {
 
 		saveMail() {
 			return this.store(['invoice_board_email', 'invoice_dunning_copy_board', 'invoice_mail_subject', 'invoice_mail_body', 'invoice_dunning_subject', 'invoice_dunning_body_1', 'invoice_dunning_body_2', 'invoice_dunning_body_3'], 'mailError')
+		},
+
+		/** Schalter „Rechnungsnummer nach dem Leistungsdatum“ (#392): sofort speichern, bei Fehler zurück. */
+		async setNumberBasis(on) {
+			const before = this.form.invoice_number_basis
+			this.form.invoice_number_basis = on ? 'delivery' : 'issue'
+			if (!await this.store(['invoice_number_basis'], 'numberBasisError')) { this.form.invoice_number_basis = before }
 		},
 
 		async saveRange(range) {

@@ -176,10 +176,21 @@ class InvoiceSettingsTest extends TestCase {
 			'Zahlungsziel negativ ab Rechnungsdatum' => [['invoice_default_due_days' => -3, 'invoice_due_basis' => 'issue']],
 			'Zahlungsziel zu weit vor der Leistung' => [['invoice_default_due_days' => -366, 'invoice_due_basis' => 'delivery']],
 			'Bezug des Zahlungsziels unbekannt' => [['invoice_due_basis' => 'irgendwann']],
+			'Bezug der Rechnungsnummer unbekannt' => [['invoice_number_basis' => 'irgendwann']],
 			'Pfad mit ..' => [['invoice_folder' => 'a/../b']],
 			'Name auf Rechnungen zu lang' => [['club_invoice_name' => str_repeat('x', 201)]],
 			'Kontoinhaber länger als im GiroCode erlaubt' => [['club_account_holder' => str_repeat('x', 71)]],
 		];
+	}
+
+	public function testRechnungsnummerNachLeistungsdatum(): void {
+		$s = $this->settings();
+
+		$this->assertSame('issue', $s->numberBasis());
+		$this->assertSame('issue', $s->all()['invoice_number_basis']);
+		$this->assertNull($s->update(['invoice_number_basis' => 'delivery']));
+		$this->assertSame('delivery', $s->numberBasis());
+		$this->assertSame('delivery', $s->all()['invoice_number_basis']);
 	}
 
 	public function testZahlungszielAbLeistungsdatumDarfNegativSein(): void {
