@@ -91,7 +91,9 @@ test.describe('Beitragsfreie Zuweisung (0 €)', () => {
 
 		await runDailyJob()
 
-		expect(await claimsOf(request, payer)).toHaveLength(1)
+		// Ab 21 Tage vor dem Jahreswechsel legt der Lauf auch schon die Forderung der nächsten
+		// Periode an (Vorwarnfenster). Gezählt wird deshalb die der laufenden.
+		expect((await claimsOf(request, payer)).filter((c) => c.periodStart === today())).toHaveLength(1)
 		expect(await claimsOf(request, member)).toEqual([])
 	})
 
