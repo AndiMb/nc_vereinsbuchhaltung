@@ -166,6 +166,126 @@ class InvoicePaymentService {
 	}
 
 	/**
+	 * Gleicht eine Rechnung mit dem Guthaben einer stornierten Rechnung
+	 * desselben Empfängers aus (Issue #398): das Geld ist schon beim Verein,
+	 * die ursprüngliche Zahlungsbuchung bleibt stehen. Gebucht wird nur der
+	 * Unterschied zwischen den Konten beider Rechnungen – eine Umbuchung ohne
+	 * Geldkonto, am angegebenen Tag. Buchen beide Rechnungen auf dieselben
+	 * Konten, entsteht keine Buchung.
+	 *
+	 * Ein Konto, das auf beiden Seiten steht, erscheint saldiert; eine
+	 * Verschiebung zwischen Kostenstellen innerhalb desselben Kontos wird
+	 * deshalb nicht umgebucht.
+	 *
+	 * @param int|null $amountCents null = so viel wie möglich (offener Rest, höchstens das Guthaben)
+	 * @throws DoesNotExistException wenn es eine der Rechnungen nicht gibt
+	 * @throws \InvalidArgumentException bei ungültigem Datum, falscher Quelle oder zu hohem Betrag
+	 */
+	public function payFromInvoice(int $invoiceId, int $sourceInvoiceId, string $date, ?int $amountCents = null): Invoice {
+		return $this->transaction->run(function () use ($invoiceId, $sourceInvoiceId, $date, $amountCents): Invoice {
+			$invoice = $this->invoices->find($invoiceId);
+			$this->assertPayable($invoice);
+			$source = $this->invoices->find($sourceInvoiceId);
+			if ($source->isCredit() || $source->getStatus() !== Invoice::STATUS_CANCELLED || $sourceInvoiceId === $invoiceId) {
+				throw new \InvalidArgumentException($this->msg('Übernehmen lässt sich nur die Zahlung einer stornierten Rechnung.'));
+			}
+			if ($source->getDebtorId() === null || $source->getDebtorId() !== $invoice->getDebtorId()) {
+				throw new \InvalidArgumentException($this->msg('Beide Rechnungen müssen an denselben Empfänger gehen.'));
+			}
+			if (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $date, $m) !== 1 || !checkdate((int)$m[2], (int)$m[3], (int)$m[1])) {
+				throw new \InvalidArgumentException($this->msg('Ungültiges Datum: %s', [$date]));
+			}
+			$available = $this->ledger->creditParts($sourceInvoiceId);
+			$credit = array_sum($available);
+			if ($credit <= 0) {
+				throw new \InvalidArgumentException($this->msg('Zu Rechnung %s gibt es kein Guthaben mehr.', [(string)$source->getNumber()]));
+			}
+			$item = $this->itemOf($invoice);
+			$amount = $amountCents ?? min($item->remainingCents(), $credit);
+			$this->assertWithinRemaining($item, $amount);
+			if ($amount > $credit) {
+				throw new \InvalidArgumentException($this->msg(
+					'Der Betrag (%1$s) übersteigt das Guthaben aus Rechnung %2$s (%3$s).',
+					[$this->currency->format($amount), (string)$source->getNumber(), $this->currency->format($credit)],
+				));
+			}
+
+			// Von der stornierten Rechnung anteilig je Konto, bei voller Übernahme genau den Rest.
+			$sourceParts = $amount === $credit
+				? $available
+				: array_filter(array_combine(array_keys($available), InvoiceCalculator::allocate($amount, array_values($available))));
+			$parts = $this->ledger->allocate($invoice, $amount);
+			$discount = $this->ledger->discountParts($invoice, $item, $amount);
+
+			$lines = self::transferLines(
+				$sourceParts,
+				$parts,
+				$this->ledger->costCenterShares($source, $sourceParts),
+				$this->ledger->costCenterShares($invoice, $parts),
+			);
+			$journalId = null;
+			if ($lines !== []) {
+				$journal = $this->journals->createBookingLines(
+					Application::BOOK,
+					$date,
+					mb_substr($this->msg('%1$s – Zahlung aus Rechnung %2$s', [$this->description($invoice, null), (string)$source->getNumber()]), 0, 255),
+					$invoice->getNumber() !== null ? mb_substr($invoice->getNumber(), 0, 64) : null,
+					$lines,
+				);
+				$journalId = (int)$journal->getId();
+				$this->receipts?->linkToJournal($invoice, $journalId);
+			}
+			// Der Rabatt der neuen Rechnung wird wie bei jeder Zahlung umgebucht (#403).
+			$discountJournalId = $this->bookDiscount($invoice, $discount, $date, null);
+			$payment = $this->ledger->record($invoice, $item, $amount, null, $journalId, $parts, $this->actor(), $discountJournalId, $discount['parts'] ?? []);
+			$this->ledger->markTransfer($payment, $sourceInvoiceId, $sourceParts);
+
+			$this->audit->log('Rechnung bezahlt (Zahlung übernommen)', 'invoice', $invoiceId, [
+				'number' => $invoice->getNumber(),
+				'amount' => $amount / 100,
+				'from' => $source->getNumber(),
+				'date' => $date,
+			]);
+			return $this->invoices->find($invoiceId);
+		});
+	}
+
+	/**
+	 * Zeilen der Umbuchung: die Konten der stornierten Rechnung im Soll, die
+	 * der neuen im Haben, je Konto saldiert (ein Buchungssatz führt jedes
+	 * Konto nur einmal). Kostenstellen reisen mit, wo ein Konto nur auf einer
+	 * Seite steht.
+	 *
+	 * @param array<int, int> $from Konto-ID => Cent, von der stornierten Rechnung
+	 * @param array<int, int> $to Konto-ID => Cent, auf die neue Rechnung
+	 * @param array<int, list<array{costCenterId:int, amountCents:int}>> $fromShares
+	 * @param array<int, list<array{costCenterId:int, amountCents:int}>> $toShares
+	 * @return list<array{accountId:int, debitCents:int, creditCents:int, allocations?: list<array{costCenterId:int, amountCents:int}>}> leer, wenn sich nichts verschiebt
+	 */
+	public static function transferLines(array $from, array $to, array $fromShares = [], array $toShares = []): array {
+		$debits = [];
+		$credits = [];
+		foreach (array_keys($from + $to) as $accountId) {
+			$net = ($to[$accountId] ?? 0) - ($from[$accountId] ?? 0);
+			if ($net === 0) {
+				continue;
+			}
+			$line = ['accountId' => (int)$accountId, 'debitCents' => max(0, -$net), 'creditCents' => max(0, $net)];
+			$oneSided = !isset($from[$accountId]) || !isset($to[$accountId]);
+			$shares = $net > 0 ? ($toShares[$accountId] ?? null) : ($fromShares[$accountId] ?? null);
+			if ($oneSided && $shares !== null) {
+				$line['allocations'] = $shares;
+			}
+			if ($net > 0) {
+				$credits[] = $line;
+			} else {
+				$debits[] = $line;
+			}
+		}
+		return array_merge($debits, $credits);
+	}
+
+	/**
 	 * Nimmt eine Zahlung zurück: löst die Zuordnung des Bankumsatzes bzw.
 	 * löscht den Buchungssatz der Barzahlung. Das Zahlungsbuch zieht dabei
 	 * über {@see InvoicePaymentLedger::revertForJournal()} nach.

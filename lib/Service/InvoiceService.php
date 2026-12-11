@@ -13,6 +13,7 @@ use OCA\Vereinsbuchhaltung\Db\InvoiceDocumentMapper;
 use OCA\Vereinsbuchhaltung\Db\InvoiceLine;
 use OCA\Vereinsbuchhaltung\Db\InvoiceLineMapper;
 use OCA\Vereinsbuchhaltung\Db\InvoiceMapper;
+use OCA\Vereinsbuchhaltung\Db\InvoicePayment;
 use OCA\Vereinsbuchhaltung\Db\InvoicePaymentMapper;
 use OCA\Vereinsbuchhaltung\Db\OpenItem;
 use OCA\Vereinsbuchhaltung\Db\OpenItemMapper;
@@ -21,6 +22,7 @@ use OCA\Vereinsbuchhaltung\Exception\ConflictException;
 use OCA\Vereinsbuchhaltung\Exception\InvoiceNotIssuableException;
 use OCA\Vereinsbuchhaltung\Service\CostCenter\CostCenterDefaults;
 use OCA\Vereinsbuchhaltung\Service\CostCenter\DimensionDefaults;
+use OCA\Vereinsbuchhaltung\Service\Invoice\InvoiceCredit;
 use OCA\Vereinsbuchhaltung\Service\Invoice\InvoiceDueDate;
 use OCA\Vereinsbuchhaltung\Service\Invoice\InvoiceNumberDate;
 use OCA\Vereinsbuchhaltung\Service\Text\Utf8;
@@ -111,22 +113,93 @@ class InvoiceService {
 			'taxCategory' => $l->getTaxCategory(),
 		], $lines), $invoice->getTaxMode())['taxBreakdown'];
 		$out['documents'] = $this->documents->findByInvoice($id);
-		$out['payments'] = $this->payments->findByInvoice($id);
+		$payments = $this->payments->findByInvoice($id);
+		$out['payments'] = $this->withSourceNumbers($payments);
 		$credit = $invoice->isCredit() ? null : $this->invoices->findCreditFor($id);
 		$out['creditInvoiceId'] = $credit?->getId();
+		if ($invoice->getStatus() === Invoice::STATUS_CANCELLED) {
+			// Was von der Zahlung zu dieser Rechnung inzwischen andere Rechnungen ausgleicht (#398).
+			$out['transfersOut'] = $this->transfersOut($id);
+		}
+		if (!$invoice->isCredit() && $out['remainingCents'] > 0 && in_array($invoice->getStatus(), [Invoice::STATUS_ISSUED, Invoice::STATUS_SENT], true)) {
+			$out['creditSources'] = $this->creditSources($invoice);
+		}
 		if ($invoice->isCredit() && $invoice->getPrecedingInvoiceId() !== null) {
 			try {
 				$original = $this->invoices->find($invoice->getPrecedingInvoiceId());
 				$originalItem = $original->getOpenItemId() !== null ? ($this->openItems->findByIds([$original->getOpenItemId()])[$original->getOpenItemId()] ?? null) : null;
 				$out['precedingNumber'] = $original->getNumber();
 				$out['precedingIssueDate'] = $original->getIssueDate();
-				// Was der Verein schon erhalten hat und nun zurückzahlen muss.
-				$out['refundDueCents'] = $originalItem?->getSettledCents() ?? 0;
+				// Was der Verein schon erhalten hat und nun zurückzahlen muss: die
+				// Zahlungen zur Rechnung, soweit sie keine andere Rechnung ausgleichen (#398).
+				$transfers = $this->payments->findBySourceInvoice((int)$original->getId());
+				$out['refundDueCents'] = max(0, ($originalItem?->getSettledCents() ?? 0)
+					- array_sum(array_map(static fn (InvoicePayment $p): int => $p->getAmountCents(), $transfers)));
+				$out['transfersOut'] = $this->transfersOut((int)$original->getId());
 			} catch (DoesNotExistException) {
 			}
 		}
 		if ($invoice->isDraft()) {
 			$out['checklist'] = $this->checklist($invoice, $lines, $debtor, new \DateTimeImmutable($invoice->getIssueDate() ?? $this->clock->today()));
+		}
+		return $out;
+	}
+
+	/**
+	 * Zahlungen mit der Nummer der Rechnung, aus deren Guthaben sie stammen (#398).
+	 *
+	 * @param InvoicePayment[] $payments
+	 * @return list<array<string, mixed>>
+	 */
+	private function withSourceNumbers(array $payments): array {
+		$sourceIds = array_values(array_unique(array_filter(array_map(static fn (InvoicePayment $p): ?int => $p->getSourceInvoiceId(), $payments))));
+		$sources = $sourceIds !== [] ? $this->invoices->findByIds($sourceIds) : [];
+		$out = [];
+		foreach ($payments as $payment) {
+			$row = $payment->jsonSerialize();
+			$row['sourceNumber'] = $payment->getSourceInvoiceId() !== null ? ($sources[$payment->getSourceInvoiceId()] ?? null)?->getNumber() : null;
+			$out[] = $row;
+		}
+		return $out;
+	}
+
+	/**
+	 * Wohin die Zahlung einer stornierten Rechnung übernommen wurde (#398).
+	 *
+	 * @return list<array{invoiceId: int, number: ?string, amountCents: int}>
+	 */
+	private function transfersOut(int $invoiceId): array {
+		$transfers = $this->payments->findBySourceInvoice($invoiceId);
+		if ($transfers === []) {
+			return [];
+		}
+		$targets = $this->invoices->findByIds(array_values(array_unique(array_map(static fn (InvoicePayment $p): int => $p->getInvoiceId(), $transfers))));
+		$out = [];
+		foreach ($transfers as $transfer) {
+			$targetId = $transfer->getInvoiceId();
+			$out[$targetId] ??= ['invoiceId' => $targetId, 'number' => ($targets[$targetId] ?? null)?->getNumber(), 'amountCents' => 0];
+			$out[$targetId]['amountCents'] += $transfer->getAmountCents();
+		}
+		return array_values($out);
+	}
+
+	/**
+	 * Stornierte Rechnungen desselben Empfängers, deren Zahlung diese Rechnung
+	 * ausgleichen kann (#398).
+	 *
+	 * @return list<array{invoiceId: int, number: ?string, issueDate: ?string, availableCents: int}>
+	 */
+	private function creditSources(Invoice $invoice): array {
+		if ($invoice->getDebtorId() === null) {
+			return [];
+		}
+		$out = [];
+		foreach ($this->invoices->findCancelledByDebtor($invoice->getDebtorId()) as $source) {
+			$sourceId = (int)$source->getId();
+			$available = InvoiceCredit::cents($this->payments->findByInvoice($sourceId), $this->payments->findBySourceInvoice($sourceId));
+			if ($available > 0) {
+				$out[] = ['invoiceId' => $sourceId, 'number' => $source->getNumber(), 'issueDate' => $source->getIssueDate(), 'availableCents' => $available];
+			}
 		}
 		return $out;
 	}

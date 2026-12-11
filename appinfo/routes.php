@@ -352,6 +352,7 @@ return [
 		['name' => 'invoice#cancel', 'url' => '/api/invoices/{id}/cancel', 'verb' => 'POST'],
 		['name' => 'invoice#pay', 'url' => '/api/invoices/{id}/payments', 'verb' => 'POST'],
 		['name' => 'invoice#payManually', 'url' => '/api/invoices/{id}/payments/manual', 'verb' => 'POST'],
+		['name' => 'invoice#payFromInvoice', 'url' => '/api/invoices/{id}/payments/transfer', 'verb' => 'POST'],
 		['name' => 'invoice#revertPayment', 'url' => '/api/invoices/{id}/payments/{paymentId}', 'verb' => 'DELETE'],
 
 		// Beitragsgruppen & Zuweisungen (Issue #68)

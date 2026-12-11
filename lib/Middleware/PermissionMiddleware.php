@@ -11,6 +11,7 @@ use OCA\Vereinsbuchhaltung\Controller\PermissionController;
 use OCA\Vereinsbuchhaltung\Controller\SelfController;
 use OCA\Vereinsbuchhaltung\Controller\SelfReimbursementController;
 use OCA\Vereinsbuchhaltung\Exception\ForbiddenException;
+use OCA\Vereinsbuchhaltung\Exception\PaymentTransferredException;
 use OCA\Vereinsbuchhaltung\Exception\PeriodClosedException;
 use OCA\Vereinsbuchhaltung\Exception\PeriodNotFoundException;
 use OCA\Vereinsbuchhaltung\Service\ActorContextService;
@@ -193,6 +194,11 @@ class PermissionMiddleware extends Middleware {
 		// der Bitte, neu zu laden, ist ehrlicher als eine Serverfehlerseite.
 		if ($exception instanceof PeriodNotFoundException) {
 			return new JSONResponse(['message' => $exception->getMessage()], Http::STATUS_NOT_FOUND);
+		}
+		// Die Zahlung gleicht inzwischen eine andere Rechnung aus (#398): das
+		// trifft auch, wer nur eine Buchung löscht oder eine Zuordnung löst.
+		if ($exception instanceof PaymentTransferredException) {
+			return new JSONResponse(['message' => $exception->getMessage()], Http::STATUS_CONFLICT);
 		}
 		throw $exception;
 	}

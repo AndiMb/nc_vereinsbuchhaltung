@@ -13,8 +13,10 @@ use OCA\Vereinsbuchhaltung\Db\InvoicePayment;
 use OCA\Vereinsbuchhaltung\Db\InvoicePaymentMapper;
 use OCA\Vereinsbuchhaltung\Db\OpenItem;
 use OCA\Vereinsbuchhaltung\Db\OpenItemMapper;
+use OCA\Vereinsbuchhaltung\Exception\PaymentTransferredException;
 use OCA\Vereinsbuchhaltung\Service\CostCenter\CostCenterDefaults;
 use OCA\Vereinsbuchhaltung\Service\CostCenter\DimensionService;
+use OCA\Vereinsbuchhaltung\Service\Invoice\InvoiceCredit;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\IL10N;
 
@@ -422,6 +424,7 @@ class InvoicePaymentLedger {
 	/** @return int|null die Rabatt-Begleitbuchung der Zahlung (#403), die der Aufrufer entfernt */
 	public function revert(InvoicePayment $payment): ?int {
 		$now = (new \DateTimeImmutable())->format(\DateTimeInterface::ATOM); // UTC-Zeitstempel (#263)
+		$this->assertNotTransferred($payment);
 		try {
 			$item = $this->openItems->find($payment->getOpenItemId());
 			$item->setSettledCents(max(0, $item->getSettledCents() - $payment->getAmountCents()));
@@ -445,6 +448,63 @@ class InvoicePaymentLedger {
 		}
 		$this->payments->delete($payment);
 		return $payment->getDiscountJournalId();
+	}
+
+	/**
+	 * Guthaben einer stornierten Rechnung je Konto (#398): ihre Zahlungen,
+	 * soweit sie noch keine andere Rechnung ausgeglichen haben.
+	 *
+	 * @return array<int, int> Konto-ID => Cent
+	 */
+	public function creditParts(int $invoiceId): array {
+		return InvoiceCredit::parts($this->payments->findByInvoice($invoiceId), $this->payments->findBySourceInvoice($invoiceId));
+	}
+
+	/**
+	 * Vermerkt an einer Zahlung, dass sie aus dem Guthaben einer stornierten
+	 * Rechnung stammt (#398).
+	 *
+	 * @param array<int, int> $sourceParts Konto-ID der Quellrechnung => Cent
+	 */
+	public function markTransfer(InvoicePayment $payment, int $sourceInvoiceId, array $sourceParts): InvoicePayment {
+		$payment->setSourceInvoiceId($sourceInvoiceId);
+		$payment->setSourceParts(json_encode($sourceParts) ?: null);
+		return $this->payments->update($payment);
+	}
+
+	/**
+	 * Eine Zahlung, deren Geld inzwischen eine andere Rechnung ausgleicht
+	 * (#398), lässt sich erst zurücknehmen, wenn die Übernahme dort
+	 * zurückgenommen ist. Sonst stünde die andere Rechnung als bezahlt da, ohne
+	 * dass Geld dahinter liegt.
+	 *
+	 * @throws PaymentTransferredException
+	 */
+	private function assertNotTransferred(InvoicePayment $payment): void {
+		$transfers = $this->payments->findBySourceInvoice($payment->getInvoiceId());
+		if ($transfers === []) {
+			return;
+		}
+		$others = array_filter(
+			$this->payments->findByInvoice($payment->getInvoiceId()),
+			static fn (InvoicePayment $p): bool => $p->getId() !== $payment->getId(),
+		);
+		$transferred = array_sum(array_map(static fn (InvoicePayment $p): int => $p->getAmountCents(), $transfers));
+		$left = array_sum(array_map(static fn (InvoicePayment $p): int => $p->getAmountCents(), $others));
+		if ($left >= $transferred) {
+			return;
+		}
+		$numbers = [];
+		foreach ($transfers as $transfer) {
+			try {
+				$numbers[(string)$this->invoices->find($transfer->getInvoiceId())->getNumber()] = true;
+			} catch (DoesNotExistException) {
+			}
+		}
+		throw new PaymentTransferredException($this->msg(
+			'Diese Zahlung gleicht inzwischen eine andere Rechnung aus (%s). Bitte nehmen Sie zuerst dort die übernommene Zahlung zurück.',
+			[implode(', ', array_keys($numbers))],
+		));
 	}
 
 	/** @return InvoicePayment[] */

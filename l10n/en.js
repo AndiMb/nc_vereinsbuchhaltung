@@ -5236,5 +5236,19 @@ OC.L10N.register("vereinsbuchhaltung", {
 	"Rabatt zu %s": "Discount on %s",
 	"Eigener Hinweistext zur Steuer, BIC, Rabattkonto": "Custom tax note, BIC, discount account",
 	"Rabattkonto (optional)": "Discount account (optional)",
-	"Mit einem Rabattkonto bucht die App bei jedem Zahlungseingang den Rabatt der Positionen zusätzlich um: Rabattkonto an Erlöskonto. Das Erlöskonto zeigt dann den vollen Preis, das Rabattkonto den gewährten Nachlass. Ohne Konto mindert der Rabatt wie bisher nur den Erlös. Zur Auswahl stehen Ertrags- und Aufwandskonten.": "With a discount account, the app additionally rebooks the line items' discount with every incoming payment: discount account to revenue account. The revenue account then shows the full price, the discount account the reduction granted. Without an account the discount only reduces the revenue, as before. Income and expense accounts are available."
+	"Mit einem Rabattkonto bucht die App bei jedem Zahlungseingang den Rabatt der Positionen zusätzlich um: Rabattkonto an Erlöskonto. Das Erlöskonto zeigt dann den vollen Preis, das Rabattkonto den gewährten Nachlass. Ohne Konto mindert der Rabatt wie bisher nur den Erlös. Zur Auswahl stehen Ertrags- und Aufwandskonten.": "With a discount account, the app additionally rebooks the line items' discount with every incoming payment: discount account to revenue account. The revenue account then shows the full price, the discount account the reduction granted. Without an account the discount only reduces the revenue, as before. Income and expense accounts are available.",
+	"Diese Zahlung gleicht inzwischen eine andere Rechnung aus (%s). Bitte nehmen Sie zuerst dort die übernommene Zahlung zurück.": "This payment now settles another invoice (%s). Please revert the payment taken over there first.",
+	"Übernehmen lässt sich nur die Zahlung einer stornierten Rechnung.": "Only the payment of a cancelled invoice can be taken over.",
+	"Beide Rechnungen müssen an denselben Empfänger gehen.": "Both invoices must go to the same recipient.",
+	"Zu Rechnung %s gibt es kein Guthaben mehr.": "There is no credit left for invoice %s.",
+	"Der Betrag (%1$s) übersteigt das Guthaben aus Rechnung %2$s (%3$s).": "The amount (%1$s) exceeds the credit from invoice %2$s (%3$s).",
+	"%1$s – Zahlung aus Rechnung %2$s": "%1$s – payment from invoice %2$s",
+	"Zahlung übernehmen": "Take over payment",
+	"Stornierte Rechnungen mit eingegangener Zahlung": "Cancelled invoices with a payment received",
+	"storniert, Zahlung eingegangen": "cancelled, payment received",
+	"Datum der Umbuchung": "Date of the transfer",
+	"Das Geld zur stornierten Rechnung ist schon eingegangen und gleicht nun diese Rechnung aus. Die ursprüngliche Zahlungsbuchung bleibt stehen; gebucht wird nur, was sich zwischen den Konten der beiden Rechnungen verschiebt, ohne Geldkonto. Der Betrag, der zur stornierten Rechnung zurückzuzahlen ist, sinkt entsprechend.": "The money for the cancelled invoice has already come in and now settles this invoice. The original payment booking stays; only what shifts between the accounts of the two invoices is booked, without a cash account. The amount to refund for the cancelled invoice drops accordingly.",
+	"Von der eingegangenen Zahlung gleichen {amount} die Rechnung {number} aus.": "Of the payment received, {amount} settle invoice {number}.",
+	"übernommen aus {number}": "taken over from {number}",
+	"aus stornierter Rechnung übernommen": "taken over from a cancelled invoice"
 }, "nplurals=2; plural=(n != 1);");

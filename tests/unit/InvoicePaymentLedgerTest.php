@@ -12,6 +12,7 @@ use OCA\Vereinsbuchhaltung\Db\InvoicePayment;
 use OCA\Vereinsbuchhaltung\Db\InvoicePaymentMapper;
 use OCA\Vereinsbuchhaltung\Db\OpenItem;
 use OCA\Vereinsbuchhaltung\Db\OpenItemMapper;
+use OCA\Vereinsbuchhaltung\Exception\PaymentTransferredException;
 use OCA\Vereinsbuchhaltung\Service\InvoiceCalculator;
 use OCA\Vereinsbuchhaltung\Service\InvoicePaymentLedger;
 use OCA\Vereinsbuchhaltung\Service\InvoiceSettings;
@@ -61,9 +62,11 @@ class InvoicePaymentLedgerTest extends TestCase {
 			$this->payments[(int)$p->getId()] = $p;
 			return $p;
 		});
-		$payments->method('findByInvoice')->willReturnCallback(fn () => array_values($this->payments));
+		// Zahlungen ohne Rechnung (die meisten Tests setzen keine) zählen zur Rechnung 1.
+		$payments->method('findByInvoice')->willReturnCallback(fn (int $i) => array_values(array_filter($this->payments, static fn (InvoicePayment $p) => ($p->getInvoiceId() ?? 1) === $i)));
 		$payments->method('findByJournal')->willReturnCallback(fn (int $j) => array_values(array_filter($this->payments, static fn (InvoicePayment $p) => $p->getJournalId() === $j)));
 		$payments->method('findByDiscountJournal')->willReturnCallback(fn (int $j) => array_values(array_filter($this->payments, static fn (InvoicePayment $p) => $p->getDiscountJournalId() === $j)));
+		$payments->method('findBySourceInvoice')->willReturnCallback(fn (int $i) => array_values(array_filter($this->payments, static fn (InvoicePayment $p) => $p->getSourceInvoiceId() === $i)));
 		$payments->method('update')->willReturnArgument(0);
 		$payments->method('delete')->willReturnCallback(function (InvoicePayment $p): InvoicePayment {
 			unset($this->payments[(int)$p->getId()]);
@@ -202,6 +205,78 @@ class InvoicePaymentLedgerTest extends TestCase {
 		$this->assertNull($payment->getDiscountJournalId());
 		$this->assertSame([], $payment->discountPartsMap());
 		$this->assertSame('paid', $this->item->getStatus());
+	}
+
+	/** Eine Zahlung zu Rechnung 2, übernommen aus dem Guthaben der (stornierten) Rechnung 1 (#398). */
+	private function transfer(InvoicePaymentLedger $ledger, int $amount, array $sourceParts, int $journalId = 300): InvoicePayment {
+		$target = new Invoice();
+		$target->setId(2);
+		$target->setStatus(Invoice::STATUS_SENT);
+		$item = new OpenItem();
+		$item->setId(20);
+		$item->setAmountCents(20000);
+		$item->setStatus('open');
+		$item->setSettledCents(0);
+		$payment = $ledger->record($target, $item, $amount, null, $journalId, [10 => $amount], 'admin');
+		return $ledger->markTransfer($payment, 1, $sourceParts);
+	}
+
+	public function testGuthabenIstDieZahlungAbzueglichDerUebernahmenJeKonto(): void {
+		$ledger = $this->ledger();
+		$ledger->record($this->invoice, $this->item, 10001, 7, 100, [10 => 3001, 11 => 7000], 'admin');
+		$this->assertSame([10 => 3001, 11 => 7000], $ledger->creditParts(1));
+
+		$this->transfer($ledger, 4000, [10 => 1200, 11 => 2800]);
+
+		$this->assertSame([10 => 1801, 11 => 4200], $ledger->creditParts(1));
+		$this->assertSame([10 => 4000], $ledger->creditParts(2), 'Die übernommene Zahlung gehört zur neuen Rechnung.');
+	}
+
+	public function testVollUebernommenesGuthabenIstLeer(): void {
+		$ledger = $this->ledger();
+		$ledger->record($this->invoice, $this->item, 10001, 7, 100, [10 => 3001, 11 => 7000], 'admin');
+		$this->transfer($ledger, 10001, [10 => 3001, 11 => 7000]);
+
+		$this->assertSame([], $ledger->creditParts(1));
+	}
+
+	public function testUebernommeneZahlungLaesstSichAnDerQuelleNichtZuruecknehmen(): void {
+		$ledger = $this->ledger();
+		$ledger->record($this->invoice, $this->item, 10001, 7, 100, [10 => 3001, 11 => 7000], 'admin');
+		$this->transfer($ledger, 4000, [10 => 1200, 11 => 2800]);
+
+		try {
+			$ledger->revertForJournal(100);
+			$this->fail('Die Zahlung wurde zurückgenommen, obwohl sie eine andere Rechnung ausgleicht.');
+		} catch (PaymentTransferredException $e) {
+			$this->assertCount(2, $this->payments);
+			$this->assertSame(10001, $this->item->getSettledCents(), 'Der Posten bleibt unberührt.');
+		}
+	}
+
+	public function testNachZurueckgenommenerUebernahmeIstDieQuelleWiederFrei(): void {
+		$ledger = $this->ledger();
+		$ledger->record($this->invoice, $this->item, 10001, 7, 100, [10 => 3001, 11 => 7000], 'admin');
+		$this->transfer($ledger, 4000, [10 => 1200, 11 => 2800]);
+
+		$ledger->revertForJournal(300);
+		$this->assertSame([10 => 3001, 11 => 7000], $ledger->creditParts(1));
+		$ledger->revertForJournal(100);
+
+		$this->assertSame([], $this->payments);
+	}
+
+	public function testVonZweiZahlungenLaesstSichDieEineZuruecknehmenSolangeDieAndereDieUebernahmeDeckt(): void {
+		$ledger = $this->ledger();
+		$ledger->record($this->invoice, $this->item, 6001, 7, 100, [10 => 1801, 11 => 4200], 'admin');
+		$ledger->record($this->invoice, $this->item, 4000, 8, 101, [10 => 1200, 11 => 2800], 'admin');
+		$this->transfer($ledger, 4000, [10 => 1200, 11 => 2800]);
+
+		$ledger->revertForJournal(101);
+		$this->assertCount(2, $this->payments);
+
+		$this->expectException(PaymentTransferredException::class);
+		$ledger->revertForJournal(100);
 	}
 
 	public function testGewichteFolgenDenPositionenUndDenBisherigenZahlungen(): void {

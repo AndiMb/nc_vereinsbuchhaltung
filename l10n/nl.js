@@ -5236,5 +5236,19 @@ OC.L10N.register("vereinsbuchhaltung", {
 	"Rabatt zu %s": "Korting op %s",
 	"Eigener Hinweistext zur Steuer, BIC, Rabattkonto": "Eigen belastingtekst, BIC, kortingsrekening",
 	"Rabattkonto (optional)": "Kortingsrekening (optioneel)",
-	"Mit einem Rabattkonto bucht die App bei jedem Zahlungseingang den Rabatt der Positionen zusätzlich um: Rabattkonto an Erlöskonto. Das Erlöskonto zeigt dann den vollen Preis, das Rabattkonto den gewährten Nachlass. Ohne Konto mindert der Rabatt wie bisher nur den Erlös. Zur Auswahl stehen Ertrags- und Aufwandskonten.": "Met een kortingsrekening boekt de app bij elke ontvangen betaling de korting van de regels extra om: kortingsrekening aan opbrengstrekening. De opbrengstrekening toont dan de volle prijs, de kortingsrekening de verleende korting. Zonder rekening verlaagt de korting zoals voorheen alleen de opbrengst. Opbrengsten- en kostenrekeningen staan ter keuze."
+	"Mit einem Rabattkonto bucht die App bei jedem Zahlungseingang den Rabatt der Positionen zusätzlich um: Rabattkonto an Erlöskonto. Das Erlöskonto zeigt dann den vollen Preis, das Rabattkonto den gewährten Nachlass. Ohne Konto mindert der Rabatt wie bisher nur den Erlös. Zur Auswahl stehen Ertrags- und Aufwandskonten.": "Met een kortingsrekening boekt de app bij elke ontvangen betaling de korting van de regels extra om: kortingsrekening aan opbrengstrekening. De opbrengstrekening toont dan de volle prijs, de kortingsrekening de verleende korting. Zonder rekening verlaagt de korting zoals voorheen alleen de opbrengst. Opbrengsten- en kostenrekeningen staan ter keuze.",
+	"Diese Zahlung gleicht inzwischen eine andere Rechnung aus (%s). Bitte nehmen Sie zuerst dort die übernommene Zahlung zurück.": "Deze betaling vereffent inmiddels een andere factuur (%s). Draai daar eerst de overgenomen betaling terug.",
+	"Übernehmen lässt sich nur die Zahlung einer stornierten Rechnung.": "Alleen de betaling van een geannuleerde factuur kan worden overgenomen.",
+	"Beide Rechnungen müssen an denselben Empfänger gehen.": "Beide facturen moeten aan dezelfde ontvanger gericht zijn.",
+	"Zu Rechnung %s gibt es kein Guthaben mehr.": "Voor factuur %s is er geen tegoed meer.",
+	"Der Betrag (%1$s) übersteigt das Guthaben aus Rechnung %2$s (%3$s).": "Het bedrag (%1$s) is hoger dan het tegoed uit factuur %2$s (%3$s).",
+	"%1$s – Zahlung aus Rechnung %2$s": "%1$s – betaling uit factuur %2$s",
+	"Zahlung übernehmen": "Betaling overnemen",
+	"Stornierte Rechnungen mit eingegangener Zahlung": "Geannuleerde facturen met ontvangen betaling",
+	"storniert, Zahlung eingegangen": "geannuleerd, betaling ontvangen",
+	"Datum der Umbuchung": "Datum van de overboeking",
+	"Das Geld zur stornierten Rechnung ist schon eingegangen und gleicht nun diese Rechnung aus. Die ursprüngliche Zahlungsbuchung bleibt stehen; gebucht wird nur, was sich zwischen den Konten der beiden Rechnungen verschiebt, ohne Geldkonto. Der Betrag, der zur stornierten Rechnung zurückzuzahlen ist, sinkt entsprechend.": "Het geld voor de geannuleerde factuur is al binnengekomen en vereffent nu deze factuur. De oorspronkelijke betalingsboeking blijft staan; geboekt wordt alleen wat tussen de rekeningen van beide facturen verschuift, zonder geldrekening. Het bedrag dat voor de geannuleerde factuur moet worden terugbetaald, daalt overeenkomstig.",
+	"Von der eingegangenen Zahlung gleichen {amount} die Rechnung {number} aus.": "Van de ontvangen betaling vereffent {amount} factuur {number}.",
+	"übernommen aus {number}": "overgenomen uit {number}",
+	"aus stornierter Rechnung übernommen": "overgenomen uit geannuleerde factuur"
 }, "nplurals=2; plural=(n != 1);");
