@@ -124,13 +124,16 @@ class BookingServiceProposalTest extends TestCase {
 		['accountId' => 4100, 'amountCents' => 24000],
 	];
 
-	private function beobachteVorschlaege(): void {
+	/**
+	 * @param list<int> $reopened Vorschläge, die die alte Buchung erfüllt hatte
+	 */
+	private function beobachteVorschlaege(array $reopened = [3]): void {
 		$this->proposals->method('markBooked')->willReturnCallback(function (string $userId, array $ids, int $journalId): void {
-			$this->calls[] = 'markBooked ' . $journalId;
+			$this->calls[] = 'markBooked ' . implode(',', $ids) . ' ' . $journalId;
 		});
-		$this->proposals->method('reopenForJournal')->willReturnCallback(function (string $userId, int $journalId): int {
+		$this->proposals->method('reopenForJournal')->willReturnCallback(function (string $userId, int $journalId) use ($reopened): array {
 			$this->calls[] = 'reopen ' . $journalId;
-			return 1;
+			return $reopened;
 		});
 	}
 
@@ -195,8 +198,66 @@ class BookingServiceProposalTest extends TestCase {
 			'reopen ' . self::OLD_JOURNAL,
 			'deleteJournal ' . self::OLD_JOURNAL,
 			'updateTx',
-			'markBooked ' . self::NEW_JOURNAL,
+			'markBooked 5,6 ' . self::NEW_JOURNAL,
 		], $this->calls);
+	}
+
+	public function testNeuzuordnungOhneIdsUebernimmtDieVorschlaegeDerAltenBuchung(): void {
+		// Gleiche Bankzeile, gleiches Geld: wer nur das Konto ändert, bucht die
+		// Vorschläge nicht ab - sie wandern mit an die neue Buchung.
+		$this->beobachteVorschlaege([5, 6]);
+		$tx = $this->transaction(self::OLD_JOURNAL);
+		$this->proposals->expects($this->once())->method('markBooked')
+			->with('__verein__', [5, 6], self::NEW_JOURNAL, $this->identicalTo($tx));
+
+		$this->service()->assign($tx, 4200);
+	}
+
+	public function testExpliziteIdsErsetzenDieAlteVerknuepfung(): void {
+		$this->beobachteVorschlaege([5, 6]);
+
+		$this->service()->assignParts($this->transaction(self::OLD_JOURNAL), self::PARTS, [7]);
+
+		$this->assertSame([
+			'reopen ' . self::OLD_JOURNAL,
+			'deleteJournal ' . self::OLD_JOURNAL,
+			'updateTx',
+			'markBooked 7 ' . self::NEW_JOURNAL,
+		], $this->calls);
+	}
+
+	public function testNeuzuordnungOhneVorschlaegeWieBisher(): void {
+		$this->proposals->expects($this->once())->method('reopenForJournal')->willReturn([]);
+		$this->proposals->expects($this->never())->method('markBooked');
+
+		$tx = $this->service()->assign($this->transaction(self::OLD_JOURNAL), 4200);
+
+		$this->assertSame(self::NEW_JOURNAL, $tx->getJournalId());
+	}
+
+	public function testAufhebenLiefertDieWiederGeoeffnetenVorschlaege(): void {
+		$this->beobachteVorschlaege([5, 6]);
+
+		$result = $this->service()->unassignWithProposals($this->transaction(self::OLD_JOURNAL));
+
+		$this->assertSame([5, 6], $result['reopenedProposalIds']);
+		$this->assertSame('unassigned', $result['tx']->getStatus());
+	}
+
+	public function testAufhebenOhneVorschlaegeLiefertLeereListe(): void {
+		$this->proposals->expects($this->once())->method('reopenForJournal')->willReturn([]);
+
+		$result = $this->service()->unassignWithProposals($this->transaction(self::OLD_JOURNAL));
+
+		$this->assertSame([], $result['reopenedProposalIds']);
+	}
+
+	public function testAufhebenOhneBuchungFragtNichtNach(): void {
+		$this->proposals->expects($this->never())->method('reopenForJournal');
+
+		$result = $this->service()->unassignWithProposals($this->transaction());
+
+		$this->assertSame([], $result['reopenedProposalIds']);
 	}
 
 	public function testKonfliktLaeuftDurch(): void {

@@ -94,6 +94,23 @@ class TransactionControllerTest extends TestCase {
 		$this->assertSame('{}', json_encode($data['byJournal']));
 	}
 
+	// --- Aufheben mit Vorschlägen (#321) -------------------------------------
+
+	public function testAufhebenNenntDieWiederGeoeffnetenVorschlaege(): void {
+		$tx = $this->assigned(5, 101, 'Stadtwerke', 4200);
+		$this->txMapper->method('find')->willReturn($tx);
+		$tx->setStatus('unassigned');
+		$this->bookingService->expects($this->once())->method('unassignWithProposals')
+			->willReturn(['tx' => $tx, 'reopenedProposalIds' => [3, 4]]);
+
+		$data = $this->controller()->unassign(5)->getData();
+
+		// Zusätzlicher Schlüssel, die übrigen wie bisher die Bankzeile.
+		$this->assertSame([3, 4], $data['reopenedProposalIds']);
+		$this->assertSame(5, $data['id']);
+		$this->assertSame('unassigned', $data['status']);
+	}
+
 	// --- Pflichtangaben beim Zuordnen (Issue #429) ---------------------------
 
 	private function unassigned(int $amountCents): BankTransaction {

@@ -238,11 +238,11 @@ class ProposalService {
 	 * wo der Buchungssatz verschwindet (Löschen, Aufheben oder Neu-Zuordnung
 	 * der Bankzeile). Keine eigene Transaktion, siehe {@see markBooked()}.
 	 *
-	 * @return int Zahl der wieder geöffneten Vorschläge
+	 * @return list<int> Kennungen der wieder geöffneten Vorschläge
 	 */
-	public function reopenForJournal(string $userId, int $journalId): int {
+	public function reopenForJournal(string $userId, int $journalId): array {
 		$now = new \DateTime(); // UTC (#263)
-		$count = 0;
+		$reopened = [];
 		foreach ($this->proposals->findByJournal($userId, $journalId) as $proposal) {
 			if ($proposal->getStatus() !== Proposal::STATUS_BOOKED) {
 				continue;
@@ -252,9 +252,9 @@ class ProposalService {
 			$proposal->setUpdatedAt($now);
 			$this->proposals->update($proposal);
 			$this->log('Vorschlag wieder offen', $proposal, null, ['journalId' => $journalId]);
-			$count++;
+			$reopened[] = (int)$proposal->getId();
 		}
-		return $count;
+		return $reopened;
 	}
 
 	/**

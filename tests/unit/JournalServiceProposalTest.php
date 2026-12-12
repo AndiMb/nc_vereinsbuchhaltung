@@ -127,9 +127,9 @@ class JournalServiceProposalTest extends TestCase {
 	public function testLoeschenOeffnetWieder(): void {
 		$this->proposals->expects($this->once())->method('reopenForJournal')
 			->with('__verein__', self::JOURNAL)
-			->willReturnCallback(function (): int {
+			->willReturnCallback(function (): array {
 				$this->calls[] = 'reopen';
-				return 1;
+				return [1];
 			});
 
 		$this->service()->deleteBooking(self::JOURNAL, '__verein__');

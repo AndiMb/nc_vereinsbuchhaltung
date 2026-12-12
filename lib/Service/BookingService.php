@@ -214,9 +214,16 @@ class BookingService {
 		// Verteilung auf Kostenstellen des alten Buchungssatzes vorher
 		// festhalten: bleibt das Gegenkonto, bleibt sie auch (Issue #7).
 		$snapshot = [];
+		$reopened = [];
 		if ($tx->getJournalId() !== null) {
 			$snapshot = $this->allocations?->snapshot($tx->getJournalId()) ?? [];
-			$this->removeJournal($tx->getJournalId(), $userId);
+			$reopened = $this->removeJournal($tx->getJournalId(), $userId);
+		}
+		// Neu-Zuordnung ohne eigene Vorschläge (#321): dieselbe Bankzeile, dasselbe
+		// Geld - die Vorschläge der alten Buchung gehen an die neue über und
+		// bleiben gebucht. Nennt der Aufrufer Vorschläge, ersetzen sie die alten.
+		if ($proposalIds === []) {
+			$proposalIds = $reopened;
 		}
 
 		$amount = $tx->getAmountCents();
@@ -267,8 +274,8 @@ class BookingService {
 		if ($proposalIds !== []) {
 			// Erst jetzt: die Bankzeile zeigt auf die neue Buchung, und eine
 			// Neu-Zuordnung hat die Vorschläge der alten in removeJournal()
-			// schon wieder geöffnet. Scheitert das Markieren, rollt die ganze
-			// Zuordnung zurück.
+			// schon wieder geöffnet. Scheitert das Markieren (auch die Prüfung
+			// der Summe gegen die Bankzeile), rollt die ganze Zuordnung zurück.
 			if ($this->proposals === null) {
 				throw new \LogicException('BookingService ohne ProposalService kann keine Vorschläge markieren.');
 			}
@@ -290,10 +297,22 @@ class BookingService {
 	 * Hebt eine Zuordnung wieder auf und löscht den Buchungssatz.
 	 */
 	public function unassign(BankTransaction $tx): BankTransaction {
-		return $this->transaction->run(function () use ($tx): BankTransaction {
+		return $this->unassignWithProposals($tx)['tx'];
+	}
+
+	/**
+	 * Wie {@see self::unassign()}, nennt aber zusätzlich die Buchungsvorschläge
+	 * (#321), die mit dem Buchungssatz wieder offen sind - damit „Rückgängig“
+	 * sie bei der erneuten Zuordnung wieder mitschicken kann.
+	 *
+	 * @return array{tx: BankTransaction, reopenedProposalIds: list<int>}
+	 */
+	public function unassignWithProposals(BankTransaction $tx): array {
+		return $this->transaction->run(function () use ($tx): array {
 			$this->periods->assertOpen($tx->getUserId(), (string)$tx->getBookingDate());
+			$reopened = [];
 			if ($tx->getJournalId() !== null) {
-				$this->removeJournal($tx->getJournalId(), $tx->getUserId());
+				$reopened = $this->removeJournal($tx->getJournalId(), $tx->getUserId());
 			}
 			$tx->setContraAccountId(null);
 			$tx->setJournalId(null);
@@ -303,7 +322,7 @@ class BookingService {
 				'date' => $tx->getBookingDate(),
 				'amount' => $tx->getAmountCents() / 100,
 			]);
-			return $tx;
+			return ['tx' => $tx, 'reopenedProposalIds' => $reopened];
 		});
 	}
 
@@ -335,13 +354,15 @@ class BookingService {
 	/**
 	 * Entfernt einen Buchungssatz samt Zeilen und Belegen und schließt die
 	 * dadurch entstehende Lücke in der Buchungsnummerierung des Geschäftsjahres.
+	 *
+	 * @return list<int> Buchungsvorschläge (#321), die dadurch wieder offen sind
 	 */
-	private function removeJournal(int $journalId, string $userId): void {
+	private function removeJournal(int $journalId, string $userId): array {
 		try {
 			$journal = $this->journalMapper->find($journalId, $userId);
 		} catch (DoesNotExistException) {
 			// Schon gelöscht: es gibt nichts zurückzunehmen.
-			return;
+			return [];
 		}
 		// Jeder andere Fehler (Datenbank, Mehrfachtreffer) läuft weiter und rollt
 		// die Transaktion des Aufrufers zurück. Als „gibt es nicht" verstanden,
@@ -354,7 +375,7 @@ class BookingService {
 		$this->periods->assertOpen($userId, (string)$journal->getDate());
 		$periodId = (int)$journal->getPeriodId();
 		// Vorschläge, die diese Buchung erfüllt hat, sind wieder offen (#321).
-		$this->proposals?->reopenForJournal($userId, $journal->getId());
+		$reopened = $this->proposals?->reopenForJournal($userId, $journal->getId()) ?? [];
 		// Lief eine Rechnungszahlung über diesen Buchungssatz, wird sie zurückgenommen.
 		$companions = $this->invoicePayments?->revertForJournal($journal->getId()) ?? [];
 		// Ebenso die Auszahlung einer Auslage; sie holt die Belege zurück, bevor sie mit der Buchung gehen.
@@ -366,8 +387,9 @@ class BookingService {
 		$this->entryNumbers->renumberPeriod($userId, $periodId);
 		// Die Rabatt-Begleitbuchung der Zahlung geht mit (#403).
 		foreach ($companions as $companionId) {
-			$this->removeJournal($companionId, $userId);
+			$reopened = [...$reopened, ...$this->removeJournal($companionId, $userId)];
 		}
+		return $reopened;
 	}
 
 	/**

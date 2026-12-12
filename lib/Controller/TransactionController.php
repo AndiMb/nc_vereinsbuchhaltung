@@ -162,8 +162,11 @@ class TransactionController extends Controller {
 	public function unassign(int $id): DataResponse {
 		try {
 			$tx = $this->txMapper->find($id, $this->userId());
-			$tx = $this->bookingService->unassign($tx);
-			return new DataResponse($tx);
+			$result = $this->bookingService->unassignWithProposals($tx);
+			// reopenedProposalIds (#321): die Vorschläge, die mit der Buchung
+			// wieder offen sind; „Rückgängig“ schickt sie bei der erneuten
+			// Zuordnung mit. Die übrigen Schlüssel bleiben wie bisher.
+			return new DataResponse([...$result['tx']->jsonSerialize(), 'reopenedProposalIds' => $result['reopenedProposalIds']]);
 		} catch (DoesNotExistException) {
 			return new DataResponse(['message' => $this->l10n->t('Buchung nicht gefunden')], Http::STATUS_NOT_FOUND);
 		}

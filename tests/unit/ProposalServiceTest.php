@@ -631,7 +631,7 @@ class ProposalServiceTest extends TestCase {
 		$this->proposals->expects($this->exactly(2))->method('update')->willReturnArgument(0);
 		$this->audit->expects($this->exactly(2))->method('log')->with('Vorschlag wieder offen', 'proposal', $this->anything(), $this->anything(), $this->anything());
 
-		$this->assertSame(2, $this->service()->reopenForJournal('__verein__', 77));
+		$this->assertSame([5, 6], $this->service()->reopenForJournal('__verein__', 77));
 
 		foreach ([$a, $b] as $p) {
 			$this->assertSame(Proposal::STATUS_OPEN, $p->getStatus());
@@ -643,6 +643,6 @@ class ProposalServiceTest extends TestCase {
 		$this->proposals->method('findByJournal')->willReturn([]);
 		$this->proposals->expects($this->never())->method('update');
 		$this->audit->expects($this->never())->method('log');
-		$this->assertSame(0, $this->service()->reopenForJournal('__verein__', 77));
+		$this->assertSame([], $this->service()->reopenForJournal('__verein__', 77));
 	}
 }
