@@ -635,6 +635,52 @@ amounts appear separately.
 > assignment: a suggestion "account X" would be wrong for a split
 > transaction. Removing and re-assigning works as usual.
 
+**Proposals from other apps**
+
+Other Nextcloud apps can send you booking proposals – for example a
+membership app that reports a fee collection or a returned debit. A proposal
+is only a note: it changes neither the cash balance nor the "open" totals,
+does not count as a bank transaction and is never posted by itself. It is
+posted only when you do it. How other apps deliver proposals is described in
+`docs/api/proposals.md`.
+
+When there are open proposals, the section **"Proposals from other apps"**
+appears above the list under *To assign* – for bookkeepers (and
+administrators) only, never for auditors. Each row shows date, text, amount,
+the proposed account ("no account proposed" if the app named none) and the
+delivering app ("Other app" if it did not name itself). If the app named a
+file in Nextcloud, "Open file" leads there; it is not attached to the
+posting.
+
+- **Create entry** opens the booking dialog, prefilled with date, text,
+  amount and account. The kind follows the sign: a positive amount is
+  income, a negative one an expense. Nothing is posted until you confirm the
+  dialog; then the proposal counts as booked and disappears from the
+  section. If the date lies in a closed financial year, the button is
+  disabled. If the proposed account does not fit the kind – for example a
+  returned debit (negative amount) on an income account –, the category
+  stays empty in simple mode and a hint asks you to choose a category or to
+  book in expert mode, where debit and credit are already prefilled.
+- **Discard** takes the proposal out of the section without posting. It does
+  not come back, even if the other app delivers it again.
+- **Chip "Split as proposed by …":** if a proposal fits an open bank
+  transaction, the row offers the chip "Split as proposed by *app*", like
+  "✓ Apply suggestion" otherwise. It only appears when the match is
+  unambiguous: exactly one proposal – or a whole group that the app reported
+  together, such as the fees of one collection – adds up to the amount of
+  the transaction, all proposals of it have an account, their date is at
+  most 7 days from the booking date, and the same proposal fits no other
+  open transaction. Mixed signs within a group (fees and one charge in one
+  amount) give no chip; the proposals stay in the section. Two proposals of
+  a group on the same account are merged into one part, their cost centres
+  into shares of it. The chip opens the assignment like "Split…": you can
+  still change accounts and amounts before you confirm. The proposals then
+  count as booked with what you actually booked.
+- **Open again:** if you remove the assignment of the transaction, assign it
+  anew or delete the booking, the proposals are open again and show up in
+  the section; the message when removing names them. If you only change the
+  account of the assignment, they stay booked.
+
 ### 4.2 Creating manual postings
 
 **"+ New"** button (top right, or on mobile the large "+" button), then **Entry**. Depending on role and on whether the invoice module is on, the menu also offers **Member** (contributions on) and **Invoice**. Recurring invoices are created in the invoice list under "Recurring" or in the invoice editor.
@@ -2328,8 +2374,9 @@ drafts** that members have not submitted yet (4.6) stay – they belong to the
 members, not to the bookkeeping. Issued **donation receipts** (13.12) stay as
 well, including their PDF: the duplicate must be kept for ten years and contains
 the confirmed payments itself. The **donor assignments** of the bookings, however,
-are deleted along with the bookings. **Proposals from other apps** (4.1) are deleted as well. So are the **defaults per dimension** (on rules,
+are deleted along with the bookings. So are the **defaults per dimension** (on rules,
 invoice lines and contribution groups) and the **required dimensions** of accounts.
+**Proposals from other apps** (4.1) are deleted as well.
 The same applies to
 reset mode during the xbuc import. Both are irreversible – so only after
 checking with others, and never by accident. If you really want to remove
@@ -3677,6 +3724,11 @@ creditor IBAN) stay unencrypted; they are printed on every mandate form anyway.
 | Bookkeeper | ✓ | ✓ | ✓ | – |
 | Administrator | ✓ | ✓ | ✓ | ✓ |
 | Nextcloud admin | ✓ | ✓ | ✓ | ✓ (always) |
+
+The **interface for booking proposals from other apps** (4.1,
+`docs/api/proposals.md`) follows these roles as well: the auditor reads
+proposals and the account list, the bookkeeper delivers, withdraws, books and
+dismisses them.
 
 Within the **fees module** the boundaries are finer. The "Read" column applies
 there to the **collection** only; what goes beyond it is listed here:

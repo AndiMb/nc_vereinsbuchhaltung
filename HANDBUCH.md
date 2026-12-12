@@ -649,6 +649,55 @@ getrennt.
 > ein Vorschlag „Konto X" wäre für einen geteilten Umsatz falsch. Aufheben und
 > neu vergeben geht wie sonst auch.
 
+**Vorschläge aus anderen Apps**
+
+Andere Nextcloud-Apps können Ihnen Buchungsvorschläge schicken – etwa
+eine Vereinsverwaltung, die einen Beitragseinzug oder eine Rücklastschrift
+meldet. Ein Vorschlag ist nur ein Merkzettel: Er ändert weder den
+Geldbestand noch die „offen“-Summen, zählt nicht als Bankumsatz und wird nie
+von selbst gebucht. Gebucht wird erst, wenn Sie es tun. Wie andere Apps
+Vorschläge liefern, steht in `docs/api/proposals.md`.
+
+Gibt es offene Vorschläge, erscheint über der Liste unter *Zuzuordnen* der
+Abschnitt **„Vorschläge aus anderen Apps“** – nur für Buchhalter (und
+Verwalter), nie für Revisoren. Jede Zeile nennt Datum, Text, Betrag, das
+vorgeschlagene Konto („kein Konto vorgeschlagen“, wenn die App keines
+genannt hat) und die liefernde App („Andere App“, wenn sie sich nicht
+genannt hat). Hat die App einen Beleg in der Nextcloud genannt, führt
+„Datei öffnen“ dorthin; angehängt wird er der Buchung nicht.
+
+- **Buchung anlegen** öffnet den Buchungsdialog, vorbelegt mit Datum, Text,
+  Betrag und Konto. Die Art folgt dem Vorzeichen: ein positiver Betrag ist
+  eine Einnahme, ein negativer eine Ausgabe. Gebucht wird erst, wenn Sie den
+  Dialog bestätigen; danach gilt der Vorschlag als gebucht und verschwindet
+  aus dem Abschnitt. Liegt das Datum in einem festgeschriebenen
+  Geschäftsjahr, ist der Knopf gesperrt. Passt das vorgeschlagene Konto
+  nicht zur Art – etwa eine Rücklastschrift (negativer Betrag) auf einem
+  Einnahmenkonto –, bleibt die Kategorie im einfachen Modus leer, und ein
+  Hinweis bittet Sie, eine Kategorie zu wählen oder im Expertenmodus zu
+  buchen; dort sind Soll und Haben bereits vorbelegt.
+- **Verwerfen** nimmt den Vorschlag aus dem Abschnitt, ohne zu buchen. Er
+  kommt nicht wieder, auch wenn die andere App ihn erneut meldet.
+- **Chip „Aufteilung laut …“:** Passt ein Vorschlag zu einem offenen
+  Bankumsatz, bietet die Zeile den Chip „Aufteilung laut *App*“ an, wie
+  sonst „✓ Vorschlag übernehmen“. Er erscheint nur, wenn die Zuordnung
+  eindeutig ist: Genau ein Vorschlag – oder eine ganze Gruppe, die die
+  App zusammen gemeldet hat, etwa die Beiträge eines Einzugs – ergibt
+  zusammen den Betrag des Umsatzes, alle Vorschläge davon haben ein Konto,
+  ihr Datum liegt höchstens 7 Tage vom Buchungsdatum entfernt, und
+  derselbe Vorschlag passt zu keinem anderen offenen Umsatz. Gemischte
+  Vorzeichen innerhalb einer Gruppe (Beiträge und eine Gebühr in einem
+  Betrag) ergeben keinen Chip; die Vorschläge bleiben im Abschnitt. Zwei
+  Vorschläge einer Gruppe auf demselben Konto werden zu einem Teil
+  zusammengefasst, ihre Kostenstellen zu Anteilen daran. Der Chip öffnet die
+  Zuordnung wie „Aufteilen…“: Konten und Beträge können Sie noch ändern, ehe
+  Sie bestätigen. Die Vorschläge gelten dann als mit dem gebucht, was Sie
+  tatsächlich gebucht haben.
+- **Wieder offen:** Heben Sie die Zuordnung des Umsatzes auf, ordnen ihn neu
+  zu oder löschen die Buchung, sind die Vorschläge wieder offen und stehen
+  im Abschnitt; die Meldung beim Aufheben nennt sie. Ändern Sie nur das
+  Konto der Zuordnung, bleiben sie gebucht.
+
 ### 4.2 Manuelle Buchungen anlegen
 
 Button **„+ Neu"** (oben rechts, oder mobil der große „+"-Knopf), dann **Buchung**. Das Menü bietet je nach Rolle und eingeschaltetem Rechnungsmodul auch **Mitglied** (Beiträge eingeschaltet) und **Rechnung** an. Wiederkehrende Rechnungen legen Sie in der Rechnungsliste unter „Wiederkehrend" oder im Rechnungseditor an.
@@ -2396,9 +2445,9 @@ eingereicht haben (4.6) – sie gehören den Mitgliedern, nicht der Buchhaltung.
 Auch ausgestellte **Zuwendungsbestätigungen** (13.12) bleiben samt PDF: Ihr
 Doppel ist zehn Jahre aufzubewahren, und es enthält die bestätigten Zahlungen selbst.
 Die **Spenderzuordnungen** der Buchungen dagegen werden mit den Buchungen gelöscht.
-Auch die **Vorschläge aus anderen Apps** (4.1) werden gelöscht.
 Dasselbe gilt für die **Vorgaben je Dimension** (an Regeln, Rechnungspositionen und Beitragsgruppen)
 und die **Pflichtdimensionen** der Konten: Sie gehen mit den Dimensionen, auf die sie zeigen.
+Auch die **Vorschläge aus anderen Apps** (4.1) werden gelöscht.
 Gleiches gilt für den Reset-Modus beim xbuc-Import. Beides ist
 unwiderruflich – also nur nach Rücksprache und nie aus Versehen. Wer wirklich
 alles entfernen will, auch Mitglieder, Mandate und Einstellungen – etwa um
@@ -3745,6 +3794,11 @@ unverschlüsselt; sie stehen ohnehin auf jedem Mandatsformular.
 | Buchhalter | ✓ | ✓ | ✓ | – |
 | Verwalter | ✓ | ✓ | ✓ | ✓ |
 | NC-Admin | ✓ | ✓ | ✓ | ✓ (immer) |
+
+Auch die **Schnittstelle für Buchungsvorschläge anderer Apps** (4.1,
+`docs/api/proposals.md`) folgt diesen Rollen: Der Revisor liest Vorschläge
+und die Kontenliste, der Buchhalter liefert, zieht zurück, bucht und
+verwirft sie.
 
 Im **Beitragsmodul** sind die Grenzen feiner. Die Spalte „Lesen" gilt dort nur für
 den **Einzug**; was darüber hinausgeht, steht hier:
