@@ -394,11 +394,16 @@ test.describe('Wächter-Ordner für Belege', () => {
 
 	// „Buchung anlegen“ im Eingangskorb belegt den Dialog aus dem Beleg vor
 	// (Belegerkennung Stufe 1, ohne KI). Seriell: die zweite Rechnung derselben
-	// Firma braucht die Buchung der ersten. Eigene Dateinamen je Lauf, damit
-	// eine Wiederholung nicht auf schon verknüpfte Dateien trifft.
+	// Firma braucht die Buchung der ersten. Eigene Dateinamen und ein eigener
+	// Verkäufer je Versuch: Eine Wiederholung (CI: retries) beginnt die Gruppe
+	// von vorn und darf weder auf schon verknüpfte Dateien noch auf die Buchung
+	// des vorigen Versuchs treffen, sonst gäbe es im ersten Fall schon Historie.
 	test.describe.serial('Buchung aus Beleg vorbelegen', () => {
 		const run = Date.now()
-		const SELLER = 'Muster Sport GmbH'
+		let SELLER = ''
+		test.beforeAll(() => {
+			SELLER = `Muster Sport ${run}-${test.info().retry} GmbH`
+		})
 		const marks = (dialog) => dialog.locator('[data-testid^="vbh-recognized-"]')
 		const recognized = (dialog, field) => dialog.getByTestId(`vbh-recognized-${field}`)
 
