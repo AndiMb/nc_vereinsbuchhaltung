@@ -13,6 +13,7 @@ use OCA\Vereinsbuchhaltung\Service\CostCenter\RequiredDimensionGuard;
 use OCA\Vereinsbuchhaltung\Service\PeriodService;
 use OCP\IL10N;
 use OCP\IRequest;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
@@ -192,6 +193,59 @@ class TransactionControllerTest extends TestCase {
 			->willReturn($tx);
 
 		$this->controller()->assign(5, 4200);
+	}
+
+	/**
+	 * Kennungen müssen ganze Zahlen oder Ziffernfolgen sein. Vorher machte
+	 * intval aus "5abc" eine 5, aus true und [9] eine 1 – und buchte womöglich
+	 * einen anderen Vorschlag als gemeint.
+	 *
+	 * @return array<string, array{mixed}>
+	 */
+	public static function ungueltigeVorschlagsIds(): array {
+		return [
+			'Ziffern mit Rest' => [['5abc']],
+			'bool' => [[true]],
+			'verschachtelt' => [[[9]]],
+			'Fließkomma' => [[5.5]],
+			'negativ als Text' => [['-5']],
+			'leere Zeichenkette' => [['']],
+			'keine Liste' => ['5'],
+		];
+	}
+
+	#[DataProvider('ungueltigeVorschlagsIds')]
+	public function testUngueltigeVorschlagsIdsGeben400(mixed $proposalIds): void {
+		$this->txMapper->method('find')->willReturn($this->unassigned(10000));
+		$this->bookingService->expects($this->never())->method('assign');
+		$this->bookingService->expects($this->never())->method('assignParts');
+		$l10n = $this->createMock(IL10N::class);
+		$l10n->method('t')->willReturnArgument(0);
+		$controller = new TransactionController(
+			$this->createMock(IRequest::class),
+			$this->txMapper,
+			$this->bookingService,
+			$this->periods,
+			$l10n,
+			$this->requiredDimensions,
+		);
+
+		$response = $controller->assign(5, 4200, [], null, $proposalIds);
+
+		$this->assertSame(400, $response->getStatus());
+		$this->assertSame(['message' => 'Ungültige Vorschlagskennung.'], $response->getData());
+	}
+
+	public function testVorschlagsIdsNullHeisstKeineVorschlaege(): void {
+		$tx = $this->unassigned(10000);
+		$this->txMapper->method('find')->willReturn($tx);
+		$this->bookingService->expects($this->once())->method('assign')
+			->with($tx, 4200, null, [])
+			->willReturn($tx);
+
+		$response = $this->controller()->assign(5, 4200, [], null, null);
+
+		$this->assertSame(200, $response->getStatus());
 	}
 
 	public function testVorschlagskonfliktGibt409(): void {

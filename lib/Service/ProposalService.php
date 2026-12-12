@@ -55,6 +55,7 @@ class ProposalService {
 	 * @return array{proposal: Proposal, created: bool}
 	 * @throws ProposalValidationException
 	 * @throws ProposalLimitException
+	 * @throws ConflictException wenn der Vorschlag beim Ersetzen verschwunden ist
 	 * @throws \OCA\Vereinsbuchhaltung\Exception\PeriodClosedException
 	 */
 	public function upsert(string $userId, array $input, string $actor): array {

@@ -80,13 +80,14 @@ class TransactionController extends Controller {
 	 * @param array $parts Aufteilung: [{accountId, amount}, …] mit Beträgen in
 	 *                     Euro. Ist der Parameter gesetzt, wird $contraAccountId nicht
 	 *                     ausgewertet; die Summe der Teile muss den Umsatz ergeben.
-	 * @param array $proposalIds Buchungsvorschläge (#321), die diese Zuordnung
-	 *                           erfüllt; sie werden in derselben Transaktion als gebucht markiert
+	 * @param mixed $proposalIds Buchungsvorschläge (#321), die diese Zuordnung
+	 *                           erfüllt; sie werden in derselben Transaktion als gebucht markiert.
+	 *                           Ungetypt, damit null „keine“ heißt und ein falscher Wert 400 statt 500 gibt.
 	 */
 	#[NoAdminRequired]
-	public function assign(int $id, int $contraAccountId = 0, array $parts = [], ?array $allocations = null, array $proposalIds = []): DataResponse {
+	public function assign(int $id, int $contraAccountId = 0, array $parts = [], ?array $allocations = null, mixed $proposalIds = []): DataResponse {
 		try {
-			$proposalIds = array_map('intval', array_values($proposalIds));
+			$proposalIds = $this->proposalIds($proposalIds);
 			$tx = $this->txMapper->find($id, $this->userId());
 			// Zuordnen ist Handeingabe: mit „Pflichtangaben erzwingen“ (Issue #429)
 			// muss jede Gegenzeile die Pflicht-Dimensionen ihres Kontos tragen.
@@ -128,6 +129,33 @@ class TransactionController extends Controller {
 		} catch (\InvalidArgumentException $e) {
 			return new DataResponse(['message' => $e->getMessage()], Http::STATUS_BAD_REQUEST);
 		}
+	}
+
+	/**
+	 * Kennungen der Vorschläge: ganze Zahlen oder Ziffernfolgen (Formular-POST).
+	 * Kein intval – das machte aus "5abc" eine 5 und aus true oder [9] eine 1.
+	 *
+	 * @return list<int>
+	 * @throws \InvalidArgumentException bei allem anderen
+	 */
+	private function proposalIds(mixed $value): array {
+		if ($value === null) {
+			return [];
+		}
+		if (!is_array($value)) {
+			throw new \InvalidArgumentException($this->l10n->t('Ungültige Vorschlagskennung.'));
+		}
+		$ids = [];
+		foreach ($value as $id) {
+			if (is_string($id) && preg_match('/^\d{1,18}\z/D', $id) === 1) {
+				$id = (int)$id;
+			}
+			if (!is_int($id)) {
+				throw new \InvalidArgumentException($this->l10n->t('Ungültige Vorschlagskennung.'));
+			}
+			$ids[] = $id;
+		}
+		return $ids;
 	}
 
 	#[NoAdminRequired]

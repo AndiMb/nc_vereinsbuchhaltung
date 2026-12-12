@@ -327,11 +327,19 @@ class JournalController extends Controller {
 	 *                     mit Beträgen in Euro. Ist der Parameter gesetzt, beschreiben die
 	 *                     Zeilen die Buchung vollständig und $debitAccountId/$creditAccountId/
 	 *                     $amount werden nicht ausgewertet.
-	 * @param int|null $proposalId Buchungsvorschlag (#321), den diese Buchung
-	 *                             erfüllt; er wird in derselben Transaktion als gebucht markiert
+	 * @param mixed $proposalId Buchungsvorschlag (#321), den diese Buchung
+	 *                          erfüllt; er wird in derselben Transaktion als gebucht markiert.
+	 *                          Ungetypt: als int castete Nextcloud "5abc" still zu 5 und true zu 1.
+	 *                          Erlaubt sind eine ganze Zahl oder eine Ziffernfolge.
 	 */
 	#[NoAdminRequired]
-	public function create(string $date, string $description, int $debitAccountId = 0, int $creditAccountId = 0, float $amount = 0, ?string $documentRef = null, array $lines = [], ?int $proposalId = null): DataResponse {
+	public function create(string $date, string $description, int $debitAccountId = 0, int $creditAccountId = 0, float $amount = 0, ?string $documentRef = null, array $lines = [], mixed $proposalId = null): DataResponse {
+		if (is_string($proposalId) && preg_match('/^\d{1,18}\z/D', $proposalId) === 1) {
+			$proposalId = (int)$proposalId;
+		}
+		if ($proposalId !== null && !is_int($proposalId)) {
+			return new DataResponse(['message' => $this->l10n->t('Ungültige Vorschlagskennung.')], Http::STATUS_BAD_REQUEST);
+		}
 		[$error, $bookingLines] = $this->prepareLines($date, $debitAccountId, $creditAccountId, $amount, $lines);
 		if ($error !== null) {
 			return new DataResponse(['message' => $error], Http::STATUS_BAD_REQUEST);

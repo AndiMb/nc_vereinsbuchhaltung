@@ -20,6 +20,7 @@ use OCA\Vereinsbuchhaltung\Service\JournalService;
 use OCA\Vereinsbuchhaltung\Service\PeriodService;
 use OCP\IL10N;
 use OCP\IRequest;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
@@ -55,7 +56,7 @@ class JournalControllerProposalTest extends TestCase {
 		);
 	}
 
-	private function create(?int $proposalId) {
+	private function create(mixed $proposalId) {
 		return $this->controller()->create('2026-03-01', 'Beiträge', 1200, 4000, 1240.0, null, [], $proposalId);
 	}
 
@@ -75,6 +76,40 @@ class JournalControllerProposalTest extends TestCase {
 			->willReturn(new Journal());
 
 		$this->assertSame(201, $this->create(null)->getStatus());
+	}
+
+	public function testVorschlagAlsZiffernfolge(): void {
+		$this->journalService->expects($this->once())->method('createBookingLines')
+			->with('__verein__', '2026-03-01', 'Beiträge', null, $this->anything(), null, true, 9)
+			->willReturn(new Journal());
+
+		$this->assertSame(201, $this->create('9')->getStatus());
+	}
+
+	/**
+	 * Nextcloud castet einen int-Parameter still: aus "5abc" würde 5, aus true
+	 * eine 1. Die Kennung wird deshalb selbst geprüft.
+	 *
+	 * @return array<string, array{mixed}>
+	 */
+	public static function ungueltigeVorschlagsIds(): array {
+		return [
+			'Ziffern mit Rest' => ['5abc'],
+			'bool' => [true],
+			'Liste' => [[9]],
+			'Fließkomma' => [5.5],
+			'leere Zeichenkette' => [''],
+		];
+	}
+
+	#[DataProvider('ungueltigeVorschlagsIds')]
+	public function testUngueltigeVorschlagskennungGibt400(mixed $proposalId): void {
+		$this->journalService->expects($this->never())->method('createBookingLines');
+
+		$response = $this->create($proposalId);
+
+		$this->assertSame(400, $response->getStatus());
+		$this->assertSame(['message' => 'Ungültige Vorschlagskennung.'], $response->getData());
 	}
 
 	public function testVorschlagskonfliktGibt409(): void {

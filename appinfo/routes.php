@@ -509,4 +509,15 @@ return [
 		// oben weiter eindeutig Vorrang haben.
 		['name' => 'page#catchAll', 'url' => '/{path}', 'verb' => 'GET', 'requirements' => ['path' => '.*']],
 	],
+
+	// Öffentliche Schnittstelle für Buchungsvorschläge anderer Apps (#321,
+	// Spec §5) unter /ocs/v2.php/apps/vereinsbuchhaltung/api/v1 – Version und
+	// Adresse meldet lib/Capabilities.php. Nur OCSController-Methoden.
+	'ocs' => [
+		['name' => 'proposalApi#accounts', 'url' => '/api/v1/accounts', 'verb' => 'GET'],
+		['name' => 'proposalApi#costCenters', 'url' => '/api/v1/cost-centers', 'verb' => 'GET'],
+		['name' => 'proposalApi#create', 'url' => '/api/v1/proposals', 'verb' => 'POST'],
+		['name' => 'proposalApi#index', 'url' => '/api/v1/proposals', 'verb' => 'GET'],
+		['name' => 'proposalApi#withdraw', 'url' => '/api/v1/proposals', 'verb' => 'DELETE'],
+	],
 ];
