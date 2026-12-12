@@ -99,6 +99,10 @@ class JournalControllerProposalTest extends TestCase {
 			'Liste' => [[9]],
 			'Fließkomma' => [5.5],
 			'leere Zeichenkette' => [''],
+			'null als Zahl' => [0],
+			'negative Zahl' => [-5],
+			'negativ als Text' => ['-5'],
+			'null als Text' => ['0'],
 		];
 	}
 

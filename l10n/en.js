@@ -5279,5 +5279,6 @@ OC.L10N.register("vereinsbuchhaltung", {
 	"Die Bankzeile gehört nicht zu dieser Buchung.": "The bank row does not belong to this entry.",
 	"Ein Vorschlag wurde inzwischen geändert, gebucht oder zurückgezogen. Bitte neu laden.": "A proposal has been changed, booked or withdrawn in the meantime. Please reload.",
 	"Die Summe der Vorschläge entspricht nicht dem Betrag der Bankzeile.": "The sum of the proposals does not match the amount of the bank row.",
-	"Vorschlag nicht gefunden": "Proposal not found"
+	"Vorschlag nicht gefunden": "Proposal not found",
+	"Erwartet wird eine Zeichenkette.": "A string is expected."
 }, "nplurals=2; plural=(n != 1);");

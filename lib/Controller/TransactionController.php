@@ -132,7 +132,7 @@ class TransactionController extends Controller {
 	}
 
 	/**
-	 * Kennungen der Vorschläge: ganze Zahlen oder Ziffernfolgen (Formular-POST).
+	 * Kennungen der Vorschläge: positive ganze Zahlen oder Ziffernfolgen (Formular-POST).
 	 * Kein intval – das machte aus "5abc" eine 5 und aus true oder [9] eine 1.
 	 *
 	 * @return list<int>
@@ -150,7 +150,7 @@ class TransactionController extends Controller {
 			if (is_string($id) && preg_match('/^\d{1,18}\z/D', $id) === 1) {
 				$id = (int)$id;
 			}
-			if (!is_int($id)) {
+			if (!is_int($id) || $id < 1) {
 				throw new \InvalidArgumentException($this->l10n->t('Ungültige Vorschlagskennung.'));
 			}
 			$ids[] = $id;

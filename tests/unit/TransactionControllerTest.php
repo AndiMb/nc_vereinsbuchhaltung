@@ -211,6 +211,9 @@ class TransactionControllerTest extends TestCase {
 			'negativ als Text' => [['-5']],
 			'leere Zeichenkette' => [['']],
 			'keine Liste' => ['5'],
+			'null als Zahl' => [[0]],
+			'negative Zahl' => [[-5]],
+			'null als Text' => [['0']],
 		];
 	}
 

@@ -5279,5 +5279,6 @@ OC.L10N.register("vereinsbuchhaltung", {
 	"Die Bankzeile gehört nicht zu dieser Buchung.": "De bankregel hoort niet bij deze boeking.",
 	"Ein Vorschlag wurde inzwischen geändert, gebucht oder zurückgezogen. Bitte neu laden.": "Een voorstel is intussen gewijzigd, geboekt of ingetrokken. Laad de pagina opnieuw.",
 	"Die Summe der Vorschläge entspricht nicht dem Betrag der Bankzeile.": "De som van de voorstellen komt niet overeen met het bedrag van de bankregel.",
-	"Vorschlag nicht gefunden": "Voorstel niet gevonden"
+	"Vorschlag nicht gefunden": "Voorstel niet gevonden",
+	"Erwartet wird eine Zeichenkette.": "Verwacht wordt een tekenreeks."
 }, "nplurals=2; plural=(n != 1);");

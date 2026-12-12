@@ -20,6 +20,7 @@ use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
@@ -226,6 +227,44 @@ class ProposalApiControllerTest extends TestCase {
 		$this->assertCount(1, $data);
 		$this->assertSame('vv:beitrag:2027-erw', $data[0]['externalRef']);
 		$this->assertArrayNotHasKey('created', $data[0]);
+	}
+
+	public function testAntwortenEnthaltenKeineInterneId(): void {
+		// Fremde Apps arbeiten mit externalRef; die id hängt am Primärschlüssel und überlebt keine Rücksicherung.
+		$this->service->method('upsert')->willReturn(['proposal' => $this->proposal(), 'created' => true]);
+		$this->service->method('list')->willReturn([$this->proposal()]);
+
+		$this->assertArrayNotHasKey('id', $this->createRequest()->getData());
+		$this->assertArrayNotHasKey('id', $this->controller()->index()->getData()[0]);
+	}
+
+	/** @return array<string, array{string, string, mixed}> */
+	public static function falscheTypen(): array {
+		return [
+			'Liste: Liste als Referenz' => ['index', 'externalRef', ['a']],
+			'Liste: Zahl als Referenz' => ['index', 'externalRef', 123],
+			'Liste: Liste als Status' => ['index', 'status', ['open']],
+			'Liste: Zahl als Status' => ['index', 'status', 1],
+			'Zurückziehen: Liste' => ['withdraw', 'externalRef', ['a']],
+			'Zurückziehen: Zahl' => ['withdraw', 'externalRef', 123],
+		];
+	}
+
+	/**
+	 * Der Dispatcher castet nicht zu string: ohne eigene Prüfung käme
+	 * `?externalRef[]=a` als TypeError ohne OCS-Umschlag an.
+	 */
+	#[DataProvider('falscheTypen')]
+	public function testFalscherTypGibt400MitFeldname(string $method, string $field, mixed $value): void {
+		$this->service->expects($this->never())->method('list');
+		$this->service->expects($this->never())->method('withdraw');
+
+		try {
+			$this->controller()->$method(...[$field => $value]);
+			$this->fail('OCSBadRequestException erwartet');
+		} catch (OCSBadRequestException $e) {
+			$this->assertStringStartsWith($field . ': ', $e->getMessage());
+		}
 	}
 
 	public function testListeMitUngueltigemStatus400(): void {

@@ -111,7 +111,7 @@ class ProposalApiController extends OCSController {
 		// PeriodClosedException bleibt unbehandelt: die PermissionMiddleware macht daraus 423.
 
 		return new DataResponse(
-			$result['proposal']->jsonSerialize() + ['created' => $result['created']],
+			self::publicForm($result['proposal']) + ['created' => $result['created']],
 			$result['created'] ? Http::STATUS_CREATED : Http::STATUS_OK,
 		);
 	}
@@ -119,30 +119,36 @@ class ProposalApiController extends OCSController {
 	/**
 	 * Vorschläge mit Status, höchstens 500.
 	 *
-	 * @throws OCSBadRequestException bei einem unbekannten Status
+	 * Ungetypt wie bei {@see create()}: der Dispatcher castet nicht zu string,
+	 * `?externalRef[]=a` endete sonst als TypeError ohne OCS-Umschlag.
+	 *
+	 * @throws OCSBadRequestException bei einem unbekannten Status oder einem Wert, der keine Zeichenkette ist
 	 */
 	#[NoAdminRequired]
 	#[RequiresRole(PermissionService::ROLE_READ)]
-	public function index(?string $externalRef = null, ?string $status = null): DataResponse {
+	public function index(mixed $externalRef = null, mixed $status = null): DataResponse {
+		$externalRef = $this->optionalString($externalRef, 'externalRef');
+		$status = $this->optionalString($status, 'status');
 		try {
 			$list = $this->proposals->list($this->userId(), $externalRef, $status);
 		} catch (ProposalValidationException $e) {
 			throw new OCSBadRequestException($e->field . ': ' . $e->getMessage(), $e);
 		}
-		return new DataResponse(array_map(static fn (Proposal $proposal): array => $proposal->jsonSerialize(), $list));
+		return new DataResponse(array_map(static fn (Proposal $proposal): array => self::publicForm($proposal), $list));
 	}
 
 	/**
 	 * Zieht einen offenen Vorschlag zurück.
 	 *
-	 * @throws OCSBadRequestException ohne Referenz
+	 * @throws OCSBadRequestException ohne Referenz oder wenn sie keine Zeichenkette ist
 	 * @throws OCSNotFoundException bei unbekannter Referenz
 	 * @throws OCSException 409, wenn der Vorschlag gebucht oder verworfen ist
 	 */
 	#[NoAdminRequired]
 	#[RequiresRole(PermissionService::ROLE_WRITE)]
-	public function withdraw(string $externalRef = ''): DataResponse {
-		if ($externalRef === '') {
+	public function withdraw(mixed $externalRef = null): DataResponse {
+		$externalRef = $this->optionalString($externalRef, 'externalRef');
+		if ($externalRef === null || $externalRef === '') {
 			throw new OCSBadRequestException('externalRef: ' . $this->l10n->t('Pflichtfeld, 1 bis 190 Zeichen.'));
 		}
 		try {
@@ -153,6 +159,30 @@ class ProposalApiController extends OCSController {
 			throw new OCSException($e->getMessage(), Http::STATUS_CONFLICT, $e);
 		}
 		return new DataResponse(['externalRef' => $externalRef, 'withdrawn' => true]);
+	}
+
+	/**
+	 * @throws OCSBadRequestException wenn der Wert weder fehlt noch eine Zeichenkette ist
+	 */
+	private function optionalString(mixed $value, string $field): ?string {
+		if ($value === null || is_string($value)) {
+			return $value;
+		}
+		throw new OCSBadRequestException($field . ': ' . $this->l10n->t('Erwartet wird eine Zeichenkette.'));
+	}
+
+	/**
+	 * Die Form eines Vorschlags nach außen: ohne die interne id. Fremde Apps
+	 * arbeiten mit externalRef; die id hängt am Primärschlüssel der Tabelle und
+	 * bleibt bei einer Rücksicherung nicht erhalten. Die Oberfläche der App
+	 * braucht sie, deshalb bleibt sie in {@see Proposal::jsonSerialize()}.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function publicForm(Proposal $proposal): array {
+		$data = $proposal->jsonSerialize();
+		unset($data['id']);
+		return $data;
 	}
 
 	/** Wer geliefert hat: das angemeldete Konto (App-Passwort der liefernden App). */
