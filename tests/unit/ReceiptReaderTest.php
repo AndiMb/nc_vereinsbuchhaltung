@@ -157,11 +157,26 @@ class ReceiptReaderTest extends TestCase {
 
 		$this->assertSame('text', $d->source);
 		$this->assertSame(11900, $d->amountCents);
+		$this->assertSame('EUR', $d->currency);
 		$this->assertSame('2026-10-20', $d->date);
 		$this->assertSame('4711', $d->invoiceNo);
 		$this->assertNull($d->vendor);
 		$this->assertSame([], $d->vat);
 		$this->assertStringContainsString('Gesamtbetrag', $d->text);
+	}
+
+	public function testDetailsAusTextMitFremdwaehrung(): void {
+		$d = $this->reader()->readDetails('r.pdf', 'application/pdf', $this->textPdf('Invoice no. INV-9', 'Invoice date: 2026-10-20', 'Amount due: USD 119.00'));
+
+		$this->assertSame(11900, $d->amountCents);
+		$this->assertSame('USD', $d->currency);
+	}
+
+	public function testDetailsAusTextOhneWaehrungsangabe(): void {
+		$d = $this->reader()->readDetails('r.pdf', 'application/pdf', $this->textPdf('Rechnungsnummer: 4711', 'Rechnungsdatum: 20.10.2026', 'Amount due: 42.50'));
+
+		$this->assertSame(4250, $d->amountCents);
+		$this->assertNull($d->currency);
 	}
 
 	public function testDetailsBildUndKaputtesPdf(): void {

@@ -157,11 +157,46 @@ class ReceiptProposalServiceTest extends TestCase {
 		$this->assertSame(5000, $r['amountCents']);
 	}
 
-	public function testGutschriftLeer(): void {
+	/** @return array<string, array{string}> Belegarten nach UNTDID 1001, die keine Eingangsrechnung sind */
+	public static function gutschriftProvider(): array {
+		return [
+			'261 Selbstfakturierte Gutschrift' => ['261'],
+			'381 Gutschrift' => ['381'],
+			'396 Factoring-Gutschrift' => ['396'],
+			'532 Gutschrift des Spediteurs' => ['532'],
+		];
+	}
+
+	#[DataProvider('gutschriftProvider')]
+	public function testGutschriftLeer(string $typeCode): void {
 		$this->file->method('getContent')->willReturn('%PDF');
-		$this->reader->method('readDetails')->willReturn(self::einvoice(['typeCode' => '381']));
+		$this->reader->method('readDetails')->willReturn(self::einvoice(['typeCode' => $typeCode]));
 		$this->suggester->expects($this->never())->method('suggest');
 		$this->assertSame(self::empty(), $this->service()->propose(self::USER, 7));
+	}
+
+	public function testTextPdfInFremdwaehrung(): void {
+		$this->file->method('getContent')->willReturn('%PDF');
+		$details = new ReceiptDetails(ReceiptDetails::SOURCE_TEXT, 11900, 'USD', '2026-10-20', null, 'INV-9', [], null, null, 'Amount due: USD 119.00');
+		$this->reader->method('readDetails')->willReturn($details);
+		$this->suggester->method('findVendor')->willReturn(null);
+		$this->suggester->method('suggest')->willReturn(null);
+		$r = $this->service()->propose(self::USER, 7);
+		$this->assertSame('text', $r['source']);
+		$this->assertSame(11900, $r['amountCents']);
+		$this->assertSame('USD', $r['currency']);
+		$this->assertTrue($r['foreignCurrency']);
+	}
+
+	public function testTextPdfOhneWaehrungIstVereinswaehrung(): void {
+		$this->file->method('getContent')->willReturn('%PDF');
+		$details = new ReceiptDetails(ReceiptDetails::SOURCE_TEXT, 4250, null, null, null, null, [], null, null, 'Amount due: 42.50');
+		$this->reader->method('readDetails')->willReturn($details);
+		$this->suggester->method('findVendor')->willReturn(null);
+		$this->suggester->method('suggest')->willReturn(null);
+		$r = $this->service()->propose(self::USER, 7);
+		$this->assertNull($r['currency']);
+		$this->assertFalse($r['foreignCurrency']);
 	}
 
 	public function testEigeneRechnungLeer(): void {

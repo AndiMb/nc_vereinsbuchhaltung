@@ -234,10 +234,11 @@ class ReceiptReader {
 		}
 
 		$ibans = ReceiptTextFields::ibanCandidates($text);
+		$total = ReceiptTextFields::totalWithCurrency($text);
 		return new ReceiptDetails(
 			ReceiptDetails::SOURCE_TEXT,
-			ReceiptTextFields::total($text),
-			null,
+			$total['cents'] ?? null,
+			$total['currency'] ?? null,
 			ReceiptTextFields::date($text, ($this->today)()),
 			null,
 			ReceiptTextFields::invoiceNo($text),

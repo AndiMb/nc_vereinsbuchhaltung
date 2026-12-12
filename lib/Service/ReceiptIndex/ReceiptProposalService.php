@@ -24,8 +24,8 @@ class ReceiptProposalService {
 	private const MAX_CENTS = 1_000_000_000;
 	private const MAX_VAT_RATE = 30.0;
 	private const MAX_AGE_YEARS = 10;
-	/** Belegart Gutschrift (UNTDID 1001). */
-	private const TYPE_CREDIT_NOTE = '381';
+	/** Belegarten Gutschrift (UNTDID 1001): 261 selbstfakturiert, 381 Gutschrift, 396 Factoring, 532 Spediteur. */
+	private const TYPES_CREDIT_NOTE = ['261', '381', '396', '532'];
 
 	public function __construct(
 		private AttachmentStorageService $storage,
@@ -69,7 +69,7 @@ class ReceiptProposalService {
 		}
 
 		if ($details->source === ReceiptDetails::SOURCE_NONE
-			|| $details->typeCode === self::TYPE_CREDIT_NOTE
+			|| in_array($details->typeCode, self::TYPES_CREDIT_NOTE, true)
 			|| $this->isOwnInvoice($details->vendor)) {
 			return self::none();
 		}
