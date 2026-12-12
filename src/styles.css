@@ -1099,6 +1099,15 @@ span.vbh-attachment-name.vbh-attachment-name { font-size: 0.9em; color: var(--co
 
 .vbh-save-receipt-question { flex: 1 1 24ch; margin: 0; font-weight: 600; }
 
+/* Belegvorbelegung (BookingDialog.vue): Marke „erkannt“ an vorbelegten
+   Feldern, Herkunft des Kontovorschlags und Infozeile. Klassenbasiert statt
+   unter .vbh - NcModal teleportiert den Dialog aus .vbh heraus. */
+.vbh-recognized { display: inline-block; margin-inline-start: 6px; padding: 0 6px; border-radius: 8px; background-color: var(--color-primary-element-light); color: var(--color-primary-element-light-text, var(--color-main-text)); font-size: 0.85em; font-weight: 600; line-height: 1.6; }
+
+.vbh-recognized-source { margin-inline-start: 6px; color: var(--color-text-maxcontrast); font-size: 0.85em; }
+
+.vbh-recognized-info { display: flex; flex-direction: column; gap: 2px; margin: 12px 0 0; }
+
 /* Belegauswahl als Seitenleiste neben dem Formular statt als zweiter Dialog
    darueber (BookingDialog.vue, .is-split nur am Desktop).
 

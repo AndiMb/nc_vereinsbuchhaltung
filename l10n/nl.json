@@ -5251,7 +5251,16 @@
         "Das Geld zur stornierten Rechnung ist schon eingegangen und gleicht nun diese Rechnung aus. Die ursprüngliche Zahlungsbuchung bleibt stehen; gebucht wird nur, was sich zwischen den Konten der beiden Rechnungen verschiebt, ohne Geldkonto. Der Betrag, der zur stornierten Rechnung zurückzuzahlen ist, sinkt entsprechend.": "Het geld voor de geannuleerde factuur is al binnengekomen en vereffent nu deze factuur. De oorspronkelijke betalingsboeking blijft staan; geboekt wordt alleen wat tussen de rekeningen van beide facturen verschuift, zonder geldrekening. Het bedrag dat voor de geannuleerde factuur moet worden terugbetaald, daalt overeenkomstig.",
         "Von der eingegangenen Zahlung gleichen {amount} die Rechnung {number} aus.": "Van de ontvangen betaling vereffent {amount} factuur {number}.",
         "übernommen aus {number}": "overgenomen uit {number}",
-        "aus stornierter Rechnung übernommen": "overgenomen uit geannuleerde factuur"
+        "aus stornierter Rechnung übernommen": "overgenomen uit geannuleerde factuur",
+        "erkannt": "herkend",
+        "Erkannt aus E-Rechnung": "Herkend uit e-factuur",
+        "Erkannt aus dem PDF-Text": "Herkend uit de PDF-tekst",
+        "MwSt. {rates}": "btw {rates}",
+        "IBAN des Rechnungsstellers: {iban}": "IBAN van de factuurverzender: {iban}",
+        "Betrag laut Beleg: {amount} – bitte umrechnen": "Bedrag volgens bewijsstuk: {amount} – reken dit om",
+        "aus früherer Buchung": "uit een eerdere boeking",
+        "aus Bankumsätzen": "uit banktransacties",
+        "aus Bankregel": "uit een bankregel"
     },
     "pluralForm": "nplurals=2; plural=(n != 1);"
 }

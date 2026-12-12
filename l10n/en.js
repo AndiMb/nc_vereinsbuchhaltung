@@ -5250,5 +5250,14 @@ OC.L10N.register("vereinsbuchhaltung", {
 	"Das Geld zur stornierten Rechnung ist schon eingegangen und gleicht nun diese Rechnung aus. Die ursprüngliche Zahlungsbuchung bleibt stehen; gebucht wird nur, was sich zwischen den Konten der beiden Rechnungen verschiebt, ohne Geldkonto. Der Betrag, der zur stornierten Rechnung zurückzuzahlen ist, sinkt entsprechend.": "The money for the cancelled invoice has already come in and now settles this invoice. The original payment booking stays; only what shifts between the accounts of the two invoices is booked, without a cash account. The amount to refund for the cancelled invoice drops accordingly.",
 	"Von der eingegangenen Zahlung gleichen {amount} die Rechnung {number} aus.": "Of the payment received, {amount} settle invoice {number}.",
 	"übernommen aus {number}": "taken over from {number}",
-	"aus stornierter Rechnung übernommen": "taken over from a cancelled invoice"
+	"aus stornierter Rechnung übernommen": "taken over from a cancelled invoice",
+	"erkannt": "recognized",
+	"Erkannt aus E-Rechnung": "Recognized from e-invoice",
+	"Erkannt aus dem PDF-Text": "Recognized from the PDF text",
+	"MwSt. {rates}": "VAT {rates}",
+	"IBAN des Rechnungsstellers: {iban}": "IBAN of the invoicing party: {iban}",
+	"Betrag laut Beleg: {amount} – bitte umrechnen": "Amount on receipt: {amount} – please convert",
+	"aus früherer Buchung": "from an earlier booking",
+	"aus Bankumsätzen": "from bank transactions",
+	"aus Bankregel": "from a bank rule"
 }, "nplurals=2; plural=(n != 1);");

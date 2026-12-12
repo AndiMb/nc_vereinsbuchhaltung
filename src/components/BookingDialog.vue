@@ -74,6 +74,7 @@
 								:aria-label="t('Betrag in {currency}', { currency: currencySymbol() })"
 								:disabled="bookingLocked" />
 							<span class="vbh-bigamount-cur">{{ currencySymbol() }}</span>
+							<span v-if="recognized.amount" class="vbh-recognized" data-testid="vbh-recognized-amount">{{ t('erkannt') }}</span>
 						</div>
 						<div class="vbh-mfields">
 							<template v-if="bookingMode === 'simple'">
@@ -84,7 +85,10 @@
 									:disabled="bookingLocked"
 									@click="openAccountPicker('category')">
 									<span class="vbh-fieldbtn-text">
-										<span class="vbh-fieldbtn-lab">{{ bookingForm.kind === 'income' ? t('Wofür? (Einnahme-Kategorie)') : t('Wofür? (Ausgabe-Kategorie)') }}</span>
+										<span class="vbh-fieldbtn-lab">{{ bookingForm.kind === 'income' ? t('Wofür? (Einnahme-Kategorie)') : t('Wofür? (Ausgabe-Kategorie)') }}<template v-if="recognized.categoryId">
+											<span class="vbh-recognized" data-testid="vbh-recognized-categoryId">{{ t('erkannt') }}</span>
+											<span v-if="recognizedSource" class="vbh-recognized-source" data-testid="vbh-recognized-source">{{ recognizedSource }}</span>
+										</template></span>
 										<span class="vbh-fieldbtn-val" :class="{ placeholder: !bookingForm.categoryId }">{{ bookingForm.categoryId ? accountLabel(bookingForm.categoryId) : t('Kategorie wählen…') }}</span>
 									</span>
 									<span class="vbh-fieldbtn-chev" aria-hidden="true">›</span>
@@ -109,7 +113,10 @@
 									:disabled="bookingLocked"
 									@click="openAccountPicker('debit')">
 									<span class="vbh-fieldbtn-text">
-										<span class="vbh-fieldbtn-lab">{{ t('Soll (Aufwand/Aktiv)') }}</span>
+										<span class="vbh-fieldbtn-lab">{{ t('Soll (Aufwand/Aktiv)') }}<template v-if="recognized.categoryId">
+											<span class="vbh-recognized" data-testid="vbh-recognized-categoryId">{{ t('erkannt') }}</span>
+											<span v-if="recognizedSource" class="vbh-recognized-source" data-testid="vbh-recognized-source">{{ recognizedSource }}</span>
+										</template></span>
 										<span class="vbh-fieldbtn-val" :class="{ placeholder: !bookingForm.debitAccountId }">{{ bookingForm.debitAccountId ? accountLabel(bookingForm.debitAccountId) : t('wählen…') }}</span>
 									</span>
 									<span class="vbh-fieldbtn-chev" aria-hidden="true">›</span>
@@ -133,8 +140,11 @@
 									</select>
 								</label>
 							</template>
-							<label class="vbh-mfield">{{ t('Datum') }}<input v-model="formDate" type="date" :disabled="bookingLocked"></label>
-							<label class="vbh-mfield">{{ t('Buchungstext') }}<textarea
+							<!-- Beschriftung samt Marke „erkannt“ in einem <span>: das
+							     Label ist eine Flex-Spalte, die Marke gehört in die Zeile
+							     der Beschriftung (gilt ebenso am Desktop). -->
+							<label class="vbh-mfield"><span>{{ t('Datum') }}<span v-if="recognized.date" class="vbh-recognized" data-testid="vbh-recognized-date">{{ t('erkannt') }}</span></span><input v-model="formDate" type="date" :disabled="bookingLocked"></label>
+							<label class="vbh-mfield"><span>{{ t('Buchungstext') }}<span v-if="recognized.description" class="vbh-recognized" data-testid="vbh-recognized-description">{{ t('erkannt') }}</span></span><textarea
 								v-model="formDescription"
 								v-autogrow
 								class="vbh-autogrow"
@@ -142,7 +152,7 @@
 								:placeholder="t('z. B. Mitgliedsbeitrag Max Mustermann')"
 								:disabled="bookingLocked"
 								@keydown.enter.prevent /></label>
-							<label class="vbh-mfield">{{ t('Beleg-Nr.') }}<input v-model="formDocumentRef" :placeholder="t('optional')" :disabled="bookingLocked"></label>
+							<label class="vbh-mfield"><span>{{ t('Beleg-Nr.') }}<span v-if="recognized.documentRef" class="vbh-recognized" data-testid="vbh-recognized-documentRef">{{ t('erkannt') }}</span></span><input v-model="formDocumentRef" :placeholder="t('optional')" :disabled="bookingLocked"></label>
 							<!-- Beleg schon beim Anlegen: Dateien werden lokal gesammelt und nach
 							     dem Speichern an die neue Buchung gehängt. Mobil stehen die Knöpfe
 							     bewusst hier oben im Formular (Kamera direkt griffbereit) statt in
@@ -196,20 +206,24 @@
 					<!-- Desktop: bisheriges Formular-Layout -->
 					<template v-else>
 						<div class="vbh-form">
-							<label>{{ t('Datum') }}<input v-model="formDate" type="date" :disabled="bookingLocked"></label>
-							<label>{{ t('Beleg-Nr.') }}<input
+							<label><span>{{ t('Datum') }}<span v-if="recognized.date" class="vbh-recognized" data-testid="vbh-recognized-date">{{ t('erkannt') }}</span></span><input v-model="formDate" type="date" :disabled="bookingLocked"></label>
+							<label><span>{{ t('Beleg-Nr.') }}<span v-if="recognized.documentRef" class="vbh-recognized" data-testid="vbh-recognized-documentRef">{{ t('erkannt') }}</span></span><input
 								v-model="formDocumentRef"
 								class="vbh-short"
 								:placeholder="t('optional')"
 								:disabled="bookingLocked"></label>
-							<label>{{ formSplitMode ? t('Gesamtbetrag ({currency})', { currency: currencySymbol() }) : t('Betrag ({currency})', { currency: currencySymbol() }) }}<AmountInput
+							<label><span>{{ formSplitMode ? t('Gesamtbetrag ({currency})', { currency: currencySymbol() }) : t('Betrag ({currency})', { currency: currencySymbol() }) }}<span v-if="recognized.amount" class="vbh-recognized" data-testid="vbh-recognized-amount">{{ t('erkannt') }}</span></span><AmountInput
 								v-model="formAmount"
 								class="vbh-num"
 								:disabled="bookingLocked" /></label>
 						</div>
 						<template v-if="bookingMode === 'simple'">
 							<div class="vbh-form" :class="{ 'vbh-tour-target': bookingTour.active && bookingTour.step === 1 }">
-								<label v-if="!formSplitMode" class="vbh-grow">{{ bookingForm.kind === 'income' ? t('Wofür? (Einnahme-Kategorie)') : t('Wofür? (Ausgabe-Kategorie)') }}
+								<label v-if="!formSplitMode" class="vbh-grow">
+									<span>{{ bookingForm.kind === 'income' ? t('Wofür? (Einnahme-Kategorie)') : t('Wofür? (Ausgabe-Kategorie)') }}<template v-if="recognized.categoryId">
+										<span class="vbh-recognized" data-testid="vbh-recognized-categoryId">{{ t('erkannt') }}</span>
+										<span v-if="recognizedSource" class="vbh-recognized-source" data-testid="vbh-recognized-source">{{ recognizedSource }}</span>
+									</template></span>
 									<NcSelect
 										v-model="bookingFormCategoryOption"
 										:options="simpleCategoryOptions"
@@ -244,7 +258,11 @@
 						</template>
 						<template v-else>
 							<div class="vbh-form">
-								<label v-if="!formSplitMode || splitSide === 'credit'" class="vbh-grow">{{ t('Soll (Aufwand/Aktiv)') }}
+								<label v-if="!formSplitMode || splitSide === 'credit'" class="vbh-grow">
+									<span>{{ t('Soll (Aufwand/Aktiv)') }}<template v-if="recognized.categoryId">
+										<span class="vbh-recognized" data-testid="vbh-recognized-categoryId">{{ t('erkannt') }}</span>
+										<span v-if="recognizedSource" class="vbh-recognized-source" data-testid="vbh-recognized-source">{{ recognizedSource }}</span>
+									</template></span>
 									<NcSelect
 										v-model="bookingFormDebitOption"
 										:options="accountOptionsList"
@@ -273,7 +291,7 @@
 							</div>
 						</template>
 						<div class="vbh-form" :class="{ 'vbh-tour-target': bookingTour.active && bookingTour.step === 2 }">
-							<label class="vbh-grow">{{ t('Buchungstext') }}<textarea
+							<label class="vbh-grow"><span>{{ t('Buchungstext') }}<span v-if="recognized.description" class="vbh-recognized" data-testid="vbh-recognized-description">{{ t('erkannt') }}</span></span><textarea
 								v-model="formDescription"
 								v-autogrow
 								class="vbh-autogrow"
@@ -370,6 +388,12 @@
 								@update:modelValue="setAllocations(line.accountId, $event)" />
 						</div>
 					</div>
+
+					<!-- Belegvorbelegung: woraus erkannt wurde, dazu MwSt., IBAN und
+					     ein Betrag in fremder Währung - nur zum Lesen. -->
+					<p v-if="recognizedInfo.length" class="vbh-hint vbh-hint--info vbh-recognized-info" data-testid="vbh-recognized-info">
+						<span v-for="(line, i) in recognizedInfo" :key="i">{{ line }}</span>
+					</p>
 
 					<div class="vbh-expertrow">
 						<NcCheckboxRadioSwitch v-model="formSplitMode" :disabled="bookingLocked" type="switch">
@@ -664,6 +688,7 @@ import { currencySymbol } from '../lib/clubCurrency.js'
 import { requiredDimensionIdsOf } from '../lib/dimensionInput.js'
 import { opensFolderPanel, readFolderPanelOpen, writeFolderPanelOpen } from '../lib/folderPanelMemory.js'
 import { formatFileSize, formatMoney } from '../lib/format.js'
+import { accountSourceLabel, prefillInfoLines } from '../lib/receiptPrefill.js'
 import { newUid } from '../lib/rowKeys.js'
 import { isSelectableOption } from '../lib/selectOptions.js'
 import { splitBalanced, splitRemainder, splitSideOf } from '../lib/split.js'
@@ -684,6 +709,10 @@ export default {
 		// Von einem Belegvorschlag in der Buchungsliste geöffnet: die Seitenleiste
 		// geht auf, egal was zuletzt gemerkt wurde - ohne die Wahl zu überschreiben.
 		forceFolderPanel: { type: Boolean, default: false },
+		// Belegvorbelegung (lib/receiptPrefill.js): welche Felder „Buchung
+		// anlegen“ im Eingangskorb aus dem Beleg übernommen hat, samt Infozeile.
+		// null ohne Vorbelegung.
+		prefill: { type: Object, default: null },
 		bookingMode: { type: String, required: true },
 		bookingLocked: { type: Boolean, required: true },
 		bookingSaving: { type: Boolean, required: true },
@@ -846,6 +875,37 @@ export default {
 
 		commentChanged() {
 			return (this.bookingForm.comment || '').trim() !== (this.bookingForm.originalComment || '').trim()
+		},
+
+		/**
+		 * Je vorbelegtem Feld, ob es noch den erkannten Wert trägt - die Marke
+		 * „erkannt“ verschwindet, sobald das Feld davon abweicht. Das Konto
+		 * steht im Expertenmodus als Aufwandskonto im Soll (App.vue,
+		 * applyBookingPrefill).
+		 *
+		 * @return {{amount: boolean, date: boolean, description: boolean, documentRef: boolean, categoryId: boolean}}
+		 */
+		recognized() {
+			const fields = this.prefill ? this.prefill.fields : {}
+			const f = this.bookingForm
+			const same = (key, value) => fields[key] !== undefined && value === fields[key]
+			return {
+				amount: fields.amount !== undefined && f.amount !== '' && f.amount !== null && Number(f.amount) === fields.amount,
+				date: same('date', f.date),
+				description: same('description', f.description),
+				documentRef: same('documentRef', f.documentRef),
+				categoryId: same('categoryId', this.bookingMode === 'simple' ? f.categoryId : f.debitAccountId),
+			}
+		},
+
+		/** Herkunft des Kontovorschlags neben dessen Marke. */
+		recognizedSource() {
+			return this.prefill ? accountSourceLabel(this.prefill.accountSource) : ''
+		},
+
+		/** Zeilen der Infozeile unter dem Formular. */
+		recognizedInfo() {
+			return prefillInfoLines(this.prefill)
 		},
 
 		bookingTitle() {

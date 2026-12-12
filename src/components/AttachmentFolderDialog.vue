@@ -51,6 +51,7 @@
 						:previewEnabled="!isMobile"
 						:previewFileId="previewFile ? previewFile.fileId : null"
 						:externalActions="!isMobile"
+						:creatingFileId="creatingFileId"
 						@close="$emit('close')"
 						@pick="$emit('pick', $event)"
 						@preview="onPreview"
@@ -125,6 +126,8 @@ export default {
 		excludeFileIds: { type: Array, default: () => [] },
 		// {kind: 'tx', …} oder {kind: 'bookings', items}, im Eingangskorb null.
 		context: { type: Object, default: null },
+		// Datei, deren Buchungsvorschlag App.vue gerade holt (Belegvorbelegung).
+		creatingFileId: { type: Number, default: null },
 	},
 
 	emits: ['close', 'create-booking', 'open-booking', 'pick', 'update:show'],

@@ -231,7 +231,13 @@
 								v-if="!pick && canWrite && !row.file.journalIds.length"
 								variant="primary"
 								size="small"
+								:disabled="creatingFileId !== null"
 								@click="$emit('create-booking', row.file)">
+								<!-- Solange der Vorschlag aus dem Beleg geladen wird, sind alle
+								     „Buchung anlegen“ gesperrt, der geklickte zeigt das Laden. -->
+								<template v-if="creatingFileId === row.file.fileId" #icon>
+									<NcLoadingIcon :size="16" :name="t('Wird geladen…')" />
+								</template>
 								{{ t('Buchung anlegen') }}
 							</NcButton>
 						</li>
@@ -308,6 +314,7 @@ import { mdiAlertCircleOutline, mdiChevronDown, mdiChevronRight, mdiFileDocument
 import { showError, showSuccess, showWarning } from '@nextcloud/dialogs'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
+import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import ReceiptDuplicates from './ReceiptDuplicates.vue'
 import ReceiptMoveDialog from './ReceiptMoveDialog.vue'
 import api from '../api.js'
@@ -345,7 +352,7 @@ function readShowFolders() {
  */
 export default {
 	name: 'AttachmentFolderPanel',
-	components: { NcButton, NcIconSvgWrapper, ReceiptDuplicates, ReceiptMoveDialog },
+	components: { NcButton, NcIconSvgWrapper, NcLoadingIcon, ReceiptDuplicates, ReceiptMoveDialog },
 	props: {
 		pick: { type: Boolean, default: false },
 		canWrite: { type: Boolean, required: true },
@@ -377,6 +384,10 @@ export default {
 		// gelesenen Dateien (lib/receiptSuggestions.js).
 		suggestions: { type: Array, default: () => [] },
 		suggestionsPending: { type: Number, default: 0 },
+		// Datei, deren Buchungsvorschlag gerade geholt wird (Belegvorbelegung,
+		// App.vue::createBookingFromFile): ihr „Buchung anlegen“ zeigt das Laden,
+		// alle sind gesperrt.
+		creatingFileId: { type: Number, default: null },
 	},
 
 	emits: ['close', 'create-booking', 'open-booking', 'pick', 'preview', 'selection-count'],
