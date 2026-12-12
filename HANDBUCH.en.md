@@ -661,11 +661,12 @@ posting.
   returned debit (negative amount) on an income account –, the category
   stays empty in simple mode and a hint asks you to choose a category or to
   book in expert mode, where debit and credit are already prefilled.
-- **Discard** takes the proposal out of the section without posting. It does
-  not come back, even if the other app delivers it again.
+- **Discard** asks for confirmation and then takes the proposal out of the
+  section without posting. The delivering app sees it as dismissed from then
+  on; it does not come back, even if that app delivers it again.
 - **Chip "Split as proposed by …":** if a proposal fits an open bank
   transaction, the row offers the chip "Split as proposed by *app*", like
-  "✓ Apply suggestion" otherwise. It only appears when the match is
+  "✓ Use suggestion" otherwise. It only appears when the match is
   unambiguous: exactly one proposal – or a whole group that the app reported
   together, such as the fees of one collection – adds up to the amount of
   the transaction, all proposals of it have an account, their date is at
@@ -676,10 +677,12 @@ posting.
   into shares of it. The chip opens the assignment like "Split…": you can
   still change accounts and amounts before you confirm. The proposals then
   count as booked with what you actually booked.
-- **Open again:** if you remove the assignment of the transaction, assign it
-  anew or delete the booking, the proposals are open again and show up in
-  the section; the message when removing names them. If you only change the
-  account of the assignment, they stay booked.
+- **Open again:** if you remove the assignment of the transaction or delete
+  the booking, the proposals are open again and show up in the section.
+  "Undo" after removing restores the assignment together with its proposals.
+  If you merely assign the transaction anew (for example to another
+  account), the proposals stay booked; only if you confirm a chip with other
+  proposals do those take their place.
 
 ### 4.2 Creating manual postings
 
@@ -3727,7 +3730,7 @@ creditor IBAN) stay unencrypted; they are printed on every mandate form anyway.
 
 The **interface for booking proposals from other apps** (4.1,
 `docs/api/proposals.md`) follows these roles as well: the auditor reads
-proposals and the account list, the bookkeeper delivers, withdraws, books and
+proposals, the account list and the cost centres, the bookkeeper delivers, withdraws, books and
 dismisses them.
 
 Within the **fees module** the boundaries are finer. The "Read" column applies

@@ -676,8 +676,9 @@ genannt hat). Hat die App einen Beleg in der Nextcloud genannt, führt
   Einnahmenkonto –, bleibt die Kategorie im einfachen Modus leer, und ein
   Hinweis bittet Sie, eine Kategorie zu wählen oder im Expertenmodus zu
   buchen; dort sind Soll und Haben bereits vorbelegt.
-- **Verwerfen** nimmt den Vorschlag aus dem Abschnitt, ohne zu buchen. Er
-  kommt nicht wieder, auch wenn die andere App ihn erneut meldet.
+- **Verwerfen** fragt zur Sicherheit nach und nimmt den Vorschlag dann aus
+  dem Abschnitt, ohne zu buchen. Die liefernde App sieht ihn danach als
+  verworfen; er kommt nicht wieder, auch wenn sie ihn erneut meldet.
 - **Chip „Aufteilung laut …“:** Passt ein Vorschlag zu einem offenen
   Bankumsatz, bietet die Zeile den Chip „Aufteilung laut *App*“ an, wie
   sonst „✓ Vorschlag übernehmen“. Er erscheint nur, wenn die Zuordnung
@@ -693,10 +694,12 @@ genannt hat). Hat die App einen Beleg in der Nextcloud genannt, führt
   Zuordnung wie „Aufteilen…“: Konten und Beträge können Sie noch ändern, ehe
   Sie bestätigen. Die Vorschläge gelten dann als mit dem gebucht, was Sie
   tatsächlich gebucht haben.
-- **Wieder offen:** Heben Sie die Zuordnung des Umsatzes auf, ordnen ihn neu
-  zu oder löschen die Buchung, sind die Vorschläge wieder offen und stehen
-  im Abschnitt; die Meldung beim Aufheben nennt sie. Ändern Sie nur das
-  Konto der Zuordnung, bleiben sie gebucht.
+- **Wieder offen:** Heben Sie die Zuordnung des Umsatzes auf oder löschen
+  Sie die Buchung, sind die Vorschläge wieder offen und stehen im Abschnitt.
+  „Rückgängig“ nach dem Aufheben stellt die Zuordnung samt ihren
+  Vorschlägen wieder her. Ordnen Sie den Umsatz nur neu zu (etwa mit einem
+  anderen Konto), bleiben die Vorschläge gebucht; nur wenn Sie dabei den
+  Chip mit anderen Vorschlägen bestätigen, treten diese an ihre Stelle.
 
 ### 4.2 Manuelle Buchungen anlegen
 
@@ -3796,8 +3799,8 @@ unverschlüsselt; sie stehen ohnehin auf jedem Mandatsformular.
 | NC-Admin | ✓ | ✓ | ✓ | ✓ (immer) |
 
 Auch die **Schnittstelle für Buchungsvorschläge anderer Apps** (4.1,
-`docs/api/proposals.md`) folgt diesen Rollen: Der Revisor liest Vorschläge
-und die Kontenliste, der Buchhalter liefert, zieht zurück, bucht und
+`docs/api/proposals.md`) folgt diesen Rollen: Der Revisor liest Vorschläge,
+Kontenliste und Kostenstellen, der Buchhalter liefert, zieht zurück, bucht und
 verwirft sie.
 
 Im **Beitragsmodul** sind die Grenzen feiner. Die Spalte „Lesen" gilt dort nur für

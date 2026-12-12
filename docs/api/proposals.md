@@ -112,6 +112,14 @@ numbers (`1240.5`) and booleans are rejected.**
 Parameters: the fields above except `status`, `journalId`, `createdAt` and
 `updatedAt`. Required: `externalRef`, `date`, `amountCents`, `description`.
 
+`description`, `group` and `source` are trimmed; a `group` or `source` that
+consists only of whitespace becomes `null`. `externalRef` is **not** trimmed
+(it must still contain a non-blank character).
+
+`costCenterId` is rejected with **400** if the club does not use cost centres
+for bookings, and also if you send it without an `accountId`. Call
+`GET /cost-centers` first: if the list is empty, do not send `costCenterId`.
+
 ```sh
 curl -s -u USER:APP-PASSWORD -H 'OCS-APIRequest: true' \
   -H 'Content-Type: application/json' \
@@ -133,16 +141,34 @@ curl -s -u USER:APP-PASSWORD -H 'OCS-APIRequest: true' \
 - New reference: HTTP **201**, `created: true`.
 - Reference of an **open** proposal: the proposal is **replaced** with the
   data you sent (all fields; optional fields you leave out become `null`).
-  HTTP **200**, `created: false`.
+  HTTP **200**, `created: false`, `status: "open"`.
 - Reference of a proposal that is already **booked** or **dismissed**:
   nothing is changed, the current state is returned, HTTP **200**,
   `created: false`. This also holds if the financial year was closed in the
   meantime.
 
+Both repeated deliveries answer 200 with `created: false`; the returned
+`status` (`open` after a replacement, `booked` or `dismissed` if nothing was
+changed) tells them apart. Check it if your app needs to know whether its
+latest data was taken over.
+
 ### Read status: `GET /proposals`
 
 Optional query parameters: `externalRef` (exact match) and `status` (`open`,
-`booked`, `dismissed`). The result is a list with at most 500 entries.
+`booked`, `dismissed`). The result is a list with at most 500 entries, sorted
+by `date` descending (newest first), then newest delivery first.
+
+A reference in the query string must be URL-encoded (it usually contains
+colons and may contain spaces or `&`). Let curl do it:
+
+```sh
+curl -s -G -u USER:APP-PASSWORD -H 'OCS-APIRequest: true' \
+  --data-urlencode 'format=json' \
+  --data-urlencode 'externalRef=vereinsverwaltung:ruecklastschrift:2027-02-03:M-0042' \
+  'https://cloud.example.org/ocs/v2.php/apps/vereinsbuchhaltung/api/v1/proposals'
+```
+
+The same applies to `DELETE` (use `curl -G -X DELETE --data-urlencode ...`).
 
 ```sh
 curl -s -u USER:APP-PASSWORD -H 'OCS-APIRequest: true' \
@@ -194,8 +220,10 @@ curl -s -u USER:APP-PASSWORD -H 'OCS-APIRequest: true' \
 
 ### Cost centres: `GET /cost-centers`
 
-Active cost centres for `costCenterId`: `[{"id": 5, "code": "JUG", "name":
-"Youth"}]`. The list is empty if the club does not use cost centres.
+Active cost centres for `costCenterId`:
+`[{"id": 5, "code": "ERW", "name": "Adults"}, {"id": 6, "code": "JUG",
+"name": "Youth"}]`. The list is empty if the club does not use cost centres;
+then do not send `costCenterId`.
 
 ## Status model
 
@@ -236,14 +264,17 @@ Choose references that stay stable and are unique over time, for example
 | 404 | Unknown reference (`DELETE`) |
 | 409 | Conflict: withdrawing a booked or dismissed proposal, or the proposal changed while it was being replaced |
 | 423 | The date lies in a closed financial year (only for new or open proposals) |
-| 429 | More than 500 open proposals exist; withdraw some first |
+| 429 | 500 open proposals exist and your request would create another one; withdraw some first. Replacing an open proposal still works at the limit |
 
 ## Limits
 
 - `externalRef` 1 to 190 characters, `description` 1 to 255, `group` up to
   190, `source` up to 64.
 - `amountCents` an integer, not 0, absolute value at most 100000000000.
-- At most **500 open proposals** per club; lists return at most 500 entries.
+- At most **500 open proposals** per club (the limit applies only when a new
+  proposal would be created); lists return at most 500 entries.
+- The chip splits a bank row into at most **49 parts** (distinct accounts of
+  one group); a larger group gets no chip but can still be booked by hand.
 - The bookkeeper can only apply a group to a bank row if all its proposals
   have an `accountId`; proposals without one can still be booked by hand.
 
@@ -286,7 +317,8 @@ curl -s -u USER:APP-PASSWORD -H 'OCS-APIRequest: true' -H 'Content-Type: applica
 ```
 
 Both calls answer 201. (`costCenterId` is optional and only accepted if the
-club uses cost centres; 5 and 6 stand for "adults" and "youth".) Once the bank row of 1,600.00 EUR is imported (within
+club uses cost centres; 5 is "Adults" and 6 is "Youth", as in the
+cost-centre list above.) Once the bank row of 1,600.00 EUR is imported (within
 7 days of 2027-01-05), the bookkeeper sees the chip "Split as proposed by
 Vereinsverwaltung" at that row. Both proposals are on the same account, so they are merged into one part
 on account 17 with two cost-centre shares (1,240.00 and 360.00 EUR);
