@@ -19,7 +19,7 @@ final class ReceiptTextFields {
 	private const MIN_NAME_LENGTH = 4;
 	private const MAX_AMOUNT_CENTS = 999999999;
 
-	private const TOTAL_KEYWORDS = '/(?<![\p{L}\p{N}])(?:gesamtbetrag|rechnungsbetrag|endbetrag|bruttobetrag|gesamtsumme|summe\s+brutto|zahlbetrag|zu\s+zahlen|total|amount\s+due|grand\s+total)(?![\p{L}\p{N}])/iu';
+	private const TOTAL_KEYWORDS = '/(?<![\p{L}\p{N}])(?:gesamtbetrag|rechnungsbetrag|endbetrag|bruttobetrag|gesamtsumme|summe\s+brutto|zahlbetrag|zu\s+zahlen(?:de[rnms]?)?|total|amount\s+due|grand\s+total)(?![\p{L}\p{N}])/iu';
 	/** Vor dem Summen-Schlüsselwort (gleiche Zeile): Zwischensumme statt Gesamtbetrag. */
 	private const TOTAL_PREFIX_QUALIFIER = '/(?:(?<![\p{L}\p{N}])sub|zwischen)[\s\-]*$/iu';
 	/** Direkt hinter dem Summen-Schlüsselwort: Steuer, Netto, Rabatt – keine Gesamtsumme. */
@@ -123,11 +123,11 @@ final class ReceiptTextFields {
 	public static function totalWithCurrency(string $text): ?array {
 		$amounts = [];
 		$currencies = [];
-		foreach (self::keywordHits(self::TOTAL_KEYWORDS, $text) as [$before, $tail]) {
+		foreach (self::keywordHits(self::TOTAL_KEYWORDS, $text) as [$before, $tail, $truncated]) {
 			if (preg_match(self::TOTAL_PREFIX_QUALIFIER, $before) === 1 || preg_match(self::TOTAL_SUFFIX_QUALIFIER, $tail) === 1) {
 				continue;
 			}
-			$hit = self::totalInTail($tail);
+			$hit = self::totalInTail($tail, $truncated);
 			if ($hit === false) {
 				return null;
 			}
@@ -151,7 +151,7 @@ final class ReceiptTextFields {
 	 * @return array{cents:int, currency:?string}|false|null false bei einem negativen Betrag oder
 	 *                                                       zweifelhafter Währung, null ohne eindeutigen Betrag
 	 */
-	private static function totalInTail(string $tail): array|false|null {
+	private static function totalInTail(string $tail, bool $truncated): array|false|null {
 		if (preg_match_all(ReceiptFeatures::AMOUNT, $tail, $matches, PREG_OFFSET_CAPTURE) === false) {
 			return null;
 		}
@@ -185,6 +185,15 @@ final class ReceiptTextFields {
 		[$before, $after] = $first;
 		if (!self::onlyFillersBefore($before) || self::rejectedAfter($after)) {
 			return null;
+		}
+		// Ist die Zeile hinter dem Fenster abgeschnitten und folgt dem Betrag darin
+		// nichts außer höchstens einer Währungsangabe, könnte dahinter die Währung
+		// oder ein Netto-Hinweis stehen.
+		if ($truncated) {
+			$afterWords = self::words($after);
+			if ($afterWords === [] || (count($afterWords) === 1 && self::currencyOf($afterWords[0][0]) !== null)) {
+				return null;
+			}
 		}
 		$currency = self::currencyAt($before, $after);
 		if ($currency === false) {
@@ -221,20 +230,37 @@ final class ReceiptTextFields {
 		return true;
 	}
 
-	/** Steht direkt hinter dem Betrag eine Einheit oder „netto“ („2,50 kg“, „119,00 NETTO“)? */
+	/**
+	 * Steht direkt hinter dem Betrag – auch hinter einer Währungsangabe oder in
+	 * Klammern – eine Einheit oder ein Netto-Hinweis („2,50 kg“, „119,00 NETTO“,
+	 * „100,00 € zzgl. MwSt.“, „100.00 USD net“, „100.00 € (net)“)?
+	 */
 	private static function rejectedAfter(string $after): bool {
-		return preg_match('/^\s*([\p{L}\p{Sc}]+\.?)/u', $after, $m) === 1
-			&& in_array(mb_strtolower(rtrim($m[1], '.')), self::TOTAL_REJECT_AFTER, true);
+		$words = self::words($after);
+		if ($words === [] || preg_match('/^[\s(]*$/u', substr($after, 0, $words[0][1])) !== 1) {
+			return false;
+		}
+		$next = 0;
+		if (self::currencyOf($words[0][0]) !== null) {
+			$next = 1;
+			$gapStart = $words[0][1] + strlen($words[0][0]);
+			if (!isset($words[1]) || preg_match('/[\p{L}\p{N}]/u', substr($after, $gapStart, $words[1][1] - $gapStart)) === 1) {
+				return false;
+			}
+		}
+		return in_array(mb_strtolower(rtrim($words[$next][0], '.')), self::TOTAL_REJECT_AFTER, true);
 	}
 
 	/**
-	 * Die Währung des Betrags: nur eine Angabe direkt davor oder dahinter (höchstens
-	 * Leerraum dazwischen) zählt. false – kein Betrag –, wenn dort eine unbekannte
-	 * Währung steht (zł, R$, ¥, unbekannter Code aus drei Großbuchstaben), „Fr.“
-	 * hinter dem Betrag, zwei verschiedene Angaben, oder wenn eine bekannte Währung
-	 * nur abseits des Betrags steht („Gesamtbetrag in USD: 119,00“, „119,00 (USD)“)
-	 * und nicht dieselbe wie direkt am Betrag ist. „Fr.“ abseits des Betrags
-	 * (Wochentag, Anrede) zählt nicht.
+	 * Die Währung des Betrags. Es zählt jede bekannte Angabe zwischen Schlüsselwort
+	 * und Betrag, auch mit Satzzeichen oder Klammern dazwischen („Gesamtbetrag in
+	 * EUR: 119,00“, „Total (EUR) 119.00“), und eine Angabe direkt hinter dem Betrag
+	 * oder dort in Klammern („119.00 (USD)“). false – kein Betrag –, wenn direkt am
+	 * Betrag eine unbekannte Währung steht (zł, R$, ¥, unbekannter Code aus drei
+	 * Großbuchstaben), „Fr.“ hinter dem Betrag, zwei verschiedene Angaben, oder
+	 * wenn eine Währung sonst abseits hinter dem Betrag steht („119.00 paid in
+	 * USD“) und nicht dieselbe ist. „Fr.“ abseits des Betrags (Wochentag, Anrede)
+	 * zählt nicht; „Fr.“/„SFr.“ direkt davor ist CHF.
 	 */
 	private static function currencyAt(string $before, string $after): string|false|null {
 		$adjacent = [];
@@ -248,8 +274,10 @@ final class ReceiptTextFields {
 			$directlyBefore = $i === count($beforeWords) - 1 && self::isBlank(substr($before, $offset + strlen($word)));
 			if ($directlyBefore) {
 				$adjacent[] = $currency === self::FRANC ? 'CHF' : $currency;
-			} elseif ($currency !== self::FRANC) {
+			} elseif ($currency === self::UNKNOWN_CURRENCY) {
 				$elsewhere[] = $currency;
+			} elseif ($currency !== self::FRANC) {
+				$adjacent[] = $currency;
 			}
 		}
 		foreach (self::words($after) as [$word, $offset]) {
@@ -257,7 +285,9 @@ final class ReceiptTextFields {
 			if ($currency === null) {
 				continue;
 			}
-			if (self::isBlank(substr($after, 0, $offset))) {
+			$inBrackets = preg_match('/^\s*\(\s*$/u', substr($after, 0, $offset)) === 1
+				&& preg_match('/^\s*\)/u', substr($after, $offset + strlen($word))) === 1;
+			if ($inBrackets || self::isBlank(substr($after, 0, $offset))) {
 				$adjacent[] = $currency === self::FRANC ? self::UNKNOWN_CURRENCY : $currency;
 			} elseif ($currency !== self::FRANC && ($currency !== self::UNKNOWN_CURRENCY || preg_match('/\p{Sc}/u', $word) === 1)) {
 				// Abseits hinter dem Betrag zählen nur sichere Angaben: unbekannte Codes
@@ -475,9 +505,12 @@ final class ReceiptTextFields {
 
 	/**
 	 * Je Schlüsselwort-Treffer der Zeilenanfang davor und der Rest der Zeile
-	 * dahinter, beide auf WINDOW Zeichen gekürzt.
+	 * dahinter, beide auf WINDOW Zeichen gekürzt, dazu ob der Rest gekürzt wurde.
+	 * Der Rest wird nur an Leerraum gekürzt: Ein Betrag oder Datum am Fensterende
+	 * fällt ganz weg, statt abgeschnitten („1.23“ aus „1.234,56“, „20.10.20“ aus
+	 * „20.10.2026“).
 	 *
-	 * @return list<array{string, string}>
+	 * @return list<array{string, string, bool}>
 	 */
 	private static function keywordHits(string $keywordPattern, string $text): array {
 		if (preg_match_all($keywordPattern, $text, $matches, PREG_OFFSET_CAPTURE) === false) {
@@ -489,7 +522,12 @@ final class ReceiptTextFields {
 			$before = mb_substr((string)end($lines), -self::WINDOW);
 			$rest = substr($text, $offset + strlen($keyword));
 			$line = preg_split('/\R/u', $rest, 2)[0] ?? '';
-			$hits[] = [$before, mb_substr($line, 0, self::WINDOW)];
+			$tail = mb_substr($line, 0, self::WINDOW);
+			$truncated = mb_strlen($line) > self::WINDOW;
+			if ($truncated && preg_match('/^\S/u', mb_substr($line, self::WINDOW, 1)) === 1) {
+				$tail = preg_replace('/\S+$/u', '', $tail) ?? '';
+			}
+			$hits[] = [$before, $tail, $truncated];
 		}
 		return $hits;
 	}

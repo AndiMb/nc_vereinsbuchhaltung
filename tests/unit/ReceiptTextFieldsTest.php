@@ -120,9 +120,35 @@ class ReceiptTextFieldsTest extends TestCase {
 			'Fr. direkt vor dem Betrag' => ['Total Fr. 119.00', 11900, 'CHF'],
 			'SFr. direkt vor dem Betrag' => ['Total SFr. 50.00', 5000, 'CHF'],
 			'Fr. hinter dem Betrag ist mehrdeutig' => ['Total 119.00 Fr.', null, null],
-			'Code vom Betrag getrennt' => ['Gesamtbetrag in USD: 119,00', null, null],
-			'Code in Klammern hinter dem Betrag' => ['Total 119.00 (USD)', null, null],
-			'Code in Klammern vor dem Betrag' => ['Total (EUR) 119.00', null, null],
+			// Eine bekannte Währung zwischen Schlüsselwort und Betrag gilt auch mit Satzzeichen dazwischen
+			'Code vom Betrag getrennt' => ['Gesamtbetrag in USD: 119,00', 11900, 'USD'],
+			'Code in Klammern hinter dem Betrag' => ['Total 119.00 (USD)', 11900, 'USD'],
+			'Code in Klammern vor dem Betrag' => ['Total (EUR) 119.00', 11900, 'EUR'],
+			'EUR mit Doppelpunkt vor dem Betrag' => ['Gesamtbetrag in EUR: 119,00', 11900, 'EUR'],
+			'Gesamtbetrag (EUR)' => ['Gesamtbetrag (EUR) 119,00', 11900, 'EUR'],
+			'Total amount payable (EUR)' => ['Total amount payable (EUR): 119.00', 11900, 'EUR'],
+			'Gesamtbetrag in Euro mit Doppelpunkt' => ['Gesamtbetrag in Euro: 119,00', 11900, 'EUR'],
+			'zwei Codes um einen Betrag' => ['Total EUR 119.00 (USD 130.00)', null, null],
+			'Code direkt und anderer Code in Klammern' => ['Gesamtbetrag 119,00 EUR (USD)', null, null],
+			'Code abseits hinter dem Betrag' => ['Total 119.00 paid in USD', null, null],
+			// Netto-Hinweis hinter der Währung
+			'zzgl. MwSt. hinter €' => ['Gesamtbetrag 100,00 € zzgl. MwSt.', null, null],
+			'zzgl. Steuersatz hinter EUR' => ['Gesamtbetrag 100,00 EUR zzgl. 19 % MwSt.', null, null],
+			'excl. VAT hinter EUR' => ['Total 100.00 EUR excl. VAT', null, null],
+			'net hinter USD' => ['Total 100.00 USD net', null, null],
+			'inkl. Steuersatz hinter EUR' => ['Gesamtbetrag  119,00 EUR inkl. 19 % MwSt.', 11900, 'EUR'],
+			// Zeilenfenster schneidet nie einen Betrag ab
+			'Betrag am Fensterende, deutsch' => ['Gesamtbetrag' . str_repeat(' ', 36) . '1.234,56 EUR', null, null],
+			'größerer Betrag am Fensterende' => ['Gesamtbetrag' . str_repeat(' ', 35) . '12.345,67 EUR', null, null],
+			'Betrag am Fensterende, englisch' => ['Total' . str_repeat(' ', 36) . '1,234.56', null, null],
+			'Währung hinter dem Fensterende' => ['Gesamtbetrag' . str_repeat(' ', 31) . '119,00 EUR', null, null],
+			// „Zu zahlender Betrag“
+			'Zu zahlender Betrag' => ['Zu zahlender Betrag: 119,00 EUR', 11900, 'EUR'],
+			'Zu zahlender Gesamtbetrag' => ['Zu zahlender Gesamtbetrag 119,00 €', 11900, 'EUR'],
+			'net in Klammern hinter €' => ['Total 100.00 € (net)', null, null],
+			'Code in Klammern hinter dem Betrag, deutsch' => ['Gesamtbetrag 119,00 (EUR)', 11900, 'EUR'],
+			'zwei Codes in Klammern vor dem Betrag' => ['Gesamtbetrag (EUR) (USD) 119,00', null, null],
+			'zzgl. Versand hinter Code in Klammern' => ['Total 119.00 (USD) zzgl. Versand', null, null],
 		];
 	}
 
@@ -174,6 +200,8 @@ class ReceiptTextFieldsTest extends TestCase {
 			'Invoice Date vor Due Date' => ["Invoice Date: 20.10.2026\nDue Date: 20.11.2026", '2026-10-20'],
 			'Datum und Lieferdatum in einer Zeile' => ['Datum: 20.10.2026 Lieferdatum: 01.10.2026', '2026-10-20'],
 			'Bestellnummer direkt vor Datum' => ['Bestell-Nr. 4711 Datum 01.10.2026', null],
+			'Rechnungsdatum am Fensterende' => ['Rechnungsdatum' . str_repeat(' ', 32) . '20.10.2026', null],
+			'Datum am Fensterende' => ['Datum:' . str_repeat(' ', 31) . '20.10.2026', null],
 			'Seitenzahl direkt vor Datum' => ['Seite 1 Datum 20.10.2026', null],
 		];
 	}

@@ -796,9 +796,11 @@ opens as an **expense** with the file in the waiting list.
   stays empty and the info line states amount and currency for converting.
   For e-invoices the currency is part of the invoice; for PDFs with a text
   layer a currency sign or code next to the total counts (such as "$",
-  "USD" or "CHF"); without one, the association's currency applies. If the
-  currency there is one the app does not know, or a currency appears only
-  away from the amount, the amount stays empty.
+  "USD" or "CHF"); without one, the association's currency applies. Next to
+  the total means directly before or after it, also in brackets, or between
+  the keyword and the amount ("Total (EUR): 119.00"). If the currency there
+  is one the app does not know, if two different currencies appear, or if a
+  currency appears only further along the line, the amount stays empty.
 - **E-invoices** (ZUGFeRD/Factur-X, i.e. a PDF with an embedded invoice) are
   read completely and exactly. Credit notes and the association's own
   outgoing invoices lying in the folder produce no pre-filling.

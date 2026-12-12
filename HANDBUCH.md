@@ -814,9 +814,11 @@ Dialog öffnet sich als **Ausgabe** mit der Datei in der Warteliste.
   Währung zum Umrechnen. Bei E-Rechnungen steht die Währung in der
   Rechnung, bei PDFs mit Textebene zählt ein Währungszeichen oder -code
   neben dem Gesamtbetrag (etwa „$", „USD" oder „CHF"); ohne eine solche
-  Angabe gilt die Währung des Vereins. Steht dort eine Währung, die die App
-  nicht kennt, oder eine Währung nur abseits des Betrags, bleibt der Betrag
-  leer.
+  Angabe gilt die Währung des Vereins. Neben dem Gesamtbetrag heißt direkt
+  davor oder dahinter, auch in Klammern, oder zwischen Schlüsselwort und
+  Betrag („Gesamtbetrag (EUR): 119,00"). Steht dort eine Währung, die die
+  App nicht kennt, stehen zwei verschiedene Währungen da oder steht eine
+  Währung nur weiter hinten in der Zeile, bleibt der Betrag leer.
 - **E-Rechnungen** (ZUGFeRD/Factur-X, also ein PDF mit eingebetteter
   Rechnung) werden vollständig und exakt gelesen. Gutschriften und eigene
   Ausgangsrechnungen des Vereins, die im Ordner liegen, ergeben keine
