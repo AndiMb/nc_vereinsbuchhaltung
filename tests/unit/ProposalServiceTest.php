@@ -6,8 +6,11 @@ namespace OCA\Vereinsbuchhaltung\Tests\Unit;
 
 use OCA\Vereinsbuchhaltung\Db\Account;
 use OCA\Vereinsbuchhaltung\Db\AccountMapper;
+use OCA\Vereinsbuchhaltung\Db\BankTransaction;
 use OCA\Vereinsbuchhaltung\Db\BookingCostCenter;
 use OCA\Vereinsbuchhaltung\Db\BookingCostCenterMapper;
+use OCA\Vereinsbuchhaltung\Db\Journal;
+use OCA\Vereinsbuchhaltung\Db\JournalMapper;
 use OCA\Vereinsbuchhaltung\Db\Proposal;
 use OCA\Vereinsbuchhaltung\Db\ProposalMapper;
 use OCA\Vereinsbuchhaltung\Db\TransactionRunner;
@@ -45,6 +48,7 @@ class ProposalServiceTest extends TestCase {
 	private CostCenterSettings&MockObject $settings;
 	private PeriodService&MockObject $periods;
 	private AuditService&MockObject $audit;
+	private JournalMapper&MockObject $journals;
 
 	protected function setUp(): void {
 		$this->proposals = $this->createMock(ProposalMapper::class);
@@ -53,6 +57,7 @@ class ProposalServiceTest extends TestCase {
 		$this->settings = $this->createMock(CostCenterSettings::class);
 		$this->periods = $this->createMock(PeriodService::class);
 		$this->audit = $this->createMock(AuditService::class);
+		$this->journals = $this->createMock(JournalMapper::class);
 
 		$all = [
 			self::account(self::ACC_1200, '1200', 'Bank', 'asset', true),
@@ -125,6 +130,7 @@ class ProposalServiceTest extends TestCase {
 			$runner,
 			$this->audit,
 			$this->l10n,
+			$this->journals,
 		);
 	}
 
@@ -477,5 +483,166 @@ class ProposalServiceTest extends TestCase {
 		$costCenters->expects($this->never())->method($this->anything());
 		$this->costCenters = $costCenters;
 		$this->assertSame([], $this->service(costCentersOn: false)->costCenters('__verein__'));
+	}
+
+	// --- Als gebucht markieren und wieder öffnen ------------------------------
+
+	private function buchung(int $id): Journal {
+		$j = new Journal();
+		$j->setId($id);
+		$j->setUserId('__verein__');
+		return $j;
+	}
+
+	private static function bankzeile(int $cents, ?int $journalId): BankTransaction {
+		$tx = new BankTransaction();
+		$tx->setId(3);
+		$tx->setUserId('__verein__');
+		$tx->setAmountCents($cents);
+		$tx->setJournalId($journalId);
+		return $tx;
+	}
+
+	/** @param list<Proposal> $found */
+	private function vorhanden(array $found): void {
+		$this->journals->method('find')->willReturnCallback(fn (int $id): Journal => $id === 77
+			? $this->buchung(77)
+			: throw new DoesNotExistException(''));
+		$this->proposals->method('findByIds')->willReturn($found);
+	}
+
+	public function testMarkBookedSetztGebucht(): void {
+		$a = self::proposal(5, 'vv:a', 100000);
+		$b = self::proposal(6, 'vv:b', 24000);
+		$this->vorhanden([$a, $b]);
+		$this->proposals->expects($this->exactly(2))->method('updateIfOpen')->willReturn(1);
+		$logged = [];
+		$this->audit->expects($this->exactly(2))->method('log')->willReturnCallback(
+			static function (string $action, string $type, int $id, array $details) use (&$logged): void {
+				$logged[] = [$action, $id, $details['journalId'] ?? null];
+			},
+		);
+
+		$this->service()->markBooked('__verein__', [5, 6], 77, self::bankzeile(124000, 77));
+
+		foreach ([$a, $b] as $p) {
+			$this->assertSame(Proposal::STATUS_BOOKED, $p->getStatus());
+			$this->assertSame(77, $p->getJournalId());
+		}
+		$this->assertSame([['Vorschlag gebucht', 5, 77], ['Vorschlag gebucht', 6, 77]], $logged);
+	}
+
+	public function testMarkBookedOhneBankzeile(): void {
+		$a = self::proposal(9, 'vv:a', -2000);
+		$this->vorhanden([$a]);
+		$this->proposals->expects($this->once())->method('updateIfOpen')->willReturn(1);
+		$this->service()->markBooked('__verein__', [9], 77, null);
+		$this->assertSame(Proposal::STATUS_BOOKED, $a->getStatus());
+	}
+
+	public function testMarkBookedNichtOffen(): void {
+		$this->vorhanden([
+			self::proposal(5, 'vv:a', 100000),
+			self::proposal(6, 'vv:b', 24000, Proposal::STATUS_DISMISSED),
+		]);
+		$this->proposals->expects($this->never())->method('updateIfOpen');
+		$this->audit->expects($this->never())->method('log');
+		$this->expectException(ConflictException::class);
+		$this->service()->markBooked('__verein__', [5, 6], 77, self::bankzeile(124000, 77));
+	}
+
+	public function testMarkBookedUnbekannteId(): void {
+		$this->vorhanden([self::proposal(5, 'vv:a', 100000)]);
+		$this->proposals->expects($this->never())->method('updateIfOpen');
+		$this->expectException(ConflictException::class);
+		$this->service()->markBooked('__verein__', [5, 6], 77, self::bankzeile(124000, 77));
+	}
+
+	/** Ein gleichzeitiges Verwerfen zwischen Lesen und Schreiben: nichts darf still durchgehen. */
+	public function testMarkBookedBeiVerlorenemStatus(): void {
+		$this->vorhanden([self::proposal(5, 'vv:a', 100000), self::proposal(6, 'vv:b', 24000)]);
+		$this->proposals->method('updateIfOpen')->willReturnOnConsecutiveCalls(1, 0);
+		$this->audit->expects($this->never())->method('log');
+		$this->expectException(ConflictException::class);
+		$this->service()->markBooked('__verein__', [5, 6], 77, self::bankzeile(124000, 77));
+	}
+
+	public function testMarkBookedFremdeBuchung(): void {
+		$this->vorhanden([self::proposal(5, 'vv:a', 100000), self::proposal(6, 'vv:b', 24000)]);
+		$this->proposals->expects($this->never())->method('updateIfOpen');
+		$this->expectException(\InvalidArgumentException::class);
+		$this->service()->markBooked('__verein__', [5, 6], 77, self::bankzeile(124000, 78));
+	}
+
+	public function testMarkBookedUnbekannteBuchung(): void {
+		$this->vorhanden([self::proposal(5, 'vv:a', 100000)]);
+		$this->proposals->expects($this->never())->method('updateIfOpen');
+		$this->expectException(\InvalidArgumentException::class);
+		$this->service()->markBooked('__verein__', [5], 78, null);
+	}
+
+	public function testMarkBookedSummeWeichtAb(): void {
+		$this->vorhanden([self::proposal(5, 'vv:a', 100000), self::proposal(6, 'vv:b', 20000)]);
+		$this->proposals->expects($this->never())->method('updateIfOpen');
+		$this->expectException(\InvalidArgumentException::class);
+		$this->service()->markBooked('__verein__', [5, 6], 77, self::bankzeile(124000, 77));
+	}
+
+	public function testMarkBookedVorzeichenZaehlt(): void {
+		$this->vorhanden([self::proposal(5, 'vv:a', 124000)]);
+		$this->proposals->expects($this->never())->method('updateIfOpen');
+		$this->expectException(\InvalidArgumentException::class);
+		$this->service()->markBooked('__verein__', [5], 77, self::bankzeile(-124000, 77));
+	}
+
+	public static function ungueltigeIds(): array {
+		return [
+			'leer' => [[]],
+			'null' => [[0]],
+			'negativ' => [[-5]],
+			'doppelt' => [[5, 5]],
+			'Zeichenkette' => [['5']],
+		];
+	}
+
+	#[DataProvider('ungueltigeIds')]
+	public function testMarkBookedLeer(array $ids): void {
+		$this->vorhanden([self::proposal(5, 'vv:a', 100000)]);
+		$this->proposals->expects($this->never())->method('updateIfOpen');
+		$this->expectException(\InvalidArgumentException::class);
+		$this->service()->markBooked('__verein__', $ids, 77, null);
+	}
+
+	public function testMarkBookedOeffnetKeineEigeneTransaktion(): void {
+		$this->vorhanden([self::proposal(5, 'vv:a', 100000)]);
+		$this->proposals->method('updateIfOpen')->willReturn(1);
+		$runner = $this->createMock(TransactionRunner::class);
+		$runner->expects($this->never())->method('run');
+		$runner->expects($this->never())->method('runWithRetry');
+		$this->build($runner)->markBooked('__verein__', [5], 77, null);
+	}
+
+	public function testReopenForJournal(): void {
+		$a = self::proposal(5, 'vv:a', 100000, Proposal::STATUS_BOOKED);
+		$a->setJournalId(77);
+		$b = self::proposal(6, 'vv:b', 24000, Proposal::STATUS_BOOKED);
+		$b->setJournalId(77);
+		$this->proposals->expects($this->once())->method('findByJournal')->with('__verein__', 77)->willReturn([$a, $b]);
+		$this->proposals->expects($this->exactly(2))->method('update')->willReturnArgument(0);
+		$this->audit->expects($this->exactly(2))->method('log')->with('Vorschlag wieder offen', 'proposal', $this->anything(), $this->anything(), $this->anything());
+
+		$this->assertSame(2, $this->service()->reopenForJournal('__verein__', 77));
+
+		foreach ([$a, $b] as $p) {
+			$this->assertSame(Proposal::STATUS_OPEN, $p->getStatus());
+			$this->assertNull($p->getJournalId());
+		}
+	}
+
+	public function testReopenOhneVorschlaege(): void {
+		$this->proposals->method('findByJournal')->willReturn([]);
+		$this->proposals->expects($this->never())->method('update');
+		$this->audit->expects($this->never())->method('log');
+		$this->assertSame(0, $this->service()->reopenForJournal('__verein__', 77));
 	}
 }

@@ -6,6 +6,7 @@ namespace OCA\Vereinsbuchhaltung\Controller;
 
 use OCA\Vereinsbuchhaltung\AppInfo\Application;
 use OCA\Vereinsbuchhaltung\Db\BankTransactionMapper;
+use OCA\Vereinsbuchhaltung\Exception\ConflictException;
 use OCA\Vereinsbuchhaltung\Service\BookingService;
 use OCA\Vereinsbuchhaltung\Service\CostCenter\AllocationRules;
 use OCA\Vereinsbuchhaltung\Service\CostCenter\RequiredDimensionGuard;
@@ -79,10 +80,13 @@ class TransactionController extends Controller {
 	 * @param array $parts Aufteilung: [{accountId, amount}, …] mit Beträgen in
 	 *                     Euro. Ist der Parameter gesetzt, wird $contraAccountId nicht
 	 *                     ausgewertet; die Summe der Teile muss den Umsatz ergeben.
+	 * @param array $proposalIds Buchungsvorschläge (#321), die diese Zuordnung
+	 *                           erfüllt; sie werden in derselben Transaktion als gebucht markiert
 	 */
 	#[NoAdminRequired]
-	public function assign(int $id, int $contraAccountId = 0, array $parts = [], ?array $allocations = null): DataResponse {
+	public function assign(int $id, int $contraAccountId = 0, array $parts = [], ?array $allocations = null, array $proposalIds = []): DataResponse {
 		try {
+			$proposalIds = array_map('intval', array_values($proposalIds));
 			$tx = $this->txMapper->find($id, $this->userId());
 			// Zuordnen ist Handeingabe: mit „Pflichtangaben erzwingen“ (Issue #429)
 			// muss jede Gegenzeile die Pflicht-Dimensionen ihres Kontos tragen.
@@ -93,7 +97,7 @@ class TransactionController extends Controller {
 					'amountCents' => abs((int)$tx->getAmountCents()),
 					'allocations' => $single ?? [],
 				]]);
-				$tx = $this->bookingService->assign($tx, $contraAccountId, $single);
+				$tx = $this->bookingService->assign($tx, $contraAccountId, $single, $proposalIds);
 			} else {
 				// Beträge kommen in Euro und werden je Teil einzeln auf Cent
 				// gerundet – erst danach prüft validateParts() die Summe.
@@ -114,11 +118,13 @@ class TransactionController extends Controller {
 					array_values(array_filter($parts, 'is_array')),
 				);
 				$this->requiredDimensions->assert($this->userId(), $parsedParts);
-				$tx = $this->bookingService->assignParts($tx, $parsedParts);
+				$tx = $this->bookingService->assignParts($tx, $parsedParts, $proposalIds);
 			}
 			return new DataResponse($tx);
 		} catch (DoesNotExistException) {
 			return new DataResponse(['message' => $this->l10n->t('Buchung oder Konto nicht gefunden')], Http::STATUS_NOT_FOUND);
+		} catch (ConflictException $e) {
+			return new DataResponse(['message' => $e->getMessage()], Http::STATUS_CONFLICT);
 		} catch (\InvalidArgumentException $e) {
 			return new DataResponse(['message' => $e->getMessage()], Http::STATUS_BAD_REQUEST);
 		}

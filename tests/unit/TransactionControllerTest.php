@@ -7,6 +7,7 @@ namespace OCA\Vereinsbuchhaltung\Tests\Unit;
 use OCA\Vereinsbuchhaltung\Controller\TransactionController;
 use OCA\Vereinsbuchhaltung\Db\BankTransaction;
 use OCA\Vereinsbuchhaltung\Db\BankTransactionMapper;
+use OCA\Vereinsbuchhaltung\Exception\ConflictException;
 use OCA\Vereinsbuchhaltung\Service\BookingService;
 use OCA\Vereinsbuchhaltung\Service\CostCenter\RequiredDimensionGuard;
 use OCA\Vereinsbuchhaltung\Service\PeriodService;
@@ -154,5 +155,52 @@ class TransactionControllerTest extends TestCase {
 			['accountId' => 4200, 'amount' => 60, 'allocations' => [['costCenterId' => 7, 'amount' => 60]]],
 			['accountId' => 4300, 'amount' => 40],
 		]);
+	}
+
+	// --- Buchungsvorschläge (#321) -------------------------------------------
+
+	public function testZuordnungReichtVorschlagsIdsDurch(): void {
+		$tx = $this->unassigned(10000);
+		$this->txMapper->method('find')->willReturn($tx);
+		$this->bookingService->expects($this->once())->method('assignParts')
+			->with($tx, $this->anything(), [5, 6])
+			->willReturn($tx);
+
+		$response = $this->controller()->assign(5, 0, [
+			['accountId' => 4200, 'amount' => 60],
+			['accountId' => 4300, 'amount' => 40],
+		], null, ['5', 6]);
+
+		$this->assertSame(200, $response->getStatus());
+	}
+
+	public function testEinzelzuordnungReichtVorschlagsIdsDurch(): void {
+		$tx = $this->unassigned(10000);
+		$this->txMapper->method('find')->willReturn($tx);
+		$this->bookingService->expects($this->once())->method('assign')
+			->with($tx, 4200, null, [5])
+			->willReturn($tx);
+
+		$this->controller()->assign(5, 4200, [], null, ['5']);
+	}
+
+	public function testOhneVorschlaegeLeereListe(): void {
+		$tx = $this->unassigned(10000);
+		$this->txMapper->method('find')->willReturn($tx);
+		$this->bookingService->expects($this->once())->method('assign')
+			->with($tx, 4200, null, [])
+			->willReturn($tx);
+
+		$this->controller()->assign(5, 4200);
+	}
+
+	public function testVorschlagskonfliktGibt409(): void {
+		$this->txMapper->method('find')->willReturn($this->unassigned(10000));
+		$this->bookingService->method('assign')->willThrowException(new ConflictException('Ein Vorschlag wurde inzwischen geändert, gebucht oder zurückgezogen. Bitte neu laden.'));
+
+		$response = $this->controller()->assign(5, 4200, [], null, [5]);
+
+		$this->assertSame(409, $response->getStatus());
+		$this->assertSame(['message' => 'Ein Vorschlag wurde inzwischen geändert, gebucht oder zurückgezogen. Bitte neu laden.'], $response->getData());
 	}
 }

@@ -57,6 +57,9 @@ class JournalService {
 		// Kostenstellen an der Buchungszeile (Issue #7); ohne den Schreiber
 		// verhält sich der Dienst wie vor der Funktion.
 		private ?LineAllocationWriter $allocations = null,
+		// Buchungsvorschläge anderer Apps (#321): gebucht markieren und wieder
+		// öffnen in derselben Transaktion wie die Buchung.
+		private ?ProposalService $proposals = null,
 	) {
 	}
 
@@ -97,7 +100,10 @@ class JournalService {
 	 *                                                                                 geprüft mit {@see self::validateLines()}
 	 * @param int|null $entryNo vorgegebene Buchungsnummer (z.B. beim Massenimport)
 	 * @param bool $audit Einzeleintrag im Änderungsprotokoll
+	 * @param int|null $proposalId Buchungsvorschlag (#321), den diese Buchung
+	 *                             erfüllt; er wird in derselben Transaktion als gebucht markiert
 	 * @throws \InvalidArgumentException wenn die Zeilen nicht ausgeglichen sind
+	 * @throws ConflictException wenn der Vorschlag nicht mehr offen ist
 	 */
 	public function createBookingLines(
 		string $userId,
@@ -107,10 +113,14 @@ class JournalService {
 		array $lines,
 		?int $entryNo = null,
 		bool $audit = true,
+		?int $proposalId = null,
 	): Journal {
 		$this->assertLines($lines);
+		if ($proposalId !== null && $this->proposals === null) {
+			throw new \LogicException('JournalService ohne ProposalService kann keine Vorschläge markieren.');
+		}
 		$insert = fn (): Journal => $this->transaction->run(
-			fn (): Journal => $this->insertBooking($userId, $date, $description, $docRef, $lines, $entryNo, $audit),
+			fn (): Journal => $this->insertBooking($userId, $date, $description, $docRef, $lines, $entryNo, $audit, $proposalId),
 		);
 
 		// Nummer vorgegeben (Import vergibt sie selbst) oder wir stecken schon in
@@ -133,6 +143,7 @@ class JournalService {
 		array $lines,
 		?int $entryNo,
 		bool $audit,
+		?int $proposalId = null,
 	): Journal {
 		$this->periods->assertOpen($userId, $date);
 
@@ -153,6 +164,13 @@ class JournalService {
 
 		$this->writeLines($journal->getId(), $lines);
 		$costCenters = $this->allocations?->apply($journal->getId(), $userId, $lines) ?? '';
+		if ($proposalId !== null) {
+			// Scheitert das Markieren, rollt die ganze Buchung zurück.
+			if ($this->proposals === null) {
+				throw new \LogicException('JournalService ohne ProposalService kann keine Vorschläge markieren.');
+			}
+			$this->proposals->markBooked($userId, [$proposalId], $journal->getId(), null);
+		}
 
 		if ($audit) {
 			$this->audit->log('Buchung angelegt', 'journal', $journal->getId(), [
@@ -477,6 +495,8 @@ class JournalService {
 			$this->attachmentStorage->deleteForJournal($journal->getId());
 			$this->allocations?->deleteByJournal($journal->getId());
 			$this->lineMapper->deleteByJournal($journal->getId());
+			// Vorschläge, die diese Buchung erfüllt hat, sind wieder offen (#321).
+			$this->proposals?->reopenForJournal($userId, $journal->getId());
 			$this->journalMapper->delete($journal);
 
 			// Die frei gewordene Nummer würde sonst als Lücke im Kassenbericht

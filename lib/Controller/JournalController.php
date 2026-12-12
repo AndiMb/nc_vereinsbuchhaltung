@@ -327,9 +327,11 @@ class JournalController extends Controller {
 	 *                     mit Beträgen in Euro. Ist der Parameter gesetzt, beschreiben die
 	 *                     Zeilen die Buchung vollständig und $debitAccountId/$creditAccountId/
 	 *                     $amount werden nicht ausgewertet.
+	 * @param int|null $proposalId Buchungsvorschlag (#321), den diese Buchung
+	 *                             erfüllt; er wird in derselben Transaktion als gebucht markiert
 	 */
 	#[NoAdminRequired]
-	public function create(string $date, string $description, int $debitAccountId = 0, int $creditAccountId = 0, float $amount = 0, ?string $documentRef = null, array $lines = []): DataResponse {
+	public function create(string $date, string $description, int $debitAccountId = 0, int $creditAccountId = 0, float $amount = 0, ?string $documentRef = null, array $lines = [], ?int $proposalId = null): DataResponse {
 		[$error, $bookingLines] = $this->prepareLines($date, $debitAccountId, $creditAccountId, $amount, $lines);
 		if ($error !== null) {
 			return new DataResponse(['message' => $error], Http::STATUS_BAD_REQUEST);
@@ -341,7 +343,14 @@ class JournalController extends Controller {
 		} catch (\InvalidArgumentException $e) {
 			return new DataResponse(['message' => $e->getMessage()], Http::STATUS_BAD_REQUEST);
 		}
-		$journal = $this->journalService->createBookingLines($this->userId(), $date, $description, $documentRef, $bookingLines);
+		try {
+			$journal = $this->journalService->createBookingLines($this->userId(), $date, $description, $documentRef, $bookingLines, null, true, $proposalId);
+		} catch (ConflictException $e) {
+			return new DataResponse(['message' => $e->getMessage()], Http::STATUS_CONFLICT);
+		} catch (\InvalidArgumentException $e) {
+			// Ungültiger Vorschlag (#321); die Zeilen hat prepareLines() schon geprüft.
+			return new DataResponse(['message' => $e->getMessage()], Http::STATUS_BAD_REQUEST);
+		}
 		return new DataResponse($journal, Http::STATUS_CREATED);
 	}
 

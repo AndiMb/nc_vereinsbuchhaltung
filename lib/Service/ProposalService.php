@@ -6,7 +6,9 @@ namespace OCA\Vereinsbuchhaltung\Service;
 
 use OCA\Vereinsbuchhaltung\Db\Account;
 use OCA\Vereinsbuchhaltung\Db\AccountMapper;
+use OCA\Vereinsbuchhaltung\Db\BankTransaction;
 use OCA\Vereinsbuchhaltung\Db\BookingCostCenterMapper;
+use OCA\Vereinsbuchhaltung\Db\JournalMapper;
 use OCA\Vereinsbuchhaltung\Db\Proposal;
 use OCA\Vereinsbuchhaltung\Db\ProposalMapper;
 use OCA\Vereinsbuchhaltung\Db\TransactionRunner;
@@ -18,11 +20,12 @@ use OCP\IL10N;
 
 /**
  * Buchungsvorschläge anderer Apps (#321): Prüfung, Anlegen/Ersetzen,
- * Auflisten, Zurückziehen und Verwerfen.
+ * Auflisten, Zurückziehen, Verwerfen, als gebucht markieren und wieder öffnen.
  *
  * Ein Vorschlag ist nur ein Merkzettel an der Zuordnungsliste. Dieser Dienst
- * schreibt weder Buchungen noch Bankumsätze; „gebucht“ markiert später die
- * Buchungslogik selbst, in derselben Transaktion wie die Buchung.
+ * schreibt weder Buchungen noch Bankumsätze; {@see markBooked()} und
+ * {@see reopenForJournal()} ruft die Buchungslogik selbst auf, in derselben
+ * Transaktion wie die Buchung.
  */
 class ProposalService {
 
@@ -39,6 +42,7 @@ class ProposalService {
 		private TransactionRunner $transaction,
 		private AuditService $audit,
 		private IL10N $l10n,
+		private JournalMapper $journals,
 	) {
 	}
 
@@ -156,6 +160,103 @@ class ProposalService {
 	}
 
 	/**
+	 * Markiert Vorschläge als durch diese Buchung erfüllt.
+	 *
+	 * Öffnet keine eigene Transaktion: aufgerufen wird aus der Buchungslogik
+	 * ({@see BookingService::assignParts()}, {@see JournalService::createBookingLines()})
+	 * innerhalb ihrer Transaktion. Jede Ausnahme hier rollt deshalb die ganze
+	 * Buchung zurück – gebucht wird nur, wenn alle Vorschläge mitgehen.
+	 *
+	 * @param list<int> $proposalIds
+	 * @param BankTransaction|null $tx die zugeordnete Bankzeile; sie muss auf
+	 *                                 diese Buchung zeigen und ihr Betrag der Summe der Vorschläge entsprechen
+	 * @throws \InvalidArgumentException bei ungültigen Kennungen, fremder oder
+	 *                                   unbekannter Buchung oder abweichender Summe
+	 * @throws ConflictException wenn ein Vorschlag fehlt oder nicht mehr offen ist
+	 */
+	public function markBooked(string $userId, array $proposalIds, int $journalId, ?BankTransaction $tx = null): void {
+		if ($proposalIds === []) {
+			throw new \InvalidArgumentException($this->l10n->t('Es wurde kein Vorschlag angegeben.'));
+		}
+		foreach ($proposalIds as $id) {
+			if (!is_int($id) || $id < 1) {
+				throw new \InvalidArgumentException($this->l10n->t('Ungültige Vorschlagskennung.'));
+			}
+		}
+		if (count(array_unique($proposalIds)) !== count($proposalIds)) {
+			throw new \InvalidArgumentException($this->l10n->t('Ein Vorschlag wurde mehrfach angegeben.'));
+		}
+		if ($tx !== null && $tx->getJournalId() !== $journalId) {
+			throw new \InvalidArgumentException($this->l10n->t('Die Bankzeile gehört nicht zu dieser Buchung.'));
+		}
+		try {
+			$this->journals->find($journalId, $userId);
+		} catch (DoesNotExistException) {
+			throw new \InvalidArgumentException($this->l10n->t('Buchung nicht gefunden'));
+		}
+
+		$stale = new ConflictException($this->l10n->t('Ein Vorschlag wurde inzwischen geändert, gebucht oder zurückgezogen. Bitte neu laden.'));
+		$byId = [];
+		foreach ($this->proposals->findByIds($userId, $proposalIds) as $proposal) {
+			$byId[(int)$proposal->getId()] = $proposal;
+		}
+		$sum = 0;
+		foreach ($proposalIds as $id) {
+			$proposal = $byId[$id] ?? null;
+			if ($proposal === null || $proposal->getStatus() !== Proposal::STATUS_OPEN) {
+				throw $stale;
+			}
+			$sum += $proposal->getAmountCents();
+		}
+		if ($tx !== null && $sum !== $tx->getAmountCents()) {
+			throw new \InvalidArgumentException($this->l10n->t('Die Summe der Vorschläge entspricht nicht dem Betrag der Bankzeile.'));
+		}
+
+		$now = new \DateTime(); // UTC (#263)
+		$marked = [];
+		foreach ($proposalIds as $id) {
+			$proposal = $byId[$id];
+			$proposal->setStatus(Proposal::STATUS_BOOKED);
+			$proposal->setJournalId($journalId);
+			$proposal->setUpdatedAt($now);
+			// Bedingt schreiben: ein gleichzeitiges Verwerfen, Zurückziehen oder
+			// Buchen seit dem Lesen lässt die ganze Buchung scheitern, statt den
+			// Vorschlag zu überschreiben oder ein zweites Mal zu markieren.
+			if ($this->proposals->updateIfOpen($proposal) === 0) {
+				throw $stale;
+			}
+			$marked[] = $proposal;
+		}
+		foreach ($marked as $proposal) {
+			$this->log('Vorschlag gebucht', $proposal, null, ['journalId' => $journalId]);
+		}
+	}
+
+	/**
+	 * Öffnet die Vorschläge wieder, die diese Buchung erfüllt hat – aufgerufen,
+	 * wo der Buchungssatz verschwindet (Löschen, Aufheben oder Neu-Zuordnung
+	 * der Bankzeile). Keine eigene Transaktion, siehe {@see markBooked()}.
+	 *
+	 * @return int Zahl der wieder geöffneten Vorschläge
+	 */
+	public function reopenForJournal(string $userId, int $journalId): int {
+		$now = new \DateTime(); // UTC (#263)
+		$count = 0;
+		foreach ($this->proposals->findByJournal($userId, $journalId) as $proposal) {
+			if ($proposal->getStatus() !== Proposal::STATUS_BOOKED) {
+				continue;
+			}
+			$proposal->setStatus(Proposal::STATUS_OPEN);
+			$proposal->setJournalId(null);
+			$proposal->setUpdatedAt($now);
+			$this->proposals->update($proposal);
+			$this->log('Vorschlag wieder offen', $proposal, null, ['journalId' => $journalId]);
+			$count++;
+		}
+		return $count;
+	}
+
+	/**
 	 * Die bedingte Änderung hat keine Zeile getroffen: der Vorschlag ist nicht
 	 * mehr offen oder gelöscht.
 	 *
@@ -219,12 +320,13 @@ class ProposalService {
 		$proposal->setUpdatedAt($now);
 	}
 
-	private function log(string $action, Proposal $proposal, ?string $actor = null): void {
+	/** @param array<string,mixed> $extra */
+	private function log(string $action, Proposal $proposal, ?string $actor = null, array $extra = []): void {
 		$this->audit->log($action, 'proposal', $proposal->getId(), [
 			'externalRef' => $proposal->getExternalRef(),
 			'amount' => $proposal->getAmountCents() / 100,
 			'source' => $proposal->getSource(),
-		], $actor);
+		] + $extra, $actor);
 	}
 
 	/**

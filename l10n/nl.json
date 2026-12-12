@@ -5273,7 +5273,13 @@
         "Erwartet wird ein aktiver Kostenstellenwert; nur mit eingeschalteten Kostenstellen und zusammen mit einem Ertrags- oder Aufwandskonto.": "Verwacht wordt een actieve kostenplaatswaarde; alleen met ingeschakelde kostenplaatsen en samen met een opbrengst- of kostenrekening.",
         "Erwartet wird eine positive ganze Zahl.": "Verwacht wordt een positief geheel getal.",
         "Höchstens %d Zeichen.": "Hoogstens %d tekens.",
-        "Der Vorschlag wurde inzwischen geändert.": "Het voorstel is intussen gewijzigd."
+        "Der Vorschlag wurde inzwischen geändert.": "Het voorstel is intussen gewijzigd.",
+        "Es wurde kein Vorschlag angegeben.": "Er is geen voorstel opgegeven.",
+        "Ungültige Vorschlagskennung.": "Ongeldige voorstel-ID.",
+        "Ein Vorschlag wurde mehrfach angegeben.": "Een voorstel is meer dan eens opgegeven.",
+        "Die Bankzeile gehört nicht zu dieser Buchung.": "De bankregel hoort niet bij deze boeking.",
+        "Ein Vorschlag wurde inzwischen geändert, gebucht oder zurückgezogen. Bitte neu laden.": "Een voorstel is intussen gewijzigd, geboekt of ingetrokken. Laad de pagina opnieuw.",
+        "Die Summe der Vorschläge entspricht nicht dem Betrag der Bankzeile.": "De som van de voorstellen komt niet overeen met het bedrag van de bankregel."
     },
     "pluralForm": "nplurals=2; plural=(n != 1);"
 }
