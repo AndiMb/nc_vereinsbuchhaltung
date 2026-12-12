@@ -1,0 +1,438 @@
+<?php
+
+declare(strict_types=1);
+
+namespace OCA\Vereinsbuchhaltung\Tests\Unit;
+
+use OCA\Vereinsbuchhaltung\Db\Account;
+use OCA\Vereinsbuchhaltung\Db\AccountMapper;
+use OCA\Vereinsbuchhaltung\Db\BookingCostCenter;
+use OCA\Vereinsbuchhaltung\Db\BookingCostCenterMapper;
+use OCA\Vereinsbuchhaltung\Db\Proposal;
+use OCA\Vereinsbuchhaltung\Db\ProposalMapper;
+use OCA\Vereinsbuchhaltung\Db\TransactionRunner;
+use OCA\Vereinsbuchhaltung\Exception\ConflictException;
+use OCA\Vereinsbuchhaltung\Exception\PeriodClosedException;
+use OCA\Vereinsbuchhaltung\Exception\ProposalLimitException;
+use OCA\Vereinsbuchhaltung\Exception\ProposalValidationException;
+use OCA\Vereinsbuchhaltung\Service\AuditService;
+use OCA\Vereinsbuchhaltung\Service\CostCenterSettings;
+use OCA\Vereinsbuchhaltung\Service\PeriodService;
+use OCA\Vereinsbuchhaltung\Service\ProposalService;
+use OCP\AppFramework\Db\DoesNotExistException;
+use OCP\DB\Exception as DbException;
+use OCP\IL10N;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * #321: Buchungsvorschläge anderer Apps – Prüfung, Anlegen, Ersetzen,
+ * Zurückziehen und Verwerfen.
+ */
+class ProposalServiceTest extends TestCase {
+
+	private const ACC_1200 = 1;
+	private const ACC_4000 = 2;
+	private const ACC_4999 = 3;
+	private const ACC_6000 = 4;
+	private const CC_AKTIV = 10;
+	private const CC_INAKTIV = 11;
+
+	private ProposalMapper&MockObject $proposals;
+	private AccountMapper&MockObject $accounts;
+	private BookingCostCenterMapper&MockObject $costCenters;
+	private CostCenterSettings&MockObject $settings;
+	private PeriodService&MockObject $periods;
+	private AuditService&MockObject $audit;
+
+	protected function setUp(): void {
+		$this->proposals = $this->createMock(ProposalMapper::class);
+		$this->accounts = $this->createMock(AccountMapper::class);
+		$this->costCenters = $this->createMock(BookingCostCenterMapper::class);
+		$this->settings = $this->createMock(CostCenterSettings::class);
+		$this->periods = $this->createMock(PeriodService::class);
+		$this->audit = $this->createMock(AuditService::class);
+
+		$all = [
+			self::account(self::ACC_1200, '1200', 'Bank', 'asset', true),
+			self::account(self::ACC_4000, '4000', 'Beiträge', 'income', true),
+			self::account(self::ACC_4999, '4999', 'Alt', 'income', false),
+			self::account(self::ACC_6000, '6000', 'Porto', 'expense', true),
+		];
+		$this->accounts->method('findAll')->willReturn($all);
+		$this->accounts->method('find')->willReturnCallback(static function (int $id) use ($all): Account {
+			foreach ($all as $account) {
+				if ($account->getId() === $id) {
+					return $account;
+				}
+			}
+			throw new DoesNotExistException('');
+		});
+
+		$aktiv = self::costCenter(self::CC_AKTIV, 'JU', 'Jugend', true);
+		$inaktiv = self::costCenter(self::CC_INAKTIV, 'AL', 'Alt', false);
+		$this->costCenters->method('findAll')->willReturn([$aktiv, $inaktiv]);
+		$this->costCenters->method('find')->willReturnCallback(static function (int $id) use ($aktiv, $inaktiv): BookingCostCenter {
+			return match ($id) {
+				self::CC_AKTIV => $aktiv,
+				self::CC_INAKTIV => $inaktiv,
+				default => throw new DoesNotExistException(''),
+			};
+		});
+
+		$l10n = $this->createMock(IL10N::class);
+		$l10n->method('t')->willReturnCallback(static fn (string $text, $params = []): string => $text);
+		$this->l10n = $l10n;
+	}
+
+	private IL10N&MockObject $l10n;
+
+	private static function account(int $id, string $number, string $name, string $type, bool $active): Account {
+		$a = new Account();
+		$a->setId($id);
+		$a->setNumber($number);
+		$a->setName($name);
+		$a->setType($type);
+		$a->setActive($active);
+		return $a;
+	}
+
+	private static function costCenter(int $id, string $code, string $name, bool $active): BookingCostCenter {
+		$c = new BookingCostCenter();
+		$c->setId($id);
+		$c->setCode($code);
+		$c->setName($name);
+		$c->setActive($active);
+		return $c;
+	}
+
+	private function service(bool $costCentersOn = false): ProposalService {
+		$this->settings->method('isEnabled')->willReturn($costCentersOn);
+		$runner = $this->createMock(TransactionRunner::class);
+		$runner->method('run')->willReturnCallback(static fn (callable $fn) => $fn());
+		$runner->method('runWithRetry')->willReturnCallback(static fn (callable $fn) => $fn());
+		return $this->build($runner);
+	}
+
+	private function build(TransactionRunner $runner): ProposalService {
+		return new ProposalService(
+			$this->proposals,
+			$this->accounts,
+			$this->costCenters,
+			$this->settings,
+			$this->periods,
+			$runner,
+			$this->audit,
+			$this->l10n,
+		);
+	}
+
+	private static function proposal(int $id, string $ref, int $cents, string $status = Proposal::STATUS_OPEN): Proposal {
+		$p = new Proposal();
+		$p->setId($id);
+		$p->setUserId('__verein__');
+		$p->setExternalRef($ref);
+		$p->setProposalDate('2027-01-15');
+		$p->setAmountCents($cents);
+		$p->setDescription('alt');
+		$p->setStatus($status);
+		$p->setCreatedBy('test2');
+		$p->setCreatedAt(new \DateTime('2027-01-01 10:00:00'));
+		$p->setUpdatedAt(new \DateTime('2027-01-01 10:00:00'));
+		return $p;
+	}
+
+	/** @return array<string,mixed> */
+	private static function ok(): array {
+		return ['externalRef' => 'vv:beitrag:2027-erw', 'date' => '2027-01-15', 'amountCents' => 124000, 'description' => 'Beiträge'];
+	}
+
+	public static function ungueltig(): array {
+		$ok = self::ok();
+		return [
+			'Referenz fehlt' => ['externalRef', array_diff_key($ok, ['externalRef' => 1])],
+			'Referenz leer' => ['externalRef', ['externalRef' => '  '] + $ok],
+			'Referenz 191' => ['externalRef', ['externalRef' => str_repeat('a', 191)] + $ok],
+			'Datum 30.02.' => ['date', ['date' => '2026-02-30'] + $ok],
+			'Datum deutsch' => ['date', ['date' => '12.12.2026'] + $ok],
+			'Betrag 0' => ['amountCents', ['amountCents' => 0] + $ok],
+			'Betrag Komma' => ['amountCents', ['amountCents' => 1240.5] + $ok],
+			'Betrag bool' => ['amountCents', ['amountCents' => true] + $ok],
+			'Betrag null' => ['amountCents', ['amountCents' => null] + $ok],
+			'Betrag zu groß' => ['amountCents', ['amountCents' => 100000000001] + $ok],
+			'Text leer' => ['description', ['description' => '   '] + $ok],
+			'Text 256' => ['description', ['description' => str_repeat('x', 256)] + $ok],
+			'Konto inaktiv' => ['accountId', ['accountId' => self::ACC_4999] + $ok],
+			'Konto Bank' => ['accountId', ['accountId' => self::ACC_1200] + $ok],
+			'Konto unbekannt' => ['accountId', ['accountId' => 999] + $ok],
+			'Kostenstelle ohne Konto' => ['costCenterId', ['costCenterId' => self::CC_AKTIV] + $ok],
+			'Kostenstelle inaktiv' => ['costCenterId', ['accountId' => self::ACC_4000, 'costCenterId' => self::CC_INAKTIV] + $ok],
+			'Kostenstelle unbekannt' => ['costCenterId', ['accountId' => self::ACC_4000, 'costCenterId' => 999] + $ok],
+			'Gruppe 191' => ['group', ['group' => str_repeat('g', 191)] + $ok],
+			'Quelle 65' => ['source', ['source' => str_repeat('s', 65)] + $ok],
+			'Datei 0' => ['fileId', ['fileId' => 0] + $ok],
+		];
+	}
+
+	#[DataProvider('ungueltig')]
+	public function testValidierung(string $field, array $input): void {
+		$this->proposals->expects($this->never())->method('insert');
+		$this->proposals->expects($this->never())->method('update');
+		try {
+			$this->service(costCentersOn: true)->upsert('__verein__', $input, 'test2');
+			$this->fail('keine Ausnahme');
+		} catch (ProposalValidationException $e) {
+			$this->assertSame($field, $e->field);
+		}
+	}
+
+	public function testGrenzwerteWerdenAngenommen(): void {
+		$this->proposals->method('findByRef')->willReturn(null);
+		$this->proposals->method('insert')->willReturnArgument(0);
+		// 190 Umlaute, Betrag -10^11 als Ziffern-Zeichenkette, 255 Zeichen Text
+		$r = $this->service()->upsert('__verein__', [
+			'externalRef' => str_repeat('ä', 190),
+			'date' => '2027-01-15',
+			'amountCents' => '-100000000000',
+			'description' => str_repeat('x', 255),
+		], 'test2');
+		$this->assertSame(-100000000000, $r['proposal']->getAmountCents());
+		$this->assertNull($r['proposal']->getSource());
+		$this->assertNull($r['proposal']->getGroupKey());
+	}
+
+	public function testReferenzWirdUngetrimmtDatenTextGetrimmtGespeichert(): void {
+		$this->proposals->method('findByRef')->willReturn(null);
+		$this->proposals->method('insert')->willReturnArgument(0);
+		$r = $this->service()->upsert('__verein__', ['externalRef' => ' ref ', 'description' => '  Text  ', 'group' => '', 'source' => ''] + self::ok(), 'test2');
+		$this->assertSame(' ref ', $r['proposal']->getExternalRef());
+		$this->assertSame('Text', $r['proposal']->getDescription());
+		$this->assertNull($r['proposal']->getGroupKey());
+		$this->assertNull($r['proposal']->getSource());
+	}
+
+	public function testKostenstelleBeiAusgeschalteterFunktion(): void {
+		try {
+			$this->service(costCentersOn: false)->upsert('__verein__', ['accountId' => self::ACC_4000, 'costCenterId' => self::CC_AKTIV] + self::ok(), 'test2');
+			$this->fail('keine Ausnahme');
+		} catch (ProposalValidationException $e) {
+			$this->assertSame('costCenterId', $e->field);
+		}
+	}
+
+	public function testGueltigesKontoUndGueltigeKostenstelle(): void {
+		$this->proposals->method('findByRef')->willReturn(null);
+		$this->proposals->method('insert')->willReturnArgument(0);
+		$r = $this->service(costCentersOn: true)->upsert('__verein__', [
+			'accountId' => self::ACC_4000, 'costCenterId' => self::CC_AKTIV, 'fileId' => '77', 'group' => 'G', 'source' => 'vereinsverwaltung',
+		] + self::ok(), 'test2');
+		$this->assertSame(self::ACC_4000, $r['proposal']->getAccountId());
+		$this->assertSame(self::CC_AKTIV, $r['proposal']->getCostCenterId());
+		$this->assertSame(77, $r['proposal']->getFileId());
+		$this->assertSame('G', $r['proposal']->getGroupKey());
+	}
+
+	public function testNeueReferenzWirdAngelegt(): void {
+		$this->proposals->method('findByRef')->willReturn(null);
+		$this->proposals->method('countOpen')->willReturn(3);
+		$this->proposals->expects($this->once())->method('insert')->willReturnCallback(static function (Proposal $p): Proposal {
+			$p->setId(9);
+			return $p;
+		});
+		$this->periods->expects($this->once())->method('assertOpen')->with('__verein__', '2027-01-15');
+		$this->audit->expects($this->once())->method('log')->with(
+			'Vorschlag angelegt', 'proposal', 9,
+			['externalRef' => 'vv:beitrag:2027-erw', 'amount' => 1240.0, 'source' => null],
+			'test2',
+		);
+		$r = $this->service()->upsert('__verein__', self::ok(), 'test2');
+		$this->assertTrue($r['created']);
+		$p = $r['proposal'];
+		$this->assertSame(Proposal::STATUS_OPEN, $p->getStatus());
+		$this->assertSame('test2', $p->getCreatedBy());
+		$this->assertSame('__verein__', $p->getUserId());
+		$this->assertSame('2027-01-15', $p->getProposalDate());
+	}
+
+	public function testOffeneReferenzWirdErsetzt(): void {
+		$existing = self::proposal(3, 'vv:beitrag:2027-erw', 100000);
+		$this->proposals->method('findByRef')->willReturn($existing);
+		$this->proposals->expects($this->never())->method('insert');
+		$this->proposals->expects($this->once())->method('update')->willReturnArgument(0);
+		$this->audit->expects($this->once())->method('log')->with('Vorschlag ersetzt', 'proposal', 3, $this->anything(), 'test2');
+		$r = $this->service()->upsert('__verein__', ['description' => 'Neuer Text'] + self::ok(), 'test2');
+		$this->assertFalse($r['created']);
+		$this->assertSame(3, $r['proposal']->getId());
+		$this->assertSame(124000, $r['proposal']->getAmountCents());
+		$this->assertSame('Neuer Text', $r['proposal']->getDescription());
+	}
+
+	public static function bebuchtOderVerworfen(): array {
+		return [
+			'gebucht' => [Proposal::STATUS_BOOKED],
+			'verworfen' => [Proposal::STATUS_DISMISSED],
+		];
+	}
+
+	#[DataProvider('bebuchtOderVerworfen')]
+	public function testGebuchteOderVerworfeneBleibtUnveraendert(string $status): void {
+		$existing = self::proposal(4, 'vv:beitrag:2027-erw', 100000, $status);
+		$this->proposals->method('findByRef')->willReturn($existing);
+		$this->periods->method('assertOpen')->willThrowException(new PeriodClosedException('zu'));
+		$this->periods->expects($this->never())->method('assertOpen');
+		$this->proposals->expects($this->never())->method('insert');
+		$this->proposals->expects($this->never())->method('update');
+		$this->audit->expects($this->never())->method('log');
+		$r = $this->service()->upsert('__verein__', self::ok(), 'test2');
+		$this->assertFalse($r['created']);
+		$this->assertSame($existing, $r['proposal']);
+		$this->assertSame(100000, $r['proposal']->getAmountCents());
+	}
+
+	public function testFestgeschriebenesJahr(): void {
+		$this->proposals->method('findByRef')->willReturn(null);
+		$this->proposals->expects($this->never())->method('insert');
+		$this->periods->method('assertOpen')->willThrowException(new PeriodClosedException('zu'));
+		$this->expectException(PeriodClosedException::class);
+		$this->service()->upsert('__verein__', self::ok(), 'test2');
+	}
+
+	public function testObergrenze(): void {
+		$this->proposals->method('countOpen')->willReturn(ProposalService::MAX_OPEN);
+		$this->proposals->method('findByRef')->willReturnOnConsecutiveCalls(null, self::proposal(3, 'vv:beitrag:2027-erw', 100000));
+		$this->proposals->expects($this->once())->method('update')->willReturnArgument(0);
+		$this->proposals->expects($this->never())->method('insert');
+		$service = $this->service();
+		try {
+			$service->upsert('__verein__', self::ok(), 'test2');
+			$this->fail('keine Ausnahme');
+		} catch (ProposalLimitException) {
+			$this->addToAssertionCount(1);
+		}
+		// Eine vorhandene offene Referenz wird auch bei 500 ersetzt.
+		$r = $service->upsert('__verein__', self::ok(), 'test2');
+		$this->assertFalse($r['created']);
+	}
+
+	public function testGleichzeitigeDoppelteLieferung(): void {
+		$this->settings->method('isEnabled')->willReturn(false);
+		$attempts = 0;
+		$runner = $this->createMock(TransactionRunner::class);
+		$runner->expects($this->never())->method('run');
+		$runner->expects($this->once())->method('runWithRetry')->willReturnCallback(static function (callable $fn) use (&$attempts) {
+			while (true) {
+				$attempts++;
+				try {
+					return $fn();
+				} catch (DbException $e) {
+					if ($e->getReason() !== DbException::REASON_UNIQUE_CONSTRAINT_VIOLATION) {
+						throw $e;
+					}
+				}
+			}
+		});
+		$existing = self::proposal(5, 'vv:beitrag:2027-erw', 124000);
+		$this->proposals->method('findByRef')->willReturnOnConsecutiveCalls(null, $existing);
+		$this->proposals->method('countOpen')->willReturn(0);
+		$this->proposals->expects($this->once())->method('insert')->willThrowException(self::uniqueViolation());
+		$this->proposals->expects($this->once())->method('update')->willReturnArgument(0);
+		$r = $this->build($runner)->upsert('__verein__', self::ok(), 'test2');
+		$this->assertSame(2, $attempts);
+		$this->assertFalse($r['created']);
+		$this->assertSame(5, $r['proposal']->getId());
+	}
+
+	private static function uniqueViolation(): DbException {
+		return new class('dup') extends DbException {
+			public function getReason(): ?int {
+				return self::REASON_UNIQUE_CONSTRAINT_VIOLATION;
+			}
+		};
+	}
+
+	public function testListe(): void {
+		$p = self::proposal(1, 'vv:x', 100);
+		$this->proposals->expects($this->once())->method('findFiltered')->with('__verein__', 'vv:x', 'open', 500)->willReturn([$p]);
+		$this->assertSame([$p], $this->service()->list('__verein__', 'vv:x', 'open'));
+		try {
+			$this->service()->list('__verein__', null, 'offen');
+			$this->fail('keine Ausnahme');
+		} catch (ProposalValidationException $e) {
+			$this->assertSame('status', $e->field);
+		}
+	}
+
+	public function testListOpen(): void {
+		$p = self::proposal(1, 'vv:x', 100);
+		$this->proposals->expects($this->once())->method('findFiltered')->with('__verein__', null, 'open', 500)->willReturn([$p]);
+		$this->assertSame([$p], $this->service()->listOpen('__verein__'));
+	}
+
+	public function testZurueckziehen(): void {
+		$offen = self::proposal(1, 'vv:offen', 100);
+		$gebucht = self::proposal(2, 'vv:gebucht', 100, Proposal::STATUS_BOOKED);
+		$this->proposals->method('findByRef')->willReturnCallback(static fn (string $u, string $ref): ?Proposal => match ($ref) {
+			'vv:offen' => $offen,
+			'vv:gebucht' => $gebucht,
+			default => null,
+		});
+		$this->proposals->expects($this->once())->method('delete')->with($offen);
+		$this->audit->expects($this->once())->method('log')->with('Vorschlag zurückgezogen', 'proposal', 1, $this->anything(), $this->anything());
+		$service = $this->service();
+		$service->withdraw('__verein__', 'vv:offen');
+		try {
+			$service->withdraw('__verein__', 'vv:gebucht');
+			$this->fail('keine Ausnahme');
+		} catch (ConflictException) {
+			$this->addToAssertionCount(1);
+		}
+		$this->expectException(DoesNotExistException::class);
+		$service->withdraw('__verein__', 'vv:unbekannt');
+	}
+
+	public function testVerwerfen(): void {
+		$offen = self::proposal(1, 'vv:offen', 100);
+		$verworfen = self::proposal(2, 'vv:v', 100, Proposal::STATUS_DISMISSED);
+		$this->proposals->method('find')->willReturnCallback(static function (int $id) use ($offen, $verworfen): Proposal {
+			return match ($id) {
+				1 => $offen,
+				2 => $verworfen,
+				default => throw new DoesNotExistException(''),
+			};
+		});
+		$this->proposals->expects($this->once())->method('update')->willReturnArgument(0);
+		$this->audit->expects($this->once())->method('log')->with('Vorschlag verworfen', 'proposal', 1, $this->anything(), $this->anything());
+		$service = $this->service();
+		$this->assertSame(Proposal::STATUS_DISMISSED, $service->dismiss('__verein__', 1)->getStatus());
+		try {
+			$service->dismiss('__verein__', 2);
+			$this->fail('keine Ausnahme');
+		} catch (ConflictException) {
+			$this->addToAssertionCount(1);
+		}
+		$this->expectException(DoesNotExistException::class);
+		$service->dismiss('__verein__', 99);
+	}
+
+	public function testKontenNurAktiveErtragsUndAufwandskonten(): void {
+		$this->assertSame([
+			['id' => self::ACC_4000, 'number' => '4000', 'name' => 'Beiträge', 'type' => 'income'],
+			['id' => self::ACC_6000, 'number' => '6000', 'name' => 'Porto', 'type' => 'expense'],
+		], $this->service()->accounts('__verein__'));
+	}
+
+	public function testKostenstellenNurAktive(): void {
+		$this->assertSame(
+			[['id' => self::CC_AKTIV, 'code' => 'JU', 'name' => 'Jugend']],
+			$this->service(costCentersOn: true)->costCenters('__verein__'),
+		);
+	}
+
+	public function testKostenstellenLeerWennAus(): void {
+		$costCenters = $this->createMock(BookingCostCenterMapper::class);
+		$costCenters->expects($this->never())->method($this->anything());
+		$this->costCenters = $costCenters;
+		$this->assertSame([], $this->service(costCentersOn: false)->costCenters('__verein__'));
+	}
+}

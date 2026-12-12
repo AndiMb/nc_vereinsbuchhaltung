@@ -5259,5 +5259,17 @@ OC.L10N.register("vereinsbuchhaltung", {
 	"Betrag laut Beleg: {amount} – bitte umrechnen": "Bedrag volgens bewijsstuk: {amount} – reken dit om",
 	"aus früherer Buchung": "uit een eerdere boeking",
 	"aus Bankumsätzen": "uit banktransacties",
-	"aus Bankregel": "uit een bankregel"
+	"aus Bankregel": "uit een bankregel",
+	"Es sind bereits %d offene Vorschläge vorhanden.": "Er zijn al %d openstaande voorstellen.",
+	"Erlaubt sind open, booked und dismissed.": "Toegestaan zijn open, booked en dismissed.",
+	"Nur offene Vorschläge können zurückgezogen werden.": "Alleen openstaande voorstellen kunnen worden ingetrokken.",
+	"Nur offene Vorschläge können verworfen werden.": "Alleen openstaande voorstellen kunnen worden verworpen.",
+	"Pflichtfeld, 1 bis 190 Zeichen.": "Verplicht, 1 tot 190 tekens.",
+	"Erwartet wird ein gültiges Datum im Format JJJJ-MM-TT.": "Verwacht wordt een geldige datum in het formaat JJJJ-MM-DD.",
+	"Erwartet wird eine ganze Zahl ungleich 0 (Cent), höchstens 100000000000.": "Verwacht wordt een geheel getal ongelijk aan 0 (centen), hoogstens 100000000000.",
+	"Pflichtfeld, 1 bis 255 Zeichen.": "Verplicht, 1 tot 255 tekens.",
+	"Erwartet wird ein aktives Ertrags- oder Aufwandskonto dieses Buchs.": "Verwacht wordt een actieve opbrengst- of kostenrekening van dit boek.",
+	"Erwartet wird ein aktiver Kostenstellenwert; nur mit eingeschalteten Kostenstellen und zusammen mit einem Ertrags- oder Aufwandskonto.": "Verwacht wordt een actieve kostenplaatswaarde; alleen met ingeschakelde kostenplaatsen en samen met een opbrengst- of kostenrekening.",
+	"Erwartet wird eine positive ganze Zahl.": "Verwacht wordt een positief geheel getal.",
+	"Höchstens %d Zeichen.": "Hoogstens %d tekens."
 }, "nplurals=2; plural=(n != 1);");

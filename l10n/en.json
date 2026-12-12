@@ -5260,7 +5260,19 @@
         "Betrag laut Beleg: {amount} – bitte umrechnen": "Amount on receipt: {amount} – please convert",
         "aus früherer Buchung": "from an earlier booking",
         "aus Bankumsätzen": "from bank transactions",
-        "aus Bankregel": "from a bank rule"
+        "aus Bankregel": "from a bank rule",
+        "Es sind bereits %d offene Vorschläge vorhanden.": "There are already %d open proposals.",
+        "Erlaubt sind open, booked und dismissed.": "Allowed values are open, booked and dismissed.",
+        "Nur offene Vorschläge können zurückgezogen werden.": "Only open proposals can be withdrawn.",
+        "Nur offene Vorschläge können verworfen werden.": "Only open proposals can be dismissed.",
+        "Pflichtfeld, 1 bis 190 Zeichen.": "Required, 1 to 190 characters.",
+        "Erwartet wird ein gültiges Datum im Format JJJJ-MM-TT.": "A valid date in the format YYYY-MM-DD is expected.",
+        "Erwartet wird eine ganze Zahl ungleich 0 (Cent), höchstens 100000000000.": "A whole number other than 0 (cents), at most 100000000000, is expected.",
+        "Pflichtfeld, 1 bis 255 Zeichen.": "Required, 1 to 255 characters.",
+        "Erwartet wird ein aktives Ertrags- oder Aufwandskonto dieses Buchs.": "An active income or expense account of this book is expected.",
+        "Erwartet wird ein aktiver Kostenstellenwert; nur mit eingeschalteten Kostenstellen und zusammen mit einem Ertrags- oder Aufwandskonto.": "An active cost centre value is expected; only with cost centres switched on and together with an income or expense account.",
+        "Erwartet wird eine positive ganze Zahl.": "A positive whole number is expected.",
+        "Höchstens %d Zeichen.": "At most %d characters."
     },
     "pluralForm": "nplurals=2; plural=(n != 1);"
 }
