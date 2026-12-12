@@ -52,6 +52,8 @@ class ReceiptAccountSuggesterTest extends TestCase {
 	private array $linesByJournal = [];
 	/** @var list<array{counterparty:string, contraAccountId:int, count:int}> */
 	private array $outgoing = [];
+	/** @var list<string> */
+	private array $incoming = [];
 	/** @var list<Account> */
 	private array $accountList = [];
 	/** @var list<Rule> */
@@ -70,6 +72,7 @@ class ReceiptAccountSuggesterTest extends TestCase {
 
 		$this->index->method('findAll')->willReturnCallback(fn (): array => $this->indexRows);
 		$this->bank->method('outgoingCounterpartyHistory')->willReturnCallback(fn (): array => $this->outgoing);
+		$this->bank->method('incomingCounterpartyNames')->willReturnCallback(fn (): array => $this->incoming);
 		$this->attachments->method('findLinked')->willReturnCallback(fn (): array => $this->linked);
 		$this->journals->method('findByIds')->willReturnCallback(
 			fn (string $u, array $ids): array => array_intersect_key($this->journalById, array_flip($ids)),
@@ -249,5 +252,74 @@ class ReceiptAccountSuggesterTest extends TestCase {
 			$this->suggester()->findVendor(self::USER, 'Rechnung von Muster Sport GmbH an den Verein, Muster'),
 		);
 		$this->assertNull($this->suggester()->findVendor(self::USER, 'Rechnung von Unbekannt'));
+	}
+
+	public function testBekannteFirmenBrauchenBuchstabenUndVierZeichen(): void {
+		$this->outgoing('1234', 42);
+		$this->outgoing('AB', 42);
+		$this->outgoing('A&B', 42);
+		$this->outgoing('Obi', 42);
+		$this->outgoing('REWE', 42);
+		$this->indexVendor(1, '4711 GmbH');
+
+		$this->assertSame(['REWE'], $this->suggester()->knownVendors(self::USER));
+		$this->assertNull($this->suggester()->findVendor(self::USER, 'Kundennummer 1234, Filiale AB'));
+	}
+
+	public function testZahlerMitEingaengenSindKeineFirmen(): void {
+		// Ein Mitglied, dem der Verein Auslagen erstattet hat und das auch Beiträge zahlt.
+		$this->outgoing('Max Müller', 42);
+		$this->outgoing('REWE', 43);
+		$this->incoming = ['MAX MÜLLER'];
+
+		$this->assertSame(['REWE'], $this->suggester()->knownVendors(self::USER));
+		$this->assertSame('REWE', $this->suggester()->findVendor(self::USER, "REWE Markt GmbH\nz. Hd. Max Müller\nSumme 12,00"));
+	}
+
+	public function testFindVendorZweiVerschiedeneNamenLeer(): void {
+		$this->outgoing('REWE', 42);
+		$this->outgoing('Sparkasse Musterstadt', 50);
+
+		$this->assertNull($this->suggester()->findVendor(self::USER, "REWE Markt GmbH\nBankverbindung: Sparkasse Musterstadt"));
+		$this->assertSame('REWE', $this->suggester()->findVendor(self::USER, 'REWE Markt GmbH'));
+	}
+
+	public function testGleichstandInDerBeleghistorieUeberlaesstDerBankDasWort(): void {
+		$this->indexVendor(1, self::VENDOR);
+		$this->booking(1, 101, '2026-10-01', 42);
+		$this->booking(1, 102, '2026-11-01', 43);
+		$this->outgoing(self::VENDOR, 50);
+
+		$this->assertSame(['id' => 50, 'source' => 'bank'], $this->suggester()->suggest(self::USER, self::VENDOR, ''));
+	}
+
+	public function testGleichstandInDerBankhistorieUeberlaesstDerRegelDasWort(): void {
+		$this->outgoing(self::VENDOR, 42, 2);
+		$this->outgoing('MUSTER SPORT', 43, 2);
+		$this->ruleList = [self::rule('counterparty', 'Muster Sport', 50)];
+
+		$this->assertSame(['id' => 50, 'source' => 'rule'], $this->suggester()->suggest(self::USER, self::VENDOR, ''));
+	}
+
+	public function testAufteilungZaehltJedesAufwandskontoEinmal(): void {
+		// Buchung 101 hat drei Aufwandszeilen auf 43, die Buchungen 102 und 103 je eine
+		// auf 42: je Buchung gezählt gewinnt 42 (2:1), nicht 43 nach Zeilen (3:2).
+		$this->indexVendor(1, self::VENDOR);
+		$this->booking(1, 101, '2026-10-01', 43);
+		$this->linesByJournal[101][] = self::line(101, 43, 500, 0);
+		$this->linesByJournal[101][] = self::line(101, 43, 500, 0);
+		$this->booking(1, 102, '2026-11-01', 42);
+		$this->booking(1, 103, '2026-11-15', 42);
+
+		$this->assertSame(['id' => 42, 'source' => 'history'], $this->suggester()->suggest(self::USER, self::VENDOR, ''));
+	}
+
+	public function testErsteTreffendeRegelMitUngeeignetemKontoBeendetDieRegelquelle(): void {
+		$this->ruleList = [
+			self::rule('counterparty', 'Telekom', 60),
+			self::rule('counterparty', 'Telekom', 42),
+		];
+
+		$this->assertNull($this->suggester()->suggest(self::USER, null, 'Rechnung der Telekom Deutschland'));
 	}
 }

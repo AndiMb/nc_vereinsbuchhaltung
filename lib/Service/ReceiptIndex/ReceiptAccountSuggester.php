@@ -25,6 +25,8 @@ use OCP\IAppConfig;
 class ReceiptAccountSuggester {
 	/** Buchungen älter als so viele Monate zählen für die Beleghistorie nicht mehr. */
 	private const HISTORY_MONTHS = 24;
+	/** So viele Zeichen braucht ein bekannter Name nach der Normalisierung mindestens. */
+	private const MIN_VENDOR_KEY_LENGTH = 4;
 
 	public function __construct(
 		private ReceiptIndexMapper $index,
@@ -41,12 +43,19 @@ class ReceiptAccountSuggester {
 
 	/**
 	 * Bekannte Firmen: aus E-Rechnungen im Index und Zahlungspartner, an die der
-	 * Verein gezahlt hat. Ohne Dubletten (nach Normalisierung), ohne Vereinsnamen.
+	 * Verein gezahlt hat. Ohne Dubletten (nach Normalisierung), ohne Vereinsnamen,
+	 * ohne Namen ohne Buchstaben oder unter 4 Zeichen (normalisiert) und ohne
+	 * Zahlungspartner, von denen auch Geld eingegangen ist (Mitglieder, eigene
+	 * Konten des Vereins).
 	 *
 	 * @return list<string>
 	 */
 	public function knownVendors(string $userId): array {
 		$club = ReceiptTextFields::normalizeVendor(trim($this->config->getValueString(Application::APP_ID, 'club_name', '')));
+		$payers = [];
+		foreach ($this->bank->incomingCounterpartyNames($userId) as $payer) {
+			$payers[ReceiptTextFields::normalizeVendor($payer)] = true;
+		}
 		$names = [];
 		foreach ($this->index->findAll() as $row) {
 			$names[] = (string)$row['facts']->vendor;
@@ -59,7 +68,10 @@ class ReceiptAccountSuggester {
 		foreach ($names as $name) {
 			$name = trim($name);
 			$key = ReceiptTextFields::normalizeVendor($name);
-			if ($name === '' || $key === '' || $key === $club) {
+			if ($key === $club
+				|| mb_strlen($key) < self::MIN_VENDOR_KEY_LENGTH
+				|| preg_match('/\p{L}/u', $key) !== 1
+				|| isset($payers[$key])) {
 				continue;
 			}
 			$out[$key] ??= $name;
@@ -67,15 +79,28 @@ class ReceiptAccountSuggester {
 		return array_values($out);
 	}
 
-	/** Der längste bekannte Name, der im Text vorkommt; sonst null. */
+	/**
+	 * Der bekannte Name, der im Text vorkommt. Treffen mehrere, gilt der längste
+	 * nur, wenn alle anderen in ihm enthalten sind („Muster“ in „Muster Sport
+	 * GmbH“); zwei verschiedene Namen (etwa Händler und Hausbank im Fuß) sind
+	 * mehrdeutig, dann null.
+	 */
 	public function findVendor(string $userId, string $text): ?string {
-		$best = null;
-		foreach ($this->knownVendors($userId) as $name) {
-			if (ReceiptTextFields::containsName($text, $name) && ($best === null || mb_strlen($name) > mb_strlen($best))) {
-				$best = $name;
+		$hits = array_values(array_filter(
+			$this->knownVendors($userId),
+			static fn (string $name): bool => ReceiptTextFields::containsName($text, $name),
+		));
+		if ($hits === []) {
+			return null;
+		}
+		usort($hits, static fn (string $a, string $b): int => mb_strlen($b) <=> mb_strlen($a));
+		$longest = $hits[0];
+		foreach (array_slice($hits, 1) as $other) {
+			if (!ReceiptTextFields::containsName($longest, $other)) {
+				return null;
 			}
 		}
-		return $best;
+		return $longest;
 	}
 
 	/**
@@ -147,6 +172,8 @@ class ReceiptAccountSuggester {
 			return null;
 		}
 
+		// Je Buchung zählt jedes aktive Aufwandskonto einmal, auch wenn sie es auf
+		// mehrere Zeilen aufteilt: gezählt werden Buchungen, nicht Zeilen.
 		$counts = [];
 		foreach ($this->lines->findByJournals($recent) as $lines) {
 			$accountIds = [];
@@ -192,15 +219,18 @@ class ReceiptAccountSuggester {
 		return null;
 	}
 
-	/** @param array<int, int> $counts Konto => Anzahl; bei Gleichstand das kleinere Konto */
+	/**
+	 * Das häufigste Konto; bei Gleichstand auf dem ersten Platz null, damit die
+	 * nächste Quelle entscheidet, statt nach Kontonummer zu raten.
+	 *
+	 * @param array<int, int> $counts Konto => Anzahl
+	 */
 	private static function mostFrequent(array $counts): ?int {
-		ksort($counts);
-		$best = null;
-		foreach ($counts as $accountId => $count) {
-			if ($best === null || $count > $counts[$best]) {
-				$best = $accountId;
-			}
+		if ($counts === []) {
+			return null;
 		}
-		return $best;
+		$top = max($counts);
+		$best = array_keys($counts, $top, true);
+		return count($best) === 1 ? (int)$best[0] : null;
 	}
 }
