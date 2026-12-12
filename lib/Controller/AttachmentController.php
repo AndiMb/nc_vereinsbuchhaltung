@@ -17,6 +17,7 @@ use OCA\Vereinsbuchhaltung\Service\AttachmentWatchFolderService;
 use OCA\Vereinsbuchhaltung\Service\AuditService;
 use OCA\Vereinsbuchhaltung\Service\PeriodService;
 use OCA\Vereinsbuchhaltung\Service\PermissionService;
+use OCA\Vereinsbuchhaltung\Service\ReceiptIndex\ReceiptProposalService;
 use OCA\Vereinsbuchhaltung\Service\ReceiptIndex\ReceiptSuggestionService;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Db\DoesNotExistException;
@@ -46,6 +47,7 @@ class AttachmentController extends Controller {
 		private PeriodService $periods,
 		private AuditService $audit,
 		private ReceiptSuggestionService $suggestions,
+		private ReceiptProposalService $proposals,
 		private IUserSession $userSession,
 		private IL10N $l10n,
 		private LoggerInterface $logger,
@@ -302,6 +304,26 @@ class AttachmentController extends Controller {
 	#[NoAdminRequired]
 	public function inboxSummary(): DataResponse {
 		return new DataResponse($this->watchFolder->summary($this->userId()));
+	}
+
+	/**
+	 * Buchungsvorschlag aus einer Datei des Wächter-Ordners (Belegvorbelegung).
+	 * Die Rolle Buchhalter verlangt die PermissionMiddleware für jeden POST.
+	 */
+	#[NoAdminRequired]
+	public function inboxProposal(int $fileId): DataResponse {
+		try {
+			return new DataResponse($this->proposals->propose($this->userId(), $fileId));
+		} catch (\Throwable $e) {
+			// Meist liegt die Datei nicht (mehr) im Wächter-Ordner; alles andere soll im Log auffallen.
+			$this->logger->warning('Buchungsvorschlag für Datei {fileId} nicht möglich: {message}', [
+				'app' => Application::APP_ID,
+				'fileId' => $fileId,
+				'message' => $e->getMessage(),
+				'exception' => $e,
+			]);
+			return new DataResponse(['message' => $this->l10n->t('Datei nicht gefunden')], Http::STATUS_NOT_FOUND);
+		}
 	}
 
 	/** Eine Datei des Wächter-Ordners inline ausliefern – die Vorschau im Eingangskorb und im Auswahldialog. */

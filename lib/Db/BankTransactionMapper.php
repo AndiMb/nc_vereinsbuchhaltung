@@ -139,6 +139,40 @@ class BankTransactionMapper extends EncryptingMapper {
 	 * @return list<array{counterparty:string, contraAccountId:int, count:int}>
 	 */
 	public function counterpartyHistory(string $userId): array {
+		return $this->counterpartyHistoryRows($userId, null);
+	}
+
+	/**
+	 * Wie {@see counterpartyHistory()}, aber nur ausgehende Zahlungen
+	 * (`amount_cents < 0`): Grundlage der Belegvorbelegung, bei der Mitglieder,
+	 * die Beiträge zahlen, nicht als Lieferanten gelten dürfen.
+	 *
+	 * @return list<array{counterparty:string, contraAccountId:int, count:int}>
+	 */
+	public function outgoingCounterpartyHistory(string $userId): array {
+		return $this->counterpartyHistoryRows($userId, true);
+	}
+
+	/**
+	 * Namen der Zahlungspartner mit zugeordneten Eingängen (`amount_cents > 0`):
+	 * Mitglieder, die eigenen Konten des Vereins. Die Belegvorbelegung nimmt sie
+	 * nicht als Lieferanten, auch wenn der Verein ihnen auch etwas gezahlt hat.
+	 *
+	 * @return list<string> ohne Dubletten
+	 */
+	public function incomingCounterpartyNames(string $userId): array {
+		$names = [];
+		foreach ($this->counterpartyHistoryRows($userId, false) as $row) {
+			$names[$row['counterparty']] = true;
+		}
+		return array_map('strval', array_keys($names));
+	}
+
+	/**
+	 * @param ?bool $outgoing true nur Ausgänge, false nur Eingänge, null alle
+	 * @return list<array{counterparty:string, contraAccountId:int, count:int}>
+	 */
+	private function counterpartyHistoryRows(string $userId, ?bool $outgoing): array {
 		$qb = $this->db->getQueryBuilder();
 		$qb->select('counterparty', 'contra_account_id')
 			->selectAlias($qb->func()->count('*'), 'cnt')
@@ -148,6 +182,11 @@ class BankTransactionMapper extends EncryptingMapper {
 			->andWhere($qb->expr()->isNotNull('contra_account_id'))
 			->andWhere($qb->expr()->neq('counterparty', $qb->createNamedParameter('')))
 			->groupBy('counterparty', 'contra_account_id');
+		if ($outgoing === true) {
+			$qb->andWhere($qb->expr()->lt('amount_cents', $qb->createNamedParameter(0, IQueryBuilder::PARAM_INT)));
+		} elseif ($outgoing === false) {
+			$qb->andWhere($qb->expr()->gt('amount_cents', $qb->createNamedParameter(0, IQueryBuilder::PARAM_INT)));
+		}
 
 		$out = [];
 		$result = $qb->executeQuery();

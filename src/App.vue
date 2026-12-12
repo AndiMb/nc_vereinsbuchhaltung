@@ -368,6 +368,7 @@
 			:pickFolderFiles="attachFolderFiles"
 			:watchMode="watchMode"
 			:forceFolderPanel="bookingForceFolderPanel"
+			:prefill="bookingPrefill"
 			:openViewer="openViewer"
 			:attachmentDownloadUrl="attachmentDownloadUrl"
 			:nextTourStep="nextTourStep"
@@ -401,6 +402,7 @@
 			:canWrite="canWrite"
 			:excludeFileIds="folderExcludeIds"
 			:context="folderDialog.context"
+			:creatingFileId="creatingFromFileId"
 			@update:show="folderDialog.open = $event"
 			@close="folderDialog.open = false"
 			@pick="onFolderPick"
@@ -534,6 +536,7 @@ import { parseDateParam } from './lib/journalDateFilter.js'
 import { createLatestRequest } from './lib/latestRequest.js'
 import { withPasswordConfirmation } from './lib/passwordGate.js'
 import { linkFilesToBookings } from './lib/receiptBatch.js'
+import { prefillFromProposal } from './lib/receiptPrefill.js'
 import { bookingsContext, txContext } from './lib/receiptPreview.js'
 import { reimbursementBookingPrefill } from './lib/reimbursements.js'
 import { newUid } from './lib/rowKeys.js'
@@ -827,6 +830,13 @@ export default {
 			lastInboxAt: 0,
 			// Belegvorschlag in der Buchungsliste angeklickt: Seitenleiste des Dialogs geht auf.
 			bookingForceFolderPanel: false,
+			// Belegvorbelegung: was „Buchung anlegen“ im Eingangskorb aus dem Beleg
+			// ins Formular übernommen hat, samt Infozeile (lib/receiptPrefill.js).
+			// Der Dialog markiert damit die erkannten Felder; null ohne Vorbelegung.
+			bookingPrefill: null,
+			// Datei, deren Buchungsvorschlag gerade geholt wird - Ladezustand am
+			// Knopf und Sperre gegen einen zweiten Klick.
+			creatingFromFileId: null,
 			// Kollaboration: Poll-Timer (Änderungsstand selbst kommt aus useSync)
 			syncTimer: null,
 			// Mobil-Layout (≤ 640px): schaltet Bottom-Nav, Kartenlisten etc.
@@ -2867,10 +2877,56 @@ export default {
 			this.pendingFiles.push(...files.map(this.pendingLink))
 		},
 
-		createBookingFromFile(file) {
+		/**
+		 * „Buchung anlegen“ im Eingangskorb: erst den Buchungsvorschlag aus dem
+		 * Beleg holen, dann den Dialog vorbelegt öffnen. Formular, Warteliste
+		 * und Vorbelegung stehen im selben Tick wie das Öffnen - so gehören sie
+		 * zum Ausgangsstand des Dialogs, und Schließen ohne Eingabe fragt nicht
+		 * nach (BookingDialog.vue, Watcher show). Ohne Vorschlag (Fehler, leer)
+		 * öffnet der Dialog wie bisher leer mit der Datei in der Warteliste.
+		 *
+		 * @param {{fileId:number,name:string,size:number}} file Datei aus dem Wächter-Ordner
+		 */
+		async createBookingFromFile(file) {
+			// Ein zweiter Klick während des Ladens öffnet keinen zweiten Dialog.
+			if (this.creatingFromFileId !== null) { return }
+			this.creatingFromFileId = file.fileId
+			let prefill = null
+			try {
+				const { data } = await api.attachmentInboxProposal(file.fileId)
+				prefill = prefillFromProposal(data)
+			} catch { /* kein Vorschlag - der Dialog öffnet leer */ } finally {
+				this.creatingFromFileId = null
+			}
+			// Inzwischen geschlossen: das war ein Abbruch.
+			if (!this.folderDialog.open) { return }
 			this.folderDialog.open = false
 			this.openNewBooking()
 			this.pendingFiles = [this.pendingLink(file)]
+			if (prefill) { this.applyBookingPrefill(prefill) }
+		},
+
+		/**
+		 * Überträgt die Vorbelegung ins frisch geöffnete Formular (Spec §5.4).
+		 * Im Expertenmodus landet das Konto, wie der Einfachmodus eine Ausgabe
+		 * auf Soll/Haben abbildet (deriveSimpleAccounts): Aufwandskonto im Soll,
+		 * Geldkonto im Haben.
+		 *
+		 * @param {object} prefill Ergebnis von prefillFromProposal
+		 */
+		applyBookingPrefill(prefill) {
+			const f = this.bookingForm
+			Object.assign(f, prefill.fields, { kind: 'expense' })
+			if (this.bookingMode !== 'simple' && prefill.fields.categoryId !== undefined) {
+				const d = this.deriveSimpleAccounts()
+				if (d) {
+					f.debitAccountId = d.debit
+					f.creditAccountId = d.credit
+				} else {
+					f.debitAccountId = prefill.fields.categoryId
+				}
+			}
+			this.bookingPrefill = prefill
 		},
 
 		async openBookingById(journalId) {
@@ -2933,6 +2989,7 @@ export default {
 
 		openNewBooking() {
 			this.reimbursementPayment = null
+			this.bookingPrefill = null
 			this.bookingAttachments = []
 			this.pendingFiles = []
 			this.bookingForm = this.emptyBookingForm()
@@ -3106,6 +3163,7 @@ export default {
 				showError(this.t('Diese Buchung hat auf beiden Seiten mehrere Konten – so eine Buchung kann die App nicht bearbeiten.'))
 				return
 			}
+			this.bookingPrefill = null
 			this.bookingForm = { ...this.emptyBookingForm(), id: r.id, entryNo: r.entryNo, date: r.date, documentRef: r.documentRef || '', amount: r.amount, debitAccountId: r.debitAccountId, creditAccountId: r.creditAccountId, description: r.description || '', updatedAt: r.updatedAt || null, comment: r.comment || '', originalComment: r.comment || '' }
 			if (r.isSplit) {
 				this.loadSplitIntoForm(r)
@@ -3158,7 +3216,7 @@ export default {
 			}
 		},
 
-		closeBooking() { this.reimbursementPayment = null; this.showBooking = false; this.bookingForceFolderPanel = false; this.bookingForm = this.emptyBookingForm(); this.bookingAttachments = []; this.pendingFiles = []; this.endTour() },
+		closeBooking() { this.reimbursementPayment = null; this.bookingPrefill = null; this.showBooking = false; this.bookingForceFolderPanel = false; this.bookingForm = this.emptyBookingForm(); this.bookingAttachments = []; this.pendingFiles = []; this.endTour() },
 		/**
 		 * Prueft das Formular und baut die Nutzlast der zweizeiligen Buchung.
 		 *

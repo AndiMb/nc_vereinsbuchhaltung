@@ -23,16 +23,22 @@ class ReceiptIndexServiceTest extends TestCase {
 	private ReceiptReader&MockObject $reader;
 	private AttachmentWatchFolderService&MockObject $watchFolder;
 	private float $now = 0.0;
+	/** @var list<float> Wartezeiten, die ensure() angefordert hat */
+	private array $slept = [];
 
 	protected function setUp(): void {
 		$this->mapper = $this->createMock(ReceiptIndexMapper::class);
 		$this->reader = $this->createMock(ReceiptReader::class);
 		$this->watchFolder = $this->createMock(AttachmentWatchFolderService::class);
 		$this->now = 0.0;
+		$this->slept = [];
 	}
 
 	private function service(): ReceiptIndexService {
-		return new ReceiptIndexService($this->mapper, $this->reader, $this->watchFolder, null, fn (): float => $this->now);
+		return new ReceiptIndexService($this->mapper, $this->reader, $this->watchFolder, null, fn (): float => $this->now, function (float $seconds): void {
+			$this->slept[] = $seconds;
+			$this->now += $seconds;
+		});
 	}
 
 	/** @return array{fileId:int, name:string, size:int, mtime:int, mime:string} */
@@ -184,6 +190,112 @@ class ReceiptIndexServiceTest extends TestCase {
 
 		$this->expectException(DbException::class);
 		$this->service()->refresh([self::file(1)], 20, 10.0);
+	}
+
+	public function testEnsureNutztGueltigeZeile(): void {
+		$facts = new ReceiptFacts('text', 'ok', ['1234']);
+		$this->mapper->method('find')->with(5)->willReturn(['size' => 10, 'mtime' => 100, 'version' => ReceiptReader::VERSION, 'facts' => $facts]);
+		$this->reader->expects($this->never())->method('read');
+		$this->mapper->expects($this->never())->method('save');
+
+		$this->assertSame($facts, $this->service()->ensure(self::file(5)));
+	}
+
+	public function testEnsureLegtPlatzhalterVorDemLesenAb(): void {
+		$this->mapper->method('find')->willReturn(null);
+		$events = [];
+		$this->mapper->method('save')->willReturnCallback(function (int $id, int $size, int $mtime, int $version, ReceiptFacts $facts) use (&$events): void {
+			$events[] = 'save:' . $facts->status;
+		});
+		$result = new ReceiptFacts('text', 'ok', ['4711']);
+		$this->reader->method('read')->willReturnCallback(function () use (&$events, $result): ReceiptFacts {
+			$events[] = 'read';
+			return $result;
+		});
+
+		$this->assertSame($result, $this->service()->ensure(self::file(3)));
+		$this->assertSame(['save:unreadable', 'read', 'save:ok'], $events);
+	}
+
+	public function testEnsureLiestBeiVeralteterZeile(): void {
+		$this->mapper->method('find')->willReturn(self::row(50));
+		$result = new ReceiptFacts('text', 'ok', ['4711']);
+		$this->reader->expects($this->once())->method('read')->willReturn($result);
+		$this->mapper->expects($this->exactly(2))->method('save')
+			->with(1, 10, 100, ReceiptReader::VERSION, $this->isInstanceOf(ReceiptFacts::class));
+
+		$this->assertSame($result, $this->service()->ensure(self::file(1, 100)));
+	}
+
+	/** @return array{size:int, mtime:int, version:int, indexedAt:?int, facts: ReceiptFacts} */
+	private static function placeholder(int $indexedAt): array {
+		return ['size' => 10, 'mtime' => 100, 'version' => ReceiptReader::VERSION, 'indexedAt' => $indexedAt, 'facts' => ReceiptReader::nameOnly('beleg-5.pdf')];
+	}
+
+	public function testEnsureWartetAufFremdenLesevorgang(): void {
+		$this->now = 1_000_000.0;
+		$final = new ReceiptFacts('einvoice', 'ok', ['4711'], [], [11900], [], 'R-4711', 11900, '2026-10-20', 'Muster Sport GmbH');
+		$finalRow = ['size' => 10, 'mtime' => 100, 'version' => ReceiptReader::VERSION, 'indexedAt' => 1_000_001, 'facts' => $final];
+		// Der fremde Lauf ist nach zwei Abfragen fertig.
+		$this->mapper->method('find')->with(5)->willReturnOnConsecutiveCalls(self::placeholder(999_999), self::placeholder(999_999), $finalRow);
+		$this->reader->expects($this->never())->method('read');
+		$this->mapper->expects($this->never())->method('save');
+
+		$this->assertSame($final, $this->service()->ensure(self::file(5)));
+		$this->assertSame([ReceiptIndexService::ENSURE_POLL_SECONDS, ReceiptIndexService::ENSURE_POLL_SECONDS], $this->slept);
+	}
+
+	public function testEnsureGibtAltenPlatzhalterSofortZurueck(): void {
+		$this->now = 1_000_000.0;
+		$old = self::placeholder(1_000_000 - ReceiptIndexService::PLACEHOLDER_FRESH_SECONDS - 1);
+		$this->mapper->expects($this->once())->method('find')->willReturn($old);
+		$this->reader->expects($this->never())->method('read');
+		$this->mapper->expects($this->never())->method('save');
+
+		$facts = $this->service()->ensure(self::file(5));
+
+		$this->assertSame($old['facts'], $facts);
+		$this->assertSame(ReceiptFacts::STATUS_UNREADABLE, $facts->status);
+		$this->assertSame([], $this->slept);
+	}
+
+	public function testEnsureGibtNachWartezeitAuf(): void {
+		$this->now = 1_000_000.0;
+		$fresh = self::placeholder(1_000_000);
+		$polls = 0;
+		$this->mapper->method('find')->willReturnCallback(function () use (&$polls, $fresh): array {
+			$polls++;
+			return $fresh;
+		});
+		$this->reader->expects($this->never())->method('read');
+		$this->mapper->expects($this->never())->method('save');
+
+		$facts = $this->service()->ensure(self::file(5));
+
+		$this->assertSame($fresh['facts'], $facts);
+		$this->assertEqualsWithDelta(ReceiptIndexService::ENSURE_WAIT_SECONDS, array_sum($this->slept), 0.001);
+		$maxPolls = (int)ceil(ReceiptIndexService::ENSURE_WAIT_SECONDS / ReceiptIndexService::ENSURE_POLL_SECONDS) + 1;
+		$this->assertLessThanOrEqual($maxPolls, $polls);
+		$this->assertGreaterThan(1, $polls);
+	}
+
+	public function testEnsureLiestWennPlatzhalterVerschwindet(): void {
+		$this->now = 1_000_000.0;
+		// Während des Wartens räumt jemand die Zeile ab (Datei verschwunden, Index geleert).
+		$this->mapper->method('find')->willReturnOnConsecutiveCalls(self::placeholder(999_999), null);
+		$events = [];
+		$this->mapper->method('save')->willReturnCallback(function (int $id, int $size, int $mtime, int $version, ReceiptFacts $facts) use (&$events): void {
+			$events[] = 'save:' . $facts->status;
+		});
+		$result = new ReceiptFacts('text', 'ok', ['4711']);
+		$this->reader->expects($this->once())->method('read')->willReturnCallback(function () use (&$events, $result): ReceiptFacts {
+			$events[] = 'read';
+			return $result;
+		});
+
+		$this->assertSame($result, $this->service()->ensure(self::file(5)));
+		$this->assertSame(['save:unreadable', 'read', 'save:ok'], $events);
+		$this->assertCount(1, $this->slept);
 	}
 
 	private function dbException(int $reason): DbException {

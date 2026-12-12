@@ -507,6 +507,8 @@ export default {
 	attachmentInboxContent: (fileId) => axios.get(url(`/attachments/inbox/${fileId}/view`), { responseType: 'arraybuffer' }),
 	attachmentInboxMove: (fileIds, target) => axios.post(url('/attachments/inbox/move'), { fileIds, target }),
 	attachmentInboxDuplicates: () => axios.get(url('/attachments/inbox/duplicates')),
+	// Buchungsvorschlag aus einem Beleg im Wächter-Ordner (Belegvorbelegung)
+	attachmentInboxProposal: (fileId) => axios.post(url(`/attachments/inbox/${fileId}/proposal`)),
 	linkAttachment: (journalId, fileId) => axios.post(url(`/journal/${journalId}/attachments/link`), { fileId }),
 	// Belegvorschläge (Wächter-Ordner): Formular, Buchungsliste, Sammelbestätigung
 	receiptSuggest: (form) => axios.post(url('/attachments/suggest'), form),

@@ -27,34 +27,57 @@ class ReceiptIndexMapper {
 	) {
 	}
 
-	/** @return array<int, array{size:int, mtime:int, version:int, facts: ReceiptFacts}> nach Datei-ID */
+	private const COLUMNS = ['file_id', 'size', 'mtime', 'parser_version', 'source', 'status', 'refs', 'name_refs', 'amounts', 'dates', 'invoice_no', 'total_cents', 'issue_date', 'vendor', 'indexed_at'];
+
+	/** @return array<int, array{size:int, mtime:int, version:int, indexedAt:?int, facts: ReceiptFacts}> nach Datei-ID */
 	public function findAll(): array {
 		$qb = $this->db->getQueryBuilder();
-		$qb->select('file_id', 'size', 'mtime', 'parser_version', 'source', 'status', 'refs', 'name_refs', 'amounts', 'dates', 'invoice_no', 'total_cents', 'issue_date', 'vendor')
+		$qb->select(...self::COLUMNS)
 			->from(self::TABLE);
 		$result = $qb->executeQuery();
 		$out = [];
 		while ($row = $result->fetch()) {
-			$out[(int)$row['file_id']] = [
-				'size' => (int)$row['size'],
-				'mtime' => (int)$row['mtime'],
-				'version' => (int)$row['parser_version'],
-				'facts' => ReceiptFacts::fromArray([
-					'source' => $row['source'],
-					'status' => $row['status'],
-					'refs' => self::decode($row['refs']),
-					'nameRefs' => self::decode($row['name_refs']),
-					'amounts' => self::decode($row['amounts']),
-					'dates' => self::decode($row['dates']),
-					'invoiceNo' => $row['invoice_no'],
-					'totalCents' => $row['total_cents'],
-					'issueDate' => $row['issue_date'] !== null ? substr((string)$row['issue_date'], 0, 10) : null,
-					'vendor' => $row['vendor'],
-				]),
-			];
+			$out[(int)$row['file_id']] = self::toEntry($row);
 		}
 		$result->closeCursor();
 		return $out;
+	}
+
+	/** @return ?array{size:int, mtime:int, version:int, indexedAt:?int, facts: ReceiptFacts} */
+	public function find(int $fileId): ?array {
+		$qb = $this->db->getQueryBuilder();
+		$qb->select(...self::COLUMNS)
+			->from(self::TABLE)
+			->where($qb->expr()->eq('file_id', $qb->createNamedParameter($fileId, IQueryBuilder::PARAM_INT)));
+		$result = $qb->executeQuery();
+		$row = $result->fetch();
+		$result->closeCursor();
+		return $row ? self::toEntry($row) : null;
+	}
+
+	/**
+	 * @param array<string, mixed> $row
+	 * @return array{size:int, mtime:int, version:int, indexedAt:?int, facts: ReceiptFacts}
+	 */
+	private static function toEntry(array $row): array {
+		return [
+			'size' => (int)$row['size'],
+			'mtime' => (int)$row['mtime'],
+			'version' => (int)$row['parser_version'],
+			'indexedAt' => self::timestamp($row['indexed_at'] ?? null),
+			'facts' => ReceiptFacts::fromArray([
+				'source' => $row['source'],
+				'status' => $row['status'],
+				'refs' => self::decode($row['refs']),
+				'nameRefs' => self::decode($row['name_refs']),
+				'amounts' => self::decode($row['amounts']),
+				'dates' => self::decode($row['dates']),
+				'invoiceNo' => $row['invoice_no'],
+				'totalCents' => $row['total_cents'],
+				'issueDate' => $row['issue_date'] !== null ? substr((string)$row['issue_date'], 0, 10) : null,
+				'vendor' => $row['vendor'],
+			]),
+		];
 	}
 
 	/**
@@ -130,6 +153,18 @@ class ReceiptIndexMapper {
 			$qb->delete(self::TABLE)
 				->where($qb->expr()->in('file_id', $qb->createNamedParameter($chunk, IQueryBuilder::PARAM_INT_ARRAY)))
 				->executeStatement();
+		}
+	}
+
+	/** Zeitpunkt des Schreibens als Unix-Zeit; gespeichert wird in UTC (#263). */
+	private static function timestamp(mixed $value): ?int {
+		if (!is_string($value) || $value === '') {
+			return null;
+		}
+		try {
+			return (new \DateTimeImmutable($value, new \DateTimeZone('UTC')))->getTimestamp();
+		} catch (\Exception) {
+			return null;
 		}
 	}
 

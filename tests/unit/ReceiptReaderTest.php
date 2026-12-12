@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OCA\Vereinsbuchhaltung\Tests\Unit;
 
+use OCA\Vereinsbuchhaltung\Service\EInvoice\EInvoiceData;
 use OCA\Vereinsbuchhaltung\Service\EInvoice\EInvoiceFormat;
 use OCA\Vereinsbuchhaltung\Service\EInvoice\InvoiceSuiteEInvoiceWriter;
 use OCA\Vereinsbuchhaltung\Service\EpcQrCodeGenerator;
@@ -121,6 +122,66 @@ class ReceiptReaderTest extends TestCase {
 		$this->assertContains('20260042', $facts->refs);
 		$this->assertContains($data->invoice->getGrossCents(), $facts->amounts);
 		$this->assertContains('2026-03-05', $facts->dates);
+	}
+
+	public function testDetailsAusERechnung(): void {
+		if (!class_exists(\TCPDF::class) || !class_exists(\horstoeko\invoicesuite\InvoiceSuiteDocumentBuilder::class)) {
+			$this->markTestSkipped('TCPDF oder horstoeko/invoicesuite fehlt');
+		}
+		// Verkäufer „Muster Sport GmbH“, Nr. R-2026-4711, 20.10.2026, brutto 119,00 EUR, 19 % = 19,00
+		$base = $this->data(rows: [['name' => 'Kursgebühr', 'qty' => 10000, 'price' => 10000, 'category' => 'S', 'rate' => 1900]]);
+		$base->invoice->setNumber('R-2026-4711');
+		$base->invoice->setIssueDate('2026-10-20');
+		$data = new EInvoiceData($base->invoice, $base->lines, $base->debtor, ['name' => 'Muster Sport GmbH'] + $base->issuer, $base->bank);
+		$writer = new InvoiceSuiteEInvoiceWriter();
+		$xml = $writer->buildXml($data, EInvoiceFormat::ZUGFERD);
+		$pdfData = new InvoicePdfData($data->invoice, $data->lines, $data->debtor, $data->issuer, $data->bank);
+		$pdf = (new InvoicePdfRenderer(new EpcQrCodeGenerator(ClubCurrencyStub::of($this)), ClubClockStub::system(), ClubCurrencyStub::of($this)))->render($pdfData);
+		$hybrid = $writer->embedIntoPdf($xml, $pdf, EInvoiceFormat::ZUGFERD);
+
+		$d = $this->reader()->readDetails('rechnung.pdf', 'application/pdf', $hybrid);
+
+		$this->assertSame('einvoice', $d->source);
+		$this->assertSame(11900, $d->amountCents);
+		$this->assertSame('EUR', $d->currency);
+		$this->assertSame('2026-10-20', $d->date);
+		$this->assertSame('Muster Sport GmbH', $d->vendor);
+		$this->assertSame('R-2026-4711', $d->invoiceNo);
+		$this->assertSame([['ratePercent' => 19.0, 'cents' => 1900]], $d->vat);
+		$this->assertSame('DE02120300000000202051', $d->iban);
+		$this->assertSame('380', $d->typeCode);
+	}
+
+	public function testDetailsAusText(): void {
+		$d = $this->reader()->readDetails('r.pdf', 'application/pdf', $this->textPdf('Rechnungsnummer: 4711', 'Rechnungsdatum: 20.10.2026', 'Gesamtbetrag 119,00 EUR'));
+
+		$this->assertSame('text', $d->source);
+		$this->assertSame(11900, $d->amountCents);
+		$this->assertSame('EUR', $d->currency);
+		$this->assertSame('2026-10-20', $d->date);
+		$this->assertSame('4711', $d->invoiceNo);
+		$this->assertNull($d->vendor);
+		$this->assertSame([], $d->vat);
+		$this->assertStringContainsString('Gesamtbetrag', $d->text);
+	}
+
+	public function testDetailsAusTextMitFremdwaehrung(): void {
+		$d = $this->reader()->readDetails('r.pdf', 'application/pdf', $this->textPdf('Invoice no. INV-9', 'Invoice date: 2026-10-20', 'Amount due: USD 119.00'));
+
+		$this->assertSame(11900, $d->amountCents);
+		$this->assertSame('USD', $d->currency);
+	}
+
+	public function testDetailsAusTextOhneWaehrungsangabe(): void {
+		$d = $this->reader()->readDetails('r.pdf', 'application/pdf', $this->textPdf('Rechnungsnummer: 4711', 'Rechnungsdatum: 20.10.2026', 'Amount due: 42.50'));
+
+		$this->assertSame(4250, $d->amountCents);
+		$this->assertNull($d->currency);
+	}
+
+	public function testDetailsBildUndKaputtesPdf(): void {
+		$this->assertSame('none', $this->reader()->readDetails('foto.jpg', 'image/jpeg', 'x')->source);
+		$this->assertSame('none', $this->reader()->readDetails('k.pdf', 'application/pdf', '%PDF-1.4 kaputt')->source);
 	}
 
 	public function testKaputteBytesSindUnreadable(): void {
