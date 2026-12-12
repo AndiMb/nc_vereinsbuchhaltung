@@ -792,30 +792,45 @@ opens as an **expense** with the file in the waiting list.
   from e-invoice" or "Recognized from the PDF text"), plus the VAT per rate
   and the IBAN of the invoicing party where available. The line is for
   information only: the gross amount is posted, the app does not post VAT.
-  If an e-invoice is in a currency other than the association's, the amount
+  If a receipt is in a currency other than the association's, the amount
   stays empty and the info line states amount and currency for converting.
+  For e-invoices the currency is part of the invoice; for PDFs with a text
+  layer a currency sign or code next to the total counts (such as "$",
+  "USD" or "CHF"); without one, the association's currency applies.
 - **E-invoices** (ZUGFeRD/Factur-X, i.e. a PDF with an embedded invoice) are
   read completely and exactly. Credit notes and the association's own
   outgoing invoices lying in the folder produce no pre-filling.
-- **PDFs with a text layer:** the amount only if it follows a word such as
-  "Gesamtbetrag", "Rechnungsbetrag", "Total", "Amount due" or "Grand
-  total"; the date after "Rechnungsdatum", "Invoice date" or "Date",
-  otherwise only if it is the only date in the text; the invoice number
-  after "Rechnungsnummer", "Invoice no." or "Invoice number". German and
-  English keywords are both recognised, whatever the language setting. The app does
-  not read a company name freely from the text but searches it for
-  companies it already knows: from earlier e-invoices and from bank
+- **PDFs with a text layer:** the amount only if exactly one amount
+  follows a word such as "Gesamtbetrag", "Rechnungsbetrag", "Total",
+  "Amount due" or "Grand total"; subtotals and net, tax or discount lines
+  do not count, a percentage in front does no harm. If several such lines
+  state different amounts (for example the total and the amount payable
+  after a cash discount or a deposit), the amount stays empty. The date
+  after "Rechnungsdatum", "Belegdatum" or "Invoice date", otherwise after a
+  plain "Datum" or "Date" (not a delivery, order or due date); if the text
+  contains no such word at all, a date counts only if it is the only one in
+  the text. The invoice number after "Rechnungsnummer", "Invoice no." or
+  "Invoice number", provided it contains a digit and is not a date. German
+  and English keywords are both recognised, whatever the language setting.
+  The app does not read a company name freely from the text but searches it
+  for companies it already knows: from earlier e-invoices and from bank
   transactions in which the association paid. The association's own name
-  does not count. **If anything is ambiguous, the field stays empty** –
-  better empty than wrong.
+  does not count, nor do payees from whom money has also come in (such as
+  members); if two different known companies occur in the text, the
+  company stays empty. If the receipt mentions just one known company that
+  is not the one invoicing (such as the association's bank or a payment
+  service), the app may take it for the invoicing party – its name then
+  appears in the entry description, where you see it. **If anything is
+  ambiguous, the field stays empty** – better empty than wrong.
 - **Where the category comes from:** the field states its origin. First an
-  **earlier posting** of the last 24 months with a receipt from the same
+  **earlier posting** of the last 24 months with an e-invoice from the same
   company attached ("from an earlier booking"), then **bank transactions**
   in which the association paid that company ("from bank transactions"),
   finally an **auto-assignment rule** on the payee whose search text occurs
   in the company or the receipt ("from a bank rule"; rules on the payment
   reference and split rules do not count). Only active expense accounts are
-  suggested; with several hits, the most frequent account.
+  suggested; with several hits, the most frequent account. If two accounts
+  are equally frequent, the next source decides.
 - **Photos and scans stay empty:** the app does not read images or PDFs
   without a text layer (there is no text recognition); the dialog then opens
   empty as before with the file in the waiting list – without an error

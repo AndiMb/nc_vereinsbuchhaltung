@@ -809,32 +809,50 @@ Dialog öffnet sich als **Ausgabe** mit der Datei in der Warteliste.
   aus E-Rechnung" oder „Erkannt aus dem PDF-Text"), dazu die Mehrwertsteuer
   je Satz und die IBAN des Rechnungsstellers, soweit vorhanden. Die Zeile
   ist nur zur Information: Gebucht wird der Bruttobetrag, die Umsatzsteuer
-  bucht die App nicht. Lautet eine E-Rechnung auf eine andere Währung als
-  die des Vereins, bleibt der Betrag leer, und die Infozeile nennt Betrag
-  und Währung zum Umrechnen.
+  bucht die App nicht. Lautet ein Beleg auf eine andere Währung als die
+  des Vereins, bleibt der Betrag leer, und die Infozeile nennt Betrag und
+  Währung zum Umrechnen. Bei E-Rechnungen steht die Währung in der
+  Rechnung, bei PDFs mit Textebene zählt ein Währungszeichen oder -code
+  neben dem Gesamtbetrag (etwa „$", „USD" oder „CHF"); ohne eine solche
+  Angabe gilt die Währung des Vereins.
 - **E-Rechnungen** (ZUGFeRD/Factur-X, also ein PDF mit eingebetteter
   Rechnung) werden vollständig und exakt gelesen. Gutschriften und eigene
   Ausgangsrechnungen des Vereins, die im Ordner liegen, ergeben keine
   Vorbelegung.
-- **PDFs mit Textebene:** Der Betrag nur, wenn er hinter einem Wort wie
-  „Gesamtbetrag", „Rechnungsbetrag", „Summe brutto" oder „zu zahlen" steht;
-  das Datum hinter „Rechnungsdatum" oder „Datum", sonst nur, wenn es das
-  einzige Datum im Text ist; die Rechnungsnummer hinter „Rechnungsnummer",
-  „Rechnungs-Nr." oder „Belegnummer". Englische Schlüsselwörter wie
-  „Total", „Invoice date" oder „Invoice no." erkennt die App ebenso,
-  unabhängig von der Spracheinstellung. Den Firmennamen liest die App nicht
-  frei aus dem Text, sondern sucht darin nach Firmen, die sie schon kennt:
-  aus früheren E-Rechnungen und aus Bankumsätzen, bei denen der Verein
-  gezahlt hat. Der eigene Vereinsname zählt nicht. **Ist etwas mehrdeutig,
-  bleibt das Feld leer** – lieber leer als falsch.
+- **PDFs mit Textebene:** Der Betrag nur, wenn genau ein Betrag hinter
+  einem Wort wie „Gesamtbetrag", „Rechnungsbetrag", „Summe brutto" oder „zu
+  zahlen" steht; Zwischensummen, Netto-, Steuer- und Rabattzeilen zählen
+  nicht, ein Prozentsatz davor schadet nicht. Nennen mehrere solche Zeilen
+  verschiedene Beträge (etwa Gesamtbetrag und Zahlbetrag nach Skonto oder
+  nach einer Anzahlung), bleibt der Betrag leer. Das Datum hinter
+  „Rechnungsdatum" oder „Belegdatum", sonst hinter einem schlichten „Datum"
+  (nicht Liefer-, Bestell- oder Fälligkeitsdatum); enthält der Text gar
+  kein solches Wort, gilt ein Datum nur, wenn es das einzige im Text ist.
+  Die Rechnungsnummer hinter „Rechnungsnummer", „Rechnungs-Nr." oder
+  „Belegnummer", sofern sie eine Ziffer enthält und kein Datum ist.
+  Englische Schlüsselwörter wie „Total", „Invoice date" oder „Invoice no."
+  erkennt die App ebenso, unabhängig von der Spracheinstellung. Den
+  Firmennamen liest die App nicht frei aus dem Text, sondern sucht darin
+  nach Firmen, die sie schon kennt: aus früheren E-Rechnungen und aus
+  Bankumsätzen, bei denen der Verein gezahlt hat. Der eigene Vereinsname
+  zählt nicht, ebenso wenig Zahlungspartner, von denen auch Geld
+  eingegangen ist (etwa Mitglieder); kommen zwei verschiedene bekannte
+  Firmen im Text vor, bleibt die Firma leer. Steht nur eine bekannte Firma
+  auf dem Beleg, die gar nicht die Rechnung stellt (etwa die Bank des
+  Vereins oder ein Zahlungsdienst), kann die App sie für den
+  Rechnungssteller halten – ihr Name steht dann im Buchungstext, wo ihr ihn
+  seht. **Ist etwas mehrdeutig, bleibt das Feld leer** – lieber leer als
+  falsch.
 - **Woher die Kategorie kommt:** Am Feld steht die Herkunft. Zuerst zählt
-  eine **frühere Buchung** der letzten 24 Monate, an der ein Beleg derselben
-  Firma hängt („aus früherer Buchung"), dann **Bankumsätze**, mit denen der
+  eine **frühere Buchung** der letzten 24 Monate, an der eine E-Rechnung
+  derselben Firma hängt („aus früherer Buchung"), dann **Bankumsätze**, mit
+  denen der
   Verein an diese Firma gezahlt hat („aus Bankumsätzen"), zuletzt eine
   **Auto-Zuordnungsregel** auf den Zahlungspartner, deren Suchtext in der
   Firma oder im Beleg vorkommt („aus Bankregel"; Regeln auf den
   Verwendungszweck und Aufteilungsregeln zählen nicht). Vorgeschlagen werden
-  nur aktive Ausgabekonten; bei mehreren Treffern das häufigste Konto.
+  nur aktive Ausgabekonten; bei mehreren Treffern das häufigste Konto. Sind
+  zwei Konten gleich häufig, entscheidet die nächste Quelle.
 - **Fotos und Scans bleiben leer:** Bilder und PDFs ohne Textebene liest die
   App nicht (eine Texterkennung gibt es nicht); dann öffnet sich der Dialog
   wie bisher leer mit der Datei in der Warteliste – ohne Fehlermeldung.

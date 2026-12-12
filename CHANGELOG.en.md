@@ -57,8 +57,9 @@ German-speaking accounts (`de`, `de_DE`), `npm run build` generates
   receipt no. and category – without AI. E-invoices (ZUGFeRD/Factur-X) are
   read completely, PDFs with a text layer only where a keyword such as
   "Gesamtbetrag" or "Invoice number" makes the value unambiguous; anything
-  ambiguous stays empty. The category comes from earlier bookings with a
-  receipt from the same company, from bank transactions paid to that
+  ambiguous stays empty; an amount in a foreign currency is not pre-filled
+  but stated for converting. The category comes from earlier bookings with
+  an e-invoice from the same company, from bank transactions paid to that
   company, or from an auto-assignment rule on the payee, with its origin
   shown. Every pre-filled field carries the mark "recognized" until it is
   changed; an info line adds the VAT per rate and the invoicing party's

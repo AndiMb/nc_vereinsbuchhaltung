@@ -59,8 +59,10 @@ sonst `CHANGELOG.en.md`. Für deutschsprachige Konten (`de`, `de_DE`) erzeugt
   Beleg-Nr. und Kategorie – ohne KI. E-Rechnungen (ZUGFeRD/Factur-X) werden
   vollständig gelesen, PDFs mit Textebene nur dort, wo ein Schlüsselwort wie
   „Gesamtbetrag“ oder „Rechnungsnummer“ den Wert eindeutig macht; was
-  mehrdeutig ist, bleibt leer. Die Kategorie kommt aus früheren Buchungen
-  mit Beleg derselben Firma, aus Bankumsätzen an diese Firma oder aus einer
+  mehrdeutig ist, bleibt leer; ein Betrag in fremder Währung wird nicht
+  vorbelegt, sondern zum Umrechnen genannt. Die Kategorie kommt aus
+  früheren Buchungen mit E-Rechnung derselben Firma, aus Bankumsätzen an
+  diese Firma oder aus einer
   Auto-Zuordnungsregel auf den Zahlungspartner, mit Angabe der Herkunft.
   Jedes vorbelegte Feld trägt die Marke „erkannt“, bis es geändert wird;
   eine Infozeile nennt dazu Mehrwertsteuer je Satz und IBAN des
