@@ -402,36 +402,39 @@ test.describe('Wächter-Ordner für Belege', () => {
 		const marks = (dialog) => dialog.locator('[data-testid^="vbh-recognized-"]')
 		const recognized = (dialog, field) => dialog.getByTestId(`vbh-recognized-${field}`)
 
-		/** Legt eine Datei in den Wächter-Ordner, öffnet den Eingangskorb und liefert die Zeile der Datei. */
+		/** Legt eine Datei in den Wächter-Ordner, öffnet den Eingangskorb und liefert die Zeile und die Datei-ID. */
 		async function inboxRow(page, request, name, buffer, contentType) {
 			await dav.put(request, 'admin', `${FOLDER}/2026/${name}`, buffer, contentType)
-			// Die Übersicht holt beim Laden die Belegvorschläge und liest dabei neue
-			// Dateien in den Belegindex. Solange dieser Lauf die Datei liest, steht
-			// sein Platzhalter im Index, und ein Vorschlag aus genau diesem Moment
-			// bleibt leer. Deshalb erst klicken, wenn der Lauf durch ist.
-			const indexRuns = []
-			const track = (r) => { if (r.method() === 'GET' && r.url().includes('/api/attachments/suggestions')) { indexRuns.push(r.response()) } }
-			page.on('request', track)
+			const fileId = (await api.attachmentInbox(request)).files.find((f) => f.name === name).fileId
 			await openApp(page, USERS.verwalter)
-			// Erst wenn die Konten da sind: sonst trägt die App das Standard-Geldkonto
-			// nach dem Öffnen nach, und Schließen fragt nach dem Verwerfen.
+			// Wartet nur darauf, dass die Konten geladen sind (das Standard-Geldkonto
+			// „1000 Kasse“ steht in der Übersicht): sonst trägt die App das Geldkonto
+			// nach dem Öffnen des Dialogs nach, und Schließen fragt nach dem Verwerfen.
+			// Auf die Belegvorschläge der Übersicht, die die Datei gleichzeitig in den
+			// Belegindex lesen, wird bewusst nicht gewartet.
 			await expect(page.getByText('1000 Kasse').first()).toBeVisible()
 			await visibleSection(page).locator('.vbh-total--warn', { hasText: 'Noch keiner Buchung zugewiesen' }).getByRole('button', { name: 'Ansehen' }).click()
 			const inbox = page.getByRole('dialog', { name: 'Belege im Wächter-Ordner' })
 			await inbox.getByPlaceholder(/Dateiname, Ordner/).fill(name)
-			await Promise.all(indexRuns)
-			page.off('request', track)
-			return inbox.locator('li', { hasText: name })
+			return { row: inbox.locator('li', { hasText: name }), fileId }
 		}
 
-		/** Öffnet den Buchungsdialog über „Buchung anlegen“ an einer Datei des Eingangskorbs. */
+		/** Antwort auf den Vorschlag für genau diese Datei. */
+		const proposalResponse = (page, fileId) => page.waitForResponse((r) => r.request().method() === 'POST' && r.url().endsWith(`/attachments/inbox/${fileId}/proposal`))
+
+		/**
+		 * Öffnet den Buchungsdialog über „Buchung anlegen“ an einer Datei des
+		 * Eingangskorbs; liefert den Dialog und die JSON-Antwort des Vorschlags.
+		 */
 		async function createFromInbox(page, request, name, buffer, contentType = 'application/pdf') {
-			const row = await inboxRow(page, request, name, buffer, contentType)
+			const { row, fileId } = await inboxRow(page, request, name, buffer, contentType)
+			const response = proposalResponse(page, fileId)
 			await row.getByRole('button', { name: 'Buchung anlegen' }).click()
+			const proposal = await (await response).json()
 			const dialog = page.getByRole('dialog', { name: 'Neue Buchung' })
 			await expect(dialog).toBeVisible()
 			await skipBookingTour(dialog)
-			return dialog
+			return { dialog, proposal }
 		}
 
 		const amountInput = (dialog) => dialog.getByLabel(/^Betrag \(€\)/)
@@ -443,7 +446,7 @@ test.describe('Wächter-Ordner für Belege', () => {
 		test('vorbelegt aus E-Rechnung', async ({ page, request }) => {
 			const name = `muster-${run}-1.pdf`
 			const pdf = await zugferdPdf({ seller: SELLER, number: 'R-2026-4711', date: '2026-10-20' })
-			const dialog = await createFromInbox(page, request, name, pdf)
+			const { dialog } = await createFromInbox(page, request, name, pdf)
 
 			await expect(dialog.locator('.vbh-pending').getByText(name)).toBeVisible()
 			await expect(amountInput(dialog)).toHaveValue(/^119,00/)
@@ -488,7 +491,7 @@ test.describe('Wächter-Ordner für Belege', () => {
 		test('Konto aus früherer Buchung', async ({ page, request }) => {
 			const name = `muster-${run}-2.pdf`
 			const pdf = await zugferdPdf({ seller: SELLER, number: 'R-2026-4712', date: '2026-11-03' })
-			const dialog = await createFromInbox(page, request, name, pdf)
+			const { dialog } = await createFromInbox(page, request, name, pdf)
 
 			await expect(recognized(dialog, 'categoryId')).toBeVisible()
 			await expect(recognized(dialog, 'source')).toHaveText('aus früherer Buchung')
@@ -508,9 +511,12 @@ test.describe('Wächter-Ordner für Belege', () => {
 
 		test('Foto bleibt leer', async ({ page, request }) => {
 			const name = `foto-${run}.jpg`
-			const dialog = await createFromInbox(page, request, name, await jpegPhoto(), 'image/jpeg')
+			const { dialog, proposal } = await createFromInbox(page, request, name, await jpegPhoto(), 'image/jpeg')
 
+			// Der Server hat geantwortet, nur eben ohne Vorschlag – kein Fehlschlag.
+			expect(proposal.source).toBe('none')
 			await expect(dialog.locator('.vbh-pending').getByText(name)).toBeVisible()
+			await expect(page.locator('.toast-error')).toHaveCount(0)
 			await expect(marks(dialog)).toHaveCount(0)
 			await expect(amountInput(dialog)).toHaveValue('')
 			await expect(descriptionInput(dialog)).toHaveValue('')
@@ -519,7 +525,7 @@ test.describe('Wächter-Ordner für Belege', () => {
 		test('kein Rest nach dem Schließen', async ({ page, request }) => {
 			const name = `muster-${run}-3.pdf`
 			const pdf = await zugferdPdf({ seller: SELLER, number: 'R-2026-4713', date: '2026-11-10' })
-			const dialog = await createFromInbox(page, request, name, pdf)
+			const { dialog } = await createFromInbox(page, request, name, pdf)
 			await expect(recognized(dialog, 'amount')).toBeVisible()
 			await expect(dialog.getByTestId('vbh-recognized-info')).toBeVisible()
 
@@ -539,15 +545,45 @@ test.describe('Wächter-Ordner für Belege', () => {
 		test('Doppelklick', async ({ page, request }) => {
 			const name = `muster-${run}-4.pdf`
 			const pdf = await zugferdPdf({ seller: SELLER, number: 'R-2026-4714', date: '2026-11-17' })
-			const row = await inboxRow(page, request, name, pdf, 'application/pdf')
+			const { row, fileId } = await inboxRow(page, request, name, pdf, 'application/pdf')
+			// Jede Vorschlagsanfrage für diese Datei mitschreiben, samt ihrer Antwort.
+			const proposals = []
+			page.on('request', (r) => {
+				if (r.method() === 'POST' && r.url().endsWith(`/attachments/inbox/${fileId}/proposal`)) { proposals.push(r.response()) }
+			})
 			await row.getByRole('button', { name: 'Buchung anlegen' }).dblclick()
 
 			const dialog = page.getByRole('dialog', { name: 'Neue Buchung' })
 			await expect(dialog).toBeVisible()
 			await expect(recognized(dialog, 'amount')).toBeVisible()
+			// Ein zweiter Klick ohne Sperre hätte seine Anfrage Millisekunden nach der
+			// ersten gestellt, lange bevor deren Antwort den Dialog öffnen konnte. Sind
+			// alle mitgeschriebenen Anfragen beantwortet, steht die Zahl also fest.
+			await Promise.all(proposals)
+			expect(proposals).toHaveLength(1)
 			await expect(page.getByRole('dialog')).toHaveCount(1)
 			await expect(dialog.locator('.vbh-pending li')).toHaveCount(1)
 			await expect(dialog.locator('.vbh-pending li')).toContainText(name)
+		})
+
+		test('sofort nach dem Ablegen vorbelegt', async ({ page, request }) => {
+			// Die Übersicht liest neue Dateien beim Laden in den Belegindex
+			// (Belegvorschläge); zusätzlich stößt der Test einen solchen Lauf direkt
+			// vor dem Klick an. Der Vorschlag wartet auf dessen Ergebnis, statt den
+			// Platzhalter des Laufs als „nicht lesbar“ zu nehmen.
+			const name = `muster-${run}-5.pdf`
+			const pdf = await zugferdPdf({ seller: SELLER, number: 'R-2026-4715', date: '2026-11-24' })
+			const { row, fileId } = await inboxRow(page, request, name, pdf, 'application/pdf')
+			const indexRun = api.raw(request, 'GET', '/attachments/suggestions', { user: USERS.verwalter })
+			const response = proposalResponse(page, fileId)
+			await row.getByRole('button', { name: 'Buchung anlegen' }).click()
+
+			expect((await (await response).json()).source).toBe('einvoice')
+			const dialog = page.getByRole('dialog', { name: 'Neue Buchung' })
+			await expect(dialog).toBeVisible()
+			await expect(recognized(dialog, 'amount')).toBeVisible()
+			await expect(amountInput(dialog)).toHaveValue(/^119,00/)
+			expect((await indexRun).ok()).toBe(true)
 		})
 	})
 

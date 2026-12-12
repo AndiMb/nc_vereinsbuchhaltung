@@ -820,7 +820,9 @@ Dialog öffnet sich als **Ausgabe** mit der Datei in der Warteliste.
   „Gesamtbetrag", „Rechnungsbetrag", „Summe brutto" oder „zu zahlen" steht;
   das Datum hinter „Rechnungsdatum" oder „Datum", sonst nur, wenn es das
   einzige Datum im Text ist; die Rechnungsnummer hinter „Rechnungsnummer",
-  „Rechnungs-Nr." oder „Belegnummer". Den Firmennamen liest die App nicht
+  „Rechnungs-Nr." oder „Belegnummer". Englische Schlüsselwörter wie
+  „Total", „Invoice date" oder „Invoice no." erkennt die App ebenso,
+  unabhängig von der Spracheinstellung. Den Firmennamen liest die App nicht
   frei aus dem Text, sondern sucht darin nach Firmen, die sie schon kennt:
   aus früheren E-Rechnungen und aus Bankumsätzen, bei denen der Verein
   gezahlt hat. Der eigene Vereinsname zählt nicht. **Ist etwas mehrdeutig,

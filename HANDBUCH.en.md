@@ -801,7 +801,8 @@ opens as an **expense** with the file in the waiting list.
   "Gesamtbetrag", "Rechnungsbetrag", "Total", "Amount due" or "Grand
   total"; the date after "Rechnungsdatum", "Invoice date" or "Date",
   otherwise only if it is the only date in the text; the invoice number
-  after "Rechnungsnummer", "Invoice no." or "Invoice number". The app does
+  after "Rechnungsnummer", "Invoice no." or "Invoice number". German and
+  English keywords are both recognised, whatever the language setting. The app does
   not read a company name freely from the text but searches it for
   companies it already knows: from earlier e-invoices and from bank
   transactions in which the association paid. The association's own name
