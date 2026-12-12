@@ -5273,8 +5273,7 @@
         "Erwartet wird ein aktiver Kostenstellenwert; nur mit eingeschalteten Kostenstellen und zusammen mit einem Ertrags- oder Aufwandskonto.": "Verwacht wordt een actieve kostenplaatswaarde; alleen met ingeschakelde kostenplaatsen en samen met een opbrengst- of kostenrekening.",
         "Erwartet wird eine positive ganze Zahl.": "Verwacht wordt een positief geheel getal.",
         "Höchstens %d Zeichen.": "Hoogstens %d tekens.",
-        "Der Vorschlag wurde inzwischen geändert.": "Het voorstel is intussen gewijzigd."
-,
+        "Der Vorschlag wurde inzwischen geändert.": "Het voorstel is intussen gewijzigd.",
         "Es wurde kein Vorschlag angegeben.": "Er is geen voorstel opgegeven.",
         "Ungültige Vorschlagskennung.": "Ongeldige voorstel-ID.",
         "Ein Vorschlag wurde mehrfach angegeben.": "Een voorstel is meer dan eens opgegeven.",
@@ -5292,7 +5291,9 @@
         "kein Konto vorgeschlagen": "geen rekening voorgesteld",
         "Andere App": "Andere app",
         "Datei öffnen": "Bestand openen",
-        "Aufteilung laut {source}": "Splitsing volgens {source}"
+        "Aufteilung laut {source}": "Splitsing volgens {source}",
+        "Buchung anlegen: {description} über {amount}": "Boeking aanmaken: {description} van {amount}",
+        "Vorschlag verwerfen: {description} über {amount}": "Voorstel verwerpen: {description} van {amount}"
     },
     "pluralForm": "nplurals=2; plural=(n != 1);"
 }

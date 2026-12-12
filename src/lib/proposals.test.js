@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
 	matchProposals,
+	matchProposalsForRows,
 	MAX_PROPOSAL_PARTS,
 	PROPOSAL_DATE_WINDOW_DAYS,
 	proposalAllocations,
@@ -87,6 +88,31 @@ describe('matchProposals', () => {
 		}
 		expect(matchProposals({ ...tx, amountCents: 5000 }, list, accounts)).toBeNull()
 		expect(matchProposals({ ...tx, amountCents: 4900 }, list.slice(0, 49), accounts)).not.toBeNull()
+	})
+})
+
+describe('matchProposalsForRows', () => {
+	const tx2 = { id: 2, amountCents: 124000, bookingDate: '2027-01-19' }
+	it('ein Vorschlag, eine Zeile', () => expect(matchProposalsForRows([tx], [p(1, 124000)], acc)).toEqual({ 1: matchProposals(tx, [p(1, 124000)], acc) }))
+	it('zwei Zeilen mit gleichem Betrag im Fenster: kein Chip', () => expect(matchProposalsForRows([tx, tx2], [p(1, 124000)], acc)).toEqual({}))
+	it('eine der beiden Zeilen außerhalb des Fensters: Chip an der anderen', () => {
+		const far = { ...tx2, bookingDate: '2027-01-30' }
+		const out = matchProposalsForRows([tx, far], [p(1, 124000)], acc)
+		expect(Object.keys(out)).toEqual(['1'])
+		expect(out[1].proposalIds).toEqual([1])
+	})
+	it('Gruppe passt zu zwei Zeilen: kein Chip', () => expect(matchProposalsForRows([tx, tx2], [p(1, 100000, { group: 'g' }), p(2, 24000, { group: 'g', accountId: 41 })], acc)).toEqual({}))
+	it('zwei Kandidaten, zwei Zeilen mit eigenem Datum: je ein Chip', () => {
+		const far = { ...tx2, bookingDate: '2027-02-20' }
+		const out = matchProposalsForRows([tx, far], [p(1, 124000), p(2, 124000, { date: '2027-02-19' })], acc)
+		expect(out[1].proposalIds).toEqual([1])
+		expect(out[2].proposalIds).toEqual([2])
+	})
+	it('mehrdeutig an einer Zeile bleibt mehrdeutig', () => expect(matchProposalsForRows([tx], [p(1, 124000), p(2, 124000)], acc)).toEqual({}))
+	it('Zeile ohne Betrag oder ohne Vorschläge', () => {
+		expect(matchProposalsForRows([{ ...tx, amountCents: 0 }], [p(1, 124000)], acc)).toEqual({})
+		expect(matchProposalsForRows([tx], [], acc)).toEqual({})
+		expect(matchProposalsForRows([tx], null, acc)).toEqual({})
 	})
 })
 

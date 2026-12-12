@@ -5290,5 +5290,7 @@ OC.L10N.register("vereinsbuchhaltung", {
 	"kein Konto vorgeschlagen": "no account proposed",
 	"Andere App": "Other app",
 	"Datei öffnen": "Open file",
-	"Aufteilung laut {source}": "Split as proposed by {source}"
+	"Aufteilung laut {source}": "Split as proposed by {source}",
+	"Buchung anlegen: {description} über {amount}": "Create entry: {description} for {amount}",
+	"Vorschlag verwerfen: {description} über {amount}": "Discard proposal: {description} for {amount}"
 }, "nplurals=2; plural=(n != 1);");

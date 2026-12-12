@@ -537,7 +537,7 @@ import { createHeaderCollapse } from './lib/headerCollapse.js'
 import { parseDateParam } from './lib/journalDateFilter.js'
 import { createLatestRequest } from './lib/latestRequest.js'
 import { withPasswordConfirmation } from './lib/passwordGate.js'
-import { matchProposals, proposalAllocations, proposalBookingForm, proposalSuggestion } from './lib/proposals.js'
+import { matchProposalsForRows, proposalAllocations, proposalBookingForm, proposalSuggestion } from './lib/proposals.js'
 import { linkFilesToBookings } from './lib/receiptBatch.js'
 import { prefillFromProposal } from './lib/receiptPrefill.js'
 import { bookingsContext, txContext } from './lib/receiptPreview.js'
@@ -1160,12 +1160,15 @@ export default {
 		},
 
 		// Zuordnungs-Vorschlag je offener Bankbuchung: passende Buchungsvorschläge
-		// anderer Apps (#321) zuerst, dann Regeln, dann Historie
+		// anderer Apps (#321) zuerst, dann Regeln, dann Historie. Die Vorschläge
+		// werden über alle offenen Zeilen zugleich entschieden: passt einer zu
+		// mehreren Zeilen, bekommt keine davon den Chip.
 		suggestionsById() {
 			const out = {}
-			for (const tx of this.transactions) {
-				if (tx.status === 'assigned') { continue }
-				const match = matchProposals(tx, this.proposals, this.accountsById)
+			const open = this.transactions.filter((tx) => tx.status !== 'assigned')
+			const matches = matchProposalsForRows(open, this.proposals, this.accountsById)
+			for (const tx of open) {
+				const match = matches[tx.id]
 				const s = match ? proposalSuggestion(match) : this.computeSuggestion(tx)
 				if (s) { out[tx.id] = s }
 			}
@@ -2389,12 +2392,15 @@ export default {
 			const revision = this.attachmentsRevision
 			try {
 				if (value === '') {
-					await api.unassignTransaction(tx.id)
+					const { data } = await api.unassignTransaction(tx.id)
 					if (prevContra) {
 						// Über startAssign: ein Konto mit Pflicht-Dimension fragt die
 						// Angabe erneut ab, statt ohne sie (und bei erzwungenen
-						// Pflichtangaben gar nicht) wiederherzustellen.
-						showUndo(this.t('Zuordnung entfernt'), () => this.startAssign(tx, prevContra))
+						// Pflichtangaben gar nicht) wiederherzustellen. Die mit der
+						// Buchung wieder geöffneten Vorschläge (#321) gehen mit,
+						// damit sie wieder als gebucht gelten.
+						const reopened = data?.reopenedProposalIds?.length ? data.reopenedProposalIds : undefined
+						showUndo(this.t('Zuordnung entfernt'), () => this.startAssign(tx, prevContra, undefined, reopened))
 					}
 				} else {
 					const { data } = await api.assignTransaction(tx.id, Number(value), allocations, proposalIds)
@@ -2408,11 +2414,25 @@ export default {
 				return true
 			} catch (e) {
 				showError(this.errMsg(e, this.t('Zuordnung fehlgeschlagen')))
-				// 409: der Stand auf dem Server ist ein anderer (etwa ein Vorschlag,
-				// der inzwischen gebucht, verworfen oder zurückgezogen ist) -
-				// Liste und Chips neu laden.
-				if (e?.response?.status === 409) { await this.loadTransactions(this.selectedPeriodId) }
+				await this.reloadAfterStaleAssign(e, proposalIds)
 				return false
+			}
+		},
+
+		/**
+		 * Nach einer gescheiterten Zuordnung: Liste und Chips neu laden, wenn der
+		 * Stand auf dem Server ein anderer ist - 409 (etwa ein Vorschlag, der
+		 * inzwischen gebucht, verworfen oder zurückgezogen ist) oder 400 mit
+		 * Vorschlägen (#321; ein über die Schnittstelle ersetzter Vorschlag passt
+		 * nicht mehr, der alte Chip schlüge sonst immer wieder fehl).
+		 *
+		 * @param {Error} e Fehler der Anfrage
+		 * @param {number[]|undefined} proposalIds mitgeschickte Vorschläge
+		 */
+		async reloadAfterStaleAssign(e, proposalIds) {
+			const status = e?.response?.status
+			if (status === 409 || (status === 400 && proposalIds?.length)) {
+				await this.loadTransactions(this.selectedPeriodId)
 			}
 		},
 
@@ -2537,8 +2557,7 @@ export default {
 				await Promise.all([this.loadTransactions(this.selectedPeriodId), this.loadBalances(), this.loadJournal(), this.loadSphereReport(), this.loadPeriods()])
 			} catch (e) {
 				showError(this.errMsg(e, this.t('Zuordnung fehlgeschlagen')))
-				// 409 wie in onAssign(): anderer Stand auf dem Server, neu laden.
-				if (e?.response?.status === 409) { await this.loadTransactions(this.selectedPeriodId) }
+				await this.reloadAfterStaleAssign(e, proposalIds)
 			}
 		},
 
@@ -3002,14 +3021,6 @@ export default {
 		},
 
 		/**
-		 * Auszahlung einer freigegebenen Auslage (docs/reimbursement-design.md §7):
-		 * der normale Buchungsdialog, vorbelegt mit Betrag, Text und Beleg-Referenz.
-		 * Konto, Geldkonto und Kostenstelle waehlt, wer bucht. Nach dem Speichern
-		 * vermerkt saveBooking() die Ueberweisung am Antrag.
-		 *
-		 * @param {object} item die Auslage aus ReimbursementsPanel
-		 */
-		/**
 		 * „Buchung anlegen“ an einem Buchungsvorschlag einer anderen App (#321):
 		 * der normale Buchungsdialog, vorbelegt mit Art, Betrag, Datum, Text,
 		 * Konto und Kostenstelle. Als gebucht gilt der Vorschlag erst, wenn
@@ -3050,6 +3061,14 @@ export default {
 			await this.loadTransactions(this.selectedPeriodId)
 		},
 
+		/**
+		 * Auszahlung einer freigegebenen Auslage (docs/reimbursement-design.md §7):
+		 * der normale Buchungsdialog, vorbelegt mit Betrag, Text und Beleg-Referenz.
+		 * Konto, Geldkonto und Kostenstelle waehlt, wer bucht. Nach dem Speichern
+		 * vermerkt saveBooking() die Ueberweisung am Antrag.
+		 *
+		 * @param {object} item die Auslage aus ReimbursementsPanel
+		 */
 		openBookingForReimbursement(item) {
 			this.openNewBooking()
 			const prefill = reimbursementBookingPrefill(item, clubToday())
@@ -3489,6 +3508,10 @@ export default {
 				// dem Abschnitt und aus den Chips.
 				await Promise.all([this.loadJournal(), this.loadBalances(), this.loadPeriods(), this.loadSphereReport(), this.reloadStatement(), ...(proposalCreate ? [this.loadTransactions(this.selectedPeriodId)] : [])])
 			} catch (e) {
+				// Die Buchung aus dem Vorschlag steht schon, gescheitert ist ein
+				// späterer Schritt (etwa der Kommentar): der Vorschlag ist gebucht
+				// und soll aus Abschnitt und Chips verschwinden.
+				if (proposalCreate && wrote) { await this.loadTransactions(this.selectedPeriodId) }
 				if (e?.response?.status === 409 && proposalCreate && !wrote) {
 					// Der Vorschlag ist nicht mehr offen (inzwischen gebucht,
 					// verworfen oder zurückgezogen) - keine Buchung angelegt.

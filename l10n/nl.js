@@ -5290,5 +5290,7 @@ OC.L10N.register("vereinsbuchhaltung", {
 	"kein Konto vorgeschlagen": "geen rekening voorgesteld",
 	"Andere App": "Andere app",
 	"Datei öffnen": "Bestand openen",
-	"Aufteilung laut {source}": "Splitsing volgens {source}"
+	"Aufteilung laut {source}": "Splitsing volgens {source}",
+	"Buchung anlegen: {description} über {amount}": "Boeking aanmaken: {description} van {amount}",
+	"Vorschlag verwerfen: {description} über {amount}": "Voorstel verwerpen: {description} van {amount}"
 }, "nplurals=2; plural=(n != 1);");

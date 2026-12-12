@@ -104,10 +104,51 @@ function fits(tx, candidate, accountsById) {
  */
 export function matchProposals(tx, proposals, accountsById) {
 	if (!tx || !tx.amountCents) { return null }
-	const open = (proposals || []).filter((p) => p.status === 'open')
+	const matching = candidatesOf(proposals).filter((c) => fits(tx, c, accountsById || {}))
+	return matching.length === 1 ? toMatch(matching[0]) : null
+}
+
+/**
+ * Wie matchProposals(), aber über alle offenen Bankzeilen zugleich: passt
+ * derselbe Kandidat zu mehreren Zeilen, ist er mehrdeutig - dann bekommt
+ * keine dieser Zeilen den Chip, die Vorschläge bleiben im Abschnitt.
+ *
+ * @param {Array<{id: number, amountCents: number, bookingDate: string}>} rows offene Bankzeilen
+ * @param {Array} proposals Vorschlaege (beliebiger Status)
+ * @param {object} accountsById Konten nach ID
+ * @return {Object<number, {proposalIds: number[], source: string|null, parts: Array}>} Treffer je Bankzeilen-ID
+ */
+export function matchProposalsForRows(rows, proposals, accountsById) {
+	const candidates = candidatesOf(proposals)
+	if (!candidates.length) { return {} }
+	const rowsOfCandidate = new Map(candidates.map((c) => [c, 0]))
+	const fitting = []
+	for (const tx of rows || []) {
+		if (!tx || !tx.amountCents) { continue }
+		const matching = candidates.filter((c) => fits(tx, c, accountsById || {}))
+		for (const c of matching) { rowsOfCandidate.set(c, rowsOfCandidate.get(c) + 1) }
+		fitting.push([tx, matching])
+	}
+	const out = {}
+	for (const [tx, matching] of fitting) {
+		if (matching.length === 1 && rowsOfCandidate.get(matching[0]) === 1) {
+			out[tx.id] = toMatch(matching[0])
+		}
+	}
+	return out
+}
+
+/**
+ * Kandidaten aus den offenen Vorschlaegen: jede Gruppe als Ganzes, jeder
+ * Vorschlag ohne Gruppe fuer sich.
+ *
+ * @param {Array} proposals Vorschlaege (beliebiger Status)
+ * @return {Array<Array>}
+ */
+function candidatesOf(proposals) {
 	const groups = new Map()
 	const candidates = []
-	for (const proposal of open) {
+	for (const proposal of (proposals || []).filter((p) => p.status === 'open')) {
 		if (proposal.group) {
 			if (!groups.has(proposal.group)) {
 				groups.set(proposal.group, [])
@@ -118,9 +159,11 @@ export function matchProposals(tx, proposals, accountsById) {
 			candidates.push([proposal])
 		}
 	}
-	const matching = candidates.filter((c) => fits(tx, c, accountsById || {}))
-	if (matching.length !== 1) { return null }
-	const sorted = [...matching[0]].sort(byDateThenId)
+	return candidates
+}
+
+function toMatch(candidate) {
+	const sorted = [...candidate].sort(byDateThenId)
 	return {
 		proposalIds: sorted.map((p) => p.id),
 		source: sorted[0].source || null,

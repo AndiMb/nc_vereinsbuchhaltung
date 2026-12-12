@@ -33,6 +33,7 @@
 					<NcButton
 						variant="secondary"
 						data-testid="vbh-proposal-book"
+						:aria-label="tRaw('Buchung anlegen: {description} über {amount}', labelData(p))"
 						:disabled="isDateClosed(p.date)"
 						:title="isDateClosed(p.date) ? t('Geschäftsjahr abgeschlossen') : ''"
 						@click="$emit('book', p)">
@@ -41,6 +42,7 @@
 					<NcButton
 						variant="tertiary"
 						data-testid="vbh-proposal-dismiss"
+						:aria-label="tRaw('Vorschlag verwerfen: {description} über {amount}', labelData(p))"
 						@click="$emit('dismiss', p)">
 						{{ t('Verwerfen') }}
 					</NcButton>
@@ -89,6 +91,11 @@ export default {
 		amountClass,
 		formatDate,
 		formatMoney,
+		// Nutzerdaten für die Knopfnamen: über tRaw, nicht als t()-Variable.
+		labelData(p) {
+			return { description: p.description || '', amount: formatMoney(p.amountCents / 100) }
+		},
+
 		fileUrl(fileId) {
 			return generateUrl('/f/{fileId}', { fileId })
 		},
