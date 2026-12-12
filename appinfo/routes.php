@@ -26,6 +26,8 @@ return [
 		['name' => 'transaction#assign', 'url' => '/api/transactions/{id}/assign', 'verb' => 'POST'],
 		['name' => 'transaction#unassign', 'url' => '/api/transactions/{id}/assign', 'verb' => 'DELETE'],
 		['name' => 'transaction#destroy', 'url' => '/api/transactions/{id}', 'verb' => 'DELETE'],
+		['name' => 'proposal#index', 'url' => '/api/proposals', 'verb' => 'GET'],
+		['name' => 'proposal#dismiss', 'url' => '/api/proposals/{id}/dismiss', 'verb' => 'POST'],
 
 		// Import
 		['name' => 'import#preview', 'url' => '/api/import/preview', 'verb' => 'POST'],

@@ -42,7 +42,7 @@ class ControllerRoleDeclarationTest extends TestCase {
 	 * eingestuft.
 	 *
 	 * Außerdem die öffentliche Vorschlags-Schnittstelle (#321): jede Methode mit
-	 * ausdrücklicher Rolle.
+	 * ausdrücklicher Rolle; ebenso die interne Vorschlagsliste der Oberfläche.
 	 */
 	private const MODULE_CONTROLLERS = [
 		'AssignmentController',
@@ -64,6 +64,7 @@ class ControllerRoleDeclarationTest extends TestCase {
 		'MemberImportController',
 		'NextcloudAccountController',
 		'ProposalApiController',
+		'ProposalController',
 		'ReimbursementController',
 		'SepaImportController',
 		'SettingsController',
