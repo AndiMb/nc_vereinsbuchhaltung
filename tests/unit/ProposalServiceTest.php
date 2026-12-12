@@ -155,12 +155,18 @@ class ProposalServiceTest extends TestCase {
 			'Referenz leer' => ['externalRef', ['externalRef' => '  '] + $ok],
 			'Referenz 191' => ['externalRef', ['externalRef' => str_repeat('a', 191)] + $ok],
 			'Datum 30.02.' => ['date', ['date' => '2026-02-30'] + $ok],
+			'Datum mit Zeilenumbruch' => ['date', ['date' => "2026-12-12\n"] + $ok],
 			'Datum deutsch' => ['date', ['date' => '12.12.2026'] + $ok],
 			'Betrag 0' => ['amountCents', ['amountCents' => 0] + $ok],
 			'Betrag Komma' => ['amountCents', ['amountCents' => 1240.5] + $ok],
+			'Betrag mit Zeilenumbruch' => ['amountCents', ['amountCents' => "124000\n"] + $ok],
 			'Betrag bool' => ['amountCents', ['amountCents' => true] + $ok],
 			'Betrag null' => ['amountCents', ['amountCents' => null] + $ok],
 			'Betrag zu groß' => ['amountCents', ['amountCents' => 100000000001] + $ok],
+			'Referenz kein UTF-8' => ['externalRef', ['externalRef' => "a\xC3\x28"] + $ok],
+			'Text kein UTF-8' => ['description', ['description' => "a\xC3\x28"] + $ok],
+			'Gruppe kein UTF-8' => ['group', ['group' => "a\xC3\x28"] + $ok],
+			'Quelle kein UTF-8' => ['source', ['source' => "a\xC3\x28"] + $ok],
 			'Text leer' => ['description', ['description' => '   '] + $ok],
 			'Text 256' => ['description', ['description' => str_repeat('x', 256)] + $ok],
 			'Konto inaktiv' => ['accountId', ['accountId' => self::ACC_4999] + $ok],
@@ -178,7 +184,7 @@ class ProposalServiceTest extends TestCase {
 	#[DataProvider('ungueltig')]
 	public function testValidierung(string $field, array $input): void {
 		$this->proposals->expects($this->never())->method('insert');
-		$this->proposals->expects($this->never())->method('update');
+		$this->proposals->expects($this->never())->method('updateIfOpen');
 		try {
 			$this->service(costCentersOn: true)->upsert('__verein__', $input, 'test2');
 			$this->fail('keine Ausnahme');
@@ -259,7 +265,7 @@ class ProposalServiceTest extends TestCase {
 		$existing = self::proposal(3, 'vv:beitrag:2027-erw', 100000);
 		$this->proposals->method('findByRef')->willReturn($existing);
 		$this->proposals->expects($this->never())->method('insert');
-		$this->proposals->expects($this->once())->method('update')->willReturnArgument(0);
+		$this->proposals->expects($this->once())->method('updateIfOpen')->willReturn(1);
 		$this->audit->expects($this->once())->method('log')->with('Vorschlag ersetzt', 'proposal', 3, $this->anything(), 'test2');
 		$r = $this->service()->upsert('__verein__', ['description' => 'Neuer Text'] + self::ok(), 'test2');
 		$this->assertFalse($r['created']);
@@ -282,7 +288,7 @@ class ProposalServiceTest extends TestCase {
 		$this->periods->method('assertOpen')->willThrowException(new PeriodClosedException('zu'));
 		$this->periods->expects($this->never())->method('assertOpen');
 		$this->proposals->expects($this->never())->method('insert');
-		$this->proposals->expects($this->never())->method('update');
+		$this->proposals->expects($this->never())->method('updateIfOpen');
 		$this->audit->expects($this->never())->method('log');
 		$r = $this->service()->upsert('__verein__', self::ok(), 'test2');
 		$this->assertFalse($r['created']);
@@ -301,7 +307,7 @@ class ProposalServiceTest extends TestCase {
 	public function testObergrenze(): void {
 		$this->proposals->method('countOpen')->willReturn(ProposalService::MAX_OPEN);
 		$this->proposals->method('findByRef')->willReturnOnConsecutiveCalls(null, self::proposal(3, 'vv:beitrag:2027-erw', 100000));
-		$this->proposals->expects($this->once())->method('update')->willReturnArgument(0);
+		$this->proposals->expects($this->once())->method('updateIfOpen')->willReturn(1);
 		$this->proposals->expects($this->never())->method('insert');
 		$service = $this->service();
 		try {
@@ -336,7 +342,7 @@ class ProposalServiceTest extends TestCase {
 		$this->proposals->method('findByRef')->willReturnOnConsecutiveCalls(null, $existing);
 		$this->proposals->method('countOpen')->willReturn(0);
 		$this->proposals->expects($this->once())->method('insert')->willThrowException(self::uniqueViolation());
-		$this->proposals->expects($this->once())->method('update')->willReturnArgument(0);
+		$this->proposals->expects($this->once())->method('updateIfOpen')->willReturn(1);
 		$r = $this->build($runner)->upsert('__verein__', self::ok(), 'test2');
 		$this->assertSame(2, $attempts);
 		$this->assertFalse($r['created']);
@@ -377,7 +383,7 @@ class ProposalServiceTest extends TestCase {
 			'vv:gebucht' => $gebucht,
 			default => null,
 		});
-		$this->proposals->expects($this->once())->method('delete')->with($offen);
+		$this->proposals->expects($this->once())->method('deleteIfOpen')->with($offen)->willReturn(1);
 		$this->audit->expects($this->once())->method('log')->with('Vorschlag zurückgezogen', 'proposal', 1, $this->anything(), $this->anything());
 		$service = $this->service();
 		$service->withdraw('__verein__', 'vv:offen');
@@ -401,7 +407,7 @@ class ProposalServiceTest extends TestCase {
 				default => throw new DoesNotExistException(''),
 			};
 		});
-		$this->proposals->expects($this->once())->method('update')->willReturnArgument(0);
+		$this->proposals->expects($this->once())->method('updateIfOpen')->willReturn(1);
 		$this->audit->expects($this->once())->method('log')->with('Vorschlag verworfen', 'proposal', 1, $this->anything(), $this->anything());
 		$service = $this->service();
 		$this->assertSame(Proposal::STATUS_DISMISSED, $service->dismiss('__verein__', 1)->getStatus());
@@ -427,6 +433,43 @@ class ProposalServiceTest extends TestCase {
 			[['id' => self::CC_AKTIV, 'code' => 'JU', 'name' => 'Jugend']],
 			$this->service(costCentersOn: true)->costCenters('__verein__'),
 		);
+	}
+
+	public function testErsetzenBeiVerlorenemStatusLiefertBestehenden(): void {
+		$stale = self::proposal(3, 'vv:beitrag:2027-erw', 100000);
+		$booked = self::proposal(3, 'vv:beitrag:2027-erw', 100000, Proposal::STATUS_BOOKED);
+		$this->proposals->method('findByRef')->willReturnOnConsecutiveCalls($stale, $booked);
+		$this->proposals->expects($this->once())->method('updateIfOpen')->willReturn(0);
+		$this->audit->expects($this->never())->method('log');
+		$r = $this->service()->upsert('__verein__', self::ok(), 'test2');
+		$this->assertFalse($r['created']);
+		$this->assertSame($booked, $r['proposal']);
+	}
+
+	public function testVerwerfenBeiVerlorenemStatus(): void {
+		$offen = self::proposal(1, 'vv:offen', 100);
+		$this->proposals->method('find')->willReturn($offen);
+		$this->proposals->expects($this->once())->method('updateIfOpen')->willReturn(0);
+		$this->audit->expects($this->never())->method('log');
+		$this->expectException(ConflictException::class);
+		$this->service()->dismiss('__verein__', 1);
+	}
+
+	public function testZurueckziehenBeiVerlorenemStatus(): void {
+		$offen = self::proposal(1, 'vv:offen', 100);
+		$this->proposals->method('findByRef')->willReturn($offen);
+		$this->proposals->expects($this->once())->method('deleteIfOpen')->willReturn(0);
+		$this->audit->expects($this->never())->method('log');
+		$this->expectException(ConflictException::class);
+		$this->service()->withdraw('__verein__', 'vv:offen');
+	}
+
+	public function testZurueckziehenBeiVerschwundenerZeile(): void {
+		$offen = self::proposal(1, 'vv:offen', 100);
+		$this->proposals->method('findByRef')->willReturnOnConsecutiveCalls($offen, null);
+		$this->proposals->expects($this->once())->method('deleteIfOpen')->willReturn(0);
+		$this->expectException(DoesNotExistException::class);
+		$this->service()->withdraw('__verein__', 'vv:offen');
 	}
 
 	public function testKostenstellenLeerWennAus(): void {

@@ -106,6 +106,46 @@ class ProposalMapper extends QBMapper {
 		return $count;
 	}
 
+	/**
+	 * Schreibt die geänderten Felder, aber nur solange die Zeile noch offen
+	 * ist (#321): ein veralteter Stand darf einen inzwischen gebuchten oder
+	 * verworfenen Vorschlag nicht überschreiben.
+	 *
+	 * @return int betroffene Zeilen (0 = nicht mehr offen oder gelöscht)
+	 */
+	public function updateIfOpen(Proposal $entity): int {
+		$properties = $entity->getUpdatedFields();
+		unset($properties['id']);
+		if ($properties === []) {
+			return 1;
+		}
+		$qb = $this->db->getQueryBuilder();
+		$qb->update($this->getTableName());
+		foreach (array_keys($properties) as $property) {
+			$getter = 'get' . ucfirst($property);
+			$qb->set(
+				$entity->propertyToColumn($property),
+				$qb->createNamedParameter($entity->$getter(), $this->getParameterTypeForProperty($entity, $property)),
+			);
+		}
+		$this->whereOpen($qb, $entity);
+		return $qb->executeStatement();
+	}
+
+	/** @return int betroffene Zeilen (0 = nicht mehr offen oder gelöscht) */
+	public function deleteIfOpen(Proposal $entity): int {
+		$qb = $this->db->getQueryBuilder();
+		$qb->delete($this->getTableName());
+		$this->whereOpen($qb, $entity);
+		return $qb->executeStatement();
+	}
+
+	private function whereOpen(IQueryBuilder $qb, Proposal $entity): void {
+		$qb->where($qb->expr()->eq('id', $qb->createNamedParameter((int)$entity->getId(), IQueryBuilder::PARAM_INT)))
+			->andWhere($qb->expr()->eq('user_id', $qb->createNamedParameter($entity->getUserId())))
+			->andWhere($qb->expr()->eq('status', $qb->createNamedParameter(Proposal::STATUS_OPEN)));
+	}
+
 	public function deleteAllForUser(string $userId): void {
 		$qb = $this->db->getQueryBuilder();
 		$qb->delete($this->getTableName())

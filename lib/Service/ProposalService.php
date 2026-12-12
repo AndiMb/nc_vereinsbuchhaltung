@@ -84,9 +84,17 @@ class ProposalService {
 			}
 
 			$this->fill($existing, $fields, $now);
-			$proposal = $this->proposals->update($existing);
-			$this->log('Vorschlag ersetzt', $proposal, $actor);
-			return ['proposal' => $proposal, 'created' => false];
+			if ($this->proposals->updateIfOpen($existing) === 0) {
+				// Inzwischen gebucht oder verworfen (z. B. in einer gleichzeitigen
+				// Buchung): der aktuelle Stand bleibt unverändert.
+				$current = $this->proposals->findByRef($userId, $fields['externalRef']);
+				if ($current === null) {
+					throw new ConflictException($this->l10n->t('Der Vorschlag wurde inzwischen geändert.'));
+				}
+				return ['proposal' => $current, 'created' => false];
+			}
+			$this->log('Vorschlag ersetzt', $existing, $actor);
+			return ['proposal' => $existing, 'created' => false];
 		});
 	}
 
@@ -119,7 +127,9 @@ class ProposalService {
 			if ($proposal->getStatus() !== Proposal::STATUS_OPEN) {
 				throw new ConflictException($this->l10n->t('Nur offene Vorschläge können zurückgezogen werden.'));
 			}
-			$this->proposals->delete($proposal);
+			if ($this->proposals->deleteIfOpen($proposal) === 0) {
+				$this->failStale($this->proposals->findByRef($userId, $externalRef));
+			}
 			$this->log('Vorschlag zurückgezogen', $proposal);
 		});
 	}
@@ -136,10 +146,27 @@ class ProposalService {
 			}
 			$proposal->setStatus(Proposal::STATUS_DISMISSED);
 			$proposal->setUpdatedAt(new \DateTime());
-			$proposal = $this->proposals->update($proposal);
+			if ($this->proposals->updateIfOpen($proposal) === 0) {
+				// find() wirft DoesNotExistException, wenn die Zeile verschwunden ist.
+				$this->failStale($this->proposals->find($id, $userId));
+			}
 			$this->log('Vorschlag verworfen', $proposal);
 			return $proposal;
 		});
+	}
+
+	/**
+	 * Die bedingte Änderung hat keine Zeile getroffen: der Vorschlag ist nicht
+	 * mehr offen oder gelöscht.
+	 *
+	 * @throws DoesNotExistException
+	 * @throws ConflictException
+	 */
+	private function failStale(?Proposal $current): never {
+		if ($current === null) {
+			throw new DoesNotExistException('Vorschlag nicht gefunden');
+		}
+		throw new ConflictException($this->l10n->t('Der Vorschlag wurde inzwischen geändert.'));
 	}
 
 	/** @return list<array{id:int, number:string, name:string, type:string}> */
@@ -207,12 +234,12 @@ class ProposalService {
 	 */
 	private function validate(string $userId, array $in): array {
 		$ref = $in['externalRef'] ?? null;
-		if (!is_string($ref) || trim($ref) === '' || mb_strlen($ref) > 190) {
+		if (!is_string($ref) || !mb_check_encoding($ref, 'UTF-8') || trim($ref) === '' || mb_strlen($ref) > 190) {
 			throw $this->invalid('externalRef', $this->l10n->t('Pflichtfeld, 1 bis 190 Zeichen.'));
 		}
 
 		$date = $in['date'] ?? null;
-		if (!is_string($date) || preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $date, $m) !== 1
+		if (!is_string($date) || preg_match('/^(\d{4})-(\d{2})-(\d{2})\z/D', $date, $m) !== 1
 			|| !checkdate((int)$m[2], (int)$m[3], (int)$m[1])) {
 			throw $this->invalid('date', $this->l10n->t('Erwartet wird ein gültiges Datum im Format JJJJ-MM-TT.'));
 		}
@@ -223,7 +250,7 @@ class ProposalService {
 		}
 
 		$description = $in['description'] ?? null;
-		if (!is_string($description) || trim($description) === '' || mb_strlen(trim($description)) > 255) {
+		if (!is_string($description) || !mb_check_encoding($description, 'UTF-8') || trim($description) === '' || mb_strlen(trim($description)) > 255) {
 			throw $this->invalid('description', $this->l10n->t('Pflichtfeld, 1 bis 255 Zeichen.'));
 		}
 
@@ -289,7 +316,7 @@ class ProposalService {
 		if ($value === null) {
 			return null;
 		}
-		if (!is_string($value) || mb_strlen(trim($value)) > $max) {
+		if (!is_string($value) || !mb_check_encoding($value, 'UTF-8') || mb_strlen(trim($value)) > $max) {
 			throw $this->invalid($field, $this->l10n->t('Höchstens %d Zeichen.', [$max]));
 		}
 		$value = trim($value);
@@ -301,7 +328,7 @@ class ProposalService {
 		if (is_int($value)) {
 			return $value;
 		}
-		if (is_string($value) && preg_match('/^-?\d{1,12}$/', $value) === 1) {
+		if (is_string($value) && preg_match('/^-?\d{1,12}\z/D', $value) === 1) {
 			return (int)$value;
 		}
 		return null;

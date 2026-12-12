@@ -5271,5 +5271,6 @@ OC.L10N.register("vereinsbuchhaltung", {
 	"Erwartet wird ein aktives Ertrags- oder Aufwandskonto dieses Buchs.": "Verwacht wordt een actieve opbrengst- of kostenrekening van dit boek.",
 	"Erwartet wird ein aktiver Kostenstellenwert; nur mit eingeschalteten Kostenstellen und zusammen mit einem Ertrags- oder Aufwandskonto.": "Verwacht wordt een actieve kostenplaatswaarde; alleen met ingeschakelde kostenplaatsen en samen met een opbrengst- of kostenrekening.",
 	"Erwartet wird eine positive ganze Zahl.": "Verwacht wordt een positief geheel getal.",
-	"Höchstens %d Zeichen.": "Hoogstens %d tekens."
+	"Höchstens %d Zeichen.": "Hoogstens %d tekens.",
+	"Der Vorschlag wurde inzwischen geändert.": "Het voorstel is intussen gewijzigd."
 }, "nplurals=2; plural=(n != 1);");
