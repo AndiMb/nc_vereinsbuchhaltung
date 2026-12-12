@@ -314,7 +314,14 @@ class AttachmentController extends Controller {
 	public function inboxProposal(int $fileId): DataResponse {
 		try {
 			return new DataResponse($this->proposals->propose($this->userId(), $fileId));
-		} catch (\Throwable) {
+		} catch (\Throwable $e) {
+			// Meist liegt die Datei nicht (mehr) im Wächter-Ordner; alles andere soll im Log auffallen.
+			$this->logger->warning('Buchungsvorschlag für Datei {fileId} nicht möglich: {message}', [
+				'app' => Application::APP_ID,
+				'fileId' => $fileId,
+				'message' => $e->getMessage(),
+				'exception' => $e,
+			]);
 			return new DataResponse(['message' => $this->l10n->t('Datei nicht gefunden')], Http::STATUS_NOT_FOUND);
 		}
 	}

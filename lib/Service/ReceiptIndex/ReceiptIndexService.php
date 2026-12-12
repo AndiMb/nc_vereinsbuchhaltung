@@ -84,7 +84,14 @@ class ReceiptIndexService {
 				$pending++;
 				continue;
 			}
-			$this->store($file);
+			try {
+				$this->store($file);
+			} catch (DbException $e) {
+				// Ein überlappender Lauf war schneller: die Zeile steht schon.
+				if ($e->getReason() !== DbException::REASON_UNIQUE_CONSTRAINT_VIOLATION) {
+					throw $e;
+				}
+			}
 			$indexed++;
 		}
 
@@ -117,8 +124,7 @@ class ReceiptIndexService {
 		if ($row !== null && self::isValid($row, $file)) {
 			return $row['facts'];
 		}
-		// Bei einem überlappenden Lauf hat dieser bereits Platzhalter oder Ergebnis abgelegt.
-		return $this->store($file) ?? $this->mapper->find($file['fileId'])['facts'] ?? ReceiptReader::nameOnly($file['name']);
+		return $this->store($file);
 	}
 
 	/**
@@ -147,27 +153,20 @@ class ReceiptIndexService {
 	}
 
 	/**
-	 * Platzhalter speichern, lesen, Ergebnis speichern.
+	 * Platzhalter speichern, lesen, Ergebnis speichern. Ein überlappender Lauf
+	 * führt nicht zu einem Schlüsselkonflikt: ReceiptIndexMapper::save() macht
+	 * aus dem doppelten Einfügen ein Update.
 	 *
 	 * @param array{fileId:int, name:string, size:int, mtime:int, mime:string} $file
-	 * @return ?ReceiptFacts null, wenn ein überlappender Lauf schneller war
 	 */
-	private function store(array $file): ?ReceiptFacts {
+	private function store(array $file): ReceiptFacts {
 		$id = $file['fileId'];
-		try {
-			// Zuerst ein Platzhalter: ein Absturz beim Lesen (Speicher, Zeitlimit) lässt sich nicht
-			// abfangen und würde sonst in jeder Anfrage dieselbe Datei erneut zu Fall bringen.
-			$this->mapper->save($id, $file['size'], $file['mtime'], ReceiptReader::VERSION, ReceiptReader::nameOnly($file['name']));
-			$facts = $this->readFile($file);
-			$this->mapper->save($id, $file['size'], $file['mtime'], ReceiptReader::VERSION, $facts);
-			return $facts;
-		} catch (DbException $e) {
-			// Ein überlappender Lauf war schneller: die Zeile steht schon.
-			if ($e->getReason() !== DbException::REASON_UNIQUE_CONSTRAINT_VIOLATION) {
-				throw $e;
-			}
-			return null;
-		}
+		// Zuerst ein Platzhalter: ein Absturz beim Lesen (Speicher, Zeitlimit) lässt sich nicht
+		// abfangen und würde sonst in jeder Anfrage dieselbe Datei erneut zu Fall bringen.
+		$this->mapper->save($id, $file['size'], $file['mtime'], ReceiptReader::VERSION, ReceiptReader::nameOnly($file['name']));
+		$facts = $this->readFile($file);
+		$this->mapper->save($id, $file['size'], $file['mtime'], ReceiptReader::VERSION, $facts);
+		return $facts;
 	}
 
 	/** @return array<int, ReceiptFacts> nach Datei-ID */

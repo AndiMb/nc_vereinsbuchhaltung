@@ -227,14 +227,6 @@ class ReceiptIndexServiceTest extends TestCase {
 		$this->assertSame($result, $this->service()->ensure(self::file(1, 100)));
 	}
 
-	public function testEnsureSchlucktParallelenLauf(): void {
-		$this->mapper->method('find')->willReturn(null);
-		$this->mapper->method('save')->willThrowException($this->dbException(DbException::REASON_UNIQUE_CONSTRAINT_VIOLATION));
-		$this->reader->method('read')->willReturn(new ReceiptFacts('text', 'ok'));
-
-		$this->assertInstanceOf(ReceiptFacts::class, $this->service()->ensure(self::file(1)));
-	}
-
 	/** @return array{size:int, mtime:int, version:int, indexedAt:?int, facts: ReceiptFacts} */
 	private static function placeholder(int $indexedAt): array {
 		return ['size' => 10, 'mtime' => 100, 'version' => ReceiptReader::VERSION, 'indexedAt' => $indexedAt, 'facts' => ReceiptReader::nameOnly('beleg-5.pdf')];
