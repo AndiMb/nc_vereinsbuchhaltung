@@ -186,6 +186,49 @@ class ReceiptIndexServiceTest extends TestCase {
 		$this->service()->refresh([self::file(1)], 20, 10.0);
 	}
 
+	public function testEnsureNutztGueltigeZeile(): void {
+		$facts = new ReceiptFacts('text', 'ok', ['1234']);
+		$this->mapper->method('find')->with(5)->willReturn(['size' => 10, 'mtime' => 100, 'version' => ReceiptReader::VERSION, 'facts' => $facts]);
+		$this->reader->expects($this->never())->method('read');
+		$this->mapper->expects($this->never())->method('save');
+
+		$this->assertSame($facts, $this->service()->ensure(self::file(5)));
+	}
+
+	public function testEnsureLegtPlatzhalterVorDemLesenAb(): void {
+		$this->mapper->method('find')->willReturn(null);
+		$events = [];
+		$this->mapper->method('save')->willReturnCallback(function (int $id, int $size, int $mtime, int $version, ReceiptFacts $facts) use (&$events): void {
+			$events[] = 'save:' . $facts->status;
+		});
+		$result = new ReceiptFacts('text', 'ok', ['4711']);
+		$this->reader->method('read')->willReturnCallback(function () use (&$events, $result): ReceiptFacts {
+			$events[] = 'read';
+			return $result;
+		});
+
+		$this->assertSame($result, $this->service()->ensure(self::file(3)));
+		$this->assertSame(['save:unreadable', 'read', 'save:ok'], $events);
+	}
+
+	public function testEnsureLiestBeiVeralteterZeile(): void {
+		$this->mapper->method('find')->willReturn(self::row(50));
+		$result = new ReceiptFacts('text', 'ok', ['4711']);
+		$this->reader->expects($this->once())->method('read')->willReturn($result);
+		$this->mapper->expects($this->exactly(2))->method('save')
+			->with(1, 10, 100, ReceiptReader::VERSION, $this->isInstanceOf(ReceiptFacts::class));
+
+		$this->assertSame($result, $this->service()->ensure(self::file(1, 100)));
+	}
+
+	public function testEnsureSchlucktParallelenLauf(): void {
+		$this->mapper->method('find')->willReturn(null);
+		$this->mapper->method('save')->willThrowException($this->dbException(DbException::REASON_UNIQUE_CONSTRAINT_VIOLATION));
+		$this->reader->method('read')->willReturn(new ReceiptFacts('text', 'ok'));
+
+		$this->assertInstanceOf(ReceiptFacts::class, $this->service()->ensure(self::file(1)));
+	}
+
 	private function dbException(int $reason): DbException {
 		$e = $this->createMock(DbException::class);
 		$e->method('getReason')->willReturn($reason);
