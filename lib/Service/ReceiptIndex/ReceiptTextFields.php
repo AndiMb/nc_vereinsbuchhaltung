@@ -37,12 +37,14 @@ final class ReceiptTextFields {
 	private const TOTAL_INCLUSIVE = ['inkl', 'incl', 'including', 'inklusive', 'einschl', 'einschließlich'];
 	/** Zwischen „inkl.“ und dem Steuerwort erlaubt: „inkl. gesetzl. MwSt.“ */
 	private const TOTAL_INCLUSIVE_ATTRIBUTES = ['gesetzl', 'gesetzlicher', 'gesetzlichen', 'der'];
-	private const TOTAL_TAX_WORDS = ['mwst', 'ust', 'mehrwertsteuer', 'umsatzsteuer', 'vat', 'tax'];
+	private const TOTAL_TAX_WORDS = ['mwst', 'ust', 'mehrwertsteuer', 'umsatzsteuer', 'vat', 'tax', 'steuer'];
+	/** Nur hinter dem Betrag zusätzlich „inkl.“-artig: „119,00 EUR enthält 19 % MwSt.“, „(davon MwSt. …)“. */
+	private const TOTAL_INCLUSIVE_AFTER = ['enthält', 'enthalten', 'davon'];
 	/** Direkt hinter dem Betrag: eine Menge oder ein Nettobetrag, keine Summe. */
 	private const TOTAL_REJECT_AFTER = [
 		'kg', 'g', 'gr', 't', 'l', 'ml', 'm', 'cm', 'mm', 'km', 'qm', 'kwh', 'h', 'std', 'min',
 		'stk', 'st', 'stück', 'pcs', 'pc', 'item', 'items', 'x',
-		'netto', 'net', 'exkl', 'excl', 'zzgl',
+		'netto', 'net', 'exkl', 'excl', 'zzgl', 'exklusive', 'excluding', 'ohne', 'before', 'plus',
 	];
 
 	/**
@@ -123,11 +125,11 @@ final class ReceiptTextFields {
 	public static function totalWithCurrency(string $text): ?array {
 		$amounts = [];
 		$currencies = [];
-		foreach (self::keywordHits(self::TOTAL_KEYWORDS, $text) as [$before, $tail, $truncated]) {
+		foreach (self::keywordHits(self::TOTAL_KEYWORDS, $text) as [$before, $tail, $line]) {
 			if (preg_match(self::TOTAL_PREFIX_QUALIFIER, $before) === 1 || preg_match(self::TOTAL_SUFFIX_QUALIFIER, $tail) === 1) {
 				continue;
 			}
-			$hit = self::totalInTail($tail, $truncated);
+			$hit = self::totalInTail($tail, $line);
 			if ($hit === false) {
 				return null;
 			}
@@ -146,12 +148,14 @@ final class ReceiptTextFields {
 	}
 
 	/**
-	 * Der eine Betrag hinter einem Summen-Schlüsselwort.
+	 * Der eine Betrag hinter einem Summen-Schlüsselwort. Beträge zählen nur im
+	 * Fenster ($tail); was dem Betrag folgt (Währung, Netto- oder Steuerhinweis),
+	 * wird im ganzen Rest der Zeile ($line, beginnt wie $tail) geprüft.
 	 *
 	 * @return array{cents:int, currency:?string}|false|null false bei einem negativen Betrag oder
 	 *                                                       zweifelhafter Währung, null ohne eindeutigen Betrag
 	 */
-	private static function totalInTail(string $tail, bool $truncated): array|false|null {
+	private static function totalInTail(string $tail, string $line): array|false|null {
 		if (preg_match_all(ReceiptFeatures::AMOUNT, $tail, $matches, PREG_OFFSET_CAPTURE) === false) {
 			return null;
 		}
@@ -177,23 +181,14 @@ final class ReceiptTextFields {
 				return null;
 			}
 			$found[$cents] = true;
-			$first ??= [$before, $after];
+			$first ??= [$before, substr($line, $offset + strlen($raw))];
 		}
 		if (count($found) !== 1 || $first === null) {
 			return null;
 		}
 		[$before, $after] = $first;
-		if (!self::onlyFillersBefore($before) || self::rejectedAfter($after)) {
+		if (!self::onlyFillersBefore($before) || self::rejectedAfter($after) || self::untaxedAfter($after)) {
 			return null;
-		}
-		// Ist die Zeile hinter dem Fenster abgeschnitten und folgt dem Betrag darin
-		// nichts außer höchstens einer Währungsangabe, könnte dahinter die Währung
-		// oder ein Netto-Hinweis stehen.
-		if ($truncated) {
-			$afterWords = self::words($after);
-			if ($afterWords === [] || (count($afterWords) === 1 && self::currencyOf($afterWords[0][0]) !== null)) {
-				return null;
-			}
 		}
 		$currency = self::currencyAt($before, $after);
 		if ($currency === false) {
@@ -233,22 +228,57 @@ final class ReceiptTextFields {
 	/**
 	 * Steht direkt hinter dem Betrag – auch hinter einer Währungsangabe oder in
 	 * Klammern – eine Einheit oder ein Netto-Hinweis („2,50 kg“, „119,00 NETTO“,
-	 * „100,00 € zzgl. MwSt.“, „100.00 USD net“, „100.00 € (net)“)?
+	 * „100,00 € zzgl. MwSt.“, „100.00 USD net“, „100.00 € (net)“), oder ein „+“
+	 * („100,00 € + 19 % MwSt.“)?
 	 */
 	private static function rejectedAfter(string $after): bool {
 		$words = self::words($after);
-		if ($words === [] || preg_match('/^[\s(]*$/u', substr($after, 0, $words[0][1])) !== 1) {
+		$restStart = 0;
+		$gap = '/^[\s(]*$/u';
+		if ($words !== [] && preg_match($gap, substr($after, 0, $words[0][1])) === 1
+			&& self::currencyOf($words[0][0]) !== null) {
+			$restStart = $words[0][1] + strlen($words[0][0]);
+			array_shift($words);
+			$gap = '/^[^\p{L}\p{N}]*$/u';
+		}
+		if (preg_match('/^[\s()]*\+/u', substr($after, $restStart)) === 1) {
+			return true;
+		}
+		if ($words === [] || preg_match($gap, substr($after, $restStart, $words[0][1] - $restStart)) !== 1) {
 			return false;
 		}
-		$next = 0;
-		if (self::currencyOf($words[0][0]) !== null) {
-			$next = 1;
-			$gapStart = $words[0][1] + strlen($words[0][0]);
-			if (!isset($words[1]) || preg_match('/[\p{L}\p{N}]/u', substr($after, $gapStart, $words[1][1] - $gapStart)) === 1) {
-				return false;
+		return in_array(mb_strtolower(rtrim($words[0][0], '.')), self::TOTAL_REJECT_AFTER, true);
+	}
+
+	/**
+	 * Steht irgendwo hinter dem Betrag (Rest der Zeile) ein Steuerwort ohne
+	 * „inkl.“, „enthält“ oder „davon“ unmittelbar davor? Dann ist es eher ein
+	 * Nettobetrag („100,00 EUR before VAT“, „100,00 € ab sofort zzgl. MwSt.“).
+	 * Wie vor dem Betrag darf „gesetzl.“ zwischen „inkl.“ und Steuerwort stehen.
+	 * Steuer-Kennungen zählen nicht („USt-IdNr.“, „VAT ID“, „Steuer-Nr.“).
+	 */
+	private static function untaxedAfter(string $after): bool {
+		$inclusive = false;
+		foreach (self::words($after) as [$word, $offset]) {
+			$lower = mb_strtolower(rtrim($word, '.'));
+			if (in_array($lower, self::TOTAL_INCLUSIVE, true) || in_array($lower, self::TOTAL_INCLUSIVE_AFTER, true)) {
+				$inclusive = true;
+				continue;
+			}
+			if (in_array($lower, self::TOTAL_TAX_WORDS, true)) {
+				$following = substr($after, $offset + strlen($word));
+				$isId = preg_match('/^(?:-|\s*(?:id|nr|no|number|reg)(?![\p{L}\p{N}]))/iu', $following) === 1;
+				if (!$inclusive && !$isId) {
+					return true;
+				}
+				$inclusive = false;
+				continue;
+			}
+			if (!($inclusive && in_array($lower, self::TOTAL_INCLUSIVE_ATTRIBUTES, true))) {
+				$inclusive = false;
 			}
 		}
-		return in_array(mb_strtolower(rtrim($words[$next][0], '.')), self::TOTAL_REJECT_AFTER, true);
+		return false;
 	}
 
 	/**
@@ -272,7 +302,11 @@ final class ReceiptTextFields {
 				continue;
 			}
 			$directlyBefore = $i === count($beforeWords) - 1 && self::isBlank(substr($before, $offset + strlen($word)));
-			if ($directlyBefore) {
+			// „Total (Fr.) 119.00“: Franken in Klammern als letzte Angabe vor dem Betrag.
+			$francInBrackets = $currency === self::FRANC && $i === count($beforeWords) - 1
+				&& preg_match('/\(\s*$/u', substr($before, 0, $offset)) === 1
+				&& preg_match('/^\s*\)[\s:]*$/u', substr($before, $offset + strlen($word))) === 1;
+			if ($directlyBefore || $francInBrackets) {
 				$adjacent[] = $currency === self::FRANC ? 'CHF' : $currency;
 			} elseif ($currency === self::UNKNOWN_CURRENCY) {
 				$elsewhere[] = $currency;
@@ -505,12 +539,12 @@ final class ReceiptTextFields {
 
 	/**
 	 * Je Schlüsselwort-Treffer der Zeilenanfang davor und der Rest der Zeile
-	 * dahinter, beide auf WINDOW Zeichen gekürzt, dazu ob der Rest gekürzt wurde.
-	 * Der Rest wird nur an Leerraum gekürzt: Ein Betrag oder Datum am Fensterende
-	 * fällt ganz weg, statt abgeschnitten („1.23“ aus „1.234,56“, „20.10.20“ aus
-	 * „20.10.2026“).
+	 * dahinter, beide auf WINDOW Zeichen gekürzt, dazu der ungekürzte Rest der
+	 * Zeile. Der Rest wird nur an Leerraum gekürzt: Ein Betrag oder Datum am
+	 * Fensterende fällt ganz weg, statt abgeschnitten („1.23“ aus „1.234,56“,
+	 * „20.10.20“ aus „20.10.2026“).
 	 *
-	 * @return list<array{string, string, bool}>
+	 * @return list<array{string, string, string}>
 	 */
 	private static function keywordHits(string $keywordPattern, string $text): array {
 		if (preg_match_all($keywordPattern, $text, $matches, PREG_OFFSET_CAPTURE) === false) {
@@ -523,11 +557,10 @@ final class ReceiptTextFields {
 			$rest = substr($text, $offset + strlen($keyword));
 			$line = preg_split('/\R/u', $rest, 2)[0] ?? '';
 			$tail = mb_substr($line, 0, self::WINDOW);
-			$truncated = mb_strlen($line) > self::WINDOW;
-			if ($truncated && preg_match('/^\S/u', mb_substr($line, self::WINDOW, 1)) === 1) {
+			if (mb_strlen($line) > self::WINDOW && preg_match('/^\S/u', mb_substr($line, self::WINDOW, 1)) === 1) {
 				$tail = preg_replace('/\S+$/u', '', $tail) ?? '';
 			}
-			$hits[] = [$before, $tail, $truncated];
+			$hits[] = [$before, $tail, $line];
 		}
 		return $hits;
 	}

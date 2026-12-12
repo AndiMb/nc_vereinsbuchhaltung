@@ -141,7 +141,7 @@ class ReceiptTextFieldsTest extends TestCase {
 			'Betrag am Fensterende, deutsch' => ['Gesamtbetrag' . str_repeat(' ', 36) . '1.234,56 EUR', null, null],
 			'größerer Betrag am Fensterende' => ['Gesamtbetrag' . str_repeat(' ', 35) . '12.345,67 EUR', null, null],
 			'Betrag am Fensterende, englisch' => ['Total' . str_repeat(' ', 36) . '1,234.56', null, null],
-			'Währung hinter dem Fensterende' => ['Gesamtbetrag' . str_repeat(' ', 31) . '119,00 EUR', null, null],
+			'Währung hinter dem Fensterende' => ['Gesamtbetrag' . str_repeat(' ', 31) . '119,00 EUR', 11900, 'EUR'],
 			// „Zu zahlender Betrag“
 			'Zu zahlender Betrag' => ['Zu zahlender Betrag: 119,00 EUR', 11900, 'EUR'],
 			'Zu zahlender Gesamtbetrag' => ['Zu zahlender Gesamtbetrag 119,00 €', 11900, 'EUR'],
@@ -149,6 +149,26 @@ class ReceiptTextFieldsTest extends TestCase {
 			'Code in Klammern hinter dem Betrag, deutsch' => ['Gesamtbetrag 119,00 (EUR)', 11900, 'EUR'],
 			'zwei Codes in Klammern vor dem Betrag' => ['Gesamtbetrag (EUR) (USD) 119,00', null, null],
 			'zzgl. Versand hinter Code in Klammern' => ['Total 119.00 (USD) zzgl. Versand', null, null],
+			// Steuerwort hinter dem Betrag nur nach „inkl.“; „+“ und „plus“ heißen netto
+			'+ MwSt. hinter €' => ['Gesamtbetrag 100,00 € + 19 % MwSt.', null, null],
+			'plus MwSt. hinter €' => ['Gesamtbetrag 100,00 € plus MwSt.', null, null],
+			'ohne MwSt. hinter EUR' => ['Gesamtbetrag 100,00 EUR ohne MwSt.', null, null],
+			'exklusive MwSt. hinter €' => ['Gesamtbetrag 100,00 € exklusive MwSt.', null, null],
+			'before VAT hinter EUR' => ['Total 100.00 EUR before VAT', null, null],
+			'excluding VAT hinter €' => ['Total 100.00 € excluding VAT', null, null],
+			'+ VAT hinter EUR' => ['Total 100.00 EUR + VAT', null, null],
+			'zzgl. MwSt. hinter dem Zeilenfenster' => ['Gesamtbetrag' . str_repeat(' ', 25) . '100,00 € ab sofort zzgl. MwSt.', null, null],
+			'zzgl. gesetzl. MwSt. hinter €' => ['Gesamtbetrag 100,00 € zzgl. gesetzl. MwSt.', null, null],
+			'inkl. MwSt. hinter €' => ['Gesamtbetrag 100,00 € inkl. MwSt.', 10000, 'EUR'],
+			'inkl. gesetzl. MwSt. hinter €' => ['Gesamtbetrag 119,00 € inkl. gesetzl. MwSt.', 11900, 'EUR'],
+			'enthaltene MwSt. hinter EUR' => ['Gesamtbetrag 119,00 EUR enthält 19 % MwSt.', 11900, 'EUR'],
+			'Zahlbar bis hinter EUR' => ['Gesamtbetrag 119,00 EUR Zahlbar bis 20.12.2026', 11900, 'EUR'],
+			'davon MwSt. mit zweitem Betrag' => ['Gesamtbetrag 119,00 € (davon MwSt. 19,00 €)', null, null],
+			'Total paid mit gleichem Betrag' => ['Total 119.00 USD Total paid 119.00 USD', 11900, 'USD'],
+			'USt-IdNr. weiter hinten in der Zeile' => ['Gesamtbetrag 119,00 EUR    USt-IdNr. DE123456789', 11900, 'EUR'],
+			'VAT ID weiter hinten in der Zeile' => ['Total 119.00 GBP   VAT ID GB123456789', 11900, 'GBP'],
+			// Franken in Klammern vor dem Betrag
+			'Fr. in Klammern vor dem Betrag' => ['Total (Fr.) 119.00', 11900, 'CHF'],
 		];
 	}
 
