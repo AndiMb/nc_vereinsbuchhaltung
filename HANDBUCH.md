@@ -794,6 +794,59 @@ in der Dateien-App gelöscht oder aus dem Wächter-Ordner hinausgeschoben
 wurde; zurück im Ordner oder aus dem Papierkorb wiederhergestellt ist sie
 wieder da.
 
+**Buchung aus dem Beleg vorbelegen:** „Buchung anlegen" im Eingangskorb liest
+die Datei vorher und füllt die neue Buchung mit dem vor, was sich sicher
+lesen lässt – ganz ohne KI. Der Knopf zeigt dabei kurz einen Ladekreis; der
+Dialog öffnet sich als **Ausgabe** mit der Datei in der Warteliste.
+
+- **Was vorbelegt wird:** Betrag, Belegdatum, Buchungstext („Firma –
+  Rechnungsnummer", fehlt eines von beiden, nur das andere), Beleg-Nr. (die
+  Rechnungsnummer) und die Kategorie (im Experten-Modus das Aufwandskonto im
+  Soll). Das Geldkonto bleibt das Standard-Geldkonto. Fehlt das Belegdatum,
+  steht wie sonst das heutige Datum da.
+- **Marke „erkannt":** Jedes vorbelegte Feld trägt sie, bis ihr es ändert.
+  Unter dem Formular nennt eine Infozeile, woraus gelesen wurde („Erkannt
+  aus E-Rechnung" oder „Erkannt aus dem PDF-Text"), dazu die Mehrwertsteuer
+  je Satz und die IBAN des Rechnungsstellers, soweit vorhanden. Die Zeile
+  ist nur zur Information: Gebucht wird der Bruttobetrag, die Umsatzsteuer
+  bucht die App nicht. Lautet eine E-Rechnung auf eine andere Währung als
+  die des Vereins, bleibt der Betrag leer, und die Infozeile nennt Betrag
+  und Währung zum Umrechnen.
+- **E-Rechnungen** (ZUGFeRD/Factur-X, also ein PDF mit eingebetteter
+  Rechnung) werden vollständig und exakt gelesen. Gutschriften und eigene
+  Ausgangsrechnungen des Vereins, die im Ordner liegen, ergeben keine
+  Vorbelegung.
+- **PDFs mit Textebene:** Der Betrag nur, wenn er hinter einem Wort wie
+  „Gesamtbetrag", „Rechnungsbetrag", „Summe brutto" oder „zu zahlen" steht;
+  das Datum hinter „Rechnungsdatum" oder „Datum", sonst nur, wenn es das
+  einzige Datum im Text ist; die Rechnungsnummer hinter „Rechnungsnummer",
+  „Rechnungs-Nr." oder „Belegnummer". Den Firmennamen liest die App nicht
+  frei aus dem Text, sondern sucht darin nach Firmen, die sie schon kennt:
+  aus früheren E-Rechnungen und aus Bankumsätzen, bei denen der Verein
+  gezahlt hat. Der eigene Vereinsname zählt nicht. **Ist etwas mehrdeutig,
+  bleibt das Feld leer** – lieber leer als falsch.
+- **Woher die Kategorie kommt:** Am Feld steht die Herkunft. Zuerst zählt
+  eine **frühere Buchung** der letzten 24 Monate, an der ein Beleg derselben
+  Firma hängt („aus früherer Buchung"), dann **Bankumsätze**, mit denen der
+  Verein an diese Firma gezahlt hat („aus Bankumsätzen"), zuletzt eine
+  **Auto-Zuordnungsregel** auf den Zahlungspartner, deren Suchtext in der
+  Firma oder im Beleg vorkommt („aus Bankregel"; Regeln auf den
+  Verwendungszweck und Aufteilungsregeln zählen nicht). Vorgeschlagen werden
+  nur aktive Ausgabekonten; bei mehreren Treffern das häufigste Konto.
+- **Fotos und Scans bleiben leer:** Bilder und PDFs ohne Textebene liest die
+  App nicht (eine Texterkennung gibt es nicht); dann öffnet sich der Dialog
+  wie bisher leer mit der Datei in der Warteliste – ohne Fehlermeldung.
+  Ebenso, wenn sich eine Datei nicht lesen lässt.
+- **Gebucht wird nie automatisch.** Die Vorbelegung ist ein Vorschlag:
+  prüfen, bei Bedarf ändern, dann „Buchen". Wer den Dialog ohne eigene
+  Eingabe schließt, wird nicht nach dem Verwerfen gefragt. Liegt das
+  Belegdatum in einem gesperrten Zeitraum, greift beim Speichern die übliche
+  Prüfung.
+
+Die Vorbelegung gibt es nur über „Buchung anlegen" im Eingangskorb, also
+mit eingerichtetem Wächter-Ordner; im Buchungsdialog hochgeladene Belege
+werden nicht gelesen.
+
 Der **Büroklammer-Indikator** in der Buchungsliste zeigt sofort, ob und
 wie viele Belege vorliegen – fehlende Belege sind so auf einen Blick
 sichtbar (wichtig für Kapitel 9).

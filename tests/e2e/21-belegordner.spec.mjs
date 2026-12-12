@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { jpegPhoto, zugferdPdf } from './fixtures/eInvoice.mjs'
 import { api, BANK_ACCOUNT, BELEG_PNG, dav, findBooking, INCOME_ACCOUNT, neuAnlegen, openApp, openSettingsPage, pickNcSelectOption, skipBookingTour, switchTab, USERS, visibleSection } from './fixtures/nextcloud.mjs'
 
 // Der Wächter-Ordner für Belege: was in der Dateien-App abgelegt wird, meldet
@@ -389,6 +390,165 @@ test.describe('Wächter-Ordner für Belege', () => {
 		await page.keyboard.press('ArrowDown')
 		await expect(boxes.nth(1)).toBeFocused()
 		await expect(inbox.locator('.vbh-folder-item--previewed')).not.toContainText(firstName)
+	})
+
+	// „Buchung anlegen“ im Eingangskorb belegt den Dialog aus dem Beleg vor
+	// (Belegerkennung Stufe 1, ohne KI). Seriell: die zweite Rechnung derselben
+	// Firma braucht die Buchung der ersten. Eigene Dateinamen je Lauf, damit
+	// eine Wiederholung nicht auf schon verknüpfte Dateien trifft.
+	test.describe.serial('Buchung aus Beleg vorbelegen', () => {
+		const run = Date.now()
+		const SELLER = 'Muster Sport GmbH'
+		const marks = (dialog) => dialog.locator('[data-testid^="vbh-recognized-"]')
+		const recognized = (dialog, field) => dialog.getByTestId(`vbh-recognized-${field}`)
+
+		/** Legt eine Datei in den Wächter-Ordner, öffnet den Eingangskorb und liefert die Zeile der Datei. */
+		async function inboxRow(page, request, name, buffer, contentType) {
+			await dav.put(request, 'admin', `${FOLDER}/2026/${name}`, buffer, contentType)
+			// Die Übersicht holt beim Laden die Belegvorschläge und liest dabei neue
+			// Dateien in den Belegindex. Solange dieser Lauf die Datei liest, steht
+			// sein Platzhalter im Index, und ein Vorschlag aus genau diesem Moment
+			// bleibt leer. Deshalb erst klicken, wenn der Lauf durch ist.
+			const indexRuns = []
+			const track = (r) => { if (r.method() === 'GET' && r.url().includes('/api/attachments/suggestions')) { indexRuns.push(r.response()) } }
+			page.on('request', track)
+			await openApp(page, USERS.verwalter)
+			// Erst wenn die Konten da sind: sonst trägt die App das Standard-Geldkonto
+			// nach dem Öffnen nach, und Schließen fragt nach dem Verwerfen.
+			await expect(page.getByText('1000 Kasse').first()).toBeVisible()
+			await visibleSection(page).locator('.vbh-total--warn', { hasText: 'Noch keiner Buchung zugewiesen' }).getByRole('button', { name: 'Ansehen' }).click()
+			const inbox = page.getByRole('dialog', { name: 'Belege im Wächter-Ordner' })
+			await inbox.getByPlaceholder(/Dateiname, Ordner/).fill(name)
+			await Promise.all(indexRuns)
+			page.off('request', track)
+			return inbox.locator('li', { hasText: name })
+		}
+
+		/** Öffnet den Buchungsdialog über „Buchung anlegen“ an einer Datei des Eingangskorbs. */
+		async function createFromInbox(page, request, name, buffer, contentType = 'application/pdf') {
+			const row = await inboxRow(page, request, name, buffer, contentType)
+			await row.getByRole('button', { name: 'Buchung anlegen' }).click()
+			const dialog = page.getByRole('dialog', { name: 'Neue Buchung' })
+			await expect(dialog).toBeVisible()
+			await skipBookingTour(dialog)
+			return dialog
+		}
+
+		const amountInput = (dialog) => dialog.getByLabel(/^Betrag \(€\)/)
+		const dateInput = (dialog) => dialog.locator('input[type="date"]')
+		const descriptionInput = (dialog) => dialog.getByPlaceholder('z. B. Mitgliedsbeitrag Max Mustermann')
+		const documentRefInput = (dialog) => dialog.getByLabel(/^Beleg-Nr\./)
+		const categorySelect = (dialog) => dialog.locator('label', { hasText: 'Wofür?' })
+
+		test('vorbelegt aus E-Rechnung', async ({ page, request }) => {
+			const name = `muster-${run}-1.pdf`
+			const pdf = await zugferdPdf({ seller: SELLER, number: 'R-2026-4711', date: '2026-10-20' })
+			const dialog = await createFromInbox(page, request, name, pdf)
+
+			await expect(dialog.locator('.vbh-pending').getByText(name)).toBeVisible()
+			await expect(amountInput(dialog)).toHaveValue(/^119,00/)
+			await expect(dateInput(dialog)).toHaveValue('2026-10-20')
+			await expect(descriptionInput(dialog)).toHaveValue(`${SELLER} – R-2026-4711`)
+			await expect(documentRefInput(dialog)).toHaveValue('R-2026-4711')
+			for (const field of ['amount', 'date', 'description', 'documentRef']) {
+				await expect(recognized(dialog, field)).toBeVisible()
+			}
+			const info = dialog.getByTestId('vbh-recognized-info')
+			await expect(info).toContainText('E-Rechnung')
+			await expect(info).toContainText(/19\s*%/)
+			// Noch keine Historie: kein Kontovorschlag, die Kategorie ist leer.
+			await expect(recognized(dialog, 'categoryId')).toHaveCount(0)
+			await expect(recognized(dialog, 'source')).toHaveCount(0)
+			await expect(categorySelect(dialog).locator('.vs__selected')).toHaveCount(0)
+
+			// Geändert ist nicht mehr erkannt – nur dieses eine Feld verliert die Marke.
+			await amountInput(dialog).fill('120')
+			await amountInput(dialog).blur()
+			await expect(recognized(dialog, 'amount')).toHaveCount(0)
+			for (const field of ['date', 'description', 'documentRef']) {
+				await expect(recognized(dialog, field)).toBeVisible()
+			}
+
+			await pickNcSelectOption(dialog, '– Kategorie wählen –', 'Veranstaltungskosten')
+			await dialog.getByRole('button', { name: 'Buchen', exact: true }).click()
+			await expect(page.getByRole('dialog')).toBeHidden()
+
+			const file = (await api.attachmentInbox(request)).files.find((f) => f.name === name)
+			expect(file.journalIds).toHaveLength(1)
+			const entry = (await api.listJournal(request)).find((e) => e.journal.id === file.journalIds[0])
+			expect(entry.journal.description).toBe(`${SELLER} – R-2026-4711`)
+			expect(entry.journal.documentRef).toBe('R-2026-4711')
+			expect(entry.journal.date).toBe('2026-10-20')
+			const event = await api.accountByNumber(request, '5200')
+			expect(entry.lines.find((l) => l.accountId === event.id).debitCents).toBe(12000)
+			const attachments = await api.listAttachments(request, entry.journal.id)
+			expect(attachments.map((a) => a.fileId)).toEqual([file.fileId])
+		})
+
+		test('Konto aus früherer Buchung', async ({ page, request }) => {
+			const name = `muster-${run}-2.pdf`
+			const pdf = await zugferdPdf({ seller: SELLER, number: 'R-2026-4712', date: '2026-11-03' })
+			const dialog = await createFromInbox(page, request, name, pdf)
+
+			await expect(recognized(dialog, 'categoryId')).toBeVisible()
+			await expect(recognized(dialog, 'source')).toHaveText('aus früherer Buchung')
+			// Die vorgeschlagene Kategorie steht als gewählter Wert im Feld, nicht leer.
+			await expect(categorySelect(dialog).locator('.vs__selected')).toContainText('Veranstaltungskosten')
+			await expect(amountInput(dialog)).toHaveValue(/^119,00/)
+
+			// Ohne jede Eingabe speicherbar: die Vorbelegung ist ein gültiges Formular.
+			await dialog.getByRole('button', { name: 'Buchen', exact: true }).click()
+			await expect(page.getByRole('dialog')).toBeHidden()
+			const file = (await api.attachmentInbox(request)).files.find((f) => f.name === name)
+			expect(file.journalIds).toHaveLength(1)
+			const entry = (await api.listJournal(request)).find((e) => e.journal.id === file.journalIds[0])
+			const event = await api.accountByNumber(request, '5200')
+			expect(entry.lines.find((l) => l.accountId === event.id).debitCents).toBe(11900)
+		})
+
+		test('Foto bleibt leer', async ({ page, request }) => {
+			const name = `foto-${run}.jpg`
+			const dialog = await createFromInbox(page, request, name, await jpegPhoto(), 'image/jpeg')
+
+			await expect(dialog.locator('.vbh-pending').getByText(name)).toBeVisible()
+			await expect(marks(dialog)).toHaveCount(0)
+			await expect(amountInput(dialog)).toHaveValue('')
+			await expect(descriptionInput(dialog)).toHaveValue('')
+		})
+
+		test('kein Rest nach dem Schließen', async ({ page, request }) => {
+			const name = `muster-${run}-3.pdf`
+			const pdf = await zugferdPdf({ seller: SELLER, number: 'R-2026-4713', date: '2026-11-10' })
+			const dialog = await createFromInbox(page, request, name, pdf)
+			await expect(recognized(dialog, 'amount')).toBeVisible()
+			await expect(dialog.getByTestId('vbh-recognized-info')).toBeVisible()
+
+			// Vorbelegt ist nicht geändert: Schließen ohne eigene Eingabe fragt nicht nach.
+			await dialog.getByRole('button', { name: 'Abbrechen' }).click()
+			await expect(page.getByRole('dialog')).toHaveCount(0)
+			await expect(page.getByText('Änderungen verwerfen?')).toHaveCount(0)
+
+			await neuAnlegen(page)
+			const fresh = page.getByRole('dialog', { name: 'Neue Buchung' })
+			await expect(fresh).toBeVisible()
+			await expect(marks(fresh)).toHaveCount(0)
+			await expect(amountInput(fresh)).toHaveValue('')
+			await expect(descriptionInput(fresh)).toHaveValue('')
+		})
+
+		test('Doppelklick', async ({ page, request }) => {
+			const name = `muster-${run}-4.pdf`
+			const pdf = await zugferdPdf({ seller: SELLER, number: 'R-2026-4714', date: '2026-11-17' })
+			const row = await inboxRow(page, request, name, pdf, 'application/pdf')
+			await row.getByRole('button', { name: 'Buchung anlegen' }).dblclick()
+
+			const dialog = page.getByRole('dialog', { name: 'Neue Buchung' })
+			await expect(dialog).toBeVisible()
+			await expect(recognized(dialog, 'amount')).toBeVisible()
+			await expect(page.getByRole('dialog')).toHaveCount(1)
+			await expect(dialog.locator('.vbh-pending li')).toHaveCount(1)
+			await expect(dialog.locator('.vbh-pending li')).toContainText(name)
+		})
 	})
 
 	test('Upload landet im Jahresordner, Löschen lässt die Datei stehen', async ({ request }) => {

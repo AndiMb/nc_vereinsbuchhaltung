@@ -53,6 +53,19 @@ sonst `CHANGELOG.en.md`. Für deutschsprachige Konten (`de`, `de_DE`) erzeugt
   Ausgaben über die Geldkonten (Umbuchungen und die Eröffnungsbuchung zählen
   nicht), mit Filter auf ein Konto „Soll − Haben“ auf diesem Konto, mit
   „inkl. Unterkonten“ samt seinen Unterkonten (Kapitel 9.1 des Handbuchs).
+- **Buchung aus dem Beleg vorbelegen:** „Buchung anlegen“ im Eingangskorb
+  des Wächter-Ordners liest die Datei und öffnet die neue Ausgabe vorbelegt
+  mit Betrag, Belegdatum, Buchungstext („Firma – Rechnungsnummer“),
+  Beleg-Nr. und Kategorie – ohne KI. E-Rechnungen (ZUGFeRD/Factur-X) werden
+  vollständig gelesen, PDFs mit Textebene nur dort, wo ein Schlüsselwort wie
+  „Gesamtbetrag“ oder „Rechnungsnummer“ den Wert eindeutig macht; was
+  mehrdeutig ist, bleibt leer. Die Kategorie kommt aus früheren Buchungen
+  mit Beleg derselben Firma, aus Bankumsätzen an diese Firma oder aus einer
+  Auto-Zuordnungsregel auf den Zahlungspartner, mit Angabe der Herkunft.
+  Jedes vorbelegte Feld trägt die Marke „erkannt“, bis es geändert wird;
+  eine Infozeile nennt dazu Mehrwertsteuer je Satz und IBAN des
+  Rechnungsstellers. Fotos, Scans und PDFs ohne Textebene öffnen den Dialog
+  wie bisher leer. Gebucht wird nie automatisch (Kapitel 4.3 des Handbuchs).
 
 ## [0.59.0] – 2026-12-08
 

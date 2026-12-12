@@ -777,6 +777,57 @@ posting. A second tile warns when the file of a receipt was deleted in the
 Files app or moved out of the watch folder; back in the folder or restored
 from the trash, it is back.
 
+**Pre-filling a posting from the receipt:** "Create entry" in the inbox reads
+the file first and pre-fills the new posting with whatever can be read
+reliably – without any AI. The button briefly shows a spinner; the dialog
+opens as an **expense** with the file in the waiting list.
+
+- **What is pre-filled:** amount, receipt date, entry description
+  ("Company – invoice number", or just the one that is present), receipt no.
+  (the invoice number) and the category (in expert mode the expense account
+  on the debit side). The cash account stays the default cash account. If
+  the receipt date is missing, today's date stays as usual.
+- **"recognized" mark:** every pre-filled field carries it until you change
+  that field. Below the form an info line states what was read ("Recognized
+  from e-invoice" or "Recognized from the PDF text"), plus the VAT per rate
+  and the IBAN of the invoicing party where available. The line is for
+  information only: the gross amount is posted, the app does not post VAT.
+  If an e-invoice is in a currency other than the association's, the amount
+  stays empty and the info line states amount and currency for converting.
+- **E-invoices** (ZUGFeRD/Factur-X, i.e. a PDF with an embedded invoice) are
+  read completely and exactly. Credit notes and the association's own
+  outgoing invoices lying in the folder produce no pre-filling.
+- **PDFs with a text layer:** the amount only if it follows a word such as
+  "Gesamtbetrag", "Rechnungsbetrag", "Total", "Amount due" or "Grand
+  total"; the date after "Rechnungsdatum", "Invoice date" or "Date",
+  otherwise only if it is the only date in the text; the invoice number
+  after "Rechnungsnummer", "Invoice no." or "Invoice number". The app does
+  not read a company name freely from the text but searches it for
+  companies it already knows: from earlier e-invoices and from bank
+  transactions in which the association paid. The association's own name
+  does not count. **If anything is ambiguous, the field stays empty** –
+  better empty than wrong.
+- **Where the category comes from:** the field states its origin. First an
+  **earlier posting** of the last 24 months with a receipt from the same
+  company attached ("from an earlier booking"), then **bank transactions**
+  in which the association paid that company ("from bank transactions"),
+  finally an **auto-assignment rule** on the payee whose search text occurs
+  in the company or the receipt ("from a bank rule"; rules on the payment
+  reference and split rules do not count). Only active expense accounts are
+  suggested; with several hits, the most frequent account.
+- **Photos and scans stay empty:** the app does not read images or PDFs
+  without a text layer (there is no text recognition); the dialog then opens
+  empty as before with the file in the waiting list – without an error
+  message. The same applies if a file cannot be read.
+- **Nothing is ever posted automatically.** The pre-filling is a
+  suggestion: check it, change it if needed, then "Book". Closing the
+  dialog without any input of your own does not ask about discarding
+  changes. If the receipt date lies in a locked period, the usual check
+  applies on saving.
+
+Pre-filling is only available via "Create entry" in the inbox, i.e. with a
+watch folder set up; receipts uploaded in the posting dialog are not read.
+
 The **paperclip indicator** in the posting list immediately shows whether,
 and how many, receipts are present – missing receipts are thus visible at a
 glance (important for chapter 9).
