@@ -139,6 +139,24 @@ class BankTransactionMapper extends EncryptingMapper {
 	 * @return list<array{counterparty:string, contraAccountId:int, count:int}>
 	 */
 	public function counterpartyHistory(string $userId): array {
+		return $this->counterpartyHistoryRows($userId, false);
+	}
+
+	/**
+	 * Wie {@see counterpartyHistory()}, aber nur ausgehende Zahlungen
+	 * (`amount_cents < 0`): Grundlage der Belegvorbelegung, bei der Mitglieder,
+	 * die Beiträge zahlen, nicht als Lieferanten gelten dürfen.
+	 *
+	 * @return list<array{counterparty:string, contraAccountId:int, count:int}>
+	 */
+	public function outgoingCounterpartyHistory(string $userId): array {
+		return $this->counterpartyHistoryRows($userId, true);
+	}
+
+	/**
+	 * @return list<array{counterparty:string, contraAccountId:int, count:int}>
+	 */
+	private function counterpartyHistoryRows(string $userId, bool $outgoingOnly): array {
 		$qb = $this->db->getQueryBuilder();
 		$qb->select('counterparty', 'contra_account_id')
 			->selectAlias($qb->func()->count('*'), 'cnt')
@@ -148,6 +166,9 @@ class BankTransactionMapper extends EncryptingMapper {
 			->andWhere($qb->expr()->isNotNull('contra_account_id'))
 			->andWhere($qb->expr()->neq('counterparty', $qb->createNamedParameter('')))
 			->groupBy('counterparty', 'contra_account_id');
+		if ($outgoingOnly) {
+			$qb->andWhere($qb->expr()->lt('amount_cents', $qb->createNamedParameter(0, IQueryBuilder::PARAM_INT)));
+		}
 
 		$out = [];
 		$result = $qb->executeQuery();
