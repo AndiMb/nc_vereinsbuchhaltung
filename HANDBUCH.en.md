@@ -796,21 +796,27 @@ opens as an **expense** with the file in the waiting list.
   stays empty and the info line states amount and currency for converting.
   For e-invoices the currency is part of the invoice; for PDFs with a text
   layer a currency sign or code next to the total counts (such as "$",
-  "USD" or "CHF"); without one, the association's currency applies.
+  "USD" or "CHF"); without one, the association's currency applies. If the
+  currency there is one the app does not know, or a currency appears only
+  away from the amount, the amount stays empty.
 - **E-invoices** (ZUGFeRD/Factur-X, i.e. a PDF with an embedded invoice) are
   read completely and exactly. Credit notes and the association's own
   outgoing invoices lying in the folder produce no pre-filling.
 - **PDFs with a text layer:** the amount only if exactly one amount
   follows a word such as "Gesamtbetrag", "Rechnungsbetrag", "Total",
-  "Amount due" or "Grand total"; subtotals and net, tax or discount lines
-  do not count, a percentage in front does no harm. If several such lines
-  state different amounts (for example the total and the amount payable
-  after a cash discount or a deposit), the amount stays empty. The date
-  after "Rechnungsdatum", "Belegdatum" or "Invoice date", otherwise after a
-  plain "Datum" or "Date" (not a delivery, order or due date); if the text
-  contains no such word at all, a date counts only if it is the only one in
-  the text. The invoice number after "Rechnungsnummer", "Invoice no." or
-  "Invoice number", provided it contains a digit and is not a date. German
+  "Amount due" or "Grand total", with only words such as "gross" or "incl.
+  VAT" in between; subtotals and net, tax or discount lines do not count,
+  nor do lines such as "Total paid" or "Total weight 2.50 kg"; a percentage
+  in front does no harm. If several such lines state different amounts (for
+  example the total and the amount payable after a cash discount or a
+  deposit), the amount stays empty. The date after "Rechnungsdatum",
+  "Belegdatum" or "Invoice date" – if one of these is in the text, only it
+  counts –, otherwise after a "Datum" or "Date" standing on its own (not a
+  delivery, order or due date, not "Date of order"); if the text contains
+  no such word at all, a date counts only if it is the only one in the
+  text. The invoice number after "Rechnungsnummer", "Invoice no." or
+  "Invoice number", provided it contains a digit, is not a date and is not
+  another number such as "Customer no. 12345". German
   and English keywords are both recognised, whatever the language setting.
   The app does not read a company name freely from the text but searches it
   for companies it already knows: from earlier e-invoices and from bank
