@@ -35,6 +35,7 @@ use OCA\Vereinsbuchhaltung\Db\LineAllocationMapper;
 use OCA\Vereinsbuchhaltung\Db\MandateAmendmentMapper;
 use OCA\Vereinsbuchhaltung\Db\MandateMapper;
 use OCA\Vereinsbuchhaltung\Db\OpenItemMapper;
+use OCA\Vereinsbuchhaltung\Db\ProposalMapper;
 use OCA\Vereinsbuchhaltung\Db\ReimbursementEventMapper;
 use OCA\Vereinsbuchhaltung\Db\ReimbursementFileMapper;
 use OCA\Vereinsbuchhaltung\Db\ReimbursementMapper;
@@ -110,6 +111,8 @@ class ResetServiceTest extends TestCase {
 		'vbh_debit_items',
 		'vbh_debit_batches',
 		'vbh_open_items',
+		// Vorschläge anderer Apps (#321): zeigen auf Buchungssätze und Belege, die hier verschwinden.
+		'vbh_proposals',
 		'vbh_periods',
 		'vbh_invoices',
 		'vbh_invoice_lines',
@@ -368,6 +371,7 @@ class ResetServiceTest extends TestCase {
 			new DimensionMapper($this->db),
 			new DimensionDefaultMapper($this->db),
 			new AccountRequiredDimensionMapper($this->db),
+			$this->recordingService(ProposalMapper::class, 'deleteAllForUser', 'vbh_proposals'),
 		);
 	}
 
@@ -386,6 +390,13 @@ class ResetServiceTest extends TestCase {
 		$position = array_search($entry, $this->log, true);
 		$this->assertNotFalse($position, "Der Reset hat '$entry' nicht ausgeführt. Log: " . implode(', ', $this->log));
 		return (int)$position;
+	}
+
+	/** Vorschläge zeigen auf Buchungssätze (#321): sie gehen vor ihnen. */
+	public function testVorschlaegeGehenVorDenBuchungen(): void {
+		$this->service()->resetAll('admin');
+
+		$this->assertLessThan($this->position('DELETE vbh_journal'), $this->position('DELETE vbh_proposals'));
 	}
 
 	/** Das Herzstück des Tickets: Läufe, Posten, Rücklastschriften und Mahnstufen sind nach dem Reset weg. */

@@ -2396,6 +2396,7 @@ eingereicht haben (4.6) – sie gehören den Mitgliedern, nicht der Buchhaltung.
 Auch ausgestellte **Zuwendungsbestätigungen** (13.12) bleiben samt PDF: Ihr
 Doppel ist zehn Jahre aufzubewahren, und es enthält die bestätigten Zahlungen selbst.
 Die **Spenderzuordnungen** der Buchungen dagegen werden mit den Buchungen gelöscht.
+Auch die **Vorschläge aus anderen Apps** (4.1) werden gelöscht.
 Dasselbe gilt für die **Vorgaben je Dimension** (an Regeln, Rechnungspositionen und Beitragsgruppen)
 und die **Pflichtdimensionen** der Konten: Sie gehen mit den Dimensionen, auf die sie zeigen.
 Gleiches gilt für den Reset-Modus beim xbuc-Import. Beides ist

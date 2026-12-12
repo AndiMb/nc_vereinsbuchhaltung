@@ -12,6 +12,7 @@ use OCA\Vereinsbuchhaltung\Db\InvoicePayment;
 use OCA\Vereinsbuchhaltung\Db\InvoicePlan;
 use OCA\Vereinsbuchhaltung\Db\LineAllocation;
 use OCA\Vereinsbuchhaltung\Db\OpenItem;
+use OCA\Vereinsbuchhaltung\Db\Proposal;
 use OCP\AppFramework\Db\Entity;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -38,6 +39,7 @@ class EntityDefaultValueInsertTest extends TestCase {
 			'Zahlung ohne Betrag' => [InvoicePayment::class, 'amountCents', 0],
 			'Wiederkehrende Rechnung ohne Positionen' => [InvoicePlan::class, 'lines', '[]'],
 			'Kostenstellen-Anteil ohne Betrag' => [LineAllocation::class, 'amountCents', 0],
+			'Vorschlag offen' => [Proposal::class, 'status', 'open'],
 		];
 	}
 

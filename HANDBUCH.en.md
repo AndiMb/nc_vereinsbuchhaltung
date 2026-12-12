@@ -2328,7 +2328,7 @@ drafts** that members have not submitted yet (4.6) stay – they belong to the
 members, not to the bookkeeping. Issued **donation receipts** (13.12) stay as
 well, including their PDF: the duplicate must be kept for ten years and contains
 the confirmed payments itself. The **donor assignments** of the bookings, however,
-are deleted along with the bookings. So are the **defaults per dimension** (on rules,
+are deleted along with the bookings. **Proposals from other apps** (4.1) are deleted as well. So are the **defaults per dimension** (on rules,
 invoice lines and contribution groups) and the **required dimensions** of accounts.
 The same applies to
 reset mode during the xbuc import. Both are irreversible – so only after
