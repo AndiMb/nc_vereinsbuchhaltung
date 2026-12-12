@@ -20,19 +20,35 @@ class ReceiptIndexService {
 	public const REQUEST_MAX_SECONDS = 0.5;
 	public const JOB_MAX_FILES = 300;
 	public const JOB_MAX_SECONDS = 60.0;
+	/** So jung ist ein Platzhalter, solange ein anderer Lauf die Datei noch lesen kann (Zeitlimit des Lesers plus Puffer). */
+	public const PLACEHOLDER_FRESH_SECONDS = ReceiptReader::MAX_READ_SECONDS + 5;
+	/** So lange wartet ensure() höchstens auf einen fremden Lesevorgang. */
+	public const ENSURE_WAIT_SECONDS = 8.0;
+	/** Abstand, in dem ensure() währenddessen die Zeile neu liest. */
+	public const ENSURE_POLL_SECONDS = 0.25;
 
 	/** @var \Closure(): float */
 	private \Closure $clock;
 
-	/** @param ?\Closure(): float $clock Sekunden, für Tests; sonst microtime(true) */
+	/** @var \Closure(float): void */
+	private \Closure $sleep;
+
+	/**
+	 * @param ?\Closure(): float $clock Sekunden, für Tests; sonst microtime(true)
+	 * @param ?\Closure(float): void $sleep wartet die übergebenen Sekunden, für Tests; sonst usleep()
+	 */
 	public function __construct(
 		private ReceiptIndexMapper $mapper,
 		private ReceiptReader $reader,
 		private AttachmentWatchFolderService $watchFolder,
 		private ?LoggerInterface $logger = null,
 		?\Closure $clock = null,
+		?\Closure $sleep = null,
 	) {
 		$this->clock = $clock ?? static fn (): float => microtime(true);
+		$this->sleep = $sleep ?? static function (float $seconds): void {
+			usleep((int)round($seconds * 1_000_000));
+		};
 	}
 
 	/**
@@ -79,18 +95,55 @@ class ReceiptIndexService {
 	 * Liefert die Merkmale einer einzelnen Datei: aus dem Index, solange die Zeile
 	 * gültig ist, sonst frisch gelesen (mit Platzhalter vorab, wie in refresh()).
 	 *
+	 * Steht für die Datei ein Platzhalter (nur Dateiname, „unreadable“), gibt es
+	 * zwei Fälle: Ist er jünger als das Zeitlimit des Lesers, liest ein anderer
+	 * Lauf die Datei gerade (etwa die Belegvorschläge beim Laden der Übersicht)
+	 * – dann wartet ensure() bis ENSURE_WAIT_SECONDS auf dessen Ergebnis, statt
+	 * den Platzhalter als „nicht lesbar“ zu nehmen. Ist er älter, kann kein Lauf
+	 * mehr lesen: Der Prozess ist am Beleg gestorben (Zeitlimit, Speicher), und
+	 * der Platzhalter ist der Absturzschutz – er gilt, die Datei wird nicht noch
+	 * einmal geöffnet. Bleibt ein junger Platzhalter über die Wartezeit stehen,
+	 * gilt er ebenso. refresh() wartet nie.
+	 *
 	 * @param array{fileId:int, name:string, size:int, mtime:int, mime:string} $file
 	 */
 	public function ensure(array $file): ReceiptFacts {
 		$row = $this->mapper->find($file['fileId']);
-		if ($row !== null
-			&& $row['size'] === $file['size']
-			&& $row['mtime'] === $file['mtime']
-			&& $row['version'] === ReceiptReader::VERSION) {
+		$deadline = ($this->clock)() + self::ENSURE_WAIT_SECONDS;
+		while ($row !== null && $this->isForeignReadInProgress($row, $file) && ($this->clock)() < $deadline) {
+			($this->sleep)(self::ENSURE_POLL_SECONDS);
+			$row = $this->mapper->find($file['fileId']);
+		}
+		if ($row !== null && self::isValid($row, $file)) {
 			return $row['facts'];
 		}
 		// Bei einem überlappenden Lauf hat dieser bereits Platzhalter oder Ergebnis abgelegt.
 		return $this->store($file) ?? $this->mapper->find($file['fileId'])['facts'] ?? ReceiptReader::nameOnly($file['name']);
+	}
+
+	/**
+	 * @param array{size:int, mtime:int, version:int, indexedAt?:?int, facts: ReceiptFacts} $row
+	 * @param array{fileId:int, name:string, size:int, mtime:int, mime:string} $file
+	 */
+	private static function isValid(array $row, array $file): bool {
+		return $row['size'] === $file['size']
+			&& $row['mtime'] === $file['mtime']
+			&& $row['version'] === ReceiptReader::VERSION;
+	}
+
+	/**
+	 * Gültiger, junger Platzhalter: ein anderer Lauf liest die Datei gerade.
+	 *
+	 * @param array{size:int, mtime:int, version:int, indexedAt?:?int, facts: ReceiptFacts} $row
+	 * @param array{fileId:int, name:string, size:int, mtime:int, mime:string} $file
+	 */
+	private function isForeignReadInProgress(array $row, array $file): bool {
+		$indexedAt = $row['indexedAt'] ?? null;
+		return self::isValid($row, $file)
+			&& $row['facts']->source === ReceiptFacts::SOURCE_NAME
+			&& $row['facts']->status === ReceiptFacts::STATUS_UNREADABLE
+			&& $indexedAt !== null
+			&& ($this->clock)() - $indexedAt < self::PLACEHOLDER_FRESH_SECONDS;
 	}
 
 	/**

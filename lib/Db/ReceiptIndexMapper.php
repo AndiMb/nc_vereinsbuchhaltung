@@ -27,9 +27,9 @@ class ReceiptIndexMapper {
 	) {
 	}
 
-	private const COLUMNS = ['file_id', 'size', 'mtime', 'parser_version', 'source', 'status', 'refs', 'name_refs', 'amounts', 'dates', 'invoice_no', 'total_cents', 'issue_date', 'vendor'];
+	private const COLUMNS = ['file_id', 'size', 'mtime', 'parser_version', 'source', 'status', 'refs', 'name_refs', 'amounts', 'dates', 'invoice_no', 'total_cents', 'issue_date', 'vendor', 'indexed_at'];
 
-	/** @return array<int, array{size:int, mtime:int, version:int, facts: ReceiptFacts}> nach Datei-ID */
+	/** @return array<int, array{size:int, mtime:int, version:int, indexedAt:?int, facts: ReceiptFacts}> nach Datei-ID */
 	public function findAll(): array {
 		$qb = $this->db->getQueryBuilder();
 		$qb->select(...self::COLUMNS)
@@ -43,7 +43,7 @@ class ReceiptIndexMapper {
 		return $out;
 	}
 
-	/** @return ?array{size:int, mtime:int, version:int, facts: ReceiptFacts} */
+	/** @return ?array{size:int, mtime:int, version:int, indexedAt:?int, facts: ReceiptFacts} */
 	public function find(int $fileId): ?array {
 		$qb = $this->db->getQueryBuilder();
 		$qb->select(...self::COLUMNS)
@@ -57,13 +57,14 @@ class ReceiptIndexMapper {
 
 	/**
 	 * @param array<string, mixed> $row
-	 * @return array{size:int, mtime:int, version:int, facts: ReceiptFacts}
+	 * @return array{size:int, mtime:int, version:int, indexedAt:?int, facts: ReceiptFacts}
 	 */
 	private static function toEntry(array $row): array {
 		return [
 			'size' => (int)$row['size'],
 			'mtime' => (int)$row['mtime'],
 			'version' => (int)$row['parser_version'],
+			'indexedAt' => self::timestamp($row['indexed_at'] ?? null),
 			'facts' => ReceiptFacts::fromArray([
 				'source' => $row['source'],
 				'status' => $row['status'],
@@ -152,6 +153,18 @@ class ReceiptIndexMapper {
 			$qb->delete(self::TABLE)
 				->where($qb->expr()->in('file_id', $qb->createNamedParameter($chunk, IQueryBuilder::PARAM_INT_ARRAY)))
 				->executeStatement();
+		}
+	}
+
+	/** Zeitpunkt des Schreibens als Unix-Zeit; gespeichert wird in UTC (#263). */
+	private static function timestamp(mixed $value): ?int {
+		if (!is_string($value) || $value === '') {
+			return null;
+		}
+		try {
+			return (new \DateTimeImmutable($value, new \DateTimeZone('UTC')))->getTimestamp();
+		} catch (\Exception) {
+			return null;
 		}
 	}
 
