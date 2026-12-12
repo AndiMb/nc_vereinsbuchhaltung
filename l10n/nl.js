@@ -5280,5 +5280,15 @@ OC.L10N.register("vereinsbuchhaltung", {
 	"Ein Vorschlag wurde inzwischen geändert, gebucht oder zurückgezogen. Bitte neu laden.": "Een voorstel is intussen gewijzigd, geboekt of ingetrokken. Laad de pagina opnieuw.",
 	"Die Summe der Vorschläge entspricht nicht dem Betrag der Bankzeile.": "De som van de voorstellen komt niet overeen met het bedrag van de bankregel.",
 	"Vorschlag nicht gefunden": "Voorstel niet gevonden",
-	"Erwartet wird eine Zeichenkette.": "Verwacht wordt een tekenreeks."
+	"Erwartet wird eine Zeichenkette.": "Verwacht wordt een tekenreeks.",
+	"Der Vorschlag nennt das Konto {account}. Es passt nicht zur Art dieser Buchung – bitte eine Kategorie wählen oder im Expertenmodus buchen.": "Het voorstel noemt de rekening {account}. Die past niet bij het soort boeking – kies een categorie of boek in de expertmodus.",
+	"Vorschlag verwerfen": "Voorstel verwerpen",
+	"Den Vorschlag „{description}“ über {amount} verwerfen? Die liefernde App sieht ihn danach als verworfen.": "Het voorstel ‘{description}’ van {amount} verwerpen? De app die het heeft aangeleverd, ziet het daarna als verworpen.",
+	"Vorschlag verworfen.": "Voorstel verworpen.",
+	"Vorschlag konnte nicht verworfen werden": "Voorstel kon niet worden verworpen",
+	"Vorschläge aus anderen Apps": "Voorstellen uit andere apps",
+	"kein Konto vorgeschlagen": "geen rekening voorgesteld",
+	"Andere App": "Andere app",
+	"Datei öffnen": "Bestand openen",
+	"Aufteilung laut {source}": "Splitsing volgens {source}"
 }, "nplurals=2; plural=(n != 1);");

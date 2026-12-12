@@ -33,6 +33,29 @@ describe('matchProposals', () => {
 		expect(matchProposals(tx, [p(1, 124000, { date: '2027-01-10' })], acc)).not.toBeNull()
 		expect(matchProposals(tx, [p(1, 124000, { date: '2027-01-09' })], acc)).toBeNull()
 	})
+	it('7 Tage nach dem Buchungsdatum passt, 8 nicht', () => {
+		expect(matchProposals(tx, [p(1, 124000, { date: '2027-01-24' })], acc)).not.toBeNull()
+		expect(matchProposals(tx, [p(1, 124000, { date: '2027-01-25' })], acc)).toBeNull()
+	})
+	it('Fenster über Monats- und Jahresgrenze', () => {
+		expect(matchProposals({ ...tx, bookingDate: '2027-02-03' }, [p(1, 124000, { date: '2027-01-28' })], acc)).not.toBeNull()
+		expect(matchProposals({ ...tx, bookingDate: '2027-02-05' }, [p(1, 124000, { date: '2027-01-28' })], acc)).toBeNull()
+		expect(matchProposals({ ...tx, bookingDate: '2027-01-03' }, [p(1, 124000, { date: '2026-12-27' })], acc)).not.toBeNull()
+		expect(matchProposals({ ...tx, bookingDate: '2027-01-04' }, [p(1, 124000, { date: '2026-12-27' })], acc)).toBeNull()
+	})
+	it('ungültiges Vorschlagsdatum passt nie', () => {
+		const near = { ...tx, bookingDate: '2027-01-03' }
+		for (const date of ['abc', '17.01.2027', '2027-01', '2027-13-45', '2027-02-30', null, undefined, '']) {
+			expect(matchProposals(near, [p(1, 124000, { date })], acc)).toBeNull()
+		}
+	})
+	it('ungültiges Buchungsdatum passt nie', () => {
+		for (const bookingDate of ['abc', '17.01.2027', '2027-01', '2027-13-45', null]) {
+			expect(matchProposals({ ...tx, bookingDate }, [p(1, 124000, { date: '2027-01-01' })], acc)).toBeNull()
+		}
+	})
+	it('unbekanntes Konto', () => expect(matchProposals(tx, [p(1, 124000, { accountId: 999 })], acc)).toBeNull())
+	it('positive Bankzeile gegen negative Summe', () => expect(matchProposals(tx, [p(1, -124000)], acc)).toBeNull())
 	it('fehlendes, inaktives oder Bestandskonto', () => {
 		for (const accountId of [null, 49, 10]) { expect(matchProposals(tx, [p(1, 124000, { accountId })], acc)).toBeNull() }
 	})

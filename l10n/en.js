@@ -5280,5 +5280,15 @@ OC.L10N.register("vereinsbuchhaltung", {
 	"Ein Vorschlag wurde inzwischen geändert, gebucht oder zurückgezogen. Bitte neu laden.": "A proposal has been changed, booked or withdrawn in the meantime. Please reload.",
 	"Die Summe der Vorschläge entspricht nicht dem Betrag der Bankzeile.": "The sum of the proposals does not match the amount of the bank row.",
 	"Vorschlag nicht gefunden": "Proposal not found",
-	"Erwartet wird eine Zeichenkette.": "A string is expected."
+	"Erwartet wird eine Zeichenkette.": "A string is expected.",
+	"Der Vorschlag nennt das Konto {account}. Es passt nicht zur Art dieser Buchung – bitte eine Kategorie wählen oder im Expertenmodus buchen.": "The proposal names the account {account}. It does not match the type of this entry – please choose a category or book in expert mode.",
+	"Vorschlag verwerfen": "Discard proposal",
+	"Den Vorschlag „{description}“ über {amount} verwerfen? Die liefernde App sieht ihn danach als verworfen.": "Discard the proposal “{description}” for {amount}? The app that sent it will then see it as discarded.",
+	"Vorschlag verworfen.": "Proposal discarded.",
+	"Vorschlag konnte nicht verworfen werden": "Proposal could not be discarded",
+	"Vorschläge aus anderen Apps": "Proposals from other apps",
+	"kein Konto vorgeschlagen": "no account proposed",
+	"Andere App": "Other app",
+	"Datei öffnen": "Open file",
+	"Aufteilung laut {source}": "Split as proposed by {source}"
 }, "nplurals=2; plural=(n != 1);");

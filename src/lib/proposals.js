@@ -18,9 +18,20 @@ export const MAX_PROPOSAL_PARTS = 49
 
 const DAY_MS = 86400000
 
+/**
+ * Tagesnummer eines Kalenderdatums `YYYY-MM-DD`; NaN, wenn es keines ist
+ * (falsches Format oder ein Tag, den es nicht gibt, etwa 2027-02-30).
+ *
+ * @param {string} iso Datum
+ * @return {number}
+ */
 function dayNumber(iso) {
-	const [y, m, d] = String(iso || '').slice(0, 10).split('-').map(Number)
-	return Date.UTC(y, (m || 1) - 1, d || 1) / DAY_MS
+	const parts = /^(\d{4})-(\d{2})-(\d{2})$/.exec(typeof iso === 'string' ? iso : '')
+	if (!parts) { return NaN }
+	const [y, m, d] = parts.slice(1).map(Number)
+	const date = new Date(Date.UTC(y, m - 1, d))
+	if (date.getUTCFullYear() !== y || date.getUTCMonth() !== m - 1 || date.getUTCDate() !== d) { return NaN }
+	return date.getTime() / DAY_MS
 }
 
 const byDateThenId = (a, b) => dayNumber(a.date) - dayNumber(b.date) || a.id - b.id
@@ -65,11 +76,14 @@ function buildParts(sorted) {
 function fits(tx, candidate, accountsById) {
 	const sign = Math.sign(tx.amountCents)
 	const txDay = dayNumber(tx.bookingDate)
+	if (Number.isNaN(txDay)) { return false }
 	let sum = 0
 	const accountIds = new Set()
 	for (const proposal of candidate) {
 		if (Math.sign(proposal.amountCents) !== sign) { return false }
-		if (Math.abs(dayNumber(proposal.date) - txDay) > PROPOSAL_DATE_WINDOW_DAYS) { return false }
+		// Nicht „> Fenster“: ein ungültiges Datum ergibt NaN, und jeder
+		// Vergleich mit NaN ist falsch - es würde sonst immer passen.
+		if (!(Math.abs(dayNumber(proposal.date) - txDay) <= PROPOSAL_DATE_WINDOW_DAYS)) { return false }
 		const account = accountsById[proposal.accountId]
 		if (!account || !account.active || (account.type !== 'income' && account.type !== 'expense')) { return false }
 		accountIds.add(proposal.accountId)

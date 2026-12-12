@@ -171,6 +171,8 @@
 					:onAssign="startAssign"
 					:openSplitAssign="openSplitAssign"
 					:applySuggestion="applySuggestion"
+					:bookProposal="createBookingFromProposal"
+					:dismissProposal="dismissProposal"
 					:watchMode="watchMode"
 					:txPendingFiles="txPendingFiles"
 					:openFolderPickerForTx="openFolderPickerForTx"
@@ -535,6 +537,7 @@ import { createHeaderCollapse } from './lib/headerCollapse.js'
 import { parseDateParam } from './lib/journalDateFilter.js'
 import { createLatestRequest } from './lib/latestRequest.js'
 import { withPasswordConfirmation } from './lib/passwordGate.js'
+import { matchProposals, proposalAllocations, proposalBookingForm, proposalSuggestion } from './lib/proposals.js'
 import { linkFilesToBookings } from './lib/receiptBatch.js'
 import { prefillFromProposal } from './lib/receiptPrefill.js'
 import { bookingsContext, txContext } from './lib/receiptPreview.js'
@@ -834,6 +837,11 @@ export default {
 			// ins Formular übernommen hat, samt Infozeile (lib/receiptPrefill.js).
 			// Der Dialog markiert damit die erkannten Felder; null ohne Vorbelegung.
 			bookingPrefill: null,
+			// Buchungsvorschlag einer anderen App (#321), aus dem der offene
+			// Buchungsdialog vorbelegt wurde: saveBooking() schickt seine id mit,
+			// damit er beim Anlegen als gebucht gilt. Getrennt von bookingPrefill
+			// (Beleg-Erkennung) - dessen „erkannt“-Marken gelten hier nicht.
+			bookingProposal: null,
 			// Datei, deren Buchungsvorschlag gerade geholt wird - Ladezustand am
 			// Knopf und Sperre gegen einen zweiten Klick.
 			creatingFromFileId: null,
@@ -851,7 +859,9 @@ export default {
 			// Umsatz beim Zuordnen auf mehrere Gegenkonten aufteilen
 			// single: Zuordnung auf ein Konto mit Pflicht-Dimension (Issue #429) -
 			// derselbe Dialog mit genau einer Zeile über den ganzen Betrag.
-			splitAssign: { open: false, tx: null, parts: [], single: false },
+			// proposalIds: Vorschläge anderer Apps (#321), für die der Chip stand;
+			// sie gehen mit der Zuordnung an den Server.
+			splitAssign: { open: false, tx: null, parts: [], single: false, proposalIds: undefined },
 			singleAssignSaving: false,
 			// Belege, die beim Anlegen gesammelt und nach dem Speichern hochgeladen
 			// werden: File-Objekte aus dem Datei-Feld oder { kind: 'link', fileId,
@@ -1149,12 +1159,14 @@ export default {
 			return map
 		},
 
-		// Zuordnungs-Vorschlag je offener Bankbuchung (Regeln zuerst, dann Historie)
+		// Zuordnungs-Vorschlag je offener Bankbuchung: passende Buchungsvorschläge
+		// anderer Apps (#321) zuerst, dann Regeln, dann Historie
 		suggestionsById() {
 			const out = {}
 			for (const tx of this.transactions) {
 				if (tx.status === 'assigned') { continue }
-				const s = this.computeSuggestion(tx)
+				const match = matchProposals(tx, this.proposals, this.accountsById)
+				const s = match ? proposalSuggestion(match) : this.computeSuggestion(tx)
 				if (s) { out[tx.id] = s }
 			}
 			return out
@@ -2334,9 +2346,10 @@ export default {
 		 * @param {object} tx Bankbuchung
 		 * @param {number|string} value Gegenkonto, '' hebt die Zuordnung auf
 		 * @param {Array|undefined} allocations Verteilung aus einer Regel
+		 * @param {number[]|undefined} proposalIds Buchungsvorschläge (#321), für die der Chip stand
 		 * @return {Promise<boolean>|undefined}
 		 */
-		startAssign(tx, value, allocations = undefined) {
+		startAssign(tx, value, allocations = undefined, proposalIds = undefined) {
 			const accountId = value === '' ? null : Number(value)
 			const amount = Math.abs(tx.amountCents || 0) / 100
 			const ctx = {
@@ -2344,12 +2357,13 @@ export default {
 				valuesById: this.bookingCostCentersById,
 				requiredIdsOf: (id) => this.enforceableRequiredIds(id),
 			}
-			if (!needsAssignDialog(accountId, allocations, amount, ctx)) { return this.onAssign(tx, value, allocations) }
+			if (!needsAssignDialog(accountId, allocations, amount, ctx)) { return this.onAssign(tx, value, allocations, proposalIds) }
 			this.splitAssign = {
 				open: true,
 				single: true,
 				tx,
 				parts: [{ uid: newUid(), accountId, amount, allocations: allocations || [] }],
+				proposalIds,
 			}
 			return undefined
 		},
@@ -2363,8 +2377,14 @@ export default {
 			}
 		},
 
-		/** @return {Promise<boolean>} false, wenn die Zuordnung scheiterte (bereits gemeldet) */
-		async onAssign(tx, value, allocations = undefined) {
+		/**
+		 * @param {object} tx Bankbuchung
+		 * @param {number|string} value Gegenkonto, '' hebt die Zuordnung auf
+		 * @param {Array|undefined} allocations Verteilung
+		 * @param {number[]|undefined} proposalIds Buchungsvorschläge (#321), die diese Zuordnung erfüllt
+		 * @return {Promise<boolean>} false, wenn die Zuordnung scheiterte (bereits gemeldet)
+		 */
+		async onAssign(tx, value, allocations = undefined, proposalIds = undefined) {
 			const prevContra = tx.contraAccountId
 			const revision = this.attachmentsRevision
 			try {
@@ -2377,7 +2397,7 @@ export default {
 						showUndo(this.t('Zuordnung entfernt'), () => this.startAssign(tx, prevContra))
 					}
 				} else {
-					const { data } = await api.assignTransaction(tx.id, Number(value), allocations)
+					const { data } = await api.assignTransaction(tx.id, Number(value), allocations, proposalIds)
 					await this.linkTxPendingFiles(tx.id, data && data.journalId)
 				}
 				this.afterOwnJournalWrite(revision)
@@ -2388,6 +2408,10 @@ export default {
 				return true
 			} catch (e) {
 				showError(this.errMsg(e, this.t('Zuordnung fehlgeschlagen')))
+				// 409: der Stand auf dem Server ist ein anderer (etwa ein Vorschlag,
+				// der inzwischen gebucht, verworfen oder zurückgezogen ist) -
+				// Liste und Chips neu laden.
+				if (e?.response?.status === 409) { await this.loadTransactions(this.selectedPeriodId) }
 				return false
 			}
 		},
@@ -2429,26 +2453,28 @@ export default {
 		/**
 		 * @param {object} tx Bankbuchung
 		 * @param {Array<{accountId: number, amountCents: number, costCenterId: number|null}>|null} preset
-		 *        fertige Teile aus einer Aufteilungsregel (Issue #163); der Nutzer bestaetigt sie nur noch
+		 *        fertige Teile aus einer Aufteilungsregel (Issue #163) oder aus Buchungsvorschlägen
+		 *        anderer Apps (#321, dann mit costCenters je Teil); der Nutzer bestaetigt sie nur noch
+		 * @param {number[]|undefined} proposalIds Buchungsvorschläge (#321), für die der Chip stand
 		 */
-		openSplitAssign(tx, preset = null) {
+		openSplitAssign(tx, preset = null, proposalIds = undefined) {
 			if (preset) {
-				this.splitAssign = {
-					open: true,
-					tx,
-					parts: preset.map((p) => {
-						const amount = p.amountCents / 100
-						return {
-							uid: newUid(),
-							accountId: p.accountId,
-							amount,
-							// Kostenstelle des Anteils wie beim Import: der ganze Teil, nicht anwendbar heisst ohne.
-							...(this.costCentersEnabled
-								? { allocations: defaultAllocation(p.costCenterId, amount, this.accountsById[p.accountId], this.bookingCostCentersById, this.dimensionsById) }
-								: {}),
-						}
-					}),
-				}
+				const parts = preset.map((p) => {
+					const amount = p.amountCents / 100
+					const account = this.accountsById[p.accountId]
+					// Kostenstelle des Anteils wie beim Import: der ganze Teil, nicht anwendbar heisst ohne.
+					// Ein Teil aus Vorschlägen (#321) bringt seine Anteile je Kostenstelle mit.
+					const allocations = p.costCenters
+						? proposalAllocations(p.costCenters, account, this.bookingCostCentersById, this.dimensionsById)
+						: defaultAllocation(p.costCenterId, amount, account, this.bookingCostCentersById, this.dimensionsById)
+					return {
+						uid: newUid(),
+						accountId: p.accountId,
+						amount,
+						...(this.costCentersEnabled ? { allocations } : {}),
+					}
+				})
+				this.splitAssign = { open: true, tx, parts, proposalIds }
 				return
 			}
 			// Der Vorschlag (Regel/Verlauf) landet in der ersten Zeile: bei einer
@@ -2466,13 +2492,15 @@ export default {
 		},
 
 		closeSplitAssign() {
-			this.splitAssign = { open: false, tx: null, parts: [], single: false }
+			this.splitAssign = { open: false, tx: null, parts: [], single: false, proposalIds: undefined }
 		},
 
 		async saveSplitAssign() {
-			const { tx, parts, single } = this.splitAssign
+			// proposalIds bleiben, auch wenn Konten oder Beträge geändert wurden:
+			// der Kassierer hat die Buchung der Vorschläge bestätigt (#321).
+			const { tx, parts, single, proposalIds } = this.splitAssign
 			if (!tx) { return }
-			if (single) { await this.saveSingleAssign(tx, parts[0]); return }
+			if (single) { await this.saveSingleAssign(tx, parts[0], proposalIds); return }
 			const rows = parts.filter((p) => p.accountId || p.amount)
 			if (rows.length < 2) { showError(this.t('Eine Aufteilung braucht mindestens zwei Zeilen.')); return }
 			if (rows.some((p) => !p.accountId)) { showError(this.t('Jeder Zeile der Aufteilung fehlt noch ein Konto.')); return }
@@ -2499,7 +2527,7 @@ export default {
 					amount: Number(p.amount),
 					// Kostenstellen (Issue #7) nur bei eingeschaltetem Modul mitschicken.
 					...(this.costCentersEnabled ? { allocations: toPayload(p.allocations) } : {}),
-				})))
+				})), proposalIds)
 				showSuccess(this.t('Umsatz aufgeteilt zugeordnet.'))
 				this.closeSplitAssign()
 				await this.linkTxPendingFiles(tx.id, data && data.journalId)
@@ -2507,7 +2535,11 @@ export default {
 				// loadPeriods() muss mit: die Aufteilung legt Buchungen an, und
 				// periods[].bookings speist die "Erste Schritte"-Karte (Issue #60).
 				await Promise.all([this.loadTransactions(this.selectedPeriodId), this.loadBalances(), this.loadJournal(), this.loadSphereReport(), this.loadPeriods()])
-			} catch (e) { showError(this.errMsg(e, this.t('Zuordnung fehlgeschlagen'))) }
+			} catch (e) {
+				showError(this.errMsg(e, this.t('Zuordnung fehlgeschlagen')))
+				// 409 wie in onAssign(): anderer Stand auf dem Server, neu laden.
+				if (e?.response?.status === 409) { await this.loadTransactions(this.selectedPeriodId) }
+			}
 		},
 
 		/**
@@ -2517,8 +2549,9 @@ export default {
 		 *
 		 * @param {object} tx Bankbuchung
 		 * @param {{accountId: number|null, amount: number, allocations?: Array}} part die eine Zeile
+		 * @param {number[]|undefined} proposalIds Buchungsvorschläge (#321), für die der Chip stand
 		 */
-		async saveSingleAssign(tx, part) {
+		async saveSingleAssign(tx, part, proposalIds = undefined) {
 			if (!part?.accountId) { showError(this.t('Bitte ein Konto wählen.')); return }
 			const problem = this.costCentersEnabled ? allocationError(Number(part.amount), part.allocations, this.bookingCostCentersById) : null
 			if (problem) {
@@ -2532,7 +2565,7 @@ export default {
 			if (this.singleAssignSaving) { return }
 			this.singleAssignSaving = true
 			try {
-				const ok = await this.onAssign(tx, part.accountId, this.costCentersEnabled ? toPayload(part.allocations) : undefined)
+				const ok = await this.onAssign(tx, part.accountId, this.costCentersEnabled ? toPayload(part.allocations) : undefined, proposalIds)
 				if (ok) { this.closeSplitAssign() }
 			} finally {
 				this.singleAssignSaving = false
@@ -2590,6 +2623,21 @@ export default {
 		applySuggestion(tx) {
 			const s = this.suggestionsById[tx.id]
 			if (!s) { return }
+			// Buchungsvorschläge anderer Apps (#321): ihre IDs reisen mit der
+			// Zuordnung, damit die Vorschläge als gebucht gelten. Die Anteile je
+			// Kostenstelle kommen aus den Vorschlägen, nicht aus einer Regel.
+			if (s.proposalIds) {
+				if (s.splitParts) {
+					this.openSplitAssign(tx, s.splitParts, s.proposalIds)
+					return
+				}
+				const account = this.accountsById[s.accountId]
+				const allocations = this.costCentersEnabled
+					? proposalAllocations(s.costCenters, account, this.bookingCostCentersById, this.dimensionsById)
+					: undefined
+				this.startAssign(tx, s.accountId, allocations, s.proposalIds)
+				return
+			}
 			// Aufteilungsregel: den Aufteilen-Dialog vorbelegt oeffnen, gebucht
 			// wird erst nach Bestaetigung.
 			if (s.splitParts) {
@@ -2961,6 +3009,47 @@ export default {
 		 *
 		 * @param {object} item die Auslage aus ReimbursementsPanel
 		 */
+		/**
+		 * „Buchung anlegen“ an einem Buchungsvorschlag einer anderen App (#321):
+		 * der normale Buchungsdialog, vorbelegt mit Art, Betrag, Datum, Text,
+		 * Konto und Kostenstelle. Als gebucht gilt der Vorschlag erst, wenn
+		 * saveBooking() die Buchung mit seiner id angelegt hat; Abbrechen
+		 * ändert nichts am Server.
+		 *
+		 * @param {object} proposal Vorschlag aus dem Abschnitt in „Zuzuordnen“
+		 */
+		createBookingFromProposal(proposal) {
+			this.openNewBooking()
+			const valuesById = this.costCentersEnabled ? (this.bookingCostCentersById || {}) : {}
+			const { fields, accountMismatch } = proposalBookingForm(proposal, this.accountsById, this.defaultMoneyAccountId, valuesById, this.dimensionsById || {})
+			const { allocations, ...rest } = fields
+			Object.assign(this.bookingForm, rest)
+			if (allocations && this.costCentersEnabled) { this.bookingForm.allocations = allocations }
+			this.bookingProposal = proposal
+			if (accountMismatch && this.bookingMode === 'simple') {
+				showInfo(this.tRaw('Der Vorschlag nennt das Konto {account}. Es passt nicht zur Art dieser Buchung – bitte eine Kategorie wählen oder im Expertenmodus buchen.', { account: this.accountLabel(proposal.accountId) }))
+			}
+		},
+
+		/**
+		 * „Verwerfen“ an einem Buchungsvorschlag (#321), mit Rückfrage. Die
+		 * liefernde App sieht ihn danach als verworfen.
+		 *
+		 * @param {object} proposal Vorschlag aus dem Abschnitt in „Zuzuordnen“
+		 */
+		async dismissProposal(proposal) {
+			if (!await this.askConfirm(this.t('Vorschlag verwerfen'), this.tRaw('Den Vorschlag „{description}“ über {amount} verwerfen? Die liefernde App sieht ihn danach als verworfen.', { description: proposal.description || '', amount: formatMoney(proposal.amountCents / 100) }), this.t('Verwerfen'))) { return }
+			try {
+				await api.dismissProposal(proposal.id)
+				showSuccess(this.t('Vorschlag verworfen.'))
+			} catch (e) {
+				showError(this.errMsg(e, this.t('Vorschlag konnte nicht verworfen werden')))
+			}
+			// Auch nach einem Fehler: der Vorschlag kann inzwischen gebucht,
+			// verworfen oder zurückgezogen sein (409/404).
+			await this.loadTransactions(this.selectedPeriodId)
+		},
+
 		openBookingForReimbursement(item) {
 			this.openNewBooking()
 			const prefill = reimbursementBookingPrefill(item, clubToday())
@@ -2990,6 +3079,7 @@ export default {
 		openNewBooking() {
 			this.reimbursementPayment = null
 			this.bookingPrefill = null
+			this.bookingProposal = null
 			this.bookingAttachments = []
 			this.pendingFiles = []
 			this.bookingForm = this.emptyBookingForm()
@@ -3164,6 +3254,7 @@ export default {
 				return
 			}
 			this.bookingPrefill = null
+			this.bookingProposal = null
 			this.bookingForm = { ...this.emptyBookingForm(), id: r.id, entryNo: r.entryNo, date: r.date, documentRef: r.documentRef || '', amount: r.amount, debitAccountId: r.debitAccountId, creditAccountId: r.creditAccountId, description: r.description || '', updatedAt: r.updatedAt || null, comment: r.comment || '', originalComment: r.comment || '' }
 			if (r.isSplit) {
 				this.loadSplitIntoForm(r)
@@ -3216,7 +3307,7 @@ export default {
 			}
 		},
 
-		closeBooking() { this.reimbursementPayment = null; this.bookingPrefill = null; this.showBooking = false; this.bookingForceFolderPanel = false; this.bookingForm = this.emptyBookingForm(); this.bookingAttachments = []; this.pendingFiles = []; this.endTour() },
+		closeBooking() { this.reimbursementPayment = null; this.bookingPrefill = null; this.bookingProposal = null; this.showBooking = false; this.bookingForceFolderPanel = false; this.bookingForm = this.emptyBookingForm(); this.bookingAttachments = []; this.pendingFiles = []; this.endTour() },
 		/**
 		 * Prueft das Formular und baut die Nutzlast der zweizeiligen Buchung.
 		 *
@@ -3328,6 +3419,9 @@ export default {
 			this.bookingSaving = true
 			const revision = this.attachmentsRevision
 			let wrote = false
+			// Anlegen aus einem Buchungsvorschlag (#321): danach Vorschläge und
+			// Chips neu laden; ein 409 heißt dann, der Vorschlag ist nicht mehr offen.
+			const proposalCreate = !commentOnly && !f.id && !!this.bookingProposal
 			try {
 				if (commentOnly) {
 					await this.saveBookingComment(f.id, f.updatedAt)
@@ -3355,8 +3449,13 @@ export default {
 						return
 					}
 				} else {
-					const { data } = await api.createBooking(payload)
+					// Aus einem Buchungsvorschlag (#321): seine id geht mit, der
+					// Server markiert ihn in derselben Transaktion als gebucht.
+					const { data } = await api.createBooking(this.bookingProposal ? { ...payload, proposalId: this.bookingProposal.id } : payload)
 					wrote = true
+					// Ab hier gilt der Vorschlag als gebucht; ein weiterer Klick wird
+					// zum Bearbeiten (f.id) und darf die id nicht noch einmal schicken.
+					this.bookingProposal = null
 					// Ab hier existiert die Buchung: scheitert danach Kommentar oder
 					// Beleg-Upload, macht ein erneuter Klick daraus ein Bearbeiten
 					// statt einer zweiten Buchung.
@@ -3369,14 +3468,14 @@ export default {
 						// Dateien lassen sich im offenen Dialog erneut hochladen.
 						this.bookingForm = { ...f }
 						await this.loadAttachments(data.id)
-						await Promise.all([this.loadJournal(), this.loadBalances(), this.loadPeriods(), this.loadSphereReport(), this.reloadStatement()])
+						await Promise.all([this.loadJournal(), this.loadBalances(), this.loadPeriods(), this.loadSphereReport(), this.reloadStatement(), this.loadTransactions(this.selectedPeriodId)])
 						return
 					}
 					// Die Buchung steht: scheitert der Vermerk am Antrag, wird aus dem Anlegen das
 					// Bearbeiten dieser Buchung - ein weiterer Klick legt keine zweite an.
 					if (!await this.recordReimbursementPayout(f)) {
 						this.bookingForm = { ...f }
-						await Promise.all([this.loadJournal(), this.loadBalances(), this.loadPeriods(), this.loadSphereReport(), this.reloadStatement()])
+						await Promise.all([this.loadJournal(), this.loadBalances(), this.loadPeriods(), this.loadSphereReport(), this.reloadStatement(), this.loadTransactions(this.selectedPeriodId)])
 						return
 					}
 				}
@@ -3385,9 +3484,19 @@ export default {
 				// reloadStatement() muss mit: wird aus dem Kontoauszug heraus
 				// bearbeitet, stuenden Beschreibung, Gegenkonto und laufender
 				// Saldo dort sonst bis zum naechsten Kontowechsel veraltet da.
-				// Ohne offenen Auszug tut der Aufruf nichts.
-				await Promise.all([this.loadJournal(), this.loadBalances(), this.loadPeriods(), this.loadSphereReport(), this.reloadStatement()])
+				// Ohne offenen Auszug tut der Aufruf nichts. loadTransactions():
+				// nach dem Anlegen aus einem Vorschlag (#321) verschwindet er aus
+				// dem Abschnitt und aus den Chips.
+				await Promise.all([this.loadJournal(), this.loadBalances(), this.loadPeriods(), this.loadSphereReport(), this.reloadStatement(), ...(proposalCreate ? [this.loadTransactions(this.selectedPeriodId)] : [])])
 			} catch (e) {
+				if (e?.response?.status === 409 && proposalCreate && !wrote) {
+					// Der Vorschlag ist nicht mehr offen (inzwischen gebucht,
+					// verworfen oder zurückgezogen) - keine Buchung angelegt.
+					showError(this.errMsg(e, this.t('Buchung konnte nicht gespeichert werden')))
+					this.closeBooking()
+					await this.loadTransactions(this.selectedPeriodId)
+					return
+				}
 				if (e?.response?.status === 409) {
 					showError(this.t('Diese Buchung wurde zwischenzeitlich von einer anderen Person geändert. Die Ansicht wurde aktualisiert – bitte erneut bearbeiten.'))
 					this.closeBooking()
