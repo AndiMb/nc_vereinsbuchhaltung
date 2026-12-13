@@ -5334,5 +5334,11 @@ OC.L10N.register("vereinsbuchhaltung", {
 	"Zusätzlich Konten für Abteilungen, Übungsleiter, Sportstätten, Wettkämpfe und Sponsoring.": "Additional accounts for divisions, coaches, sports facilities, competitions and sponsoring.",
 	"Kontenrahmen aus Vorlage angelegt": "Chart of accounts created from template",
 	"Zusätzlich zum Standard-Kontenrahmen: {n} Konten": "In addition to the standard chart of accounts: {n} accounts",
-	"Ungültige Kontenrahmen-Vorlage.": "Invalid chart of accounts template."
+	"Ungültige Kontenrahmen-Vorlage.": "Invalid chart of accounts template.",
+	"Neu: Der Start-Assistent bietet Kontenrahmen-Vorlagen für Chor, Orchester und Sportverein; die Sphären der zusätzlichen Konten sind Vorschläge.": "New: The setup wizard offers chart of accounts templates for choirs, orchestras and sports clubs; the spheres of the additional accounts are suggestions.",
+	"Neu: „Buchung anlegen“ im Eingangskorb belegt Betrag, Datum, Text und Kategorie aus E-Rechnungen und Text-PDFs vor; gebucht wird erst nach Ihrer Bestätigung.": "New: \"Create entry\" in the inbox pre-fills amount, date, text and category from e-invoices and text PDFs; nothing is booked before you confirm.",
+	"Neu: Andere Nextcloud-Apps können Buchungsvorschläge liefern; sie erscheinen unter „Zuzuordnen“ und werden erst durch Sie gebucht oder verworfen.": "New: Other Nextcloud apps can deliver booking proposals; they appear under \"To assign\" and are only booked or discarded by you.",
+	"Neu: Beim Aufteilen eines Umsatzes darf dasselbe Konto in mehreren Zeilen stehen, etwa mit je einer eigenen Kostenstelle.": "New: When splitting a transaction the same account may appear in several rows, for instance each with its own cost centre.",
+	"Neu: Rechnungen und Mahnungen tragen in der Schweiz und in Liechtenstein den Zahlteil mit QR-Code; ein Rabattkonto und die Rechnungsnummer nach dem Leistungsjahr sind einstellbar.": "New: In Switzerland and Liechtenstein invoices and dunning letters carry the payment part with QR code; a discount account and invoice numbering by the year of the service can be configured.",
+	"Neu: Lastschriften von Konten außerhalb des EWR (etwa Schweiz) verlangen die BIC und tragen die Anschrift des Zahlers in der Einzugsdatei; fehlt etwas, meldet der Einzug einen Störfall.": "New: Direct debits from accounts outside the EEA (such as Switzerland) require the BIC and carry the payer’s address in the collection file; if something is missing, the collection reports an exception."
 }, "nplurals=2; plural=(n != 1);");

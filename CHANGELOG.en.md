@@ -22,6 +22,8 @@ German-speaking accounts (`de`, `de_DE`), `npm run build` generates
 
 ## [Unreleased]
 
+## [0.60.0] – 2026-12-13
+
 **New:**
 - **Chart of accounts templates per kind of club (#4):** anyone who picks "I'm starting fresh" in the setup wizard now chooses a template: *General (lean)* – the previous standard chart of accounts, preselected –, *Choir*, *Orchestra / band* or *Sports club*. Every template is the standard chart of accounts with unchanged numbers and names plus accounts for the kind of club, such as concert income, choir direction, sheet music and music licensing, instruments, or coaches, sports facilities and sponsoring; the wizard shows which ones as you select. The added accounts come with a suggested sphere for the club to check with its tax adviser. The choice is only offered at the very first setup; existing charts of accounts stay untouched (manual chapter 2.2).
 - **Booking proposals from other apps (#321):** Other Nextcloud apps can submit booking proposals through a versioned OCS interface (`/ocs/v2.php/apps/vereinsbuchhaltung/api/v1`, described in `docs/api/proposals.md`), for example a fee collection in several parts or a returned debit. The proposals appear in a section of their own under *To assign* (bookkeepers only): the bookkeeper creates a booking from one, dismisses it, or, when a bank row matches unambiguously, takes the chip "Split as proposed by …" and confirms the assignment themselves. A proposal never changes the cash balance, "open" totals or account reconciliation and is never booked automatically; removing the assignment or deleting the booking makes it open again (chapter 4.1 of the manual).

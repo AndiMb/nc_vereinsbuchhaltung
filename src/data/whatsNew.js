@@ -25,6 +25,18 @@ import { compareVersions, isNewerVersion } from '../lib/version.js'
 export function buildWhatsNewEntries() {
 	return [
 		{
+			version: '0.60.0',
+			roles: ['verwalter', 'buchhalter'],
+			items: [
+				t('Neu: Der Start-Assistent bietet Kontenrahmen-Vorlagen für Chor, Orchester und Sportverein; die Sphären der zusätzlichen Konten sind Vorschläge.'),
+				t('Neu: „Buchung anlegen“ im Eingangskorb belegt Betrag, Datum, Text und Kategorie aus E-Rechnungen und Text-PDFs vor; gebucht wird erst nach Ihrer Bestätigung.'),
+				t('Neu: Andere Nextcloud-Apps können Buchungsvorschläge liefern; sie erscheinen unter „Zuzuordnen“ und werden erst durch Sie gebucht oder verworfen.'),
+				t('Neu: Beim Aufteilen eines Umsatzes darf dasselbe Konto in mehreren Zeilen stehen, etwa mit je einer eigenen Kostenstelle.'),
+				t('Neu: Rechnungen und Mahnungen tragen in der Schweiz und in Liechtenstein den Zahlteil mit QR-Code; ein Rabattkonto und die Rechnungsnummer nach dem Leistungsjahr sind einstellbar.'),
+				t('Neu: Lastschriften von Konten außerhalb des EWR (etwa Schweiz) verlangen die BIC und tragen die Anschrift des Zahlers in der Einzugsdatei; fehlt etwas, meldet der Einzug einen Störfall.'),
+			],
+		},
+		{
 			version: '0.59.0',
 			roles: ['verwalter', 'buchhalter'],
 			items: [

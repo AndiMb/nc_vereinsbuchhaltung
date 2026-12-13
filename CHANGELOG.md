@@ -24,6 +24,8 @@ sonst `CHANGELOG.en.md`. Für deutschsprachige Konten (`de`, `de_DE`) erzeugt
 
 ## [Unreleased]
 
+## [0.60.0] – 2026-12-13
+
 **Neu:**
 - **Kontenrahmen-Vorlagen je Vereinsart (#4):** Wer im Start-Assistenten „Ich fange neu an" wählt, sucht jetzt eine Vorlage aus: *Allgemein (schlank)* – der bisherige Standard-Kontenrahmen, vorgewählt –, *Chor*, *Orchester / Musikverein* oder *Sportverein*. Jede Vorlage ist der Standard-Kontenrahmen mit unveränderten Nummern und Namen plus Konten für die Vereinsart, etwa Konzerteinnahmen, Chorleitung, Noten und GEMA, Instrumente oder Übungsleiter, Sportstätten und Sponsoring; der Assistent zeigt beim Auswählen, welche. Die Zusatzkonten bringen eine Sphäre als Vorschlag mit, die der Verein mit seiner Steuerberatung prüft. Die Wahl gibt es nur bei der allerersten Einrichtung, bestehende Kontenrahmen bleiben unberührt (Handbuch Kapitel 2.2).
 - **Buchungsvorschläge anderer Apps (#321):** Andere Nextcloud-Apps können über eine versionierte OCS-Schnittstelle (`/ocs/v2.php/apps/vereinsbuchhaltung/api/v1`, Beschreibung in `docs/api/proposals.md`) Buchungsvorschläge liefern, etwa einen Beitragseinzug in mehreren Teilen oder eine Rücklastschrift. Die Vorschläge stehen in einem eigenen Abschnitt unter *Zuzuordnen* (nur für Buchhalter): Der Buchhalter legt daraus eine Buchung an, verwirft sie oder übernimmt bei einer eindeutig passenden Bankzeile den Chip „Aufteilung laut …“ und bestätigt die Zuordnung selbst. Ein Vorschlag ändert nie Geldbestand, „offen“-Summen oder Kontoabstimmung und wird nie automatisch gebucht; hebt man die Zuordnung auf oder löscht die Buchung, ist er wieder offen (Kapitel 4.1 des Handbuchs).
