@@ -112,8 +112,9 @@ begrüßt Sie ein kleiner **Assistent** mit drei Wegen:
 
 - **„Ich habe Daten aus ‚zero Buchhaltung'"** → öffnet direkt den
   xbuc-Import (Kapitel 3.1).
-- **„Ich fange neu an"** → legt den erprobten Standard-Kontenrahmen an
-  (Kapitel 2.2, Weg B).
+- **„Ich fange neu an"** → fragt nach der Vereinsart (allgemein, Chor,
+  Orchester / Musikverein, Sportverein) und legt den passenden Kontenrahmen
+  an (Kapitel 2.2, Weg B).
 - **„Erst mit Beispieldaten ausprobieren"** → legt einen kompletten
   **Beispielverein** an: Konten, Buchungen, Belege, Planwerte. Alles lässt
   sich gefahrlos durchklicken. Solange die Beispieldaten aktiv sind, steht
@@ -165,6 +166,55 @@ Tab **Konten** → Button *Standard-Kontenrahmen anlegen* erzeugt einen
 erprobten Rahmen (Bank, Kasse, Mitgliedsbeiträge, Spenden, Versicherungen
 …). Einzelne Konten lassen sich anschließend anlegen, umbenennen oder
 verschieben (Über-/Unterkonten über das Feld „Übergeordnet").
+
+**Vorlage je Vereinsart:** Wer im Start-Assistenten (Kapitel 2.0) „Ich fange
+neu an" wählt, sucht vorher eine Vorlage aus: **Allgemein (schlank)** – das
+ist der Standard-Kontenrahmen und vorgewählt –, **Chor**, **Orchester /
+Musikverein** oder **Sportverein**. Jede Vorlage enthält den vollständigen
+Standard-Kontenrahmen mit denselben Nummern und Namen und fügt nur Konten
+hinzu; welche, zeigt der Assistent beim Auswählen. Die Zusatzkonten stehen
+in der Kategorie „Einnahmen" bzw. „Ausgaben" und bringen eine Sphäre mit
+(I = ideeller Bereich, Z = Zweckbetrieb, W = wirtschaftlicher
+Geschäftsbetrieb, Kapitel 5.6):
+
+| Nr. | Chor | Orchester / Musikverein | Sportverein |
+|---|---|---|---|
+| 4010 | | | Aufnahmegebühren (I) |
+| 4020 | | | Abteilungs- / Kursbeiträge (I) |
+| 4310 | Konzerteinnahmen / Eintrittsgelder (Z) | Konzerteinnahmen / Eintrittsgelder (Z) | Eintrittsgelder Sportveranstaltungen (Z) |
+| 4320 | Auftrittshonorare (Z) | Auftrittshonorare (Z) | |
+| 4330 | | | Start- / Meldegelder (Einnahmen) (Z) |
+| 4400 | Bewirtungserlöse (W) | Bewirtungserlöse (W) | Bewirtungserlöse (W) |
+| 4410 | | | Werbung / Sponsoring (W) |
+| 4500 | | Ausbildungsbeiträge / Unterricht (Z) | |
+| 5020 | | | Platz- / Hallenkosten (Z) |
+| 5030 | | | Pflege der Sportanlage (Z) |
+| 5110 | Verbandsbeiträge (I) | Verbandsbeiträge (I) | Verbandsabgaben (I) |
+| 5210 | Chorfahrten / Reisekosten (I) | Konzertreisen / Fahrtkosten (I) | Fahrtkosten Wettkämpfe (Z) |
+| 5220 | | | Start- / Meldegelder (Z) |
+| 5500 | Chorleitung / Honorare (I) | Dirigent / Honorare (I) | Übungsleiter / Trainer (Z) |
+| 5510 | Stimmbildung / Fortbildung (I) | Ausbilder / Jugendausbildung (Z) | Aus- und Fortbildung / Lizenzen (I) |
+| 5520 | | | Schiedsrichter (Z) |
+| 5600 | Noten / Notenmaterial (I) | Noten / Notenmaterial (I) | Sportgeräte / Material (Z) |
+| 5610 | GEMA / Lizenzen (Z) | GEMA / Lizenzen (Z) | Sportkleidung / Trikots (Z) |
+| 5620 | | Instrumente: Anschaffung (I) | |
+| 5630 | | Instrumente: Reparatur und Pflege (I) | |
+| 5700 | Chorkleidung (I) | Uniformen / Trachten (I) | |
+| 5800 | Wareneinkauf Bewirtung (W) | Wareneinkauf Bewirtung (W) | Wareneinkauf Bewirtung (W) |
+
+Die Vorlage gibt es **nur bei der allerersten Einrichtung**, solange noch
+kein Konto existiert; ein bestehender Kontenrahmen bleibt unberührt. Danach
+sind alle Konten gewöhnliche Konten: umbenennen, ergänzen, stilllegen (Schalter
+„Konto aktiv") oder – solange nichts darauf gebucht ist – löschen. Die
+Kontonamen werden wie alle Kontonamen so gespeichert, wie sie angelegt wurden,
+und nicht übersetzt.
+
+> **Sphären sind Vorschläge, keine Steuerberatung:** Die vorbelegten Sphären
+> sind für die meisten Vereine dieser Art sinnvoll, aber nicht für jeden
+> richtig – ob etwa Konzerteinnahmen zum Zweckbetrieb oder zum
+> wirtschaftlichen Geschäftsbetrieb gehören, hängt von der Satzung und den
+> Umständen ab. Prüfen Sie die Zuordnung mit Ihrer Steuerberatung und ändern
+> Sie sie bei Bedarf im Konto-Dialog (Kapitel 5.6).
 
 Jedes Konto hat:
 - eine **Nummer** (frei, z. B. 1200),

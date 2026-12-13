@@ -108,7 +108,8 @@ small **wizard** greets you with three options:
 
 - **"I have data from 'zero Buchhaltung'"** → opens the xbuc import
   directly (chapter 3.1).
-- **"I'm starting fresh"** → creates the proven standard chart of accounts
+- **"I'm starting fresh"** → asks for the kind of club (general, choir,
+  orchestra / band, sports club) and creates the matching chart of accounts
   (chapter 2.2, path B).
 - **"Try it out with sample data first"** → creates a complete **sample
   club**: accounts, postings, receipts, plan figures. Everything can be
@@ -160,6 +161,56 @@ chapter 3.1 for details.
 proven chart (bank, cash, membership fees, donations, insurance …).
 Individual accounts can then be created, renamed or moved (parent/child
 accounts via the "Parent" field).
+
+**Template per kind of club:** Anyone who picks "I'm starting fresh" in the
+setup wizard (chapter 2.0) first chooses a template: **General (lean)** –
+the standard chart of accounts, preselected –, **Choir**, **Orchestra /
+band** or **Sports club**. Every template contains the complete standard
+chart of accounts with the same numbers and names and only adds accounts;
+the wizard shows which ones as you select a template. The added accounts sit
+in the category "Einnahmen" (income) or "Ausgaben" (expenses) and come with
+a sphere (I = ideational sphere, Z = purpose-related business, W =
+commercial business, chapter 5.6). The account names are German,
+as in the club's book:
+
+| No. | Choir | Orchestra / band | Sports club |
+|---|---|---|---|
+| 4010 | | | Aufnahmegebühren – admission fees (I) |
+| 4020 | | | Abteilungs- / Kursbeiträge – division / course fees (I) |
+| 4310 | Konzerteinnahmen / Eintrittsgelder – concert income / tickets (Z) | Konzerteinnahmen / Eintrittsgelder – concert income / tickets (Z) | Eintrittsgelder Sportveranstaltungen – tickets for sports events (Z) |
+| 4320 | Auftrittshonorare – performance fees (Z) | Auftrittshonorare – performance fees (Z) | |
+| 4330 | | | Start- / Meldegelder (Einnahmen) – entry fees received (Z) |
+| 4400 | Bewirtungserlöse – catering income (W) | Bewirtungserlöse – catering income (W) | Bewirtungserlöse – catering income (W) |
+| 4410 | | | Werbung / Sponsoring – advertising / sponsoring (W) |
+| 4500 | | Ausbildungsbeiträge / Unterricht – tuition fees (Z) | |
+| 5020 | | | Platz- / Hallenkosten – pitch / hall costs (Z) |
+| 5030 | | | Pflege der Sportanlage – facility upkeep (Z) |
+| 5110 | Verbandsbeiträge – association fees (I) | Verbandsbeiträge – association fees (I) | Verbandsabgaben – association levies (I) |
+| 5210 | Chorfahrten / Reisekosten – choir trips / travel (I) | Konzertreisen / Fahrtkosten – concert tours / travel (I) | Fahrtkosten Wettkämpfe – travel to competitions (Z) |
+| 5220 | | | Start- / Meldegelder – entry fees paid (Z) |
+| 5500 | Chorleitung / Honorare – choir director / fees (I) | Dirigent / Honorare – conductor / fees (I) | Übungsleiter / Trainer – coaches (Z) |
+| 5510 | Stimmbildung / Fortbildung – voice training / further training (I) | Ausbilder / Jugendausbildung – instructors / youth training (Z) | Aus- und Fortbildung / Lizenzen – training / licences (I) |
+| 5520 | | | Schiedsrichter – referees (Z) |
+| 5600 | Noten / Notenmaterial – sheet music (I) | Noten / Notenmaterial – sheet music (I) | Sportgeräte / Material – sports equipment (Z) |
+| 5610 | GEMA / Lizenzen – music licensing (Z) | GEMA / Lizenzen – music licensing (Z) | Sportkleidung / Trikots – sportswear / jerseys (Z) |
+| 5620 | | Instrumente: Anschaffung – instrument purchases (I) | |
+| 5630 | | Instrumente: Reparatur und Pflege – instrument repair and care (I) | |
+| 5700 | Chorkleidung – choir outfits (I) | Uniformen / Trachten – uniforms / costumes (I) | |
+| 5800 | Wareneinkauf Bewirtung – catering supplies (W) | Wareneinkauf Bewirtung – catering supplies (W) | Wareneinkauf Bewirtung – catering supplies (W) |
+
+The template is **only available at the very first setup**, as long as no
+account exists yet; an existing chart of accounts stays untouched.
+Afterwards all accounts are ordinary accounts: rename, add, deactivate
+(switch "Account active") or – as long as nothing is posted to them –
+delete. Like all account names, the names are stored as created and are not
+translated.
+
+> **Spheres are suggestions, not tax advice:** The preset spheres make sense
+> for most clubs of this kind, but are not right for every club – whether
+> concert income, for example, belongs to the purpose-related business or to
+> the commercial business depends on the statutes and the
+> circumstances. Check the assignment with your tax adviser and change it in
+> the account dialog if needed (chapter 5.6).
 
 Every account has:
 - a **number** (free-form, e.g. 1200),
