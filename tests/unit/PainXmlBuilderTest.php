@@ -292,6 +292,136 @@ class PainXmlBuilderTest extends TestCase {
 		$this->assertSame(0, $xpath->query('//p:DrctDbtTxInf/p:DrctDbtTx/p:MndtRltdInf/p:AmdmntInfDtls/p:OrgnlDbtrAgt')->length);
 	}
 
+	// --- Konten außerhalb des EWR (Issue #407) ---------------------------------------
+
+	/**
+	 * Die Zeilen, aus denen `tests/fixtures/pain008-ewr.xml` mit dem Erzeuger
+	 * VOR Issue #407 entstanden ist: drei EWR-Konten (Deutschland ohne BIC,
+	 * Österreich mit BIC und Kontowechsel, Norwegen als EWR-Land außerhalb der EU).
+	 *
+	 * @return list<array<string, mixed>>
+	 */
+	private function eeaFixtureRows(): array {
+		return [
+			$this->row(['debtorName' => 'Katrin Brunner']),
+			$this->row([
+				'endToEndId' => 'E2E-20260812-101500-11223344', 'amountCents' => 1075, 'mandateReference' => 'M20260812-D4E5F6',
+				'signedDate' => '2025-03-01', 'debtorIban' => 'AT611904300234573201', 'debtorBic' => 'BKAUATWW', 'debtorName' => 'Jürgen Groß',
+				'remittanceInfo' => 'Beitrag 2026', 'amendmentIndicator' => true, 'originalDebtorAccount' => 'SMNDA',
+			]),
+			$this->row([
+				'endToEndId' => 'E2E-20260812-101500-55667788', 'amountCents' => 900, 'mandateReference' => 'M20260812-G7H8I9',
+				'signedDate' => '2024-06-30', 'debtorIban' => 'NO9386011117947', 'debtorName' => 'Ola Nordmann', 'remittanceInfo' => 'Beitrag 2026',
+			]),
+		];
+	}
+
+	private function fixtureCreditor(): SepaCreditor {
+		return new SepaCreditor('MSG-20260812-101500-A1B2C3D4', '2026-09-01', 'DE98ZZZ09999999999', 'Grün-Weiß Waldbach e. V.', 'DE12500105170648489890', null, '2026-08-12T10:15:00');
+	}
+
+	/** Die Vorlage, unabhängig davon, ob git sie mit CRLF ausgecheckt hat. */
+	private function eeaFixture(): string {
+		return str_replace("\r\n", "\n", (string)file_get_contents(__DIR__ . '/../fixtures/pain008-ewr.xml'));
+	}
+
+	/** Für Konten im EWR ändert Issue #407 kein einziges Byte der Datei. */
+	public function testEwrDateiIstByteGleichZurVorlage(): void {
+		$xml = (new PainXmlBuilder())->build($this->fixtureCreditor(), $this->eeaFixtureRows());
+		$this->assertSame($this->eeaFixture(), $xml);
+	}
+
+	/** Auch eine mitgegebene Anschrift bleibt bei EWR-Konten draußen. */
+	public function testEwrDateiBleibtMitAnschriftByteGleich(): void {
+		$rows = array_map(fn (array $row): array => $row + ['debtorAddress' => $this->address()], $this->eeaFixtureRows());
+		$xml = (new PainXmlBuilder())->build($this->fixtureCreditor(), $rows);
+		$this->assertSame($this->eeaFixture(), $xml);
+	}
+
+	/**
+	 * @param array<string, ?string> $overrides
+	 * @return array{street: ?string, postalCode: ?string, city: ?string, country: ?string}
+	 */
+	private function address(array $overrides = []): array {
+		/** @var array{street: ?string, postalCode: ?string, city: ?string, country: ?string} */
+		return array_merge(['street' => 'Bahnhofstrasse 12', 'postalCode' => '8001', 'city' => 'Zürich', 'country' => 'CH'], $overrides);
+	}
+
+	public function testAusserhalbDesEwrStehenAnschriftUndBicInDerDatei(): void {
+		$xml = (new PainXmlBuilder())->build($this->creditor(), [$this->row([
+			'debtorIban' => 'CH9300762011623852957',
+			'debtorBic' => 'UBSWCHZH80A',
+			'debtorAddress' => $this->address(),
+		])]);
+		$this->assertSchemaValid($xml);
+
+		$xpath = $this->xpath($xml);
+		$this->assertSame('UBSWCHZH80A', $xpath->query('//p:DrctDbtTxInf/p:DbtrAgt/p:FinInstnId/p:BIC')->item(0)->textContent);
+		$this->assertSame(0, $xpath->query('//p:DrctDbtTxInf/p:DbtrAgt/p:FinInstnId/p:Othr')->length);
+		// Schema-Reihenfolge: Nm vor PstlAdr, darin Ctry vor den AdrLines.
+		$dbtr = array_map(static fn (\DOMNode $n): string => $n->localName, iterator_to_array($xpath->query('//p:DrctDbtTxInf/p:Dbtr/*')));
+		$this->assertSame(['Nm', 'PstlAdr'], $dbtr);
+		$address = array_map(static fn (\DOMNode $n): string => $n->localName . '=' . $n->textContent, iterator_to_array($xpath->query('//p:DrctDbtTxInf/p:Dbtr/p:PstlAdr/*')));
+		$this->assertSame(['Ctry=CH', 'AdrLine=Bahnhofstrasse 12', 'AdrLine=8001 Zuerich'], $address);
+	}
+
+	/** Die Datei erfindet keine BIC: ohne BIC bleibt NOTPROVIDED, den Störfall meldet der Lauf. */
+	public function testAusserhalbDesEwrOhneBicBleibtNotprovided(): void {
+		$xml = (new PainXmlBuilder())->build($this->creditor(), [$this->row([
+			'debtorIban' => 'GB29NWBK60161331926819',
+			'debtorAddress' => $this->address(['country' => 'GB', 'street' => '1 High Street', 'postalCode' => 'SW1A 1AA', 'city' => 'London']),
+		])]);
+		$this->assertSchemaValid($xml);
+		$xpath = $this->xpath($xml);
+		$this->assertSame('NOTPROVIDED', $xpath->query('//p:DrctDbtTxInf/p:DbtrAgt/p:FinInstnId/p:Othr/p:Id')->item(0)->textContent);
+		$this->assertSame('GB', $xpath->query('//p:Dbtr/p:PstlAdr/p:Ctry')->item(0)->textContent);
+	}
+
+	/** Max70Text und SEPA-Zeichensatz gelten auch für die Anschrift. */
+	public function testUeberlangeAnschriftWirdBereinigtUndGekuerzt(): void {
+		$xml = (new PainXmlBuilder())->build($this->creditor(), [$this->row([
+			'debtorIban' => 'CH9300762011623852957',
+			'debtorBic' => 'UBSWCHZH80A',
+			'debtorAddress' => $this->address([
+				'street' => 'Ölmühle <b>&</b> ' . str_repeat('Lange Strasse ', 10) . '7',
+				'city' => str_repeat('Zürich-Höngg ', 10),
+			]),
+		])]);
+		$this->assertSchemaValid($xml);
+
+		$lines = array_map(static fn (\DOMNode $n): string => $n->textContent, iterator_to_array($this->xpath($xml)->query('//p:Dbtr/p:PstlAdr/p:AdrLine')));
+		$this->assertCount(2, $lines);
+		$this->assertStringStartsWith('Oelmuehle b + /b Lange Strasse', $lines[0]);
+		$this->assertSame(70, mb_strlen($lines[0]));
+		$this->assertStringStartsWith('8001 Zuerich-Hoengg', $lines[1]);
+		$this->assertLessThanOrEqual(70, mb_strlen($lines[1]));
+	}
+
+	/**
+	 * Eine unvollständige Anschrift wird geschrieben, soweit sie da ist – ein
+	 * Land wird nie geraten (auch nicht aus der IBAN), ein unbrauchbarer
+	 * Ländereintrag bleibt weg. Ganz ohne Angaben entfällt PstlAdr.
+	 */
+	public function testUnvollstaendigeAnschriftOhneGeratenesLand(): void {
+		$xml = (new PainXmlBuilder())->build($this->creditor(), [
+			$this->row(['debtorIban' => 'CH9300762011623852957', 'debtorAddress' => $this->address(['country' => null])]),
+			$this->row(['endToEndId' => 'E2E-2', 'debtorIban' => 'CH9300762011623852957', 'debtorAddress' => $this->address(['country' => 'Schweiz', 'street' => null])]),
+			$this->row(['endToEndId' => 'E2E-3', 'debtorIban' => 'CH9300762011623852957', 'debtorAddress' => ['street' => ' ', 'postalCode' => null, 'city' => '', 'country' => null]]),
+			$this->row(['endToEndId' => 'E2E-4', 'debtorIban' => 'CH9300762011623852957', 'debtorAddress' => null]),
+		]);
+		$this->assertSchemaValid($xml);
+
+		$xpath = $this->xpath($xml);
+		$addressOf = static fn (int $tx): array => array_map(
+			static fn (\DOMNode $n): string => $n->localName . '=' . $n->textContent,
+			iterator_to_array($xpath->query("//p:DrctDbtTxInf[$tx]/p:Dbtr/p:PstlAdr/*")),
+		);
+		$this->assertSame(['AdrLine=Bahnhofstrasse 12', 'AdrLine=8001 Zuerich'], $addressOf(1));
+		$this->assertSame(['AdrLine=8001 Zuerich'], $addressOf(2));
+		$this->assertSame(0, $xpath->query('//p:DrctDbtTxInf[3]/p:Dbtr/p:PstlAdr')->length);
+		$this->assertSame(0, $xpath->query('//p:DrctDbtTxInf[4]/p:Dbtr/p:PstlAdr')->length);
+	}
+
 	/** Ohne Amendment-Kennzeichen darf AmdmntInd/AmdmntInfDtls gar nicht erst auftauchen (minOccurs="0" im Schema). */
 	public function testOhneAmendmentFehltAmdmntIndVollstaendig(): void {
 		$xml = (new PainXmlBuilder())->build($this->creditor(), [$this->row()]);
