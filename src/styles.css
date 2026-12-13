@@ -445,6 +445,36 @@ span.vbh-attachment-name.vbh-attachment-name { font-size: 0.9em; color: var(--co
 
 .vbh-wizard-skip.vbh-wizard-skip { background: none; border: none; color: var(--color-text-maxcontrast); cursor: pointer; text-decoration: underline; padding: 0; font-size: 0.9em; }
 
+/* Kontenrahmen-Vorlage wählen (Issue #4): dieselben Karten wie die Startwege,
+   als Radiogruppe mit Radio links und Text rechts. */
+.vbh-wizard-templates.vbh-wizard-templates { display: flex; flex-direction: column; gap: 8px; margin: 16px 0 12px; padding: 0; border: none; }
+
+.vbh-wizard-template.vbh-wizard-template { flex-direction: row; gap: 12px; padding: 12px 16px; }
+
+.vbh-wizard-template--selected.vbh-wizard-template--selected { border-color: var(--color-primary-element); box-shadow: 0 0 0 1px var(--color-primary-element); }
+
+.vbh-wizard-template.vbh-wizard-template:focus-within { outline: 2px solid var(--color-primary-element); outline-offset: 2px; }
+
+/* Nextclouds Eingabefeld-Stil gibt jedem input eine klickbare Mindesthöhe
+   samt Hintergrund – am Radio stünde er als helles Oval hinter dem Kreis. */
+.vbh-wizard-template__radio.vbh-wizard-template__radio { flex: none; width: 16px; height: 16px; min-height: 0; margin: 4px 0 0; padding: 0; accent-color: var(--color-primary-element); cursor: pointer; }
+
+.vbh-wizard-template__text.vbh-wizard-template__text { display: flex; flex-direction: column; gap: 2px; opacity: 1; font-size: inherit; }
+
+.vbh-wizard-preview { margin: 0 0 16px; padding: 12px 16px; border-radius: var(--border-radius-large, 12px); background: var(--color-background-dark); }
+
+.vbh-wizard-preview__title { margin: 0 0 6px; font-weight: bold; }
+
+.vbh-wizard-preview__title:last-child { margin-bottom: 0; }
+
+.vbh-wizard-preview__list { margin: 0; padding: 0; list-style: none; columns: 2 16em; column-gap: 24px; }
+
+.vbh-wizard-preview__list li { display: flex; gap: 8px; break-inside: avoid; }
+
+.vbh-wizard-preview__number { flex: none; min-width: 3em; color: var(--color-text-maxcontrast); font-variant-numeric: tabular-nums; }
+
+.vbh-wizard-actions { display: flex; justify-content: space-between; gap: 8px; margin-top: 8px; }
+
 /* Erste-Buchung-Tour (App.vue, Buchungsdialog Einfach-Modus Desktop) */
 .vbh-tour-target { outline: 2px solid var(--color-primary-element); outline-offset: 3px; border-radius: var(--border-radius, 6px); }
 

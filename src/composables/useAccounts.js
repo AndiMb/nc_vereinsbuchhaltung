@@ -40,9 +40,13 @@ async function loadAccounts() {
 	}
 }
 
-/** Legt den Standard-Kontenrahmen an (Backend prüft, ob der Verein noch leer ist). */
-async function seedDefaults() {
-	await api.seedAccounts()
+/**
+ * Legt den Kontenrahmen an (Backend prüft, ob der Verein noch leer ist).
+ *
+ * @param {string} [template] Kontenrahmen-Vorlage (Issue #4); ohne Angabe der Standard
+ */
+async function seedDefaults(template) {
+	await api.seedAccounts(template)
 }
 
 export function useAccounts() {

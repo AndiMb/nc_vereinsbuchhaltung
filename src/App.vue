@@ -2288,9 +2288,10 @@ export default {
 			this.markSetupWizardSeen()
 		},
 
-		onWizardChoice(choice) {
+		// template: die im Assistenten gewählte Kontenrahmen-Vorlage (Issue #4), nur bei 'fresh'
+		onWizardChoice(choice, template) {
 			this.closeSetupWizard()
-			if (choice === 'xbuc') { window.location.href = this.settingsUrl('daten') } else if (choice === 'fresh') { this.seedAccounts() } else if (choice === 'demo') { this.seedDemoData() }
+			if (choice === 'xbuc') { window.location.href = this.settingsUrl('daten') } else if (choice === 'fresh') { this.seedAccounts(template) } else if (choice === 'demo') { this.seedDemoData() }
 		},
 
 		// --- "Was ist neu" (WhatsNewDialog.vue) ---------------------------
@@ -3602,11 +3603,14 @@ export default {
 			this.openingForm = form
 		},
 
-		async seedAccounts() {
+		// template: Kontenrahmen-Vorlage aus dem Start-Assistenten (Issue #4). Der
+		// Knopf im Konten-Tab ruft ohne Vorlage auf (dort käme sonst das Klick-Ereignis an).
+		async seedAccounts(template) {
+			const key = typeof template === 'string' && template !== 'standard' ? template : undefined
 			try {
-				await this.accountsSeedDefaults()
+				await this.accountsSeedDefaults(key)
 				await this.loadAccounts()
-				showSuccess(this.t('Standard-Kontenrahmen angelegt.'))
+				showSuccess(key ? this.t('Kontenrahmen angelegt.') : this.t('Standard-Kontenrahmen angelegt.'))
 			} catch (e) { showError(this.errMsg(e, this.t('Anlegen fehlgeschlagen'))) }
 		},
 

@@ -7,6 +7,7 @@ namespace OCA\Vereinsbuchhaltung\Tests\Unit;
 use OCA\Vereinsbuchhaltung\AppInfo\Application;
 use OCA\Vereinsbuchhaltung\Controller\AccountController;
 use OCA\Vereinsbuchhaltung\Db\Account;
+use OCA\Vereinsbuchhaltung\Middleware\RequiresRole;
 use OCA\Vereinsbuchhaltung\Service\AccountService;
 use OCA\Vereinsbuchhaltung\Service\AuditService;
 use OCA\Vereinsbuchhaltung\Service\OpeningBalanceService;
@@ -66,5 +67,73 @@ class AccountControllerTest extends TestCase {
 			->willReturn(new Account());
 
 		$this->assertSame(Http::STATUS_CREATED, $controller->create('5300', 'X', 'expense', requiredDimensionIds: [2])->getStatus());
+	}
+
+	/** Kontenrahmen-Vorlagen (#4): ohne Angabe der Standardrahmen, wie bisher. */
+	public function testSeedOhneVorlageLegtDenStandardAn(): void {
+		$controller = $this->controller();
+		$this->service->expects($this->exactly(2))->method('seedDefaults')
+			->with(Application::BOOK, 'standard')
+			->willReturn([]);
+
+		$this->assertSame(Http::STATUS_OK, $controller->seedDefaults()->getStatus());
+		$this->assertSame(Http::STATUS_OK, $controller->seedDefaults('')->getStatus());
+	}
+
+	public function testSeedReichtDieVorlageWeiter(): void {
+		$controller = $this->controller();
+		$account = new Account();
+		$this->service->expects($this->once())->method('seedDefaults')
+			->with(Application::BOOK, 'sports')
+			->willReturn([$account]);
+
+		$response = $controller->seedDefaults('sports');
+
+		$this->assertSame(Http::STATUS_OK, $response->getStatus());
+		$this->assertSame([$account], $response->getData());
+	}
+
+	public function testUnbekannteVorlageIst400(): void {
+		$controller = $this->controller();
+		$this->service->method('seedDefaults')->willThrowException(new \InvalidArgumentException('Unbekannte Kontenrahmen-Vorlage: verein'));
+
+		$response = $controller->seedDefaults('verein');
+
+		$this->assertSame(Http::STATUS_BAD_REQUEST, $response->getStatus());
+		$this->assertSame(['message' => 'Unbekannte Kontenrahmen-Vorlage: verein'], $response->getData());
+	}
+
+	public function testVorlagenlisteKommtVomDienst(): void {
+		$controller = $this->controller();
+		$list = [['key' => 'standard', 'label' => 'Allgemein (schlank)', 'description' => '…', 'accounts' => []]];
+		$this->service->expects($this->once())->method('chartTemplates')->willReturn($list);
+
+		$response = $controller->chartTemplates();
+
+		$this->assertSame(Http::STATUS_OK, $response->getStatus());
+		$this->assertSame($list, $response->getData());
+	}
+
+	/**
+	 * AccountController gehört zum Kern und bleibt bei der Verb-Heuristik der
+	 * PermissionMiddleware (siehe ControllerRoleDeclarationTest): die Liste ist
+	 * ein GET (lesen, Revisor+), das Anlegen ein POST (schreiben, Buchhalter+) –
+	 * dieselbe Rolle wie bisher. Die Liste liegt bewusst nicht unter
+	 * /api/accounts/…, wo GET /api/accounts/{id} sie verschlucken würde.
+	 */
+	public function testRoutenDerVorlagen(): void {
+		$config = require dirname(__DIR__, 2) . '/appinfo/routes.php';
+		$byName = [];
+		foreach ($config['routes'] as $route) {
+			$byName[$route['name']] = $route;
+		}
+
+		$this->assertSame('POST', $byName['account#seedDefaults']['verb']);
+		$this->assertSame('/api/accounts/seed', $byName['account#seedDefaults']['url']);
+		$this->assertSame('GET', $byName['account#chartTemplates']['verb']);
+		$this->assertSame('/api/chart-templates', $byName['account#chartTemplates']['url']);
+		foreach (['seedDefaults', 'chartTemplates'] as $method) {
+			$this->assertSame([], (new \ReflectionMethod(AccountController::class, $method))->getAttributes(RequiresRole::class), $method);
+		}
 	}
 }
