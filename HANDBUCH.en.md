@@ -2337,7 +2337,8 @@ everything, including members, mandates and settings – for instance to restore
 a backup –, use *Clear data set completely* (12.3).
 
 **Fees and SEPA (chapter 13):** The reset takes the collection with it – the
-**direct-debit runs** with their items (including the IBANs in plain text), the
+**direct-debit runs** with their items (including the IBANs in plain text and,
+for accounts outside the EEA, the payer's address), the
 **returned direct debits** and the **dunning status** of the claims. They hang
 on the claims that disappear with the open items and would otherwise be left
 without a reference; everything is deleted together or not at all. **Members,
@@ -2665,7 +2666,7 @@ possible to add at any time:
 
 | Field | What goes there |
 |---|---|
-| **Mandate** | IBAN, optionally BIC, account holder, signature type (paper or electronic) and the date the mandate was signed |
+| **Mandate** | IBAN, BIC (required only for accounts outside the EEA, 13.5), account holder, signature type (paper or electronic) and the date the mandate was signed |
 | **Contribution** | the assignment to a contribution group: monthly fee, interval, payment method and start (see 13.4) |
 
 **The IBAN lives on the mandate, not on the member** – a member without a
@@ -3098,13 +3099,18 @@ when the mandate is saved (also in self-service and in the member import) and
 writes the address into the file – street and house number, postal code and
 city, and the country. The mandate has no address of its own for the account
 holder: the file gets the address from the **member record**, even if the
-account belongs to someone else. If the BIC or part of the address (including
-the country) is missing, the preview of the date reports an exception with
-*Action required*, and so does a released run. Like all exceptions it blocks
-nothing – the direct debit is still in the file, but the bank will probably
-reject it. An address added later is in the file the next time you download
-it; a BIC added later only once you discard the run and release it again.
-Nothing changes for accounts within the EEA.
+account belongs to someone else. Like BIC and IBAN, it is frozen at release.
+If the BIC or part of the address (including the country) is missing, the
+preview of the date reports an exception with *Action required* – the release
+dialog lists these exceptions first –, and so does a released run. Like all
+exceptions it blocks nothing – the direct debit is still in the file, but the
+bank will probably reject it; the confirmation before you mark the file as
+submitted therefore states once more how many direct debits are affected.
+Complete the data (the BIC in the mandate, the address in the member record),
+then discard the run and release the date again: only the new file contains
+them, the old one stays unchanged. Runs released before this version have no
+frozen address; they report the exception as well. Nothing changes for
+accounts within the EEA.
 
 As long as the file has **not been submitted**, the run can still be changed:
 
@@ -3649,7 +3655,8 @@ therefore blacks out the person and leaves the figures:
   from when the member is due.
 - **What is blacked out.** The member's name, contact details and internal note;
   IBAN, BIC and account holder of all their mandates, also in the frozen
-  collection items of the runs; IP address and browser of the electronic
+  collection items of the runs (there together with the frozen address for
+  accounts outside the EEA); IP address and browser of the electronic
   consent; the mandate's uploaded proof file, as far as it can be removed; the
   free text of the history – reasons for suspension, deferral, waiver and
   cancellation, the reason for an individual minimum, representation notes and

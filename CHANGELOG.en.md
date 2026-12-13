@@ -70,10 +70,14 @@ German-speaking accounts (`de`, `de_DE`), `npm run build` generates
   the mandate now requires the BIC – when it is created or changed, in
   self-service and already in the preview of the member import. For such
   accounts the collection file carries the payer's address from the member
-  record (street, postal code and city, country). If the BIC or part of the
-  address is missing, the collection reports an exception with action
-  required, in the preview of the date and in the released run. For
-  accounts within the EEA the file stays unchanged (chapter 13.5 of the
+  record (street, postal code and city, country), frozen at release like
+  IBAN and BIC. If the BIC or part of the address is missing, the collection
+  reports an exception with action required – listed first in the preview
+  of the date, and in the released run –, and the confirmation before you
+  mark the file as submitted states how many such direct debits there are.
+  Nothing is blocked. A note under the mandate's BIC field says when the
+  BIC is required. For accounts within the EEA the file stays unchanged
+  (chapter 13.5 of the
   manual).
 
 ## [0.59.0] – 2026-12-08

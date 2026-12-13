@@ -2404,7 +2404,8 @@ alles entfernen will, auch Mitglieder, Mandate und Einstellungen – etwa um
 eine Sicherung einzuspielen –, nimmt *Bestand vollständig leeren* (12.3).
 
 **Beiträge und SEPA (Kapitel 13):** Der Reset nimmt auch den Einzug mit – die
-**Lastschrift-Läufe** samt ihren Posten (mit den IBANs im Klartext), die
+**Lastschrift-Läufe** samt ihren Posten (mit den IBANs im Klartext, bei Konten
+außerhalb des EWR auch mit der Anschrift des Zahlers), die
 **Rücklastschriften** und den **Mahnstand** der Forderungen. Sie hängen an den
 Forderungen, die mit den offenen Posten verschwinden, und blieben sonst ohne
 Bezug stehen; gelöscht wird alles zusammen oder gar nichts. **Mitglieder,
@@ -2741,7 +2742,7 @@ nachzutragen:
 
 | Angabe | Was dort hineingehört |
 |---|---|
-| **Mandat** | IBAN, optional BIC, Kontoinhaber, Unterschriftsart (Papier oder elektronisch) und das Datum, an dem das Mandat unterschrieben wurde |
+| **Mandat** | IBAN, BIC (nur bei Konten außerhalb des EWR Pflicht, 13.5), Kontoinhaber, Unterschriftsart (Papier oder elektronisch) und das Datum, an dem das Mandat unterschrieben wurde |
 | **Beitrag** | die Zuweisung zu einer Beitragsgruppe: Monatsbeitrag, Turnus, Zahlungsart und Beginn (siehe 13.4) |
 
 **Die IBAN steht am Mandat, nicht am Mitglied** – ein Mitglied ohne Mandat hat
@@ -3172,13 +3173,18 @@ fragt die BIC deshalb beim Speichern des Mandats ab (auch im Self-Service und
 beim Mitgliederimport) und schreibt die Anschrift in die Datei – Straße mit
 Hausnummer, PLZ und Ort sowie das Land. Das Mandat kennt keine eigene Anschrift
 des Kontoinhabers: in die Datei kommt die Anschrift aus der **Mitglieder-Akte**,
-auch wenn das Konto jemand anderem gehört. Fehlt die BIC oder ein Teil der
-Anschrift (auch das Land), meldet die Vorschau des Termins einen Störfall mit
-*Handlungsbedarf*, ein freigegebener Lauf ebenso. Wie alle Störfälle blockiert
-er nichts – die Lastschrift steht trotzdem in der Datei, die Bank weist sie
-aber voraussichtlich zurück. Eine nachgetragene Anschrift steht beim nächsten
-Herunterladen in der Datei; eine nachgetragene BIC erst, wenn Sie den Lauf
-verwerfen und neu freigeben. Für Konten im EWR ändert sich nichts.
+auch wenn das Konto jemand anderem gehört. Wie BIC und IBAN wird sie bei der
+Freigabe eingefroren. Fehlt die BIC oder ein Teil der Anschrift (auch das
+Land), meldet die Vorschau des Termins einen Störfall mit *Handlungsbedarf* –
+im Freigabedialog stehen diese Störfälle zuoberst –, ein freigegebener Lauf
+ebenso. Wie alle Störfälle blockiert er nichts – die Lastschrift steht trotzdem
+in der Datei, die Bank weist sie aber voraussichtlich zurück; vor dem Bestätigen
+der Einreichung nennt die Rückfrage deshalb noch einmal, wie viele Lastschriften
+das betrifft. Ergänzen Sie die Angaben (die BIC im Mandat, die Anschrift in der
+Mitglieder-Akte), dann verwerfen Sie den Lauf und geben den Termin neu frei:
+erst die neue Datei enthält sie, die alte bleibt unverändert. Läufe, die vor
+dieser Version freigegeben wurden, haben keine eingefrorene Anschrift; sie
+melden den Störfall ebenso. Für Konten im EWR ändert sich nichts.
 
 Solange die Datei **nicht eingereicht** ist, lässt sich der Lauf noch ändern:
 
@@ -3715,7 +3721,8 @@ schwärzt die App deshalb die Person und lässt die Zahlen stehen:
   das Mitglied reif ist.
 - **Was geschwärzt wird.** Name, Kontaktdaten und interne Notiz des Mitglieds;
   IBAN, BIC und Kontoinhaber all seiner Mandate, auch in den eingefrorenen
-  Einzugsposten der Läufe; IP-Adresse und Browser der elektronischen Zustimmung;
+  Einzugsposten der Läufe (dort samt der eingefrorenen Anschrift bei Konten
+  außerhalb des EWR); IP-Adresse und Browser der elektronischen Zustimmung;
   die hochgeladene Nachweisdatei des Mandats, soweit sie sich entfernen lässt;
   die Freitexte der Historie – Sperr-, Stundungs-, Erlass- und
   Storno-Begründungen, die Begründung einer individuellen Untergrenze,
