@@ -693,7 +693,10 @@ posting.
   as booked with what you actually booked.
   If the delivering app changed a proposal while you had it in front of you
   (dialog open, or the chip still showing the old state), nothing is
-  posted: you see a message, and proposals and chips are reloaded.
+  posted: you see a message, the dialog closes, and proposals and chips are
+  reloaded. The exception is "Undo" right after removing an assignment: it
+  restores the previous assignment with the same proposals, even if the app
+  has just changed one of them.
 - **Transaction already assigned:** if the bank transaction was already
   assigned without the chip – by a rule during import, by hand, or because
   no chip was possible –, the proposals stay open. To connect them with

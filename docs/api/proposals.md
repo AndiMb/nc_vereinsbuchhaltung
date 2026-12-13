@@ -50,9 +50,10 @@ with the bookkeeper role can therefore also call the bookkeeping app's own
 internal routes (bookings, bank rows) with it. Use a dedicated Nextcloud
 account that has exactly the role your app needs, and nothing else.
 
-Every request needs the header `OCS-APIRequest: true`, **reading as well as
-writing.** Without it Nextcloud itself rejects the request before it reaches
-the app: HTTP **412** with the plain JSON body
+Requests authenticated with basic authentication (app password) need the
+header `OCS-APIRequest: true`, **reading as well as writing.** Without it
+Nextcloud itself rejects the request before it reaches the app: HTTP **412**
+with the plain JSON body
 `{"message":"CSRF check failed"}`, outside the OCS envelope. Ask for JSON with
 `?format=json` or the header `Accept: application/json` (the examples use
 `?format=json`).
@@ -60,8 +61,9 @@ the app: HTTP **412** with the plain JSON body
 **From the browser.** If your app calls the interface from its own frontend
 inside a logged-in Nextcloud session, no basic authentication is needed:
 send the session's request token in the header `requesttoken` (as
-`@nextcloud/axios` does). The role rules are the same; the acting account is
-the logged-in user.
+`@nextcloud/axios` does) instead of `OCS-APIRequest`; reading and writing
+both work that way. The role rules are the same; the acting account is the
+logged-in user.
 
 Only `/ocs/v2.php` is supported. The routes also answer under
 `/ocs/v1.php`, but with v1 semantics (HTTP 200 with the real status inside
@@ -177,9 +179,17 @@ changed) tells them apart. Check it if your app needs to know whether its
 latest data was taken over.
 
 If you replace an open proposal while the bookkeeper has it open in the
-booking dialog, or while the chip still shows the old state, the bookkeeper
-cannot book the old content: the app refuses, reloads and shows your new
-data.
+booking dialog, or while the chip still shows the old state, the booking is
+refused with a conflict: nothing is booked, the dialog closes, and after the
+reload the bookkeeper sees your new data. Every replacement advances
+`updatedAt` by at least one second, so this also holds for a replacement in
+the same second as the previous one.
+
+One exception: right after the bookkeeper removes the assignment of a bank
+row, a short-lived "Undo" restores that assignment together with the same
+proposals, without this check. If you replace one of those proposals in that
+moment, it is marked `booked` with the restored booking, which was made from
+the earlier content.
 
 ### Read status: `GET /proposals`
 

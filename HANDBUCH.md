@@ -710,7 +710,10 @@ genannt hat). Hat die App einen Beleg in der Nextcloud genannt, führt
   dem gebucht, was Sie tatsächlich gebucht haben.
   Hat die liefernde App einen Vorschlag geändert, während Sie ihn vor sich
   hatten (Dialog offen oder Chip noch im alten Stand), bucht die App nicht:
-  Sie sehen eine Meldung, und Vorschläge und Chips werden neu geladen.
+  Sie sehen eine Meldung, der Dialog schließt sich, und Vorschläge und Chips
+  werden neu geladen. Ausgenommen ist „Rückgängig“ direkt nach dem Aufheben
+  einer Zuordnung: Es stellt die vorige Zuordnung mit denselben Vorschlägen
+  wieder her, auch wenn die App einen davon gerade geändert hat.
 - **Umsatz schon zugeordnet:** Ist der Bankumsatz bereits ohne den Chip
   zugeordnet – durch eine Regel beim Import, von Hand oder weil kein Chip
   möglich war –, bleiben die Vorschläge offen. Wollen Sie sie mit diesem
