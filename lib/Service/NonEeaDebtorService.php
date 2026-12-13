@@ -110,7 +110,7 @@ class NonEeaDebtorService {
 			return null;
 		}
 		$address = self::addressOf($this->members->findOrNull($mandate->getMemberId()));
-		return $address === null ? null : json_encode($address, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+		return $address === null ? null : json_encode($address, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR);
 	}
 
 	/**
