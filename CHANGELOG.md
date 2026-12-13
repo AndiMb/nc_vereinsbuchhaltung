@@ -68,6 +68,15 @@ sonst `CHANGELOG.en.md`. Für deutschsprachige Konten (`de`, `de_DE`) erzeugt
   eine Infozeile nennt dazu Mehrwertsteuer je Satz und IBAN des
   Rechnungsstellers. Fotos, Scans und PDFs ohne Textebene öffnen den Dialog
   wie bisher leer. Gebucht wird nie automatisch (Kapitel 4.3 des Handbuchs).
+- **Aufteilen: dasselbe Konto in mehreren Zeilen (#442):** Im Fenster
+  „Umsatz aufteilen“ lässt sich ein Konto jetzt in mehr als einer Zeile
+  wählen, etwa um 100 € Einkauf als 50 € mit Kostenstelle *Jugend* und 50 €
+  mit *Senioren* auf dasselbe Aufwandskonto zu legen. Gespeichert wird eine
+  Buchungszeile je Konto mit den Kostenstellen-Anteilen nebeneinander; ein
+  Hinweis im Fenster kündigt das an. Bleibt nur ein Konto übrig, wird der
+  Umsatz ihm gewöhnlich zugeordnet. Die Aufteilung im Buchungsdialog und
+  Aufteilungsregeln nehmen jedes Konto weiter nur einmal (Kapitel 4.1 des
+  Handbuchs).
 
 ## [0.59.0] – 2026-12-08
 

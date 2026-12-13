@@ -621,8 +621,10 @@ lässt den Umsatz unzugeordnet, und „Aufteilen…" wechselt in die Aufteilung
 auf mehrere Konten. Bringt ein Vorschlag aus einer Regel die Angabe schon
 für den ganzen Betrag mit, wird wie gewohnt direkt gebucht. Konten ohne
 Pflichtangabe ordnen Sie weiter mit einem Klick zu; wer dort eine
-Kostenstelle angeben will, nimmt „Aufteilen…" oder öffnet die Buchung
-danach.
+Kostenstelle angeben will, öffnet die Buchung danach oder nimmt
+„Aufteilen…" mit mindestens zwei Zeilen – auch auf demselben Konto, etwa je
+Teilbetrag mit eigener Kostenstelle (siehe unten). Eine einzelne Zeile nimmt
+die Aufteilung nicht an.
 
 **Ein Umsatz, der mehreres zugleich enthält: „Aufteilen…"**
 
@@ -642,6 +644,19 @@ Beispiel: 250,00 € Eingang von Frau Meier → 180,00 € auf *Mitgliedsbeiträ
 70,00 € auf *Spenden*. Daraus entsteht **eine** Buchung mit drei Zeilen; im
 Kassenbericht und in der Auswertung nach Gruppen erscheinen beide Beträge
 getrennt.
+
+Dasselbe Konto darf auch in mehreren Zeilen stehen – etwa, um jedem
+Teilbetrag eine eigene Kostenstelle zu geben. Beispiel: 100,00 € Einkauf im
+Supermarkt → 50,00 € auf *Veranstaltungskosten* mit der Kostenstelle
+*Jugend*, 50,00 € auf *Veranstaltungskosten* mit *Senioren*. Solche Zeilen
+fasst die App beim Speichern zu **einer** Buchungszeile zusammen, hier über
+100,00 € auf *Veranstaltungskosten*; die Kostenstellen-Anteile (50,00 €
+Jugend, 50,00 € Senioren) stehen daran nebeneinander, genau wie mit „Auf
+mehrere verteilen…" (Kapitel 5.8). Das Fenster weist darauf hin, sobald ein
+Konto zweimal gewählt ist. Bleibt nach dem Zusammenfassen wie hier nur ein
+Konto übrig, wird der Umsatz diesem Konto gewöhnlich zugeordnet, nicht als
+Aufteilung. Die Aufteilung im Buchungsdialog (*Betrag aufteilen*) und
+Aufteilungsregeln nehmen weiterhin jedes Konto nur einmal.
 
 > Ein aufgeteilter Umsatz zeigt in der Liste „Aufgeteilt auf mehrere Konten"
 > statt eines Kontonamens – ein einzelnes Konto gibt es dort ja nicht mehr.
@@ -1388,7 +1403,10 @@ ist. Die Angabe ist immer freiwillig.
   der Zeile können Sie nicht verteilen.
 - Bei einer Aufteilung auf mehrere Gegenkonten (*Betrag aufteilen*) hat jede
   Zeile ihr eigenes Feld. Dasselbe gilt für **„Aufteilen…"** beim Zuordnen
-  eines Bankumsatzes (Kapitel 4.1).
+  eines Bankumsatzes (Kapitel 4.1). Dort ist auch ein zweiter Weg zu „Auf
+  mehrere verteilen…" möglich: dasselbe Konto in mehreren Zeilen, je
+  Teilbetrag mit eigener Kostenstelle – gespeichert als eine Buchungszeile mit
+  den Anteilen nebeneinander.
 
 Geld-, Bestands- und Durchlaufkonten tragen keine Kostenstelle. Buchungen mit
 Kostenstelle zeigen in der Buchungsliste ein kleines Etikett mit dem Kürzel

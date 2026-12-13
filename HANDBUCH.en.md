@@ -609,7 +609,9 @@ proportionally via "Distribute across several…". **Assign** posts,
 splitting across several accounts. If a suggestion from a rule already
 brings the entry for the whole amount, it is posted directly as usual.
 Accounts without a required entry are still assigned with one click; to
-add a cost centre there, use "Split…" or open the entry afterwards.
+add a cost centre there, open the entry afterwards or use "Split…" with at
+least two rows – also on the same account, for instance one cost centre per
+partial amount (see below). The split does not accept a single row.
 
 **A transaction that contains more than one thing at once: "Split…"**
 
@@ -628,6 +630,18 @@ Example: an incoming payment of €250.00 from Ms. Meier → €180.00 to
 *Membership fees*, €70.00 to *Donations*. This creates **one** posting with
 three lines; in the treasurer's report and the reporting-group report, both
 amounts appear separately.
+
+The same account may also appear in several rows – for instance to give each
+partial amount its own cost centre. Example: a €100.00 supermarket purchase →
+€50.00 to *Event costs* with the cost centre *Youth*, €50.00 to *Event costs*
+with *Seniors*. When saving, the app combines such rows into **one** posting
+line, here €100.00 on *Event costs*; the cost-centre shares (€50.00 Youth,
+€50.00 Seniors) sit side by side on it, just as with "Split across several…"
+(chapter 5.8). The window points this out as soon as an account is chosen
+twice. If only one account is left after combining, as here, the transaction
+is assigned to that account in the ordinary way, not as a split. The split in
+the entry dialog (*Split amount*) and split rules still take each account
+only once.
 
 > A split transaction shows "Split across several accounts" in the list
 > instead of an account name – there is no longer a single account to show
@@ -1348,7 +1362,10 @@ selected. Entering one is always optional.
   more than the amount of the line.
 - When an amount is split across several contra accounts (*Split amount*),
   every line has its own field. The same applies to **"Split…"** when
-  assigning a bank transaction (chapter 4.1).
+  assigning a bank transaction (chapter 4.1). There a second way to "Split
+  across several…" is possible: the same account in several rows, one cost
+  centre per partial amount – stored as one posting line with the shares side
+  by side.
 
 Money, balance-sheet and transit accounts carry no cost centre. Entries with
 a cost centre show a small label with the code in the entry list (with
