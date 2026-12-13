@@ -496,9 +496,15 @@
 							class="vbh-suggest-chip vbh-suggest-chip--big"
 							data-testid="vbh-suggest-chip"
 							:data-proposal-ids="proposalIdsAttr(tx)"
+							:title="proposalChipDetails(tx, '\n')"
+							:aria-describedby="proposalChipDetails(tx) ? `vbh-chip-desc-card-${tx.id}` : null"
 							@click="applySuggestion(tx)">
 							{{ tRaw('✓ Vorschlag übernehmen: {label}', { label: suggestionsById[tx.id].label }) }}
 						</button>
+						<span
+							v-if="canWrite && !isSplitAssigned(tx) && !tx.contraAccountId && proposalChipDetails(tx) && !isDateClosed(tx.bookingDate)"
+							:id="`vbh-chip-desc-card-${tx.id}`"
+							class="hidden-visually">{{ proposalChipDetails(tx) }}</span>
 						<template v-if="isSplitAssigned(tx)">
 							<span class="vbh-split-badge">{{ t('Aufgeteilt auf mehrere Konten') }}</span>
 							<button
@@ -653,10 +659,15 @@
 												class="vbh-suggest-chip"
 												data-testid="vbh-suggest-chip"
 												:data-proposal-ids="proposalIdsAttr(tx)"
-												:title="tRaw('Vorschlag übernehmen: {label}', { label: suggestionsById[tx.id].label })"
+												:title="[tRaw('Vorschlag übernehmen: {label}', { label: suggestionsById[tx.id].label }), proposalChipDetails(tx, '\n')].filter(Boolean).join('\n')"
+												:aria-describedby="proposalChipDetails(tx) ? `vbh-chip-desc-row-${tx.id}` : null"
 												@click="applySuggestion(tx)">
 												{{ tRaw('✓ Vorschlag: {label}', { label: suggestionsById[tx.id].label }) }}
 											</button>
+											<span
+												v-if="canWrite && !tx.contraAccountId && proposalChipDetails(tx) && !isDateClosed(tx.bookingDate)"
+												:id="`vbh-chip-desc-row-${tx.id}`"
+												class="hidden-visually">{{ proposalChipDetails(tx) }}</span>
 											<button
 												v-if="canWrite && !isDateClosed(tx.bookingDate)"
 												class="vbh-suggest-chip"
@@ -1733,6 +1744,20 @@ export default {
 		proposalIdsAttr(tx) {
 			const ids = this.suggestionsById[tx.id]?.proposalIds
 			return ids?.length ? ids.join(',') : null
+		},
+
+		/**
+		 * Wofür ein Vorschlags-Chip steht (#321): Text und Betrag jedes
+		 * Vorschlags, für Titel und Screenreader-Beschreibung. null bei Chips
+		 * aus Regeln oder Verlauf.
+		 *
+		 * @param {object} tx Bankzeile
+		 * @param {string} separator Trenner zwischen den Vorschlägen
+		 * @return {string|null}
+		 */
+		proposalChipDetails(tx, separator = '; ') {
+			const details = this.suggestionsById[tx.id]?.details
+			return details?.length ? details.join(separator) : null
 		},
 
 		accountOptionFor(id) {

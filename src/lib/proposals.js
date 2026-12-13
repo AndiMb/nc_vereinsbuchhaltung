@@ -8,6 +8,7 @@
 // { id, date, amountCents (mit Vorzeichen), description, accountId, costCenterId,
 //   group, source, status, updatedAt, ... }.
 import { defaultAllocation } from './allocation.js'
+import { formatMoney } from './format.js'
 import { t, tRaw } from './l10n.js'
 
 /** Hoechstabstand zwischen Vorschlags- und Buchungsdatum in Kalendertagen. */
@@ -100,7 +101,7 @@ function fits(tx, candidate, accountsById) {
  * @param {{amountCents: number, bookingDate: string}} tx Bankzeile
  * @param {Array} proposals Vorschlaege (beliebiger Status)
  * @param {object} accountsById Konten nach ID
- * @return {null|{proposalIds: number[], proposalVersions: object, source: string|null, parts: Array}}
+ * @return {null|{proposalIds: number[], proposalVersions: object, items: Array<{description: string, amountCents: number}>, source: string|null, parts: Array}}
  */
 export function matchProposals(tx, proposals, accountsById) {
 	if (!tx || !tx.amountCents) { return null }
@@ -169,6 +170,8 @@ function toMatch(candidate) {
 		// Stand je Vorschlag, wie geliefert: geht beim Buchen mit; hat die
 		// liefernde App einen Vorschlag inzwischen ersetzt, antwortet der Server 409.
 		proposalVersions: Object.fromEntries(sorted.map((p) => [p.id, p.updatedAt])),
+		// Wofür der Chip steht (Titel und Beschreibung am Chip).
+		items: sorted.map((p) => ({ description: p.description, amountCents: p.amountCents })),
 		source: sorted[0].source || null,
 		parts: buildParts(sorted),
 	}
@@ -176,10 +179,12 @@ function toMatch(candidate) {
 
 /**
  * Der Chip-Vorschlag in der Form der uebrigen Vorschlaege (computeSuggestion in
- * App.vue), erweitert um die Vorschlags-IDs und die Kostenstellen-Anteile.
+ * App.vue), erweitert um die Vorschlags-IDs, die Kostenstellen-Anteile und je
+ * Vorschlag eine Zeile „Text: Betrag“ (details) - der Chip nennt sie im Titel,
+ * damit vor dem Klick zu sehen ist, welche Vorschlaege er bucht.
  *
  * @param {object} match Ergebnis von matchProposals()
- * @return {{accountId: number, label: string, proposalIds: number[], proposalVersions: object, splitParts: Array|null, costCenters: Array}}
+ * @return {{accountId: number, label: string, proposalIds: number[], proposalVersions: object, details: string[], splitParts: Array|null, costCenters: Array}}
  */
 export function proposalSuggestion(match) {
 	const [first] = match.parts
@@ -188,6 +193,7 @@ export function proposalSuggestion(match) {
 		label: tRaw('Aufteilung laut {source}', { source: match.source || t('Andere App') }),
 		proposalIds: match.proposalIds,
 		proposalVersions: match.proposalVersions,
+		details: (match.items || []).map((item) => `${item.description}: ${formatMoney(item.amountCents / 100)}`),
 		splitParts: match.parts.length > 1
 			? match.parts.map((p) => ({ accountId: p.accountId, amountCents: p.amountCents, costCenterId: null, costCenters: p.costCenters }))
 			: null,

@@ -272,7 +272,8 @@ class ProposalServiceTest extends TestCase {
 		$this->periods->expects($this->once())->method('assertOpen')->with('__verein__', '2027-01-15');
 		$this->audit->expects($this->once())->method('log')->with(
 			'Vorschlag angelegt', 'proposal', 9,
-			['externalRef' => 'vv:beitrag:2027-erw', 'amount' => 1240.0, 'source' => null],
+			// Text und Referenz wie bei den übrigen Einträgen (description), die Quelle nur, wenn gesetzt.
+			['description' => 'Beiträge', 'externalRef' => 'vv:beitrag:2027-erw', 'amount' => 1240.0],
 			'test2',
 		);
 		$r = $this->service()->upsert('__verein__', self::ok(), 'test2');
@@ -282,6 +283,17 @@ class ProposalServiceTest extends TestCase {
 		$this->assertSame('test2', $p->getCreatedBy());
 		$this->assertSame('__verein__', $p->getUserId());
 		$this->assertSame('2027-01-15', $p->getProposalDate());
+	}
+
+	public function testProtokollNenntDieQuelle(): void {
+		$this->proposals->method('findByRef')->willReturn(null);
+		$this->proposals->method('insert')->willReturnArgument(0);
+		$this->audit->expects($this->once())->method('log')->with(
+			'Vorschlag angelegt', 'proposal', $this->anything(),
+			['description' => 'Beiträge', 'externalRef' => 'vv:beitrag:2027-erw', 'amount' => 1240.0, 'source' => 'Vereinsverwaltung'],
+			'test2',
+		);
+		$this->service()->upsert('__verein__', ['source' => 'Vereinsverwaltung'] + self::ok(), 'test2');
 	}
 
 	public function testOffeneReferenzWirdErsetzt(): void {

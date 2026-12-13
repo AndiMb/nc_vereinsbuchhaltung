@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { formatMoney } from './format.js'
 import {
 	matchProposals,
 	matchProposalsForRows,
@@ -30,6 +31,13 @@ describe('matchProposals', () => {
 	it('einzelner Vorschlag ohne Gruppe', () => expect(matchProposals(tx, [p(1, 124000)], acc)).toMatchObject({ proposalIds: [1], source: 'Vereinsverwaltung', parts: [{ accountId: 40, amountCents: 124000, costCenters: [] }] }))
 	// Ersetzt die liefernde App einen Vorschlag, während der Buchhalter ihn vor
 	// sich hat, lehnt der Server das Buchen mit dem alten Stand ab (409).
+	it('Text und Betrag je Vorschlag, in der Reihenfolge der Kennungen', () => {
+		const m = matchProposals(tx, [
+			p(2, 24000, { group: 'g', accountId: 41, description: 'Jugend', date: '2027-01-16' }),
+			p(1, 100000, { group: 'g', description: 'Erwachsene' }),
+		], acc)
+		expect(m.items).toEqual([{ description: 'Erwachsene', amountCents: 100000 }, { description: 'Jugend', amountCents: 24000 }])
+	})
 	it('Stand je Vorschlag: updatedAt, wie geliefert', () => {
 		const m = matchProposals(tx, [
 			p(1, 100000, { group: 'g', updatedAt: '2027-01-15T08:00:00+00:00' }),
@@ -136,6 +144,11 @@ describe('proposalSuggestion', () => {
 		expect(s.accountId).toBe(40)
 		expect(s.costCenters).toEqual([{ costCenterId: 11, amountCents: 124000 }])
 		expect(s.proposalIds).toEqual([1])
+	})
+	// Der Chip sagt, wofür er steht: Text und Betrag jedes Vorschlags (Titel und Beschreibung für Screenreader).
+	it('Details: Text und Betrag je Vorschlag', () => {
+		const s = proposalSuggestion({ ...two, items: [{ description: 'Erwachsene', amountCents: 100000 }, { description: 'Jugend', amountCents: -2400 }] })
+		expect(s.details).toEqual([`Erwachsene: ${formatMoney(1000)}`, `Jugend: ${formatMoney(-24)}`])
 	})
 	it('Stand geht mit', () => {
 		const versions = { 1: '2027-01-15T08:00:00+00:00' }

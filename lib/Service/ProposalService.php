@@ -379,12 +379,18 @@ class ProposalService {
 		$proposal->setUpdatedAt($now);
 	}
 
-	/** @param array<string,mixed> $extra */
+	/**
+	 * Protokolleintrag mit Text, Referenz, Betrag und – wenn gesetzt – Quelle;
+	 * den Text unter `description` wie bei Buchungen, damit das Protokoll ihn zeigt.
+	 *
+	 * @param array<string,mixed> $extra
+	 */
 	private function log(string $action, Proposal $proposal, ?string $actor = null, array $extra = []): void {
 		$this->audit->log($action, 'proposal', $proposal->getId(), [
+			'description' => $proposal->getDescription(),
 			'externalRef' => $proposal->getExternalRef(),
 			'amount' => $proposal->getAmountCents() / 100,
-			'source' => $proposal->getSource(),
+			...($proposal->getSource() !== null ? ['source' => $proposal->getSource()] : []),
 		] + $extra, $actor);
 	}
 
