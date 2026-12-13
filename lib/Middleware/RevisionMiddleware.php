@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OCA\Vereinsbuchhaltung\Middleware;
 
+use OCA\Vereinsbuchhaltung\Http\UnchangedDataResponse;
 use OCA\Vereinsbuchhaltung\Service\RevisionService;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http\DataResponse;
@@ -35,8 +36,14 @@ class RevisionMiddleware extends Middleware {
 		return $response;
 	}
 
-	/** Trägt die Methode {@see NoRevisionBump}, und gilt die Ausnahme für diese Antwort? */
+	/**
+	 * Hat der Aufruf nichts geändert ({@see UnchangedDataResponse}), oder trägt
+	 * die Methode {@see NoRevisionBump}, und gilt die Ausnahme für diese Antwort?
+	 */
 	private function skipsBump(Controller $controller, string $methodName, Response $response): bool {
+		if ($response instanceof UnchangedDataResponse) {
+			return true;
+		}
 		try {
 			$attributes = (new \ReflectionMethod($controller, $methodName))->getAttributes(NoRevisionBump::class);
 		} catch (\ReflectionException) {

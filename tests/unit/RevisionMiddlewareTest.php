@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OCA\Vereinsbuchhaltung\Tests\Unit;
 
+use OCA\Vereinsbuchhaltung\Http\UnchangedDataResponse;
 use OCA\Vereinsbuchhaltung\Middleware\NoRevisionBump;
 use OCA\Vereinsbuchhaltung\Middleware\RevisionMiddleware;
 use OCA\Vereinsbuchhaltung\Service\RevisionService;
@@ -96,6 +97,14 @@ class RevisionMiddlewareTest extends TestCase {
 	public function testSammelbestaetigungOhneVerknuepftesPaarErhoehtNicht(): void {
 		$this->revision->expects($this->never())->method('bump');
 		$this->dispatch('POST', 'bulk', ['linked' => [], 'skipped' => [['journalId' => 1]]]);
+	}
+
+	/** Ein Schreibaufruf, der nichts geändert hat (#321, unveränderte Lieferung eines Vorschlags). */
+	public function testUnveraendertAntwortErhoehtDenStandNicht(): void {
+		$this->revision->expects($this->never())->method('bump');
+		$this->request->method('getMethod')->willReturn('POST');
+		(new RevisionMiddleware($this->revision, $this->request))
+			->afterController($this->controller, 'plain', new UnchangedDataResponse(['created' => false]));
 	}
 
 	public function testSammelbestaetigungMitVerknuepftemPaarErhoeht(): void {

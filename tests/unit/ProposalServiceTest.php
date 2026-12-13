@@ -160,9 +160,17 @@ class ProposalServiceTest extends TestCase {
 			'Referenz fehlt' => ['externalRef', array_diff_key($ok, ['externalRef' => 1])],
 			'Referenz leer' => ['externalRef', ['externalRef' => '  '] + $ok],
 			'Referenz 191' => ['externalRef', ['externalRef' => str_repeat('a', 191)] + $ok],
+			// Datenbanken vergleichen "a" und "a " unterschiedlich: keine Ränder aus Leerraum.
+			'Referenz mit Leerzeichen vorn' => ['externalRef', ['externalRef' => ' vv:a'] + $ok],
+			'Referenz mit Leerzeichen hinten' => ['externalRef', ['externalRef' => 'vv:a '] + $ok],
+			'Referenz mit Tabulator hinten' => ['externalRef', ['externalRef' => "vv:a\t"] + $ok],
+			'Referenz mit Zeilenumbruch hinten' => ['externalRef', ['externalRef' => "vv:a\n"] + $ok],
 			'Datum 30.02.' => ['date', ['date' => '2026-02-30'] + $ok],
 			'Datum mit Zeilenumbruch' => ['date', ['date' => "2026-12-12\n"] + $ok],
 			'Datum deutsch' => ['date', ['date' => '12.12.2026'] + $ok],
+			'Datum Jahr 1' => ['date', ['date' => '0001-01-01'] + $ok],
+			'Datum vor 2000' => ['date', ['date' => '1999-12-31'] + $ok],
+			'Datum nach 2100' => ['date', ['date' => '2101-01-01'] + $ok],
 			'Betrag 0' => ['amountCents', ['amountCents' => 0] + $ok],
 			'Betrag Komma' => ['amountCents', ['amountCents' => 1240.5] + $ok],
 			'Betrag mit Zeilenumbruch' => ['amountCents', ['amountCents' => "124000\n"] + $ok],
@@ -214,11 +222,20 @@ class ProposalServiceTest extends TestCase {
 		$this->assertNull($r['proposal']->getGroupKey());
 	}
 
-	public function testReferenzWirdUngetrimmtDatenTextGetrimmtGespeichert(): void {
+	public function testDatumsgrenzenWerdenAngenommen(): void {
 		$this->proposals->method('findByRef')->willReturn(null);
 		$this->proposals->method('insert')->willReturnArgument(0);
-		$r = $this->service()->upsert('__verein__', ['externalRef' => ' ref ', 'description' => '  Text  ', 'group' => '', 'source' => ''] + self::ok(), 'test2');
-		$this->assertSame(' ref ', $r['proposal']->getExternalRef());
+		foreach (['2000-01-01', '2100-12-31'] as $date) {
+			$r = $this->service()->upsert('__verein__', ['date' => $date] + self::ok(), 'test2');
+			$this->assertSame($date, $r['proposal']->getProposalDate());
+		}
+	}
+
+	public function testReferenzMitLeerzeichenInnenTextGetrimmtGespeichert(): void {
+		$this->proposals->method('findByRef')->willReturn(null);
+		$this->proposals->method('insert')->willReturnArgument(0);
+		$r = $this->service()->upsert('__verein__', ['externalRef' => 'vv:a b', 'description' => '  Text  ', 'group' => '', 'source' => ''] + self::ok(), 'test2');
+		$this->assertSame('vv:a b', $r['proposal']->getExternalRef());
 		$this->assertSame('Text', $r['proposal']->getDescription());
 		$this->assertNull($r['proposal']->getGroupKey());
 		$this->assertNull($r['proposal']->getSource());
@@ -298,8 +315,105 @@ class ProposalServiceTest extends TestCase {
 		$this->audit->expects($this->never())->method('log');
 		$r = $this->service()->upsert('__verein__', self::ok(), 'test2');
 		$this->assertFalse($r['created']);
+		$this->assertFalse($r['changed']);
 		$this->assertSame($existing, $r['proposal']);
 		$this->assertSame(100000, $r['proposal']->getAmountCents());
+	}
+
+	/**
+	 * Gebucht oder verworfen: die erneute Lieferung ist nur eine Bestätigung,
+	 * auch mit Daten, die heute nicht mehr gültig wären (etwa ein inzwischen
+	 * deaktiviertes Konto). Geprüft wird nur die Referenz selbst.
+	 */
+	#[DataProvider('bebuchtOderVerworfen')]
+	public function testGebuchteOderVerworfeneVorDerPruefung(string $status): void {
+		$existing = self::proposal(4, 'vv:beitrag:2027-erw', 100000, $status);
+		$this->proposals->method('findByRef')->willReturn($existing);
+		$this->proposals->expects($this->never())->method('updateIfOpen');
+		$this->audit->expects($this->never())->method('log');
+		$r = $this->service()->upsert('__verein__', [
+			'externalRef' => 'vv:beitrag:2027-erw',
+			'date' => '1999-12-31',
+			'amountCents' => 0,
+			'description' => '',
+			'accountId' => self::ACC_4999,
+		], 'test2');
+		$this->assertFalse($r['created']);
+		$this->assertSame($existing, $r['proposal']);
+	}
+
+	#[DataProvider('bebuchtOderVerworfen')]
+	public function testGebuchteOderVerworfeneMitUngueltigerReferenz(string $status): void {
+		$this->proposals->method('findByRef')->willReturn(self::proposal(4, 'vv:a ', 100000, $status));
+		try {
+			$this->service()->upsert('__verein__', ['externalRef' => 'vv:a '] + self::ok(), 'test2');
+			$this->fail('keine Ausnahme');
+		} catch (ProposalValidationException $e) {
+			$this->assertSame('externalRef', $e->field);
+		}
+	}
+
+	/** Gleiche Daten noch einmal: nichts schreiben, nichts protokollieren, Stand bleibt. */
+	public function testUnveraenderteLieferungSchreibtNichts(): void {
+		$existing = self::proposal(3, 'vv:beitrag:2027-erw', 124000);
+		$existing->setDescription('Beiträge');
+		$existing->setAccountId(self::ACC_4000);
+		$existing->setCostCenterId(self::CC_AKTIV);
+		$existing->setGroupKey('lauf-1');
+		$existing->setSource('Vereinsverwaltung');
+		$existing->setFileId(77);
+		$version = $existing->version();
+		$this->proposals->method('findByRef')->willReturn($existing);
+		$this->proposals->expects($this->never())->method('insert');
+		$this->proposals->expects($this->never())->method('updateIfOpen');
+		$this->proposals->expects($this->never())->method('update');
+		$this->audit->expects($this->never())->method('log');
+
+		$r = $this->service(costCentersOn: true)->upsert('__verein__', [
+			'accountId' => (string)self::ACC_4000, 'costCenterId' => self::CC_AKTIV, 'group' => ' lauf-1 ',
+			'source' => 'Vereinsverwaltung', 'fileId' => 77, 'description' => ' Beiträge ',
+		] + self::ok(), 'test2');
+
+		$this->assertFalse($r['created']);
+		$this->assertFalse($r['changed']);
+		$this->assertSame($existing, $r['proposal']);
+		$this->assertSame($version, $r['proposal']->version());
+	}
+
+	/** @return array<string, array{array<string,mixed>}> */
+	public static function einFeldAnders(): array {
+		return [
+			'Datum' => [['date' => '2027-01-16']],
+			'Betrag' => [['amountCents' => 124001]],
+			'Text' => [['description' => 'Beiträge neu']],
+			'Konto weg' => [['accountId' => null, 'costCenterId' => null]],
+			'Kostenstelle weg' => [['costCenterId' => null]],
+			'Gruppe' => [['group' => 'lauf-2']],
+			'Quelle weg' => [['source' => null]],
+			'Datei' => [['fileId' => 78]],
+		];
+	}
+
+	#[DataProvider('einFeldAnders')]
+	public function testEinFeldAndersWirdErsetzt(array $change): void {
+		$existing = self::proposal(3, 'vv:beitrag:2027-erw', 124000);
+		$existing->setDescription('Beiträge');
+		$existing->setAccountId(self::ACC_4000);
+		$existing->setCostCenterId(self::CC_AKTIV);
+		$existing->setGroupKey('lauf-1');
+		$existing->setSource('Vereinsverwaltung');
+		$existing->setFileId(77);
+		$this->proposals->method('findByRef')->willReturn($existing);
+		$this->proposals->expects($this->once())->method('updateIfOpen')->willReturn(1);
+		$this->audit->expects($this->once())->method('log');
+
+		$r = $this->service(costCentersOn: true)->upsert('__verein__', $change + [
+			'accountId' => self::ACC_4000, 'costCenterId' => self::CC_AKTIV, 'group' => 'lauf-1',
+			'source' => 'Vereinsverwaltung', 'fileId' => 77,
+		] + self::ok(), 'test2');
+
+		$this->assertFalse($r['created']);
+		$this->assertTrue($r['changed']);
 	}
 
 	public function testFestgeschriebenesJahr(): void {

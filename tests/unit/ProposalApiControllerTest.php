@@ -9,6 +9,7 @@ use OCA\Vereinsbuchhaltung\Db\Proposal;
 use OCA\Vereinsbuchhaltung\Exception\ConflictException;
 use OCA\Vereinsbuchhaltung\Exception\ProposalLimitException;
 use OCA\Vereinsbuchhaltung\Exception\ProposalValidationException;
+use OCA\Vereinsbuchhaltung\Http\UnchangedDataResponse;
 use OCA\Vereinsbuchhaltung\Middleware\RequiresRole;
 use OCA\Vereinsbuchhaltung\Service\PermissionService;
 use OCA\Vereinsbuchhaltung\Service\ProposalService;
@@ -99,7 +100,7 @@ class ProposalApiControllerTest extends TestCase {
 				'source' => null,
 				'fileId' => null,
 			], 'kassierer')
-			->willReturn(['proposal' => $this->proposal(), 'created' => true]);
+			->willReturn(['proposal' => $this->proposal(), 'created' => true, 'changed' => true]);
 
 		$response = $this->createRequest();
 
@@ -115,28 +116,47 @@ class ProposalApiControllerTest extends TestCase {
 		// Nextcloud soll nichts still casten (Review Focus 3): die Prüfung im Dienst sieht den Rohwert.
 		$this->service->expects($this->once())->method('upsert')
 			->with('__verein__', $this->callback(static fn (array $in): bool => $in['amountCents'] === 1240.5 && $in['accountId'] === '2' && $in['fileId'] === true), 'kassierer')
-			->willReturn(['proposal' => $this->proposal(), 'created' => true]);
+			->willReturn(['proposal' => $this->proposal(), 'created' => true, 'changed' => true]);
 
 		$this->controller()->create('r', '2027-01-15', 1240.5, 'x', '2', null, null, null, true);
 	}
 
 	public function testErsetzen200(): void {
-		$this->service->method('upsert')->willReturn(['proposal' => $this->proposal(), 'created' => false]);
+		$this->service->method('upsert')->willReturn(['proposal' => $this->proposal(), 'created' => false, 'changed' => true]);
 
 		$response = $this->createRequest();
 
 		$this->assertSame(200, $response->getStatus());
 		$this->assertFalse($response->getData()['created']);
+		// Ersetzt: andere Browser sollen es mitbekommen.
+		$this->assertNotInstanceOf(UnchangedDataResponse::class, $response);
+	}
+
+	/** Unverändert geliefert: gleiche Antwort, aber ohne neuen Änderungsstand der App. */
+	public function testUnveraendert200OhneNeuenStand(): void {
+		$this->service->method('upsert')->willReturn(['proposal' => $this->proposal(), 'created' => false, 'changed' => false]);
+
+		$response = $this->createRequest();
+
+		$this->assertSame(200, $response->getStatus());
+		$this->assertFalse($response->getData()['created']);
+		$this->assertInstanceOf(UnchangedDataResponse::class, $response);
+	}
+
+	public function testAngelegtMitNeuemStand(): void {
+		$this->service->method('upsert')->willReturn(['proposal' => $this->proposal(), 'created' => true, 'changed' => true]);
+		$this->assertNotInstanceOf(UnchangedDataResponse::class, $this->createRequest());
 	}
 
 	public function testGebuchterBleibt200MitBestehendemStand(): void {
 		$booked = $this->proposal(Proposal::STATUS_BOOKED);
 		$booked->setJournalId(77);
-		$this->service->method('upsert')->willReturn(['proposal' => $booked, 'created' => false]);
+		$this->service->method('upsert')->willReturn(['proposal' => $booked, 'created' => false, 'changed' => false]);
 
 		$response = $this->createRequest();
 
 		$this->assertSame(200, $response->getStatus());
+		$this->assertInstanceOf(UnchangedDataResponse::class, $response);
 		$this->assertSame('booked', $response->getData()['status']);
 		$this->assertSame(77, $response->getData()['journalId']);
 	}
@@ -231,7 +251,7 @@ class ProposalApiControllerTest extends TestCase {
 
 	public function testAntwortenEnthaltenKeineInterneId(): void {
 		// Fremde Apps arbeiten mit externalRef; die id hängt am Primärschlüssel und überlebt keine Rücksicherung.
-		$this->service->method('upsert')->willReturn(['proposal' => $this->proposal(), 'created' => true]);
+		$this->service->method('upsert')->willReturn(['proposal' => $this->proposal(), 'created' => true, 'changed' => true]);
 		$this->service->method('list')->willReturn([$this->proposal()]);
 
 		$this->assertArrayNotHasKey('id', $this->createRequest()->getData());

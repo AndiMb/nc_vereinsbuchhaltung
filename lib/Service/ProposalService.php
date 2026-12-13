@@ -49,10 +49,15 @@ class ProposalService {
 	/**
 	 * Legt einen Vorschlag an oder ersetzt den offenen mit derselben Referenz.
 	 * Gebuchte und verworfene bleiben unverändert (auch in festgeschriebenen
-	 * Jahren): die erneute Lieferung ist dann nur eine Bestätigung.
+	 * Jahren): die erneute Lieferung ist dann nur eine Bestätigung. Geprüft
+	 * wird in diesem Fall nur die Referenz – die übrigen Felder könnten heute
+	 * ungültig sein (etwa ein inzwischen deaktiviertes Konto), und die
+	 * Bestätigung soll trotzdem 200 bleiben. Eine unveränderte Lieferung eines
+	 * offenen Vorschlags schreibt und protokolliert nichts; sein Stand
+	 * (`updatedAt`) bleibt, ein offener Buchungsdialog damit gültig.
 	 *
 	 * @param array<string,mixed> $input Felder wie in der API
-	 * @return array{proposal: Proposal, created: bool}
+	 * @return array{proposal: Proposal, created: bool, changed: bool}
 	 * @throws ProposalValidationException
 	 * @throws ProposalLimitException
 	 * @throws ConflictException wenn der Vorschlag beim Ersetzen verschwunden ist
@@ -62,14 +67,18 @@ class ProposalService {
 		// Wiederholung bei Unique-Verletzung: zwei gleichzeitige Lieferungen
 		// derselben neuen Referenz – die zweite findet beim Wiederholen die Zeile.
 		return $this->transaction->runWithRetry(function () use ($userId, $input, $actor): array {
-			$fields = $this->validate($userId, $input);
+			$ref = $this->validateRef($input['externalRef'] ?? null);
 
-			$existing = $this->proposals->findByRef($userId, $fields['externalRef']);
+			$existing = $this->proposals->findByRef($userId, $ref);
 			if ($existing !== null && $existing->getStatus() !== Proposal::STATUS_OPEN) {
-				return ['proposal' => $existing, 'created' => false];
+				return ['proposal' => $existing, 'created' => false, 'changed' => false];
 			}
 
+			$fields = $this->validate($userId, $input, $ref);
 			$this->periods->assertOpen($userId, $fields['date']);
+			if ($existing !== null && $this->sameContent($existing, $fields)) {
+				return ['proposal' => $existing, 'created' => false, 'changed' => false];
+			}
 			$now = new \DateTime(); // UTC (#263)
 
 			if ($existing === null) {
@@ -85,7 +94,7 @@ class ProposalService {
 				$this->fill($proposal, $fields, $now);
 				$proposal = $this->proposals->insert($proposal);
 				$this->log('Vorschlag angelegt', $proposal, $actor);
-				return ['proposal' => $proposal, 'created' => true];
+				return ['proposal' => $proposal, 'created' => true, 'changed' => true];
 			}
 
 			$this->fill($existing, $fields, $now);
@@ -96,10 +105,10 @@ class ProposalService {
 				if ($current === null) {
 					throw new ConflictException($this->l10n->t('Der Vorschlag wurde inzwischen geändert.'));
 				}
-				return ['proposal' => $current, 'created' => false];
+				return ['proposal' => $current, 'created' => false, 'changed' => false];
 			}
 			$this->log('Vorschlag ersetzt', $existing, $actor);
-			return ['proposal' => $existing, 'created' => false];
+			return ['proposal' => $existing, 'created' => false, 'changed' => true];
 		});
 	}
 
@@ -340,6 +349,22 @@ class ProposalService {
 	}
 
 	/**
+	 * Trägt der offene Vorschlag schon genau diese Daten?
+	 *
+	 * @param array{externalRef:string, date:string, amountCents:int, description:string, accountId:?int, costCenterId:?int, group:?string, source:?string, fileId:?int} $fields
+	 */
+	private function sameContent(Proposal $proposal, array $fields): bool {
+		return $proposal->getProposalDate() === $fields['date']
+			&& $proposal->getAmountCents() === $fields['amountCents']
+			&& $proposal->getDescription() === $fields['description']
+			&& $proposal->getAccountId() === $fields['accountId']
+			&& $proposal->getCostCenterId() === $fields['costCenterId']
+			&& $proposal->getGroupKey() === $fields['group']
+			&& $proposal->getSource() === $fields['source']
+			&& $proposal->getFileId() === $fields['fileId'];
+	}
+
+	/**
 	 * @param array<string,mixed> $fields
 	 */
 	private function fill(Proposal $proposal, array $fields, \DateTime $now): void {
@@ -364,20 +389,33 @@ class ProposalService {
 	}
 
 	/**
+	 * Die Referenz: 1 bis 190 Zeichen UTF-8, ohne Leerraum am Anfang oder Ende.
+	 * Datenbanken vergleichen "a" und "a " nicht einheitlich (je nach System
+	 * und Sortierfolge zählen Leerzeichen am Ende mit oder nicht) – eine solche
+	 * Referenz fände ihren Vorschlag je nach Datenbank wieder oder nicht.
+	 *
+	 * @throws ProposalValidationException
+	 */
+	private function validateRef(mixed $ref): string {
+		if (!is_string($ref) || !mb_check_encoding($ref, 'UTF-8') || trim($ref) === '' || trim($ref) !== $ref || mb_strlen($ref) > 190) {
+			throw $this->invalid('externalRef', $this->l10n->t('Pflichtfeld, 1 bis 190 Zeichen, ohne Leerzeichen am Anfang oder Ende.'));
+		}
+		return $ref;
+	}
+
+	/**
 	 * @param array<string,mixed> $in
+	 * @param string $ref bereits geprüft ({@see validateRef()})
 	 * @return array{externalRef:string, date:string, amountCents:int, description:string, accountId:?int, costCenterId:?int, group:?string, source:?string, fileId:?int}
 	 * @throws ProposalValidationException
 	 */
-	private function validate(string $userId, array $in): array {
-		$ref = $in['externalRef'] ?? null;
-		if (!is_string($ref) || !mb_check_encoding($ref, 'UTF-8') || trim($ref) === '' || mb_strlen($ref) > 190) {
-			throw $this->invalid('externalRef', $this->l10n->t('Pflichtfeld, 1 bis 190 Zeichen.'));
-		}
-
+	private function validate(string $userId, array $in, string $ref): array {
+		// Jahre 2000 bis 2100: ein Tippfehler im Jahr (0202 statt 2025) fällt so
+		// gleich bei der Lieferung auf und nicht erst beim Buchen.
 		$date = $in['date'] ?? null;
 		if (!is_string($date) || preg_match('/^(\d{4})-(\d{2})-(\d{2})\z/D', $date, $m) !== 1
-			|| !checkdate((int)$m[2], (int)$m[3], (int)$m[1])) {
-			throw $this->invalid('date', $this->l10n->t('Erwartet wird ein gültiges Datum im Format JJJJ-MM-TT.'));
+			|| !checkdate((int)$m[2], (int)$m[3], (int)$m[1]) || (int)$m[1] < 2000 || (int)$m[1] > 2100) {
+			throw $this->invalid('date', $this->l10n->t('Erwartet wird ein gültiges Datum im Format JJJJ-MM-TT, Jahr 2000 bis 2100.'));
 		}
 
 		$amount = self::wholeNumber($in['amountCents'] ?? null);

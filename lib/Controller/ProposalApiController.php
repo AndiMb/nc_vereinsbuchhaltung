@@ -9,6 +9,7 @@ use OCA\Vereinsbuchhaltung\Db\Proposal;
 use OCA\Vereinsbuchhaltung\Exception\ConflictException;
 use OCA\Vereinsbuchhaltung\Exception\ProposalLimitException;
 use OCA\Vereinsbuchhaltung\Exception\ProposalValidationException;
+use OCA\Vereinsbuchhaltung\Http\UnchangedDataResponse;
 use OCA\Vereinsbuchhaltung\Middleware\RequiresRole;
 use OCA\Vereinsbuchhaltung\Service\PermissionService;
 use OCA\Vereinsbuchhaltung\Service\ProposalService;
@@ -66,7 +67,9 @@ class ProposalApiController extends OCSController {
 
 	/**
 	 * Legt einen Vorschlag an (201) oder ersetzt den offenen mit derselben
-	 * Referenz (200). Gebuchte und verworfene bleiben unverändert (200).
+	 * Referenz (200). Gebuchte und verworfene bleiben unverändert (200), ebenso
+	 * ein offener, der genau so schon vorliegt; dann steigt auch der
+	 * Änderungsstand der App nicht ({@see UnchangedDataResponse}).
 	 *
 	 * Die Parameter sind absichtlich ungetypt: Nextcloud castet getypte
 	 * Parameter still (aus 1240.5 würde 1240, aus true eine 1). So sieht die
@@ -110,10 +113,11 @@ class ProposalApiController extends OCSController {
 		}
 		// PeriodClosedException bleibt unbehandelt: die PermissionMiddleware macht daraus 423.
 
-		return new DataResponse(
-			self::publicForm($result['proposal']) + ['created' => $result['created']],
-			$result['created'] ? Http::STATUS_CREATED : Http::STATUS_OK,
-		);
+		$data = self::publicForm($result['proposal']) + ['created' => $result['created']];
+		if (!$result['changed']) {
+			return new UnchangedDataResponse($data, Http::STATUS_OK);
+		}
+		return new DataResponse($data, $result['created'] ? Http::STATUS_CREATED : Http::STATUS_OK);
 	}
 
 	/**
