@@ -34,7 +34,7 @@ export function mergeSplitRows(rows) {
 		}
 		part.cents += cents(row.amount)
 		for (const a of row.allocations || []) {
-			if (!a.costCenterId) { continue }
+			if (!a.costCenterId || !cents(a.amount)) { continue }
 			part.shares.set(a.costCenterId, (part.shares.get(a.costCenterId) || 0) + cents(a.amount))
 		}
 	}

@@ -94,7 +94,7 @@
 						</div>
 					</li>
 				</ul>
-				<p v-if="mergeHint" class="vbh-hint vbh-hint--info vbh-split-merge-hint">
+				<p v-if="mergeHint" class="vbh-hint vbh-hint--info vbh-split-merge-hint" role="status">
 					{{ mergeHint }}
 				</p>
 				<!-- Einzelzuordnung (Issue #429): von hier in die Aufteilung wechseln. -->
