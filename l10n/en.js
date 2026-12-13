@@ -3604,9 +3604,13 @@ OC.L10N.register("vereinsbuchhaltung", {
 	"Tragen Sie die BIC im Mandat ein.": "Enter the BIC in the mandate.",
 	"Vervollständigen Sie die Anschrift in der Mitglieder-Akte.": "Complete the address in the member record.",
 	"Oder sperren Sie das Mandat bis zur Klärung, dann kommt die Lastschrift nicht in den Lauf.": "Or block the mandate until this is resolved; then the direct debit is not included in the run.",
-	"Tragen Sie die BIC im Mandat ein, verwerfen Sie den Lauf und geben Sie den Termin neu frei: Die Datei enthält die Bankdaten vom Tag der Freigabe.": "Enter the BIC in the mandate, discard the run and release the date again: the file contains the bank details as of the day of release.",
-	"Vervollständigen Sie die Anschrift in der Mitglieder-Akte und laden Sie die Datei danach neu herunter.": "Complete the address in the member record and then download the file again.",
+	"Verwerfen Sie danach den Lauf und geben Sie den Termin neu frei: Die Datei enthält die Daten vom Tag der Freigabe.": "Then discard the run and release the date again: the file contains the data as of the day of release.",
 	"Soll die Lastschrift nicht eingezogen werden, verwerfen Sie den Lauf und sperren Sie das Mandat vor der neuen Freigabe.": "If the direct debit should not be collected, discard the run and block the mandate before releasing again.",
+	"Bei Konten außerhalb des EWR (z. B. Schweiz, Großbritannien) ist die BIC Pflicht.": "For accounts outside the EEA (e.g. Switzerland, United Kingdom) the BIC is required.",
+	"_%n Lastschrift von einem Konto außerhalb des EWR ist unvollständig; die Bank weist sie voraussichtlich zurück._::_%n Lastschriften von Konten außerhalb des EWR sind unvollständig; die Bank weist sie voraussichtlich zurück._": [
+		"%n direct debit from an account outside the EEA is incomplete; the bank will probably reject it.",
+		"%n direct debits from accounts outside the EEA are incomplete; the bank will probably reject them."
+	],
 	"Rechnungsordner": "Invoice folder",
 	"Unbekannte Art des Nummernkreises.": "Unknown type of number range.",
 	"Unbekannte Zählerstand-Regel.": "Unknown counter rule.",

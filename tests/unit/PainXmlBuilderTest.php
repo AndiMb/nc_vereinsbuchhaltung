@@ -422,6 +422,34 @@ class PainXmlBuilderTest extends TestCase {
 		$this->assertSame(0, $xpath->query('//p:DrctDbtTxInf[4]/p:Dbtr/p:PstlAdr')->length);
 	}
 
+	/** Nur das Land, keine Zeile: PstlAdr mit Ctry allein ist schemakonform (AdrLine 0..2). */
+	public function testNurLandOhneZeilen(): void {
+		$xml = (new PainXmlBuilder())->build($this->creditor(), [
+			$this->row(['debtorIban' => 'CH9300762011623852957', 'debtorAddress' => ['street' => null, 'postalCode' => null, 'city' => ' ', 'country' => 'ch']]),
+		]);
+		$this->assertSchemaValid($xml);
+
+		$nodes = $this->xpath($xml)->query('//p:DrctDbtTxInf[1]/p:Dbtr/p:PstlAdr/*');
+		$this->assertSame(1, $nodes->length);
+		$this->assertSame('Ctry', $nodes->item(0)->localName);
+		$this->assertSame('CH', $nodes->item(0)->textContent);
+	}
+
+	/** Nur Zeilen, kein Land: PstlAdr ohne Ctry ist schemakonform (Ctry minOccurs 0). */
+	public function testNurZeilenOhneLand(): void {
+		$xml = (new PainXmlBuilder())->build($this->creditor(), [
+			$this->row(['debtorIban' => 'GB29NWBK60161331926819', 'debtorAddress' => ['street' => '1 High Street', 'postalCode' => null, 'city' => 'London', 'country' => null]]),
+		]);
+		$this->assertSchemaValid($xml);
+
+		$xpath = $this->xpath($xml);
+		$this->assertSame(0, $xpath->query('//p:DrctDbtTxInf[1]/p:Dbtr/p:PstlAdr/p:Ctry')->length);
+		$lines = $xpath->query('//p:DrctDbtTxInf[1]/p:Dbtr/p:PstlAdr/p:AdrLine');
+		$this->assertSame(2, $lines->length);
+		$this->assertSame('1 High Street', $lines->item(0)->textContent);
+		$this->assertSame('London', $lines->item(1)->textContent);
+	}
+
 	/** Ohne Amendment-Kennzeichen darf AmdmntInd/AmdmntInfDtls gar nicht erst auftauchen (minOccurs="0" im Schema). */
 	public function testOhneAmendmentFehltAmdmntIndVollstaendig(): void {
 		$xml = (new PainXmlBuilder())->build($this->creditor(), [$this->row()]);

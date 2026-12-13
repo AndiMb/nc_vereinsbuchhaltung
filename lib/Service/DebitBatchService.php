@@ -20,7 +20,6 @@ use OCA\Vereinsbuchhaltung\Db\OpenItemMapper;
 use OCA\Vereinsbuchhaltung\Db\ReturnedDebitMapper;
 use OCA\Vereinsbuchhaltung\Db\TransactionRunner;
 use OCA\Vereinsbuchhaltung\Service\Sepa\PainXmlBuilder;
-use OCA\Vereinsbuchhaltung\Service\Sepa\SepaArea;
 use OCA\Vereinsbuchhaltung\Service\Sepa\SepaCreditor;
 use OCA\Vereinsbuchhaltung\Service\Sepa\SepaReference;
 use OCP\AppFramework\Db\DoesNotExistException;
@@ -240,21 +239,18 @@ class DebitBatchService {
 	/**
 	 * Das pain.008.001.02-XML eines Laufs, byte-identisch nachrenderbar (Spec §3.5).
 	 *
-	 * Ausnahme seit Issue #407: Für ein Konto außerhalb des EWR verlangt die
-	 * Bank die Anschrift des Zahlers. Die steht nicht im Schnappschuss des
-	 * Postens (dafür fehlen die Spalten), sondern wird bei jedem Erzeugen aus
-	 * der Mitglieder-Akte gelesen – so wirkt eine nachgetragene Anschrift ohne
-	 * Neufreigabe. Posten im EWR bekommen keine Anschrift; ihre Datei bleibt
-	 * byte-identisch.
+	 * Für ein Konto außerhalb des EWR verlangt die Bank die Anschrift des
+	 * Zahlers (Issue #407). Sie kommt aus dem Schnappschuss des Postens
+	 * (`debtor_address`, bei der Freigabe eingefroren) – keine Abfrage der
+	 * Mitglieder-Akte, die Datei bleibt auch dann byte-identisch, wenn sich die
+	 * Anschrift danach ändert. Posten im EWR bekommen keine Anschrift.
 	 */
 	public function renderXml(int $batchId): string {
 		$batch = $this->batchMapper->find($batchId);
 		$rows = [];
 		foreach ($this->itemMapper->findByBatch($batchId) as $item) {
-			$address = SepaArea::isOutsideEea($item->getIban())
-				? ['debtorAddress' => $this->nonEeaDebtors->addressForMandate($item->getMandateId())]
-				: [];
-			$rows[] = $address + [
+			$rows[] = [
+				'debtorAddress' => $item->debtorAddressParts(),
 				'endToEndId' => $item->getEndToEndId(),
 				'amountCents' => $item->getAmountCents(),
 				'sequenceType' => $item->getSequenceType(),
@@ -399,6 +395,7 @@ class DebitBatchService {
 		$item->setAmountCents($claim->getAmountCents());
 		$item->setIban((string)$mandate->getIban());
 		$item->setBic($mandate->getBic());
+		$item->setDebtorAddress($this->nonEeaDebtors->addressSnapshot($mandate));
 		$item->setAccountHolder($mandate->getAccountHolder());
 		$item->setMandateReference($mandate->getMandateReference());
 		$item->setSignedDate((string)$mandate->getSignedAt());

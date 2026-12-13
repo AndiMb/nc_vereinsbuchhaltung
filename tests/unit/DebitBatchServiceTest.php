@@ -643,51 +643,95 @@ class DebitBatchServiceTest extends TestCase {
 
 	// --- Konten außerhalb des EWR (Issue #407) ------------------------------------------
 
-	/** Ein Schweizer Zahler mit vollständiger Akte; Mandat 3 gehört Mitglied 7. */
-	private function swissDebtor(): void {
+	private const SWISS_SNAPSHOT = '{"street":"Bahnhofstrasse 12","postalCode":"8001","city":"Zürich","country":"CH"}';
+
+	/** Ein Schweizer Zahler mit vollständiger Akte (Mitglied 7); die Akte bleibt veränderbar. */
+	private function swissMember(): Member {
 		$member = new Member();
 		$member->setId(7);
 		$member->setStreet('Bahnhofstrasse 12');
 		$member->setPostalCode('8001');
 		$member->setCity('Zürich');
 		$member->setCountry('CH');
-		$this->memberMapper->method('findOrNull')->with(7)->willReturn($member);
-		$this->mandateMapper->method('findOrNull')->with(3)->willReturn($this->mandate(3, 7, iban: 'CH9300762011623852957', bic: 'UBSWCHZH80A'));
+		$this->memberMapper->method('findOrNull')->willReturnCallback(static fn (int $id): ?Member => $id === 7 ? $member : null);
+		return $member;
+	}
+
+	private function swissItem(int $id, ?string $bic = 'UBSWCHZH80A', ?string $snapshot = self::SWISS_SNAPSHOT): DebitItem {
+		$item = $this->debitItem($id, 1, 3);
+		$item->setIban('CH9300762011623852957');
+		$item->setBic($bic);
+		$item->setDebtorAddress($snapshot);
+		return $item;
+	}
+
+	/** Die Freigabe friert die Anschrift ein – nur für das Konto außerhalb des EWR. */
+	public function testReleaseFriertDieAnschriftNurAusserhalbDesEwrEin(): void {
+		$this->configureBaseSettings();
+		$this->swissMember();
+		$this->runQuery->method('preview')->willReturn([$this->claim(10, 7, 4250), $this->claim(11, 1, 3000)]);
+		$this->mandateMapper->method('findLiveByMember')->willReturnCallback(fn (int $memberId): array => $memberId === 7
+			? [$this->mandate(3, 7, iban: 'CH9300762011623852957', bic: 'UBSWCHZH80A')]
+			: [$this->mandate(4, 1)]);
+		/** @var array<int, DebitItem> $created */
+		$created = [];
+		$this->itemMapper->method('insert')->willReturnCallback(function (DebitItem $item) use (&$created): DebitItem {
+			$item->setId(90 + count($created));
+			$created[$item->getOpenItemId()] = $item;
+			return $item;
+		});
+
+		$this->service()->release('2026-10-01');
+
+		$this->assertSame(self::SWISS_SNAPSHOT, $created[10]->getDebtorAddress());
+		$this->assertNull($created[11]->getDebtorAddress());
 	}
 
 	/**
-	 * Die Anschrift kommt beim Erzeugen der Datei aus der Mitglieder-Akte; EWR-
-	 * Posten derselben Datei bleiben ohne Anschrift.
+	 * Die Datei liest nur den Schnappschuss: eine danach geänderte Akte ändert
+	 * kein Byte (Spec §3.5). EWR-Posten derselben Datei bleiben ohne Anschrift.
 	 */
-	public function testRenderXmlSchreibtDieAnschriftNurFuerKontenAusserhalbDesEwr(): void {
-		$this->swissDebtor();
+	public function testRenderXmlSchreibtDieEingefroreneAnschriftByteIdentisch(): void {
+		$member = $this->swissMember();
 		$this->batchMapper->method('find')->with(1)->willReturn($this->releasedBatch());
-		$swiss = $this->debitItem(10, 1, 3);
-		$swiss->setIban('CH9300762011623852957');
-		$swiss->setBic('UBSWCHZH80A');
-		$german = $this->debitItem(11, 1, 4);
-		$this->itemMapper->method('findByBatch')->with(1)->willReturn([$swiss, $german]);
+		$this->itemMapper->method('findByBatch')->with(1)->willReturn([$this->swissItem(10), $this->debitItem(11, 1, 4)]);
 
-		$xml = $this->service()->renderXml(1);
+		$first = $this->service()->renderXml(1);
+		$member->setStreet('Neue Gasse 1');
+		$member->setCity('Basel');
+		$member->setPostalCode('4001');
+		$second = $this->service()->renderXml(1);
 
+		$this->assertSame($first, $second);
 		$doc = new \DOMDocument();
-		$this->assertTrue($doc->loadXML($xml));
+		$this->assertTrue($doc->loadXML($first));
 		$this->assertTrue($doc->schemaValidate(self::SCHEMA));
 		$xpath = new \DOMXPath($doc);
 		$xpath->registerNamespace('p', 'urn:iso:std:iso:20022:tech:xsd:pain.008.001.02');
 		$this->assertSame('CH', $xpath->query('//p:DrctDbtTxInf[1]/p:Dbtr/p:PstlAdr/p:Ctry')->item(0)->textContent);
+		$this->assertSame('Bahnhofstrasse 12', $xpath->query('//p:DrctDbtTxInf[1]/p:Dbtr/p:PstlAdr/p:AdrLine')->item(0)->textContent);
 		$this->assertSame('8001 Zuerich', $xpath->query('//p:DrctDbtTxInf[1]/p:Dbtr/p:PstlAdr/p:AdrLine')->item(1)->textContent);
 		$this->assertSame('UBSWCHZH80A', $xpath->query('//p:DrctDbtTxInf[1]/p:DbtrAgt/p:FinInstnId/p:BIC')->item(0)->textContent);
 		$this->assertSame(0, $xpath->query('//p:DrctDbtTxInf[2]/p:Dbtr/p:PstlAdr')->length);
 	}
 
-	/** Im freigegebenen Lauf zählt die eingefrorene BIC des Postens. */
+	/** Posten aus der Zeit vor #407 haben keinen Schnappschuss: keine Anschrift, auch wenn die Akte eine hat. */
+	public function testRenderXmlOhneSchnappschussSchreibtKeineAnschrift(): void {
+		$this->swissMember();
+		$this->batchMapper->method('find')->with(1)->willReturn($this->releasedBatch());
+		$this->itemMapper->method('findByBatch')->with(1)->willReturn([$this->swissItem(10, snapshot: null)]);
+
+		$xml = $this->service()->renderXml(1);
+
+		$this->assertStringNotContainsString('<PstlAdr>', $xml);
+	}
+
+	/** Im freigegebenen Lauf zählen die eingefrorene BIC und die eingefrorene Anschrift des Postens. */
 	public function testDebtorIssuesMeldetPostenAusserhalbDesEwrOhneBic(): void {
-		$this->swissDebtor();
+		$this->swissMember();
+		$this->mandateMapper->method('findOrNull')->with(3)->willReturn($this->mandate(3, 7, iban: 'CH9300762011623852957', bic: 'UBSWCHZH80A'));
 		$this->memberMapper->method('displayNameOr')->willReturn('Heidi Muster');
-		$item = $this->debitItem(10, 1, 3);
-		$item->setIban('CH9300762011623852957');
-		$this->itemMapper->method('findByBatch')->with(1)->willReturn([$item, $this->debitItem(11, 1, 4)]);
+		$this->itemMapper->method('findByBatch')->with(1)->willReturn([$this->swissItem(10, bic: null), $this->debitItem(11, 1, 4)]);
 
 		$issues = $this->service()->debtorIssues(1);
 

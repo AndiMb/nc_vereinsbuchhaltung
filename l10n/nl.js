@@ -3599,9 +3599,13 @@ OC.L10N.register("vereinsbuchhaltung", {
 	"Tragen Sie die BIC im Mandat ein.": "Vul de BIC in de machtiging in.",
 	"Vervollständigen Sie die Anschrift in der Mitglieder-Akte.": "Vul het adres in het ledendossier aan.",
 	"Oder sperren Sie das Mandat bis zur Klärung, dann kommt die Lastschrift nicht in den Lauf.": "Of blokkeer de machtiging tot dit is opgehelderd; dan komt de incasso niet in de run.",
-	"Tragen Sie die BIC im Mandat ein, verwerfen Sie den Lauf und geben Sie den Termin neu frei: Die Datei enthält die Bankdaten vom Tag der Freigabe.": "Vul de BIC in de machtiging in, verwerp de run en geef de datum opnieuw vrij: het bestand bevat de bankgegevens van de dag van vrijgave.",
-	"Vervollständigen Sie die Anschrift in der Mitglieder-Akte und laden Sie die Datei danach neu herunter.": "Vul het adres in het ledendossier aan en download het bestand daarna opnieuw.",
+	"Verwerfen Sie danach den Lauf und geben Sie den Termin neu frei: Die Datei enthält die Daten vom Tag der Freigabe.": "Verwerp daarna de run en geef de datum opnieuw vrij: het bestand bevat de gegevens van de dag van vrijgave.",
 	"Soll die Lastschrift nicht eingezogen werden, verwerfen Sie den Lauf und sperren Sie das Mandat vor der neuen Freigabe.": "Als de incasso niet moet worden uitgevoerd, verwerp dan de run en blokkeer de machtiging vóór de nieuwe vrijgave.",
+	"Bei Konten außerhalb des EWR (z. B. Schweiz, Großbritannien) ist die BIC Pflicht.": "Voor rekeningen buiten de EER (bijv. Zwitserland, Verenigd Koninkrijk) is de BIC verplicht.",
+	"_%n Lastschrift von einem Konto außerhalb des EWR ist unvollständig; die Bank weist sie voraussichtlich zurück._::_%n Lastschriften von Konten außerhalb des EWR sind unvollständig; die Bank weist sie voraussichtlich zurück._": [
+		"%n incasso van een rekening buiten de EER is onvolledig; de bank weigert deze waarschijnlijk.",
+		"%n incasso's van rekeningen buiten de EER zijn onvolledig; de bank weigert deze waarschijnlijk."
+	],
 	"Rechnungsordner": "Factuurmap",
 	"Unbekannte Art des Nummernkreises.": "Onbekend soort nummerreeks.",
 	"Unbekannte Zählerstand-Regel.": "Onbekende tellerregel.",

@@ -59,7 +59,8 @@ use OCP\IL10N;
  * - {@see \OCA\Vereinsbuchhaltung\Db\MandateEvent} (je Mandat): `onBehalfNote`
  *   (Issue #66).
  * - {@see \OCA\Vereinsbuchhaltung\Db\DebitItem} (je Mandat, Issue #71): der
- *   eingefrorene Bankdaten-Schnappschuss, siehe dortige Klassendoc.
+ *   eingefrorene Bankdaten-Schnappschuss, siehe dortige Klassendoc, samt der
+ *   eingefrorenen Zahleranschrift `debtorAddress` (Issue #407).
  * - {@see \OCA\Vereinsbuchhaltung\Db\ReturnedDebit} (über die Einzugsposten
  *   der Mandate, Issue #72): `reasonText` bei „unbekanntem" Rücklastschrift-
  *   grund – `reasonCode` bleibt strukturiert stehen.
@@ -236,6 +237,10 @@ class MemberAnonymizationService {
 				}
 				if ($debitItem->getBic() !== null) {
 					$debitItem->setBic(null);
+				}
+				// Eingefrorene Zahleranschrift (#407): wie IBAN und BIC.
+				if ($debitItem->getDebtorAddress() !== null) {
+					$debitItem->setDebtorAddress(null);
 				}
 				if ($debitItem->getAccountHolder() !== Mandate::REDACTED_ACCOUNT_HOLDER) {
 					$debitItem->setAccountHolder(Mandate::REDACTED_ACCOUNT_HOLDER);

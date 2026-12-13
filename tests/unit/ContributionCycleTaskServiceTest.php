@@ -387,6 +387,7 @@ class ContributionCycleTaskServiceTest extends TestCase {
 		$mandate->setMemberId(7);
 		$mandate->setIban('CH9300762011623852957');
 		$this->mandates->method('findLiveByMember')->willReturn([$mandate]);
+		$this->mandates->method('findAll')->willReturn([$mandate]);
 		$member = new Member();
 		$member->setStreet('Bahnhofstrasse 12');
 		$member->setPostalCode('8001');
@@ -410,8 +411,57 @@ class ContributionCycleTaskServiceTest extends TestCase {
 		$mandate->setMemberId(7);
 		$mandate->setIban('DE02120300000000202051');
 		$this->mandates->method('findLiveByMember')->willReturn([$mandate]);
+		$this->mandates->method('findAll')->willReturn([$mandate]);
 		$this->openItems->method('findClaimsDueOn')->willReturn([$this->claim(30, 7, '2026-01-10', null, 4200)]);
 
 		$this->assertSame([], $this->service('2026-01-01')->findRunIssues('2026-01-10'));
+	}
+
+	/** Ein Schweizer Mandat ohne BIC für Mitglied 7, Akte vollständig. */
+	private function swissMandateWithoutBic(): Mandate {
+		$mandate = $this->activeMandate();
+		$mandate->setId(3);
+		$mandate->setMemberId(7);
+		$mandate->setIban('CH9300762011623852957');
+		$this->mandates->method('findLiveByMember')->willReturn([$mandate]);
+		$this->mandates->method('findAll')->willReturn([$mandate]);
+		$member = new Member();
+		$member->setStreet('Bahnhofstrasse 12');
+		$member->setPostalCode('8001');
+		$member->setCity('Zürich');
+		$member->setCountry('CH');
+		$this->members->method('findOrNull')->with(7)->willReturn($member);
+		return $mandate;
+	}
+
+	/**
+	 * Der Freigabedialog zeigt nur die ersten Störfälle (ISSUE_LIMIT): der
+	 * EWR-Störfall steht deshalb vor allen anderen, auch vor einer gerissenen
+	 * Vorabinfo-Frist desselben Termins.
+	 */
+	public function testRunIssuesStelltKontenAusserhalbDesEwrNachVorn(): void {
+		$this->swissMandateWithoutBic();
+		$claim = $this->claim(5, 7, '2026-01-04');
+		$this->openItems->method('findClaimsAwaitingPrenotification')->willReturn([$claim]);
+		$this->openItems->method('findClaimsDueOn')->with('2026-01-04')->willReturn([$claim]);
+
+		$issues = $this->service('2026-01-01')->findRunIssues('2026-01-04');
+
+		$this->assertCount(2, $issues);
+		$this->assertSame('mandate', $issues[0]['objectType']);
+		$this->assertStringContainsString('außerhalb des EWR', $issues[0]['message']);
+		$this->assertSame('prenotification_late', $issues[1]['kind']);
+	}
+
+	/** Hat der Aufrufer die Forderungen des Laufs schon, fragt der Dienst sie nicht noch einmal ab. */
+	public function testRunIssuesNimmtMitgelieferteForderungen(): void {
+		$this->swissMandateWithoutBic();
+		// Einmal für den Hinweis auf manuelle Forderungen ohne Mandat – nicht ein zweites Mal für die Vorschau.
+		$this->openItems->expects($this->once())->method('findClaimsDueOn')->willReturn([]);
+
+		$issues = $this->service('2026-01-01')->findRunIssues('2026-01-10', claims: [$this->claim(30, 7, '2026-01-10', null, 4200)]);
+
+		$this->assertCount(1, $issues);
+		$this->assertSame(3, $issues[0]['objectId']);
 	}
 }

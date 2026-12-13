@@ -161,7 +161,7 @@ test.describe('Lastschriftlauf: Freigabe & Einreichung', () => {
 	})
 
 	// Issue #407: Konten in SEPA-Ländern außerhalb des EWR brauchen BIC und Anschrift.
-	test('Konto außerhalb des EWR: BIC Pflicht, Störfall bei fehlender Anschrift, Anschrift in der Datei', async ({ request }) => {
+	test('Konto außerhalb des EWR: BIC Pflicht, Störfall bei fehlender Anschrift, Anschrift erst nach Neufreigabe in der Datei', async ({ request }) => {
 		const dueDate = '2026-12-06'
 		const iban = 'CH9300762011623852957'
 		const member = await api.createMember(request, { firstName: 'Heidi', lastName: 'Einzug5', email: 'heidi.einzug5@example.org' })
@@ -177,11 +177,13 @@ test.describe('Lastschriftlauf: Freigabe & Einreichung', () => {
 		})
 		expect(claimResp.ok()).toBeTruthy()
 
-		// Ohne Anschrift: Handlungsbedarf in der Vorschau – und im freigegebenen Lauf.
+		// Ohne Anschrift: Handlungsbedarf in der Vorschau, vor allen anderen Störfällen
+		// (der Freigabedialog zeigt nur die ersten) – und im freigegebenen Lauf.
+		const isNonEea = (i) => i.message.startsWith('Heidi Einzug5: Konto in einem SEPA-Land außerhalb des EWR')
 		const preview = await api.getJson(request, `/debit-batches/preview?dueDate=${dueDate}`)
-		const issue = preview.issues.find((i) => i.message.startsWith('Heidi Einzug5: Konto in einem SEPA-Land außerhalb des EWR'))
-		expect(issue?.severity).toBe('handlungsbedarf')
-		expect(issue.message).toContain('Straße, PLZ, Ort, Land')
+		expect(isNonEea(preview.issues[0])).toBeTruthy()
+		expect(preview.issues[0].severity).toBe('handlungsbedarf')
+		expect(preview.issues[0].message).toContain('Straße, PLZ, Ort, Land')
 
 		const batch = await (await api.raw(request, 'POST', '/debit-batches', { data: { dueDate } })).json()
 		expect(batch.debtorIssues).toHaveLength(1)
@@ -189,16 +191,26 @@ test.describe('Lastschriftlauf: Freigabe & Einreichung', () => {
 		expect(xml).toContain('<BIC>UBSWCHZH80A</BIC>')
 		expect(xml).not.toContain('<PstlAdr>')
 
-		// Anschrift nachgetragen: der Störfall verschwindet, die Datei trägt sie beim nächsten Herunterladen.
+		// Anschrift nachgetragen: der Lauf hat sie bei der Freigabe eingefroren –
+		// Störfall und Datei bleiben, bis er verworfen und neu freigegeben ist.
 		const update = await api.raw(request, 'PUT', `/members/${member.id}`, {
 			data: { ...member, street: 'Bahnhofstrasse 12', postalCode: '8001', city: 'Zürich', country: 'CH' },
 		})
 		expect(update.ok()).toBeTruthy()
-		expect((await api.getJson(request, `/debit-batches/${batch.id}`)).debtorIssues).toEqual([])
-		xml = await (await api.raw(request, 'GET', `/debit-batches/${batch.id}/xml`)).text()
+		const stillIncomplete = (await api.getJson(request, `/debit-batches/${batch.id}`)).debtorIssues
+		expect(stillIncomplete).toHaveLength(1)
+		expect(stillIncomplete[0].message).toContain('Verwerfen Sie danach den Lauf')
+		expect(await (await api.raw(request, 'GET', `/debit-batches/${batch.id}/xml`)).text()).toBe(xml)
+
+		const discard = await api.raw(request, 'POST', `/debit-batches/${batch.id}/discard`, { data: { reason: 'Anschrift nachgetragen' } })
+		expect(discard.ok()).toBeTruthy()
+		expect((await api.getJson(request, `/debit-batches/preview?dueDate=${dueDate}`)).issues.some(isNonEea)).toBeFalsy()
+		const again = await (await api.raw(request, 'POST', '/debit-batches', { data: { dueDate } })).json()
+		expect(again.debtorIssues).toEqual([])
+		xml = await (await api.raw(request, 'GET', `/debit-batches/${again.id}/xml`)).text()
 		expect(xml).toMatch(/<PstlAdr>\s*<Ctry>CH<\/Ctry>\s*<AdrLine>Bahnhofstrasse 12<\/AdrLine>\s*<AdrLine>8001 Zuerich<\/AdrLine>\s*<\/PstlAdr>/)
 
-		await api.raw(request, 'POST', `/debit-batches/${batch.id}/discard`, { data: { reason: 'E2E aufräumen' } })
+		await api.raw(request, 'POST', `/debit-batches/${again.id}/discard`, { data: { reason: 'E2E aufräumen' } })
 	})
 
 	test('Freigabe/Einreichung ist Buchhalter vorbehalten, Lesen geht auch als Revisor', async ({ request }) => {

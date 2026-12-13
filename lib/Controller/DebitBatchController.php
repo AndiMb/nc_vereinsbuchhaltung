@@ -140,7 +140,7 @@ class DebitBatchController extends Controller {
 			'summary' => $this->service->summary($dueDate),
 			// Störfälle zu diesem Termin in zwei Schweregraden (Spec §3.5/§7),
 			// die Datenquelle der Geisterkarte im Einzug-Unterreiter (Issue #102).
-			'issues' => $this->cycleTasks->findRunIssues($dueDate),
+			'issues' => $this->cycleTasks->findRunIssues($dueDate, claims: $claims),
 		]);
 	}
 
