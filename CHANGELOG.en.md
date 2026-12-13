@@ -23,6 +23,7 @@ German-speaking accounts (`de`, `de_DE`), `npm run build` generates
 ## [Unreleased]
 
 **New:**
+- **Booking proposals from other apps (#321):** Other Nextcloud apps can submit booking proposals through a versioned OCS interface (`/ocs/v2.php/apps/vereinsbuchhaltung/api/v1`, described in `docs/api/proposals.md`), for example a fee collection in several parts or a returned debit. The proposals appear in a section of their own under *To assign* (bookkeepers only): the bookkeeper creates a booking from one, dismisses it, or, when a bank row matches unambiguously, takes the chip "Split as proposed by …" and confirms the assignment themselves. A proposal never changes the cash balance, "open" totals or account reconciliation and is never booked automatically; removing the assignment or deleting the booking makes it open again (chapter 4.1 of the manual).
 - **Take over the payment of a cancelled invoice** (#398). If an invoice was already paid and is cancelled in order to write a corrected one, the money received can now be taken over to the new invoice: **Record payment** shows the tab *Take over payment* as soon as there is a cancelled invoice of the same recipient with a payment received. The original payment booking stays; only what shifts between the accounts of the two invoices is booked. The amount to refund on the credit note drops accordingly, and both invoices refer to each other.
 - **Discount account for invoices (#403):** if a discount account is chosen in the settings under *Invoices → Tax, payment and texts → Advanced*, the app rebooks the line items' discount in a second booking with every incoming payment: discount account to revenue account. The revenue account then shows the full price, the discount account the reduction granted; the manual counter-booking is no longer needed. Partial payments take their share of the discount along, the line items' cost centres apply to the discount booking as well, and it disappears when the payment is reverted. Without a discount account everything stays as before (manual chapter 15.6).
 - **Invoice number by service year (#392):** with the new switch *Assign invoice number by service date* (admin settings → Invoices → Invoice numbers), year and month of the number follow the service date instead of the invoice date; for a service period, its start. A performance in January 2027 that is already invoiced in 2026 thus gets `RE-2027-0001`. The counters of the years keep running side by side: an invoice for 2026 afterwards gets the next number of 2026. Those who stay with the invoice date benefit as well – after the turn of the year, an invoice dated in the old year can still be finalised (manual chapter 15.1).
@@ -58,13 +59,14 @@ German-speaking accounts (`de`, `de_DE`), `npm run build` generates
   read completely, PDFs with a text layer only where a keyword such as
   "Gesamtbetrag" or "Invoice number" makes the value unambiguous; anything
   ambiguous stays empty; an amount in a foreign currency is not pre-filled
-  but stated for converting. The category comes from earlier bookings with
-  an e-invoice from the same company, from bank transactions paid to that
-  company, or from an auto-assignment rule on the payee, with its origin
-  shown. Every pre-filled field carries the mark "recognized" until it is
-  changed; an info line adds the VAT per rate and the invoicing party's
-  IBAN. Photos, scans and PDFs without a text layer open the dialog empty as
-  before. Nothing is ever booked automatically (chapter 4.3 of the manual).
+  but stated for converting, one in an unknown currency not at all. The
+  category comes from earlier bookings with an e-invoice from the same
+  company, from bank transactions paid to that company, or from an
+  auto-assignment rule on the payee, with its origin shown. Every
+  pre-filled field carries the mark "recognized" until it is changed; an
+  info line adds the VAT per rate and the invoicing party's IBAN. Photos,
+  scans and PDFs without a text layer open the dialog empty as before.
+  Nothing is ever booked automatically (chapter 4.3 of the manual).
 - **Split: the same account in several rows (#442):** in the "Split
   transaction" window an account can now be chosen in more than one row,
   for instance to put a €100 purchase as €50 with cost centre *Youth* and

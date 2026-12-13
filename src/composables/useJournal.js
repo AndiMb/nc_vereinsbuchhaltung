@@ -20,6 +20,8 @@ const state = reactive({
 	// Was die Oberfläche von den zugeordneten braucht, verdichtet: Historie je
 	// Zahlungspartner, Fortschritt und die Umsätze der Journal-Zeilen.
 	txContext: shallowRef({ history: [], progress: { total: 0, assigned: 0 }, byJournal: {} }),
+	// Offene Buchungsvorschläge anderer Apps (#321); laden mit den Umsätzen.
+	proposals: shallowRef([]),
 })
 
 const periods = usePeriods()
@@ -123,12 +125,19 @@ async function loadTransactions(periodId = null) {
 	// den Kontext von P2 nicht überschreiben: nur die zuletzt gestartete gilt.
 	const isCurrent = startTransactionsLoad()
 	try {
-		// Beide Abfragen laufen gleichzeitig; erst wenn beide da sind, wird
-		// übernommen, damit Liste und Fortschritt nie auseinanderlaufen.
-		const [list, context] = await Promise.all([api.listTransactions('unassigned'), api.transactionContext(periodId)])
+		// Die Abfragen laufen gleichzeitig; erst wenn alle da sind, wird
+		// übernommen, damit Liste und Fortschritt nie auseinanderlaufen. Die
+		// Vorschläge fangen ihren Fehler selbst ab: sie sind eine Zugabe und
+		// dürfen die Umsätze nicht verhindern.
+		const [list, context, proposals] = await Promise.all([
+			api.listTransactions('unassigned'),
+			api.transactionContext(periodId),
+			api.listProposals().catch(() => ({ data: [] })),
+		])
 		if (!isCurrent()) { return }
 		state.transactions = list.data
 		state.txContext = context.data
+		state.proposals = proposals.data
 	} catch (e) {
 		if (!isCurrent()) { return }
 		showError(errMsg(e, t('Buchungen konnten nicht geladen werden')))

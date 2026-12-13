@@ -649,6 +649,85 @@ only once.
 > assignment: a suggestion "account X" would be wrong for a split
 > transaction. Removing and re-assigning works as usual.
 
+**Proposals from other apps**
+
+Other Nextcloud apps can send you booking proposals – for example a
+membership app that reports a fee collection or a returned debit. A proposal
+is only a note: it changes neither the cash balance nor the "open" totals,
+does not count as a bank transaction and is never posted by itself. It is
+posted only when you do it. How other apps deliver proposals is described in
+`docs/api/proposals.md`.
+
+When there are open proposals, the section **"Proposals from other apps"**
+appears above the list under *To assign* – for bookkeepers (and
+administrators) only, never for auditors. Each row shows date, text, amount,
+the proposed account ("no account proposed" if the app named none) and the
+delivering app ("Other app" if it did not name itself). If the app named a
+file in Nextcloud, "Open file" leads there; it is not attached to the
+posting.
+
+- **Create entry** opens the booking dialog, prefilled with date, text,
+  amount and account; the cash account selected is the first cash account
+  of the chart of accounts (in the standard chart the cash box). The kind
+  follows the sign: a positive amount is income, a negative one an expense.
+  Nothing is posted until you confirm the dialog; then the proposal counts
+  as booked and disappears from the section. If the date lies in a closed
+  financial year, the button is disabled. If the proposed account does not
+  fit the kind – for example a returned debit (negative amount) on an
+  income account –, the category stays empty in simple mode and a hint
+  asks you to choose a category or to book in expert mode, where debit and
+  credit are already prefilled.
+  **"Create entry" is for money that never shows up as a bank
+  transaction** (cash, for example). If the money comes in through the bank
+  statement, wait for the bank transaction and use the chip there (below).
+  Otherwise the income is in the journal twice: once from the proposal and
+  once more when the transaction from the bank statement is assigned.
+- **Discard** asks for confirmation and then takes the proposal out of the
+  section without posting. The delivering app sees it as dismissed from then
+  on; it does not come back, even if that app delivers it again.
+- **Chip "Split as proposed by …":** if a proposal fits an open bank
+  transaction, the row offers the chip "Split as proposed by *app*", like
+  "✓ Use suggestion" otherwise. It only appears when the match is
+  unambiguous: exactly one proposal – or a whole group that the app reported
+  together, such as the fees of one collection – adds up to the amount of
+  the transaction, all proposals of it have an account, their date is at
+  most 7 days from the booking date, and the same proposal fits no other
+  open transaction. Mixed signs within a group (fees and one charge in one
+  amount) give no chip; the proposals stay in the section. Two proposals of
+  a group on the same account are merged into one part, their cost centres
+  into shares of it. Point at the chip with the mouse and it lists the text
+  and amount of every proposal it stands for.
+  What a click does depends on the accounts: if all proposals are on
+  **one** account, the click assigns the transaction at once, like
+  "✓ Use suggestion", including the shares per cost centre. Only if the
+  account requires a detail that the proposals do not bring does *Assign
+  transaction* open first. If the proposals are spread over **several**
+  accounts, the chip opens *Split transaction*: you can still change
+  accounts and amounts there before you confirm; the proposals then count
+  as booked with what you actually booked.
+  If the delivering app changed a proposal while you had it in front of you
+  (dialog open, or the chip still showing the old state), nothing is
+  posted: you see a message, the dialog closes, and proposals and chips are
+  reloaded. The exception is "Undo" right after removing an assignment: it
+  restores the previous assignment with the same proposals, even if the app
+  has just changed one of them.
+- **Transaction already assigned:** if the bank transaction was already
+  assigned without the chip – by a rule during import, by hand, or because
+  no chip was possible –, the proposals stay open. To connect them with
+  that transaction, delete its booking under *All entries* (receipts
+  attached to it go with it): the transaction is back under *To assign*,
+  and if the proposals fit, the chip appears. If no chip is possible (mixed
+  signs, more than 7 days apart, an ambiguous amount) and the money is
+  already booked another way, **discard** the proposals – "Create entry"
+  would book it a second time.
+- **Open again:** if you delete the booking or remove the assignment of the
+  transaction, the proposals are open again and show up in the section.
+  "Undo" after removing restores the assignment together with its
+  proposals; it is offered only for a transaction with one contra account,
+  not for a split one. If you merely assign the transaction anew (for
+  example to another account), the proposals stay booked; only if you
+  confirm a chip with other proposals do those take their place.
+
 ### 4.2 Creating manual postings
 
 **"+ New"** button (top right, or on mobile the large "+" button), then **Entry**. Depending on role and on whether the invoice module is on, the menu also offers **Member** (contributions on) and **Invoice**. Recurring invoices are created in the invoice list under "Recurring" or in the invoice editor.
@@ -810,21 +889,29 @@ opens as an **expense** with the file in the waiting list.
   stays empty and the info line states amount and currency for converting.
   For e-invoices the currency is part of the invoice; for PDFs with a text
   layer a currency sign or code next to the total counts (such as "$",
-  "USD" or "CHF"); without one, the association's currency applies.
+  "USD" or "CHF"); without one, the association's currency applies. Next to
+  the total means directly before or after it, also in brackets, or between
+  the keyword and the amount ("Total (EUR): 119.00"). If the currency there
+  is one the app does not know, if two different currencies appear, or if a
+  currency appears only further along the line, the amount stays empty.
 - **E-invoices** (ZUGFeRD/Factur-X, i.e. a PDF with an embedded invoice) are
   read completely and exactly. Credit notes and the association's own
   outgoing invoices lying in the folder produce no pre-filling.
 - **PDFs with a text layer:** the amount only if exactly one amount
   follows a word such as "Gesamtbetrag", "Rechnungsbetrag", "Total",
-  "Amount due" or "Grand total"; subtotals and net, tax or discount lines
-  do not count, a percentage in front does no harm. If several such lines
-  state different amounts (for example the total and the amount payable
-  after a cash discount or a deposit), the amount stays empty. The date
-  after "Rechnungsdatum", "Belegdatum" or "Invoice date", otherwise after a
-  plain "Datum" or "Date" (not a delivery, order or due date); if the text
-  contains no such word at all, a date counts only if it is the only one in
-  the text. The invoice number after "Rechnungsnummer", "Invoice no." or
-  "Invoice number", provided it contains a digit and is not a date. German
+  "Amount due" or "Grand total", with only words such as "gross" or "incl.
+  VAT" in between; subtotals and net, tax or discount lines do not count,
+  nor do lines such as "Total paid" or "Total weight 2.50 kg"; a percentage
+  in front does no harm. If several such lines state different amounts (for
+  example the total and the amount payable after a cash discount or a
+  deposit), the amount stays empty. The date after "Rechnungsdatum",
+  "Belegdatum" or "Invoice date" – if one of these is in the text, only it
+  counts –, otherwise after a "Datum" or "Date" standing on its own (not a
+  delivery, order or due date, not "Date of order"); if the text contains
+  no such word at all, a date counts only if it is the only one in the
+  text. The invoice number after "Rechnungsnummer", "Invoice no." or
+  "Invoice number", provided it contains a digit, is not a date and is not
+  another number such as "Customer no. 12345". German
   and English keywords are both recognised, whatever the language setting.
   The app does not read a company name freely from the text but searches it
   for companies it already knows: from earlier e-invoices and from bank
@@ -2347,6 +2434,7 @@ well, including their PDF: the duplicate must be kept for ten years and contains
 the confirmed payments itself. The **donor assignments** of the bookings, however,
 are deleted along with the bookings. So are the **defaults per dimension** (on rules,
 invoice lines and contribution groups) and the **required dimensions** of accounts.
+**Proposals from other apps** (4.1) are deleted as well.
 The same applies to
 reset mode during the xbuc import. Both are irreversible – so only after
 checking with others, and never by accident. If you really want to remove
@@ -3694,6 +3782,11 @@ creditor IBAN) stay unencrypted; they are printed on every mandate form anyway.
 | Bookkeeper | ✓ | ✓ | ✓ | – |
 | Administrator | ✓ | ✓ | ✓ | ✓ |
 | Nextcloud admin | ✓ | ✓ | ✓ | ✓ (always) |
+
+The **interface for booking proposals from other apps** (4.1,
+`docs/api/proposals.md`) follows these roles as well: the auditor reads
+proposals, the account list and the cost centres, the bookkeeper delivers, withdraws, books and
+dismisses them.
 
 Within the **fees module** the boundaries are finer. The "Read" column applies
 there to the **collection** only; what goes beyond it is listed here:

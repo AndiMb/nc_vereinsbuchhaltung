@@ -6,10 +6,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const listTransactions = vi.fn()
 const transactionContext = vi.fn()
+const listProposals = vi.fn()
 vi.mock('../api.js', () => ({
 	default: {
 		listTransactions: (...args) => listTransactions(...args),
 		transactionContext: (...args) => transactionContext(...args),
+		listProposals: (...args) => listProposals(...args),
 		// usePeriods/useAccounts werden mitgeladen und rufen beim Import nichts ab.
 	},
 }))
@@ -24,7 +26,10 @@ const emptyContext = () => ({ history: [], progress: { total: 0, assigned: 0 }, 
 beforeEach(() => {
 	state.transactions = []
 	state.txContext = emptyContext()
+	state.proposals = []
 	listTransactions.mockReset()
+	listProposals.mockReset()
+	listProposals.mockResolvedValue({ data: [] })
 	transactionContext.mockReset()
 	showError.mockReset()
 })
@@ -49,6 +54,29 @@ describe('loadTransactions', () => {
 
 		expect(state.transactions).toEqual([{ id: 5, status: 'unassigned' }])
 		expect(state.txContext).toEqual(context)
+	})
+
+	it('laedt Vorschlaege mit den Umsaetzen', async () => {
+		listTransactions.mockResolvedValue({ data: [] })
+		transactionContext.mockResolvedValue({ data: emptyContext() })
+		listProposals.mockResolvedValue({ data: [{ id: 3, externalRef: 'a' }] })
+
+		await loadTransactions(null)
+
+		expect(listProposals).toHaveBeenCalledTimes(1)
+		expect(state.proposals).toEqual([{ id: 3, externalRef: 'a' }])
+	})
+
+	it('ein Fehler der Vorschlaege laesst die Umsaetze stehen', async () => {
+		listTransactions.mockResolvedValue({ data: [{ id: 1, status: 'unassigned' }] })
+		transactionContext.mockResolvedValue({ data: emptyContext() })
+		listProposals.mockRejectedValue(new Error('Netzwerk'))
+
+		await loadTransactions(null)
+
+		expect(state.transactions.map((t) => t.id)).toEqual([1])
+		expect(state.proposals).toEqual([])
+		expect(showError).not.toHaveBeenCalled()
 	})
 
 	it('unassignedCount zaehlt die geladene Liste', async () => {
@@ -76,6 +104,8 @@ describe('loadTransactions', () => {
 	it('verwirft eine verspätete Antwort einer älteren Abfrage', async () => {
 		const resolvers = {}
 		listTransactions.mockImplementation(() => Promise.resolve({ data: [] }))
+		let proposalCalls = 0
+		listProposals.mockImplementation(() => Promise.resolve({ data: [{ id: ++proposalCalls }] }))
 		transactionContext.mockImplementation((periodId) => new Promise((resolve) => { resolvers[periodId] = resolve }))
 
 		const p1 = loadTransactions(1)
@@ -86,6 +116,7 @@ describe('loadTransactions', () => {
 		await p1
 
 		expect(state.txContext.byJournal).toEqual({ 202: { id: 2 } })
+		expect(state.proposals).toEqual([{ id: 2 }])
 	})
 
 	it('meldet keinen Fehler einer überholten Abfrage', async () => {

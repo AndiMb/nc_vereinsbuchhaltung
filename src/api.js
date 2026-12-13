@@ -71,9 +71,22 @@ export default {
 	transactionContext: (period) => axios.get(url('/transactions/context'), { params: { period } }),
 	// allocations (Kostenstellen, Issue #7/#331) nur mitschicken, wenn angegeben -
 	// ohne drittes Argument ist der Request wie vor der Funktion.
-	assignTransaction: (id, contraAccountId, allocations) => axios.post(url(`/transactions/${id}/assign`), allocations ? { contraAccountId, allocations } : { contraAccountId }),
+	// proposalVersions (#321): Stand je Vorschlag ({ id: updatedAt }); ohne ihn
+	// prüft der Server den Stand nicht (etwa bei „Rückgängig“).
+	assignTransaction: (id, contraAccountId, allocations, proposalIds, proposalVersions) => axios.post(url(`/transactions/${id}/assign`), {
+		contraAccountId,
+		...(allocations ? { allocations } : {}),
+		...(proposalIds?.length ? { proposalIds } : {}),
+		...(proposalIds?.length && proposalVersions ? { proposalVersions } : {}),
+	}),
 	// Aufteilung auf mehrere Gegenkonten: parts = [{accountId, amount}, …] in Euro
-	assignTransactionParts: (id, parts) => axios.post(url(`/transactions/${id}/assign`), { parts }),
+	assignTransactionParts: (id, parts, proposalIds, proposalVersions) => axios.post(url(`/transactions/${id}/assign`), {
+		parts,
+		...(proposalIds?.length ? { proposalIds } : {}),
+		...(proposalIds?.length && proposalVersions ? { proposalVersions } : {}),
+	}),
+	listProposals: () => axios.get(url('/proposals')),
+	dismissProposal: (id) => axios.post(url(`/proposals/${id}/dismiss`)),
 	unassignTransaction: (id) => axios.delete(url(`/transactions/${id}/assign`)),
 	deleteTransaction: (id) => axios.delete(url(`/transactions/${id}`)),
 

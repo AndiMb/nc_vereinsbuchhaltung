@@ -6,6 +6,7 @@ namespace OCA\Vereinsbuchhaltung\Tests\Unit;
 
 use OCA\Vereinsbuchhaltung\Middleware\RequiresRole;
 use OCA\Vereinsbuchhaltung\Service\PermissionService;
+use OCP\AppFramework\OCSController;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -39,6 +40,9 @@ class ControllerRoleDeclarationTest extends TestCase {
 	 * Einstellungen (Spec §4 „Neue Einstellungen") über ihn lesen und schreiben
 	 * lässt; seine drei Methoden waren bis auf `index` ohnehin ausdrücklich
 	 * eingestuft.
+	 *
+	 * Außerdem die öffentliche Vorschlags-Schnittstelle (#321): jede Methode mit
+	 * ausdrücklicher Rolle; ebenso die interne Vorschlagsliste der Oberfläche.
 	 */
 	private const MODULE_CONTROLLERS = [
 		'AssignmentController',
@@ -59,6 +63,8 @@ class ControllerRoleDeclarationTest extends TestCase {
 		'MemberController',
 		'MemberImportController',
 		'NextcloudAccountController',
+		'ProposalApiController',
+		'ProposalController',
 		'ReimbursementController',
 		'SepaImportController',
 		'SettingsController',
@@ -155,12 +161,22 @@ class ControllerRoleDeclarationTest extends TestCase {
 	];
 
 	/**
+	 * Alle Routen, die normalen und die OCS-Routen (#321).
+	 *
 	 * @return list<array{controller:string, method:string, verb:string, url:string}>
 	 */
 	private static function routes(): array {
 		$config = require dirname(__DIR__, 2) . '/appinfo/routes.php';
+		return array_merge(self::parse($config['routes']), self::parse($config['ocs'] ?? []));
+	}
+
+	/**
+	 * @param list<array{name:string, url:string, verb:string}> $config
+	 * @return list<array{controller:string, method:string, verb:string, url:string}>
+	 */
+	private static function parse(array $config): array {
 		$routes = [];
-		foreach ($config['routes'] as $route) {
+		foreach ($config as $route) {
 			[$controller, $method] = explode('#', $route['name'], 2);
 			$routes[] = [
 				'controller' => ucfirst($controller) . 'Controller',
@@ -231,6 +247,31 @@ class ControllerRoleDeclarationTest extends TestCase {
 			. 'Braucht er bewusst keine Rolle (Self-Service, öffentliche Seite), trage ihn mit Begründung in EXEMPT_CONTROLLERS ein.',
 			implode(', ', $unclassified),
 		));
+	}
+
+	/**
+	 * OCS-Routen (#321) liegen unter /ocs/v2.php und bekommen den OCS-Umschlag
+	 * nur, wenn ihr Controller ein OCSController ist; umgekehrt bekäme ein
+	 * OCSController unter /apps/… keinen Umschlag.
+	 */
+	public function testOcsRoutenGehoerenZuOcsControllern(): void {
+		$config = require dirname(__DIR__, 2) . '/appinfo/routes.php';
+		$wrong = [];
+		foreach (self::parse($config['ocs'] ?? []) as $route) {
+			if (!is_subclass_of(self::CONTROLLER_NAMESPACE . $route['controller'], OCSController::class)) {
+				$wrong[] = self::describe($route) . ': OCS-Route, aber kein OCSController';
+			}
+			if (!str_starts_with($route['url'], '/api/v1/')) {
+				$wrong[] = self::describe($route) . ': OCS-Route außerhalb von /api/v1/';
+			}
+		}
+		foreach (self::parse($config['routes']) as $route) {
+			if (is_subclass_of(self::CONTROLLER_NAMESPACE . $route['controller'], OCSController::class)) {
+				$wrong[] = self::describe($route) . ': OCSController unter den normalen Routen';
+			}
+		}
+
+		$this->assertSame([], $wrong);
 	}
 
 	public function testKeinControllerStehtInZweiListen(): void {

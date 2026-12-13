@@ -26,6 +26,8 @@ return [
 		['name' => 'transaction#assign', 'url' => '/api/transactions/{id}/assign', 'verb' => 'POST'],
 		['name' => 'transaction#unassign', 'url' => '/api/transactions/{id}/assign', 'verb' => 'DELETE'],
 		['name' => 'transaction#destroy', 'url' => '/api/transactions/{id}', 'verb' => 'DELETE'],
+		['name' => 'proposal#index', 'url' => '/api/proposals', 'verb' => 'GET'],
+		['name' => 'proposal#dismiss', 'url' => '/api/proposals/{id}/dismiss', 'verb' => 'POST'],
 
 		// Import
 		['name' => 'import#preview', 'url' => '/api/import/preview', 'verb' => 'POST'],
@@ -508,5 +510,16 @@ return [
 		// wie die Startseite. Am Ende der Liste, damit die /api/*-Routen
 		// oben weiter eindeutig Vorrang haben.
 		['name' => 'page#catchAll', 'url' => '/{path}', 'verb' => 'GET', 'requirements' => ['path' => '.*']],
+	],
+
+	// Öffentliche Schnittstelle für Buchungsvorschläge anderer Apps (#321,
+	// Spec §5) unter /ocs/v2.php/apps/vereinsbuchhaltung/api/v1 – Version und
+	// Adresse meldet lib/Capabilities.php. Nur OCSController-Methoden.
+	'ocs' => [
+		['name' => 'proposalApi#accounts', 'url' => '/api/v1/accounts', 'verb' => 'GET'],
+		['name' => 'proposalApi#costCenters', 'url' => '/api/v1/cost-centers', 'verb' => 'GET'],
+		['name' => 'proposalApi#create', 'url' => '/api/v1/proposals', 'verb' => 'POST'],
+		['name' => 'proposalApi#index', 'url' => '/api/v1/proposals', 'verb' => 'GET'],
+		['name' => 'proposalApi#withdraw', 'url' => '/api/v1/proposals', 'verb' => 'DELETE'],
 	],
 ];

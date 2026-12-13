@@ -98,6 +98,18 @@ class RevisionMiddlewareTest extends TestCase {
 		$this->dispatch('POST', 'bulk', ['linked' => [], 'skipped' => [['journalId' => 1]]]);
 	}
 
+	/**
+	 * Ein Schreibaufruf, der nichts geändert hat (#321, unveränderte Lieferung
+	 * eines Vorschlags), meldet es dem Dienst. Über die Antwort ginge es nicht:
+	 * Nextclouds Dispatcher macht aus einer DataResponse schon vor
+	 * afterController() eine JSON- bzw. OCS-Antwort.
+	 */
+	public function testAlsUnveraendertGemeldetErhoehtDenStandNicht(): void {
+		$this->revision->method('isUnchanged')->willReturn(true);
+		$this->revision->expects($this->never())->method('bump');
+		$this->dispatch('POST', 'plain');
+	}
+
 	public function testSammelbestaetigungMitVerknuepftemPaarErhoeht(): void {
 		$this->revision->expects($this->once())->method('bump')->willReturn(['previous' => 'r0', 'current' => 'r1']);
 		$this->dispatch('POST', 'bulk', ['linked' => [['journalId' => 1, 'fileId' => 2]], 'skipped' => []]);

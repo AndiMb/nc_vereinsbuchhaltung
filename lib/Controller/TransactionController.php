@@ -6,6 +6,7 @@ namespace OCA\Vereinsbuchhaltung\Controller;
 
 use OCA\Vereinsbuchhaltung\AppInfo\Application;
 use OCA\Vereinsbuchhaltung\Db\BankTransactionMapper;
+use OCA\Vereinsbuchhaltung\Exception\ConflictException;
 use OCA\Vereinsbuchhaltung\Service\BookingService;
 use OCA\Vereinsbuchhaltung\Service\CostCenter\AllocationRules;
 use OCA\Vereinsbuchhaltung\Service\CostCenter\RequiredDimensionGuard;
@@ -79,10 +80,19 @@ class TransactionController extends Controller {
 	 * @param array $parts Aufteilung: [{accountId, amount}, …] mit Beträgen in
 	 *                     Euro. Ist der Parameter gesetzt, wird $contraAccountId nicht
 	 *                     ausgewertet; die Summe der Teile muss den Umsatz ergeben.
+	 * @param mixed $proposalIds Buchungsvorschläge (#321), die diese Zuordnung
+	 *                           erfüllt; sie werden in derselben Transaktion als gebucht markiert.
+	 *                           Ungetypt, damit null „keine“ heißt und ein falscher Wert 400 statt 500 gibt.
+	 * @param mixed $proposalVersions Stand je Vorschlag, den der Buchhalter vor sich hatte:
+	 *                                Objekt `{"<id>": "<updatedAt aus GET /proposals>"}`, ein Eintrag je Kennung.
+	 *                                Weicht einer ab, wurde der Vorschlag inzwischen ersetzt: 409, nichts
+	 *                                gebucht. Ohne den Parameter wird der Stand nicht geprüft (etwa „Rückgängig“).
 	 */
 	#[NoAdminRequired]
-	public function assign(int $id, int $contraAccountId = 0, array $parts = [], ?array $allocations = null): DataResponse {
+	public function assign(int $id, int $contraAccountId = 0, array $parts = [], ?array $allocations = null, mixed $proposalIds = [], mixed $proposalVersions = null): DataResponse {
 		try {
+			$proposalIds = $this->proposalIds($proposalIds);
+			$proposalVersions = $this->proposalVersions($proposalVersions, $proposalIds);
 			$tx = $this->txMapper->find($id, $this->userId());
 			// Zuordnen ist Handeingabe: mit „Pflichtangaben erzwingen“ (Issue #429)
 			// muss jede Gegenzeile die Pflicht-Dimensionen ihres Kontos tragen.
@@ -93,7 +103,7 @@ class TransactionController extends Controller {
 					'amountCents' => abs((int)$tx->getAmountCents()),
 					'allocations' => $single ?? [],
 				]]);
-				$tx = $this->bookingService->assign($tx, $contraAccountId, $single);
+				$tx = $this->bookingService->assign($tx, $contraAccountId, $single, $proposalIds, $proposalVersions);
 			} else {
 				// Beträge kommen in Euro und werden je Teil einzeln auf Cent
 				// gerundet – erst danach prüft validateParts() die Summe.
@@ -114,22 +124,81 @@ class TransactionController extends Controller {
 					array_values(array_filter($parts, 'is_array')),
 				);
 				$this->requiredDimensions->assert($this->userId(), $parsedParts);
-				$tx = $this->bookingService->assignParts($tx, $parsedParts);
+				$tx = $this->bookingService->assignParts($tx, $parsedParts, $proposalIds, $proposalVersions);
 			}
 			return new DataResponse($tx);
 		} catch (DoesNotExistException) {
 			return new DataResponse(['message' => $this->l10n->t('Buchung oder Konto nicht gefunden')], Http::STATUS_NOT_FOUND);
+		} catch (ConflictException $e) {
+			return new DataResponse(['message' => $e->getMessage()], Http::STATUS_CONFLICT);
 		} catch (\InvalidArgumentException $e) {
 			return new DataResponse(['message' => $e->getMessage()], Http::STATUS_BAD_REQUEST);
 		}
+	}
+
+	/**
+	 * Kennungen der Vorschläge: positive ganze Zahlen oder Ziffernfolgen (Formular-POST).
+	 * Kein intval – das machte aus "5abc" eine 5 und aus true oder [9] eine 1.
+	 *
+	 * @return list<int>
+	 * @throws \InvalidArgumentException bei allem anderen
+	 */
+	private function proposalIds(mixed $value): array {
+		if ($value === null) {
+			return [];
+		}
+		if (!is_array($value)) {
+			throw new \InvalidArgumentException($this->l10n->t('Ungültige Vorschlagskennung.'));
+		}
+		$ids = [];
+		foreach ($value as $id) {
+			if (is_string($id) && preg_match('/^\d{1,18}\z/D', $id) === 1) {
+				$id = (int)$id;
+			}
+			if (!is_int($id) || $id < 1) {
+				throw new \InvalidArgumentException($this->l10n->t('Ungültige Vorschlagskennung.'));
+			}
+			$ids[] = $id;
+		}
+		return $ids;
+	}
+
+	/**
+	 * Stand je Vorschlag: Zuordnung Kennung → Zeichenkette. Ob jede Kennung
+	 * genau einen Eintrag hat und das Format stimmt, prüft
+	 * {@see \OCA\Vereinsbuchhaltung\Service\ProposalService::markBooked()}.
+	 *
+	 * @param list<int> $proposalIds
+	 * @return array<int, string>|null
+	 * @throws \InvalidArgumentException
+	 */
+	private function proposalVersions(mixed $value, array $proposalIds): ?array {
+		if ($value === null) {
+			return null;
+		}
+		$invalid = new \InvalidArgumentException($this->l10n->t('Ungültiger Stand eines Vorschlags.'));
+		if ($proposalIds === [] || !is_array($value)) {
+			throw $invalid;
+		}
+		$versions = [];
+		foreach ($value as $id => $version) {
+			if (!is_int($id) || !is_string($version)) {
+				throw $invalid;
+			}
+			$versions[$id] = $version;
+		}
+		return $versions;
 	}
 
 	#[NoAdminRequired]
 	public function unassign(int $id): DataResponse {
 		try {
 			$tx = $this->txMapper->find($id, $this->userId());
-			$tx = $this->bookingService->unassign($tx);
-			return new DataResponse($tx);
+			$result = $this->bookingService->unassignWithProposals($tx);
+			// reopenedProposalIds (#321): die Vorschläge, die mit der Buchung
+			// wieder offen sind; „Rückgängig“ schickt sie bei der erneuten
+			// Zuordnung mit. Die übrigen Schlüssel bleiben wie bisher.
+			return new DataResponse([...$result['tx']->jsonSerialize(), 'reopenedProposalIds' => $result['reopenedProposalIds']]);
 		} catch (DoesNotExistException) {
 			return new DataResponse(['message' => $this->l10n->t('Buchung nicht gefunden')], Http::STATUS_NOT_FOUND);
 		}
