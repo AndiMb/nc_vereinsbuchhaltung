@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OCA\Vereinsbuchhaltung\AppInfo;
 
+use OCA\Vereinsbuchhaltung\Capabilities;
 use OCA\Vereinsbuchhaltung\Db\TransactionRunner;
 use OCA\Vereinsbuchhaltung\Listener\MemberAccountDeletionListener;
 use OCA\Vereinsbuchhaltung\Listener\PermissionPrincipalDeletedListener;
@@ -37,6 +38,9 @@ class Application extends App implements IBootstrap {
 	public function register(IRegistrationContext $context): void {
 		$context->registerMiddleware(PermissionMiddleware::class);
 		$context->registerMiddleware(RevisionMiddleware::class);
+
+		// Schnittstelle für Buchungsvorschläge anderer Apps (#321): Version und Adresse.
+		$context->registerCapability(Capabilities::class);
 
 		// Belegablage und Wachordner zeigen auf einen Nextcloud-Nutzer. Wird der
 		// gelöscht, räumt der Listener die Einstellungen mit ab, damit keine

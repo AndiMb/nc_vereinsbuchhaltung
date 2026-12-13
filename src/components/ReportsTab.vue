@@ -1623,6 +1623,12 @@ export default {
 			if (d.konto) { parts.push(d.konto) }
 			if (d.contra) { parts.push(d.contra) }
 			if (d.description) { parts.push(d.description) }
+			// Buchungsvorschläge anderer Apps (#321): liefernde App und ihre Referenz.
+			// Nur dort: `source` steht bei „Rechnung dupliziert“ für eine Rechnungs-ID.
+			if (a.objectType === 'proposal') {
+				if (d.source) { parts.push(d.source) }
+				if (d.externalRef) { parts.push(d.externalRef) }
+			}
 			if (d.fileName) { parts.push(d.fileName) }
 			if (d.filename) { parts.push(d.filename) }
 			if (d.wer) { parts.push((d.typ === 'group' ? this.t('Gruppe') + ' ' : '') + d.wer + (d.rolle ? ' → ' + this.roleLabel(d.rolle) : '')) }
