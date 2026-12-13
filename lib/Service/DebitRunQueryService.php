@@ -47,10 +47,10 @@ class DebitRunQueryService {
 	 * @return OpenItem[]
 	 */
 	public function preview(string $dueDate): array {
-		$alreadyBatched = $this->debitItems->findOpenItemIdsInLiveBatches();
+		$alreadyBatched = array_flip($this->debitItems->findOpenItemIdsInLiveBatches());
 		return array_values(array_filter(
 			$this->openItems->findClaimsDueOn($dueDate),
-			fn (OpenItem $item): bool => !in_array($item->getId(), $alreadyBatched, true) && $this->eligibility->isEligible($item),
+			fn (OpenItem $item): bool => !isset($alreadyBatched[(int)$item->getId()]) && $this->eligibility->isEligible($item),
 		));
 	}
 
@@ -69,14 +69,15 @@ class DebitRunQueryService {
 	 * @return array<string, array{count:int, sumCents:int}> nur Termine mit mindestens einer Forderung, Schlüssel = Fälligkeitsdatum
 	 */
 	public function summariesByDueDate(): array {
-		$alreadyBatched = $this->debitItems->findOpenItemIdsInLiveBatches();
+		$alreadyBatched = array_flip($this->debitItems->findOpenItemIdsInLiveBatches());
 		/** @var array<string, OpenItem[]> $byDate */
 		$byDate = [];
-		foreach ($this->openItems->findClaims() as $item) {
+		// Nur was noch zu bündeln wäre – die erledigten Forderungen aller Vorjahre bleiben in der Datenbank.
+		foreach ($this->openItems->findClaimsAwaitingCollection() as $item) {
 			if ($item->getDueDate() === null
 				|| $item->getStatus() !== 'open'
 				|| $item->getCancelledAt() !== null
-				|| in_array($item->getId(), $alreadyBatched, true)
+				|| isset($alreadyBatched[(int)$item->getId()])
 				|| !$this->eligibility->isEligible($item)) {
 				continue;
 			}

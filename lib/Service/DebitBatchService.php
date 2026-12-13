@@ -116,16 +116,21 @@ class DebitBatchService {
 		$today ??= $this->clock->today();
 		$returnedAt = $this->returnedDebits->findReceivedAtByBatch($batchId);
 		$rows = [];
-		foreach ($this->itemMapper->findByBatch($batchId) as $item) {
+		$items = $this->itemMapper->findByBatch($batchId);
+		// Forderungen und Namen je einmal für den ganzen Lauf statt je Posten einzeln.
+		$claims = $this->openItems->findByIds(array_map(static fn (DebitItem $i): int => (int)$i->getOpenItemId(), $items));
+		/** @var array<int,string> $names */
+		$names = [];
+		foreach ($items as $item) {
 			$data = $item->jsonSerialize();
-			$claim = null;
-			try {
-				$claim = $this->openItems->find($item->getOpenItemId());
-				$data['memberId'] = $claim->getMemberId();
-				$data['memberDisplayName'] = $claim->getMemberId() !== null
-					? $this->members->displayNameOr($claim->getMemberId(), $this->l10n->t('(unbekanntes Mitglied)'))
+			$claim = $claims[(int)$item->getOpenItemId()] ?? null;
+			if ($claim !== null) {
+				$memberId = $claim->getMemberId();
+				$data['memberId'] = $memberId;
+				$data['memberDisplayName'] = $memberId !== null
+					? ($names[$memberId] ??= $this->members->displayNameOr($memberId, $this->l10n->t('(unbekanntes Mitglied)')))
 					: null;
-			} catch (DoesNotExistException) {
+			} else {
 				// Forderung inzwischen geloescht - der Einzugsposten dokumentiert
 				// trotzdem, was tatsaechlich eingereicht wurde (Historie).
 				$data['memberId'] = null;
@@ -138,6 +143,18 @@ class DebitBatchService {
 			$rows[] = $data;
 		}
 		return $rows;
+	}
+
+	/**
+	 * Anzahl und Summe der Posten je Lauf, als Aggregat aus der Datenbank – für
+	 * Listen, die je Lauf nur diese Zahlen zeigen ({@see findItems()} lädt und
+	 * entschlüsselt dagegen jeden Posten).
+	 *
+	 * @param list<int>|null $batchIds nur diese Läufe, null = alle
+	 * @return array<int, array{count:int, sumCents:int}> Lauf-ID => Zahlen (Läufe ohne Posten fehlen)
+	 */
+	public function itemTotals(?array $batchIds = null): array {
+		return $this->itemMapper->totalsByBatch($batchIds);
 	}
 
 	/**

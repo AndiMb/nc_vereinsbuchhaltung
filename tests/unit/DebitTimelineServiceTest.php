@@ -8,9 +8,7 @@ use OCA\Vereinsbuchhaltung\Db\Assignment;
 use OCA\Vereinsbuchhaltung\Db\AssignmentMapper;
 use OCA\Vereinsbuchhaltung\Db\DebitBatch;
 use OCA\Vereinsbuchhaltung\Db\DebitBatchMapper;
-use OCA\Vereinsbuchhaltung\Db\DebitItem;
 use OCA\Vereinsbuchhaltung\Db\DebitItemMapper;
-use OCA\Vereinsbuchhaltung\Db\OpenItem;
 use OCA\Vereinsbuchhaltung\Db\OpenItemMapper;
 use OCA\Vereinsbuchhaltung\Service\ContributionCycleSettings;
 use OCA\Vereinsbuchhaltung\Service\ContributionYearService;
@@ -88,16 +86,6 @@ class DebitTimelineServiceTest extends TestCase {
 		return $a;
 	}
 
-	private function claim(int $id, string $dueDate): OpenItem {
-		$c = new OpenItem();
-		$c->setId($id);
-		$c->setMemberId(1);
-		$c->setType(OpenItem::TYPE_CONTRIBUTION);
-		$c->setStatus('open');
-		$c->setDueDate($dueDate);
-		return $c;
-	}
-
 	private function batch(int $id, string $dueDate, string $status): DebitBatch {
 		$b = new DebitBatch();
 		$b->setId($id);
@@ -167,9 +155,9 @@ class DebitTimelineServiceTest extends TestCase {
 	}
 
 	public function testManuelleForderungUndVerschobenerLaufStehenAufIhremTermin(): void {
-		$this->openItems->method('findClaims')->willReturn([
-			$this->claim(1, '2026-10-17'),
-			$this->claim(2, '2027-01-05'), // anderes Beitragsjahr - nicht dabei
+		$this->openItems->method('claimDueDatesBetween')->willReturn([
+			'2026-10-17',
+			'2027-01-05', // anderes Beitragsjahr - nicht dabei
 		]);
 		$this->batches->method('findAll')->willReturn([$this->batch(7, '2026-11-22', DebitBatch::STATUS_RELEASED)]);
 
@@ -193,15 +181,14 @@ class DebitTimelineServiceTest extends TestCase {
 	}
 
 	public function testStornierteForderungErzeugtKeinenTermin(): void {
-		$cancelled = $this->claim(1, '2026-10-17');
-		$cancelled->setCancelledAt('2026-10-01T00:00:00+00:00');
-		$this->openItems->method('findClaims')->willReturn([$cancelled]);
+		// Stornierte Forderungen filtert bereits die Abfrage der Fälligkeitstage heraus.
+		$this->openItems->method('claimDueDatesBetween')->willReturn([]);
 
 		$this->assertSame([], $this->service('2026-10-04')->build()['dates']);
 	}
 
 	public function testMeilensteineRechnenVomTerminZurueckUndSindNachDatumSortiert(): void {
-		$this->openItems->method('findClaims')->willReturn([$this->claim(1, '2026-11-01')]);
+		$this->openItems->method('claimDueDatesBetween')->willReturn(['2026-11-01']);
 
 		$milestones = $this->service('2026-10-04')->build()['dates'][0]['milestones'];
 
@@ -217,7 +204,7 @@ class DebitTimelineServiceTest extends TestCase {
 		$this->store['warning_lead_days'] = '10';
 		$this->store['prenotification_lead_days'] = '30'; // groesser als das Vorwarnfenster
 		$this->store['release_lead_days'] = '2';
-		$this->openItems->method('findClaims')->willReturn([$this->claim(1, '2026-11-01')]);
+		$this->openItems->method('claimDueDatesBetween')->willReturn(['2026-11-01']);
 
 		$milestones = $this->service('2026-10-04')->build()['dates'][0]['milestones'];
 
@@ -226,7 +213,7 @@ class DebitTimelineServiceTest extends TestCase {
 	}
 
 	public function testVorschauSummeKommtAusDerLaufAbfrage(): void {
-		$this->openItems->method('findClaims')->willReturn([$this->claim(1, '2026-11-01')]);
+		$this->openItems->method('claimDueDatesBetween')->willReturn(['2026-11-01']);
 		$this->runQuery->method('summariesByDueDate')->willReturn(['2026-11-01' => ['count' => 3, 'sumCents' => 4500]]);
 
 		$timeline = $this->service('2026-10-04')->build();
@@ -237,11 +224,7 @@ class DebitTimelineServiceTest extends TestCase {
 	public function testLaufSummeUndPostenzahlKommenAusDenEinzugsposten(): void {
 		$batch = $this->batch(7, '2026-11-01', DebitBatch::STATUS_SUBMITTED);
 		$this->batches->method('findAll')->willReturn([$batch]);
-		$item1 = new DebitItem();
-		$item1->setAmountCents(1500);
-		$item2 = new DebitItem();
-		$item2->setAmountCents(2500);
-		$this->debitItems->method('findByBatch')->with(7)->willReturn([$item1, $item2]);
+		$this->debitItems->method('totalsByBatch')->willReturn([7 => ['count' => 2, 'sumCents' => 4000]]);
 
 		$timeline = $this->service('2026-10-04')->build();
 

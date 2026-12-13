@@ -22,6 +22,15 @@ German-speaking accounts (`de`, `de_DE`), `npm run build` generates
 
 ## [Unreleased]
 
+**Fixed:**
+- **A claim no longer stays “paid” when its booking disappears:** removing or changing the assignment of a bank transaction, or deleting the journal entry that had paid a membership claim (incoming payment, SEPA collective credit), used to leave the claim marked as paid – with no booking behind it. It is now open again, with an entry in the audit log.
+- **A bank transaction is no longer booked twice:** when two requests assigned the same transaction at the same time (double click on a slow connection, two bookkeepers), two journal entries could result for one movement of money. The second request is now rejected with a note to reload the view.
+- **Statement import no longer commits half an assignment:** if an automatic assignment (invoice payment, rule) failed midway, the transaction could remain assigned while the invoice stayed open. Each attempt is now rolled back as a whole; the transaction then stays under “To assign”.
+
+**Improved:**
+- **Contributions & SEPA load faster:** the list of direct debit runs, the timeline, the claims overview and the mandate list used to query the database and the file storage once per item, per claim and per mandate. They now fetch their figures in bulk; with several years of collection history that was tens of thousands of queries per request.
+- **“To assign” with many transactions:** the list first shows 200 transactions and the rest via “Show more entries” – the page stays usable after a large first import.
+
 ## [0.60.0] – 2026-12-13
 
 **New:**

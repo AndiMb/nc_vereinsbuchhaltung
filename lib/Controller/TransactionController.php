@@ -201,6 +201,8 @@ class TransactionController extends Controller {
 			return new DataResponse([...$result['tx']->jsonSerialize(), 'reopenedProposalIds' => $result['reopenedProposalIds']]);
 		} catch (DoesNotExistException) {
 			return new DataResponse(['message' => $this->l10n->t('Buchung nicht gefunden')], Http::STATUS_NOT_FOUND);
+		} catch (ConflictException $e) {
+			return new DataResponse(['message' => $e->getMessage()], Http::STATUS_CONFLICT);
 		}
 	}
 

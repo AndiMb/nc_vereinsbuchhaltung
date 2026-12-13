@@ -138,6 +138,71 @@ class MandateDocumentService {
 	}
 
 	/**
+	 * {@see hasDocument()} für eine ganze Mandatsliste: der Nachweisordner und
+	 * die app-interne Ablage werden je einmal aufgelistet statt je Mandat
+	 * einzeln im Dateibaum gesucht. Nur ein Nachweis, der nicht (mehr) im
+	 * Nachweisordner liegt – etwa von Hand verschoben –, wird einzeln gesucht.
+	 *
+	 * @param Mandate[] $mandates
+	 * @return array<int,bool> Mandats-ID => Nachweis vorhanden
+	 */
+	public function documentPresence(array $mandates): array {
+		$presence = [];
+		/** @var array<int,true>|null $folderFileIds */
+		$folderFileIds = null;
+		/** @var array<string,true>|null $appDataNames */
+		$appDataNames = null;
+		foreach ($mandates as $mandate) {
+			$id = (int)$mandate->getId();
+			$fileId = $mandate->getDocumentFileId();
+			if ($fileId === null) {
+				$presence[$id] = false;
+			} elseif ($fileId === self::APPDATA_FILE_ID) {
+				$appDataNames ??= $this->appDataFileNames();
+				$presence[$id] = isset($appDataNames[(string)$id]);
+			} else {
+				$folderFileIds ??= $this->documentFolderFileIds();
+				$presence[$id] = isset($folderFileIds[$fileId]) || $this->nodeOrNull($mandate) !== null;
+			}
+		}
+		return $presence;
+	}
+
+	/** @return array<int,true> Datei-IDs unmittelbar im Nachweisordner; leer, wenn es ihn (noch) nicht gibt */
+	private function documentFolderFileIds(): array {
+		if (!$this->isConfigured()) {
+			return [];
+		}
+		$ids = [];
+		try {
+			$folder = $this->rootFolder->getUserFolder($this->owner())->get($this->folderPath());
+			if ($folder instanceof Folder) {
+				foreach ($folder->getDirectoryListing() as $node) {
+					if ($node instanceof File) {
+						$ids[$node->getId()] = true;
+					}
+				}
+			}
+		} catch (\Throwable) {
+			// Ordner fehlt oder ist nicht lesbar: dann entscheidet die Einzelsuche.
+		}
+		return $ids;
+	}
+
+	/** @return array<string,true> Dateinamen (= Mandats-IDs) der app-internen Ablage */
+	private function appDataFileNames(): array {
+		$names = [];
+		try {
+			foreach ($this->appDataFolder(false)?->getDirectoryListing() ?? [] as $file) {
+				$names[$file->getName()] = true;
+			}
+		} catch (\Throwable) {
+			// keine Ablage: kein Nachweis
+		}
+		return $names;
+	}
+
+	/**
 	 * Der Nachweis zum Ausliefern, wo immer er liegt.
 	 *
 	 * @return array{content: string, name: string, mimeType: string}|null null, wenn keiner hinterlegt ist oder die Datei fehlt

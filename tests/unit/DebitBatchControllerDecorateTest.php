@@ -35,7 +35,7 @@ class DebitBatchControllerDecorateTest extends TestCase {
 
 	protected function setUp(): void {
 		$this->service = $this->createMock(DebitBatchService::class);
-		$this->service->method('findItems')->willReturn([['amountCents' => 1250], ['amountCents' => 500]]);
+		$this->service->method('itemTotals')->willReturn([7 => ['count' => 2, 'sumCents' => 1750]]);
 		$this->service->method('driftWarning')->willReturn(null);
 		$this->xmlStorage = $this->createMock(DebitBatchXmlStorageService::class);
 	}
@@ -57,6 +57,7 @@ class DebitBatchControllerDecorateTest extends TestCase {
 			$this->createMock(MemberMapper::class),
 			$this->createMock(IUserManager::class),
 			$this->createMock(ForeignHomeGuard::class),
+			new \OCA\Vereinsbuchhaltung\Db\ReadCache(),
 		);
 	}
 

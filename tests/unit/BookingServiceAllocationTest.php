@@ -83,6 +83,7 @@ class BookingServiceAllocationTest extends TestCase {
 		});
 
 		$txs = $this->createMock(BankTransactionMapper::class);
+		$txs->method('switchJournal')->willReturn(true);
 		$txs->method('update')->willReturnArgument(0);
 
 		$accounts = $this->createMock(AccountService::class);

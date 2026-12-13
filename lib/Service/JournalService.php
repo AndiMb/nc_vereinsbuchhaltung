@@ -60,6 +60,8 @@ class JournalService {
 		// Buchungsvorschläge anderer Apps (#321): gebucht markieren und wieder
 		// öffnen in derselben Transaktion wie die Buchung.
 		private ?ProposalService $proposals = null,
+		// Forderungen, die ein Buchungssatz bezahlt hat, sind mit ihm wieder offen.
+		private ?ClaimPaymentReverter $claimPayments = null,
 	) {
 	}
 
@@ -496,6 +498,8 @@ class JournalService {
 			// Lief eine Rechnungszahlung über diesen Buchungssatz, wird sie zurückgenommen.
 			$companions = $this->invoicePayments?->revertForJournal($journal->getId()) ?? [];
 			$this->reimbursementPayments?->revertForJournal($journal->getId());
+			// Zuletzt die Forderungen, die dieser Buchungssatz bezahlt hat: sie sind wieder offen.
+			$this->claimPayments?->revertForJournal($journal->getId());
 			$this->attachmentStorage->deleteForJournal($journal->getId());
 			$this->allocations?->deleteByJournal($journal->getId());
 			$this->lineMapper->deleteByJournal($journal->getId());

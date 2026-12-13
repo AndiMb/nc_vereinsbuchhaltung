@@ -60,6 +60,38 @@ class DebitItemMapper extends EncryptingMapper {
 	}
 
 	/**
+	 * Anzahl und Summe der Posten je Lauf als Aggregat – die Läufe-Liste und
+	 * der Zeitstrahl brauchen nur diese beiden Zahlen und sollen dafür nicht
+	 * jeden Posten der Vereinsgeschichte laden und entschlüsseln.
+	 *
+	 * @param list<int>|null $batchIds nur diese Läufe, null = alle
+	 * @return array<int, array{count:int, sumCents:int}> Lauf-ID => Zahlen (Läufe ohne Posten fehlen)
+	 */
+	public function totalsByBatch(?array $batchIds = null): array {
+		if ($batchIds === []) {
+			return [];
+		}
+		$totals = [];
+		foreach ($batchIds === null ? [null] : array_chunk(array_values(array_unique($batchIds)), 1000) as $chunk) {
+			$qb = $this->db->getQueryBuilder();
+			$qb->select('batch_id')
+				->selectAlias($qb->func()->count('*'), 'item_count')
+				->selectAlias($qb->func()->sum('amount_cents'), 'sum_cents')
+				->from($this->getTableName())
+				->groupBy('batch_id');
+			if ($chunk !== null) {
+				$qb->where($qb->expr()->in('batch_id', $qb->createNamedParameter($chunk, IQueryBuilder::PARAM_INT_ARRAY)));
+			}
+			$result = $qb->executeQuery();
+			while (($row = $result->fetch()) !== false) {
+				$totals[(int)$row['batch_id']] = ['count' => (int)$row['item_count'], 'sumCents' => (int)$row['sum_cents']];
+			}
+			$result->closeCursor();
+		}
+		return $totals;
+	}
+
+	/**
 	 * Matching Stufe 1 (Spec §5, Issue #72): `end_to_end_id` exakt. Der
 	 * Unique-Index auf der Spalte (Migration 000143) macht das Ergebnis von
 	 * Natur aus eindeutig.

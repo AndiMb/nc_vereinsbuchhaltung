@@ -145,6 +145,72 @@ class OpenItemMapper extends QBMapper {
 	}
 
 	/**
+	 * Posten, die diesen Buchungssatz als Zahlungsnachweis tragen – für die
+	 * Rücknahme, wenn die Buchung verschwindet
+	 * ({@see \OCA\Vereinsbuchhaltung\Service\ClaimPaymentReverter}).
+	 *
+	 * @return OpenItem[]
+	 */
+	public function findByPaidJournal(int $journalId): array {
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('*')
+			->from($this->getTableName())
+			->where($qb->expr()->eq('paid_journal_id', $qb->createNamedParameter($journalId, IQueryBuilder::PARAM_INT)))
+			->orderBy('id', 'ASC');
+		return $this->findEntities($qb);
+	}
+
+	/**
+	 * Wie {@see findClaims()}, aber nur, was ein Lastschriftlauf noch bündeln
+	 * könnte: offen, nicht storniert, mit Termin – dieselbe Auswahl wie
+	 * {@see findClaimsDueOn()}, für alle Termine auf einmal. Der Filter läuft in
+	 * SQL, weil sich die erledigten Forderungen über die Jahre ansammeln.
+	 *
+	 * @return OpenItem[]
+	 */
+	public function findClaimsAwaitingCollection(): array {
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('*')
+			->from($this->getTableName())
+			->where($qb->expr()->isNotNull('member_id'))
+			->andWhere($qb->expr()->isNotNull('type'))
+			->andWhere($qb->expr()->gt('amount_cents', $qb->createNamedParameter(0, IQueryBuilder::PARAM_INT)))
+			->andWhere($qb->expr()->eq('status', $qb->createNamedParameter('open')))
+			->andWhere($qb->expr()->isNull('cancelled_at'))
+			->andWhere($qb->expr()->isNotNull('due_date'))
+			->orderBy('due_date', 'ASC')
+			->addOrderBy('id', 'DESC');
+		return $this->findEntities($qb);
+	}
+
+	/**
+	 * Die Fälligkeitstage aller nicht stornierten Forderungen im Sinn von
+	 * {@see findClaims()} zwischen `$from` und `$to` (beide inklusive) – der
+	 * Zeitstrahl braucht nur die Tage, nicht die Forderungen.
+	 *
+	 * @return list<string> aufsteigend, ohne Doppelte
+	 */
+	public function claimDueDatesBetween(string $from, string $to): array {
+		$qb = $this->db->getQueryBuilder();
+		$qb->selectDistinct('due_date')
+			->from($this->getTableName())
+			->where($qb->expr()->isNotNull('member_id'))
+			->andWhere($qb->expr()->isNotNull('type'))
+			->andWhere($qb->expr()->gt('amount_cents', $qb->createNamedParameter(0, IQueryBuilder::PARAM_INT)))
+			->andWhere($qb->expr()->isNull('cancelled_at'))
+			->andWhere($qb->expr()->gte('due_date', $qb->createNamedParameter($from)))
+			->andWhere($qb->expr()->lte('due_date', $qb->createNamedParameter($to)))
+			->orderBy('due_date', 'ASC');
+		$result = $qb->executeQuery();
+		$dates = [];
+		while (($date = $result->fetchOne()) !== false) {
+			$dates[] = (string)$date;
+		}
+		$result->closeCursor();
+		return $dates;
+	}
+
+	/**
 	 * Welche der Mitglieder haben mindestens eine Forderung im Sinn von
 	 * {@see findClaims()} (member_id und type gesetzt, Betrag über 0)? Nur die
 	 * Mitglieds-IDs per DISTINCT, ohne {@see ReadCache} – für die Löschsperre.

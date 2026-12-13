@@ -66,7 +66,7 @@ class DebitRunQueryServiceTest extends TestCase {
 		$this->debitItems->method('findOpenItemIdsInLiveBatches')->willReturn([3]);
 		$cancelled = $this->claim(5, '2026-11-01', 500);
 		$cancelled->setCancelledAt('2026-10-01T00:00:00+00:00');
-		$this->openItems->method('findClaims')->willReturn([
+		$this->openItems->method('findClaimsAwaitingCollection')->willReturn([
 			$this->claim(1, '2026-11-01', 1000),
 			$this->claim(2, '2026-11-01', 2500),
 			$this->claim(3, '2026-11-01', 9999), // schon in einem lebenden Lauf
@@ -87,7 +87,7 @@ class DebitRunQueryServiceTest extends TestCase {
 	public function testSummariesStimmenMitSummaryJeTerminUeberein(): void {
 		$claims = [$this->claim(1, '2026-11-01', 1000), $this->claim(2, '2026-11-01', 2500), $this->claim(4, '2026-12-01', 700)];
 		$this->debitItems->method('findOpenItemIdsInLiveBatches')->willReturn([]);
-		$this->openItems->method('findClaims')->willReturn($claims);
+		$this->openItems->method('findClaimsAwaitingCollection')->willReturn($claims);
 		$this->openItems->method('findClaimsDueOn')->willReturnCallback(
 			static fn (string $date): array => array_values(array_filter($claims, static fn (OpenItem $c): bool => $c->getDueDate() === $date)),
 		);

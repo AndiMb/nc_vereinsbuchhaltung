@@ -70,6 +70,7 @@ class ImportServiceSplitRuleTest extends TestCase {
 		$journals->method('findManualBookingKeys')->willReturn([]);
 		$transaction = $this->createMock(TransactionRunner::class);
 		$transaction->method('run')->willReturnCallback(static fn (callable $work) => $work());
+		$transaction->method('runIsolated')->willReturnCallback(static fn (callable $work) => $work());
 
 		$booking = $this->createMock(BookingService::class);
 		$booking->method('assign')->willReturnCallback(function (BankTransaction $tx, int $accountId): BankTransaction {

@@ -8,7 +8,6 @@ use OCA\Vereinsbuchhaltung\Db\AssignmentMapper;
 use OCA\Vereinsbuchhaltung\Db\DebitBatch;
 use OCA\Vereinsbuchhaltung\Db\DebitBatchMapper;
 use OCA\Vereinsbuchhaltung\Db\DebitItemMapper;
-use OCA\Vereinsbuchhaltung\Db\OpenItem;
 use OCA\Vereinsbuchhaltung\Db\OpenItemMapper;
 use OCP\AppFramework\Utility\ITimeFactory;
 
@@ -89,8 +88,11 @@ class DebitTimelineService {
 		$anchorYear ??= $currentAnchor;
 		$this->contributionYear->assertPlausibleAnchorYear($anchorYear);
 
-		$context = $this->loadContext();
 		[$start, $end] = $this->contributionYear->yearBounds($anchorYear);
+		// Forderungstermine für das gezeigte Jahr UND das Suchfenster des nächsten Termins (Vorjahr bis Folgejahr).
+		[$nextFrom] = $this->contributionYear->yearBounds($currentAnchor - 1);
+		[, $nextTo] = $this->contributionYear->yearBounds($currentAnchor + 1);
+		$context = $this->loadContext(min($start, $nextFrom), max($end, $nextTo));
 
 		return [
 			'today' => $today,
@@ -113,21 +115,22 @@ class DebitTimelineService {
 
 	/**
 	 * @return array{
-	 *     claims:OpenItem[],
+	 *     claimDueDates:list<string>,
 	 *     batches:array<string, list<array{id:int, status:string, itemCount:int, sumCents:int}>>,
 	 *     summaries:array<string, array{count:int, sumCents:int}>,
 	 *     assignments:list<array{interval:int, from:string, to:?string}>
 	 * }
 	 */
-	private function loadContext(): array {
+	private function loadContext(string $from, string $to): array {
 		$batchesByDate = [];
+		// Anzahl und Summe als Aggregat: der Strahl lädt nicht die Posten aller Läufe der Vereinsgeschichte.
+		$totals = $this->debitItems->totalsByBatch();
 		foreach ($this->batches->findAll() as $batch) {
-			$items = $this->debitItems->findByBatch((int)$batch->getId());
 			$batchesByDate[$batch->getDueDate()][] = [
 				'id' => (int)$batch->getId(),
 				'status' => $batch->getStatus(),
-				'itemCount' => count($items),
-				'sumCents' => array_sum(array_map(static fn ($i): int => $i->getAmountCents(), $items)),
+				'itemCount' => $totals[(int)$batch->getId()]['count'] ?? 0,
+				'sumCents' => $totals[(int)$batch->getId()]['sumCents'] ?? 0,
 			];
 		}
 
@@ -141,7 +144,7 @@ class DebitTimelineService {
 		}
 
 		return [
-			'claims' => $this->openItems->findClaims(),
+			'claimDueDates' => $this->openItems->claimDueDatesBetween($from, $to),
 			'batches' => $batchesByDate,
 			'summaries' => $this->runQuery->summariesByDueDate(),
 			'assignments' => $assignments,
@@ -190,10 +193,8 @@ class DebitTimelineService {
 			}
 		}
 
-		/** @var OpenItem $claim */
-		foreach ($context['claims'] as $claim) {
-			$due = $claim->getDueDate();
-			if ($due === null || $due < $start || $due > $end || $claim->getCancelledAt() !== null) {
+		foreach ($context['claimDueDates'] as $due) {
+			if ($due < $start || $due > $end) {
 				continue;
 			}
 			$intervalsByDate[$due] ??= [];
