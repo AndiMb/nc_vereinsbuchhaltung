@@ -74,7 +74,10 @@ async function txState(request, id) {
 
 /**
  * Wartet in die nächste volle Sekunde: updatedAt wird sekundengenau
- * gespeichert, ein Ersetzen in derselben Sekunde hätte denselben Stand.
+ * gespeichert. Ein Ersetzen rückt den Stand zwar mindestens eine Sekunde vor;
+ * die Tests warten trotzdem, damit sie zeigen, dass der Stand bei einer
+ * unveränderten Lieferung auch über die Sekundengrenze hinweg bleibt und ein
+ * Ersetzen nicht nur zufällig in einer neuen Sekunde liegt.
  */
 async function nextSecond() {
 	await new Promise((resolve) => setTimeout(resolve, 1100))
@@ -411,8 +414,14 @@ test.describe('Buchungsvorschläge anderer Apps (#321)', () => {
 		// Gegenprobe: ein geändertes Feld ersetzt, mit neuem Stand.
 		const changed = await request.fetch(`${BASE_URL}${OCS_PROPOSALS_ENDPOINT}/proposals?format=json`, { method: 'POST', headers: authHeaders(USERS.buchhalter), data: { ...fields, amountCents: 4200 } })
 		expect(changed.status()).toBe(200)
-		expect((await changed.json()).ocs.data.updatedAt).not.toBe(first.data.updatedAt)
+		const changedAt = (await changed.json()).ocs.data.updatedAt
+		expect(changedAt).not.toBe(first.data.updatedAt)
 		expect(changed.headers()['x-vbh-revision']).toBeTruthy()
+
+		// Sofort noch einmal ersetzt, ohne Warten: der Stand rückt trotzdem vor.
+		const again = await api.ocs(request, 'POST', '/proposals', { user: USERS.buchhalter, data: { ...fields, amountCents: 4300 }, expectStatus: 200 })
+		expect(again.data.updatedAt).not.toBe(changedAt)
+		expect(Date.parse(again.data.updatedAt)).toBeGreaterThan(Date.parse(changedAt))
 	})
 
 	test('Gebuchter Vorschlag: erneute Lieferung 200 unverändert, Zurückziehen 409', async ({ request }, testInfo) => {
@@ -656,6 +665,45 @@ test.describe('Buchungsvorschläge anderer Apps (#321)', () => {
 		expect((await byRef(request, refs.assign)).status).toBe('booked')
 	})
 
+	test('Aufteilungsdialog offen, Vorschlag ersetzt: Speichern gibt 409, der Dialog schließt, der neue Chip bucht', async ({ page, request }, testInfo) => {
+		test.setTimeout(90000)
+		const group = `lauf-${uid(testInfo, 'r')}`
+		const purpose = `Ersetzt im Dialog ${uid(testInfo, 'p')}`
+		const refs = [`vv:${group}:a`, `vv:${group}:b`]
+		await importCredit(request, { amountCents: 124000, bookingDate: nearToday(1), purpose })
+		await deliver(request, { externalRef: refs[0], amountCents: 100000, description: `Alt A ${group}`, accountId: accounts.income.id, group })
+		await deliver(request, { externalRef: refs[1], amountCents: 24000, description: `Alt B ${group}`, accountId: accounts.second.id, group })
+		const before = await journalCount(request)
+
+		await openZuzuordnen(page, USERS.buchhalter)
+		const row = visibleSection(page).locator('tr', { hasText: purpose })
+		await row.getByTestId('vbh-suggest-chip').click()
+		const split = page.getByRole('dialog', { name: 'Umsatz aufteilen' })
+		await expect(split.getByText('✓ geht auf')).toBeVisible()
+
+		// Die liefernde App ersetzt einen Vorschlag (gleicher Betrag, neuer Text).
+		await api.ocs(request, 'POST', '/proposals', {
+			user: USERS.buchhalter,
+			data: { externalRef: refs[1], date: TODAY, amountCents: 24000, description: `Neu B ${group}`, accountId: accounts.second.id, group, source: SOURCE },
+			expectStatus: 200,
+		})
+		await split.getByRole('button', { name: 'Zuordnen', exact: true }).click()
+
+		// 409: Dialog zu, nichts gebucht, die Zeile bietet den Chip mit neuem Stand.
+		await expect(split).toHaveCount(0)
+		expect(await journalCount(request)).toBe(before)
+		for (const ref of refs) {
+			expect((await byRef(request, ref)).status).toBe('open')
+		}
+		const chip = row.getByTestId('vbh-suggest-chip')
+		await expect(chip).toHaveAttribute('title', new RegExp(`Neu B ${group}`))
+		await chip.click()
+		await split.getByRole('button', { name: 'Zuordnen', exact: true }).click()
+		await expect(split).toHaveCount(0)
+		await expect.poll(async () => (await byRef(request, refs[1])).status).toBe('booked')
+		expect((await byRef(request, refs[0])).status).toBe('booked')
+	})
+
 	test('Lesen ohne Header OCS-APIRequest', async ({ request }) => {
 		const headers = { ...authHeaders(USERS.buchhalter) }
 		delete headers['OCS-APIREQUEST']
@@ -682,6 +730,17 @@ test.describe('Buchungsvorschläge anderer Apps (#321)', () => {
 		expect(result.status).toBe(201)
 		expect(result.body.ocs.data).toMatchObject({ externalRef, status: 'open', created: true })
 		expect((await byRef(request, externalRef)).status).toBe('open')
+
+		// Lesen ebenso: Token der Sitzung, kein OCS-APIRequest.
+		const read = await page.evaluate(async ({ endpoint, externalRef }) => {
+			const res = await fetch(`${endpoint}/proposals?format=json&externalRef=${encodeURIComponent(externalRef)}`, {
+				credentials: 'same-origin',
+				headers: { requesttoken: window.OC.requestToken },
+			})
+			return { status: res.status, body: await res.json() }
+		}, { endpoint: `${BASE_URL}${OCS_PROPOSALS_ENDPOINT}`, externalRef })
+		expect(read.status).toBe(200)
+		expect(read.body.ocs.data).toHaveLength(1)
 	})
 
 	test('Gruppe auf einem Konto mit zwei Kostenstellen: Chip ordnet zu, beide Anteile in der Buchung', async ({ page, request }, testInfo) => {

@@ -97,6 +97,16 @@ class ProposalService {
 				return ['proposal' => $proposal, 'created' => true, 'changed' => true];
 			}
 
+			// Der Stand (updatedAt, Sekundengenauigkeit) muss sich sichtbar
+			// ändern, auch beim Ersetzen in derselben Sekunde wie der vorige
+			// Schreibvorgang – sonst hielte markBooked() den alten Stand für aktuell.
+			$previous = $existing->getUpdatedAt();
+			if ($previous instanceof \DateTime) {
+				$minimum = (clone $previous)->modify('+1 second');
+				if ($minimum > $now) {
+					$now = $minimum;
+				}
+			}
 			$this->fill($existing, $fields, $now);
 			if ($this->proposals->updateIfOpen($existing) === 0) {
 				// Inzwischen gebucht oder verworfen (z. B. in einer gleichzeitigen
@@ -239,13 +249,17 @@ class ProposalService {
 		$marked = [];
 		foreach ($proposalIds as $id) {
 			$proposal = $byId[$id];
+			// Der gelesene (und oben verglichene) Stand, bevor er überschrieben wird.
+			$expected = $versions !== null ? clone $proposal->getUpdatedAt() : null;
 			$proposal->setStatus(Proposal::STATUS_BOOKED);
 			$proposal->setJournalId($journalId);
 			$proposal->setUpdatedAt($now);
 			// Bedingt schreiben: ein gleichzeitiges Verwerfen, Zurückziehen oder
 			// Buchen seit dem Lesen lässt die ganze Buchung scheitern, statt den
-			// Vorschlag zu überschreiben oder ein zweites Mal zu markieren.
-			if ($this->proposals->updateIfOpen($proposal) === 0) {
+			// Vorschlag zu überschreiben oder ein zweites Mal zu markieren. Mit
+			// Stand ebenso ein Ersetzen über die Schnittstelle seit dem Lesen –
+			// der Vergleich oben fängt nur, was vor dem Lesen geschah.
+			if ($this->proposals->updateIfOpen($proposal, $expected) === 0) {
 				throw $stale;
 			}
 			$marked[] = $proposal;

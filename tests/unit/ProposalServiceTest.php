@@ -392,6 +392,36 @@ class ProposalServiceTest extends TestCase {
 		$this->assertSame($version, $r['proposal']->version());
 	}
 
+	/**
+	 * Ersetzen in derselben Sekunde wie der vorige Schreibvorgang: updatedAt
+	 * hat Sekundengenauigkeit, der Stand muss sich trotzdem sichtbar ändern.
+	 */
+	public function testErsetzenRueckDenStandMindestensEineSekundeVor(): void {
+		$existing = self::proposal(3, 'vv:beitrag:2027-erw', 124000);
+		// Voriger Stand liegt (wie bei mehreren Ersetzungen in einer Sekunde)
+		// nicht vor der Jetzt-Zeit.
+		$future = new \DateTime('@' . (time() + 30));
+		$existing->setUpdatedAt(clone $future);
+		$this->proposals->method('findByRef')->willReturn($existing);
+		$this->proposals->method('updateIfOpen')->willReturn(1);
+
+		$r = $this->service()->upsert('__verein__', ['amountCents' => 124001] + self::ok(), 'test2');
+
+		$this->assertTrue($r['changed']);
+		$this->assertSame((clone $future)->modify('+1 second')->format(\DATE_ATOM), $r['proposal']->getUpdatedAt()->format(\DATE_ATOM));
+	}
+
+	public function testErsetzenNimmtSonstDieJetztZeit(): void {
+		$existing = self::proposal(3, 'vv:beitrag:2027-erw', 124000);
+		$this->proposals->method('findByRef')->willReturn($existing);
+		$this->proposals->method('updateIfOpen')->willReturn(1);
+		$before = time();
+
+		$r = $this->service()->upsert('__verein__', ['amountCents' => 124001] + self::ok(), 'test2');
+
+		$this->assertGreaterThanOrEqual($before, $r['proposal']->getUpdatedAt()->getTimestamp());
+	}
+
 	/** @return array<string, array{array<string,mixed>}> */
 	public static function einFeldAnders(): array {
 		return [
@@ -770,6 +800,44 @@ class ProposalServiceTest extends TestCase {
 			$this->addToAssertionCount(1);
 		}
 		$this->assertSame(Proposal::STATUS_OPEN, $a->getStatus());
+	}
+
+	/**
+	 * Ersetzt zwischen dem Lesen und dem bedingten Schreiben: der Stand steht
+	 * in der WHERE-Klausel, 0 betroffene Zeilen heißt veraltet – nichts wird
+	 * als gebucht markiert oder protokolliert.
+	 */
+	public function testMarkBookedStandSchuetztAuchDasSchreiben(): void {
+		$a = self::proposal(5, 'vv:a', 100000);
+		$b = self::proposal(6, 'vv:b', 24000);
+		$this->vorhanden([$a, $b]);
+		$versions = [5 => $a->version(), 6 => $b->version()];
+		$expected = [];
+		$this->proposals->expects($this->once())->method('updateIfOpen')
+			->willReturnCallback(function (Proposal $p, ?\DateTime $expectedUpdatedAt) use (&$expected): int {
+				$expected[] = $expectedUpdatedAt;
+				return 0;
+			});
+		$this->audit->expects($this->never())->method('log');
+
+		try {
+			$this->service()->markBooked('__verein__', [5, 6], 77, self::bankzeile(124000, 77), $versions);
+			$this->fail('keine Ausnahme');
+		} catch (ConflictException) {
+			$this->addToAssertionCount(1);
+		}
+		// Erwartet wird der gelesene Stand, nicht der neue Zeitpunkt.
+		$this->assertCount(1, $expected);
+		$this->assertInstanceOf(\DateTime::class, $expected[0]);
+		$this->assertSame('2027-01-01 10:00:00', $expected[0]->format('Y-m-d H:i:s'));
+	}
+
+	public function testMarkBookedOhneStandSchreibtOhneStandBedingung(): void {
+		$this->vorhanden([self::proposal(5, 'vv:a', 100000)]);
+		$this->proposals->expects($this->once())->method('updateIfOpen')
+			->with($this->isInstanceOf(Proposal::class), $this->isNull())
+			->willReturn(1);
+		$this->service()->markBooked('__verein__', [5], 77, null, null);
 	}
 
 	public function testMarkBookedOhneStandWieBisher(): void {

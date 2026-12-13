@@ -111,9 +111,13 @@ class ProposalMapper extends QBMapper {
 	 * ist (#321): ein veralteter Stand darf einen inzwischen gebuchten oder
 	 * verworfenen Vorschlag nicht überschreiben.
 	 *
-	 * @return int betroffene Zeilen (0 = nicht mehr offen oder gelöscht)
+	 * Mit $expectedUpdatedAt zusätzlich nur, solange die Zeile noch diesen
+	 * Stand hat: ein Ersetzen zwischen Lesen und Schreiben lässt das
+	 * Schreiben scheitern ({@see \OCA\Vereinsbuchhaltung\Service\ProposalService::markBooked()}).
+	 *
+	 * @return int betroffene Zeilen (0 = nicht mehr offen, gelöscht oder anderer Stand)
 	 */
-	public function updateIfOpen(Proposal $entity): int {
+	public function updateIfOpen(Proposal $entity, ?\DateTime $expectedUpdatedAt = null): int {
 		$properties = $entity->getUpdatedFields();
 		unset($properties['id']);
 		if ($properties === []) {
@@ -129,6 +133,12 @@ class ProposalMapper extends QBMapper {
 			);
 		}
 		$this->whereOpen($qb, $entity);
+		if ($expectedUpdatedAt !== null) {
+			$qb->andWhere($qb->expr()->eq('updated_at', $qb->createNamedParameter(
+				$expectedUpdatedAt,
+				$this->getParameterTypeForProperty($entity, 'updatedAt'),
+			)));
+		}
 		return $qb->executeStatement();
 	}
 

@@ -2432,11 +2432,21 @@ export default {
 		 * Vorschlägen (#321; ein über die Schnittstelle ersetzter Vorschlag passt
 		 * nicht mehr, der alte Chip schlüge sonst immer wieder fehl).
 		 *
+		 * Bei 409 schließt sich zudem ein offener Zuordnungs- oder
+		 * Aufteilungsdialog, wie der Buchungsdialog: er hält die alte Vorbelegung
+		 * und den alten Stand der Vorschläge, jedes weitere Speichern gäbe
+		 * wieder 409. Auf diesen Wegen kommt 409 nur aus den Vorschlägen
+		 * (gebucht, verworfen, zurückgezogen oder ersetzt); nach dem Neuladen
+		 * zeigt die Zeile den aktuellen Chip oder keinen.
+		 *
 		 * @param {Error} e Fehler der Anfrage
 		 * @param {number[]|undefined} proposalIds mitgeschickte Vorschläge
 		 */
 		async reloadAfterStaleAssign(e, proposalIds) {
 			const status = e?.response?.status
+			if (status === 409 && this.splitAssign.open) {
+				this.closeSplitAssign()
+			}
 			if (status === 409 || (status === 400 && proposalIds?.length)) {
 				await this.loadTransactions(this.selectedPeriodId)
 			}
