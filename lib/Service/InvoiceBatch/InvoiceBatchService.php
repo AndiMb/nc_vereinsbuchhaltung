@@ -28,7 +28,7 @@ use OCP\IUserSession;
 
 /**
  * Sammelrechnungen aus einer Tabelle (#243,
- * docs/superpowers/specs/2026-11-01-sammelrechnungen-design.md).
+ * docs/konzepte.md, „Sammelrechnungen aus einer Tabelle").
  *
  * Zweistufig wie der Mitglieder-Import: {@see preview()} prüft und legt nichts
  * an, {@see import()} legt in einer Transaktion den Stapel, fehlende Empfänger

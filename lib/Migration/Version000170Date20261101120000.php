@@ -11,7 +11,7 @@ use OCP\Migration\IOutput;
 use OCP\Migration\SimpleMigrationStep;
 
 /**
- * Sammelrechnungen (#243, docs/superpowers/specs/2026-11-01-sammelrechnungen-design.md):
+ * Sammelrechnungen (#243, docs/konzepte.md, „Sammelrechnungen aus einer Tabelle"):
  * Rechnungsstapel („Projekte“) und additiv `vbh_invoices.batch_id`, der
  * Verweis einer aus einer Tabelle angelegten Rechnung auf ihren Stapel.
  */

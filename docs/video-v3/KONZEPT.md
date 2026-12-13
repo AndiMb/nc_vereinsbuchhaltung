@@ -4,7 +4,7 @@
 > neu gebaut – Botschaft „Eure Daten, eure Cloud“, acht Blöcke statt neun
 > Szenen, Montage in HyperFrames statt ffmpeg, Stimme über ElevenLabs. Maßgeblich
 > ist jetzt die Spec
-> [`docs/superpowers/specs/2026-11-15-werbevideo-vorstand-design.md`](../superpowers/specs/2026-11-15-werbevideo-vorstand-design.md);
+> [`docs/konzepte.md`](../konzepte.md) (Abschnitt „Werbevideo");
 > Bedienung und Messwerte stehen in der [README](README.md). Dieses Dokument
 > bleibt als Grundlage der Aufnahmetechnik (Kapitel 4, 7, 8, 10) stehen,
 > Szenenplan und Längen (Kapitel 1–3, 9, 11) sind überholt.
