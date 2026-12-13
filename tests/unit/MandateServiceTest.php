@@ -250,6 +250,86 @@ class MandateServiceTest extends TestCase {
 		$this->service()->amendBankDetails(1, 'DE89370400440532013000', 'not-a-bic');
 	}
 
+	// --- Konten außerhalb des EWR brauchen eine BIC (Issue #407) -----------------
+
+	private const BIC_REQUIRED = 'Für ein Konto in einem SEPA-Land außerhalb des EWR (z. B. Schweiz, Vereinigtes Königreich) ist die BIC Pflicht.';
+
+	private function memberWithoutMandate(): void {
+		$member = new Member();
+		$member->setId(42);
+		$member->setMemberType(Member::TYPE_PERSON);
+		$member->setFirstName('Katrin');
+		$member->setLastName('Brunner');
+		$this->memberMapper->method('find')->willReturn($member);
+		$this->mandateMapper->method('findLiveByMember')->willReturn([]);
+	}
+
+	public function testSchweizerIbanOhneBicWirdAbgelehnt(): void {
+		$this->realisticMessages = true;
+		$this->memberWithoutMandate();
+		$this->mandateMapper->expects($this->never())->method('insert');
+
+		$this->expectException(\InvalidArgumentException::class);
+		$this->expectExceptionMessage(self::BIC_REQUIRED);
+		$this->service()->createPaper(42, 'CH93 0076 2011 6238 5295 7', '  ', null, '2026-01-01');
+	}
+
+	public function testSchweizerIbanMitBicWirdAngenommen(): void {
+		$this->memberWithoutMandate();
+		$mandate = $this->service()->createElectronic(42, 'ch9300762011623852957', 'ubswchzh80a', null);
+		$this->assertSame('CH9300762011623852957', $mandate->getIban());
+		$this->assertSame('UBSWCHZH80A', $mandate->getBic());
+	}
+
+	/** Für EWR-Konten bleibt die BIC freiwillig – auch für Norwegen, das nicht in der EU liegt. */
+	public function testEwrIbanOhneBicBleibtErlaubt(): void {
+		$this->memberWithoutMandate();
+		$mandate = $this->service()->createPaper(42, 'NO9386011117947', null, null, '2026-01-01');
+		$this->assertNull($mandate->getBic());
+	}
+
+	/** Eine BIC, die pain.008 nicht annimmt, wird auch bei einem Schweizer Konto als ungültig gemeldet, nicht als fehlend. */
+	public function testSchweizerIbanMitUngueltigerBicMeldetDasFormat(): void {
+		$this->realisticMessages = true;
+		$this->memberWithoutMandate();
+
+		$this->expectException(\InvalidArgumentException::class);
+		$this->expectExceptionMessage('Die BIC sieht nicht gültig aus (8 oder 11 Zeichen).');
+		$this->service()->createPaper(42, 'CH9300762011623852957', 'UBS', null, '2026-01-01');
+	}
+
+	/** Bankverbindung ändern (auch im Self-Service, der dieselbe Methode nutzt). */
+	public function testWechselAufBritischesKontoOhneBicWirdAbgelehnt(): void {
+		$this->realisticMessages = true;
+		$this->mandateMapper->method('find')->willReturn($this->activeMandate());
+		$this->amendmentMapper->expects($this->never())->method('insert');
+
+		$this->expectException(\InvalidArgumentException::class);
+		$this->expectExceptionMessage(self::BIC_REQUIRED);
+		$this->service()->amendBankDetails(1, 'GB29NWBK60161331926819', null);
+	}
+
+	public function testKontoinhaberwechselAufSchweizerKontoOhneBicWirdAbgelehnt(): void {
+		$this->realisticMessages = true;
+		$this->mandateMapper->method('find')->willReturn($this->activeMandate());
+
+		$this->expectException(\InvalidArgumentException::class);
+		$this->expectExceptionMessage(self::BIC_REQUIRED);
+		$this->service()->replaceMandate(1, 'CH9300762011623852957', '', 'Neuer Kontoinhaber', '2026-05-01');
+	}
+
+	public function testEntwurfskorrekturAufSchweizerKontoOhneBicWirdAbgelehnt(): void {
+		$this->realisticMessages = true;
+		$draft = $this->activeMandate();
+		$draft->setStatus(Mandate::STATUS_DRAFT);
+		$this->mandateMapper->method('find')->willReturn($draft);
+		$this->mandateMapper->expects($this->never())->method('update');
+
+		$this->expectException(\InvalidArgumentException::class);
+		$this->expectExceptionMessage(self::BIC_REQUIRED);
+		$this->service()->correctDraft(1, 'CH9300762011623852957', null, 'Katrin Brunner');
+	}
+
 	// --- Kontoinhaberwechsel: neues Mandat, altes ended/replaced ----------------
 
 	public function testKontoinhaberwechselErzeugtNeuesMandatUndBeendetDasAlte(): void {

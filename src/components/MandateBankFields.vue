@@ -11,6 +11,7 @@
 			class="vbh-bankfields__bic"
 			:modelValue="bic"
 			:label="t('BIC (optional)')"
+			:helperText="t('Bei Konten außerhalb des EWR (z. B. Schweiz, Großbritannien) ist die BIC Pflicht.')"
 			@update:modelValue="$emit('update:bic', $event)" />
 	</div>
 </template>

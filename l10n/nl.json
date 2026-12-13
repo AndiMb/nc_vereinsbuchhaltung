@@ -1791,7 +1791,7 @@
             "… en nog %n uitzondering (zie voorbeeld).",
             "… en nog %n uitzonderingen (zie voorbeeld)."
         ],
-        "Störfälle blockieren die Freigabe nicht. Betroffene Forderungen sind nicht im Lauf, sondern bleiben offen.": "Uitzonderingen blokkeren de vrijgave niet. Betrokken vorderingen maken geen deel uit van de run, maar blijven openstaan.",
+        "Störfälle blockieren die Freigabe nicht. Forderungen ohne einzugsfähiges Mandat sind nicht im Lauf, sondern bleiben offen; alle anderen gehen trotz Störfall in die Datei.": "Uitzonderingen blokkeren de vrijgave niet. Vorderingen zonder inbare machtiging maken geen deel uit van de run, maar blijven openstaan; alle andere gaan ondanks een uitzondering in het bestand.",
         "Das lässt sich nicht ungeschehen machen:": "Dit kan niet ongedaan worden gemaakt:",
         "Beträge, IBAN und Kontoinhaber der Posten werden jetzt eingefroren und die SEPA-Datei (pain.008) erzeugt.": "Bedragen, IBAN's en rekeninghouders van de posten worden nu vastgelegd en het SEPA-bestand (pain.008) wordt aangemaakt.",
         "Jeder Posten bekommt eine eigene EndToEndId. Diese Kennungen werden nie wiederverwendet, auch nicht, wenn Sie den Lauf später verwerfen und neu freigeben.": "Elke post krijgt een eigen end-to-end-ID. Deze kenmerken worden nooit opnieuw gebruikt, ook niet als u de run later verwerpt en opnieuw vrijgeeft.",
@@ -3600,6 +3600,19 @@
         "Unbekannter Bezug für das Zahlungsziel.": "Onbekende referentiedatum voor de betalingstermijn.",
         "Das Zahlungsziel muss zwischen %1$d und %2$d Tagen liegen.": "De betalingstermijn moet tussen %1$d en %2$d dagen liggen.",
         "Die BIC sieht nicht gültig aus (8 oder 11 Zeichen).": "De BIC lijkt niet geldig (8 of 11 tekens).",
+        "Für ein Konto in einem SEPA-Land außerhalb des EWR (z. B. Schweiz, Vereinigtes Königreich) ist die BIC Pflicht.": "Voor een rekening in een SEPA-land buiten de EER (bijv. Zwitserland, Verenigd Koninkrijk) is de BIC verplicht.",
+        "%1$s: Konto in einem SEPA-Land außerhalb des EWR, fehlende Angaben: %2$s.": "%1$s: rekening in een SEPA-land buiten de EER, ontbrekende gegevens: %2$s.",
+        "Die Bank weist die Lastschrift sonst voraussichtlich zurück.": "Anders weigert de bank de incasso waarschijnlijk.",
+        "Tragen Sie die BIC im Mandat ein.": "Vul de BIC in de machtiging in.",
+        "Vervollständigen Sie die Anschrift in der Mitglieder-Akte.": "Vul het adres in het ledendossier aan.",
+        "Oder sperren Sie das Mandat bis zur Klärung, dann kommt die Lastschrift nicht in den Lauf.": "Of blokkeer de machtiging tot dit is opgehelderd; dan komt de incasso niet in de run.",
+        "Verwerfen Sie danach den Lauf und geben Sie den Termin neu frei: Die Datei enthält die Daten vom Tag der Freigabe.": "Verwerp daarna de run en geef de datum opnieuw vrij: het bestand bevat de gegevens van de dag van vrijgave.",
+        "Soll die Lastschrift nicht eingezogen werden, verwerfen Sie den Lauf und sperren Sie das Mandat vor der neuen Freigabe.": "Als de incasso niet moet worden uitgevoerd, verwerp dan de run en blokkeer de machtiging vóór de nieuwe vrijgave.",
+        "Bei Konten außerhalb des EWR (z. B. Schweiz, Großbritannien) ist die BIC Pflicht.": "Voor rekeningen buiten de EER (bijv. Zwitserland, Verenigd Koninkrijk) is de BIC verplicht.",
+        "_%n Lastschrift von einem Konto außerhalb des EWR ist unvollständig; die Bank weist sie voraussichtlich zurück._::_%n Lastschriften von Konten außerhalb des EWR sind unvollständig; die Bank weist sie voraussichtlich zurück._": [
+            "%n incasso van een rekening buiten de EER is onvolledig; de bank weigert deze waarschijnlijk.",
+            "%n incasso's van rekeningen buiten de EER zijn onvolledig; de bank weigert deze waarschijnlijk."
+        ],
         "Rechnungsordner": "Factuurmap",
         "Unbekannte Art des Nummernkreises.": "Onbekend soort nummerreeks.",
         "Unbekannte Zählerstand-Regel.": "Onbekende tellerregel.",

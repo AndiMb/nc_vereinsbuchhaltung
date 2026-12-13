@@ -1795,7 +1795,7 @@ OC.L10N.register("vereinsbuchhaltung", {
 		"… and %n more exception (see preview).",
 		"… and %n more exceptions (see preview)."
 	],
-	"Störfälle blockieren die Freigabe nicht. Betroffene Forderungen sind nicht im Lauf, sondern bleiben offen.": "Exceptions do not block the release. Affected claims are not part of the run but stay open.",
+	"Störfälle blockieren die Freigabe nicht. Forderungen ohne einzugsfähiges Mandat sind nicht im Lauf, sondern bleiben offen; alle anderen gehen trotz Störfall in die Datei.": "Exceptions do not block the release. Claims without a collectible mandate are not part of the run but stay open; all others go into the file despite an exception.",
 	"Das lässt sich nicht ungeschehen machen:": "This cannot be undone:",
 	"Beträge, IBAN und Kontoinhaber der Posten werden jetzt eingefroren und die SEPA-Datei (pain.008) erzeugt.": "Amounts, IBANs and account holders of the items are frozen now and the SEPA file (pain.008) is created.",
 	"Jeder Posten bekommt eine eigene EndToEndId. Diese Kennungen werden nie wiederverwendet, auch nicht, wenn Sie den Lauf später verwerfen und neu freigeben.": "Each item gets its own end-to-end ID. These identifiers are never reused, not even if you later discard the run and release it again.",
@@ -3604,6 +3604,19 @@ OC.L10N.register("vereinsbuchhaltung", {
 	"Unbekannter Bezug für das Zahlungsziel.": "Unknown reference date for the payment term.",
 	"Das Zahlungsziel muss zwischen %1$d und %2$d Tagen liegen.": "The payment term has to be between %1$d and %2$d days.",
 	"Die BIC sieht nicht gültig aus (8 oder 11 Zeichen).": "The BIC does not look valid (8 or 11 characters).",
+	"Für ein Konto in einem SEPA-Land außerhalb des EWR (z. B. Schweiz, Vereinigtes Königreich) ist die BIC Pflicht.": "For an account in a SEPA country outside the EEA (e.g. Switzerland, United Kingdom) the BIC is required.",
+	"%1$s: Konto in einem SEPA-Land außerhalb des EWR, fehlende Angaben: %2$s.": "%1$s: account in a SEPA country outside the EEA, missing details: %2$s.",
+	"Die Bank weist die Lastschrift sonst voraussichtlich zurück.": "Otherwise the bank will probably reject the direct debit.",
+	"Tragen Sie die BIC im Mandat ein.": "Enter the BIC in the mandate.",
+	"Vervollständigen Sie die Anschrift in der Mitglieder-Akte.": "Complete the address in the member record.",
+	"Oder sperren Sie das Mandat bis zur Klärung, dann kommt die Lastschrift nicht in den Lauf.": "Or block the mandate until this is resolved; then the direct debit is not included in the run.",
+	"Verwerfen Sie danach den Lauf und geben Sie den Termin neu frei: Die Datei enthält die Daten vom Tag der Freigabe.": "Then discard the run and release the date again: the file contains the data as of the day of release.",
+	"Soll die Lastschrift nicht eingezogen werden, verwerfen Sie den Lauf und sperren Sie das Mandat vor der neuen Freigabe.": "If the direct debit should not be collected, discard the run and block the mandate before releasing again.",
+	"Bei Konten außerhalb des EWR (z. B. Schweiz, Großbritannien) ist die BIC Pflicht.": "For accounts outside the EEA (e.g. Switzerland, United Kingdom) the BIC is required.",
+	"_%n Lastschrift von einem Konto außerhalb des EWR ist unvollständig; die Bank weist sie voraussichtlich zurück._::_%n Lastschriften von Konten außerhalb des EWR sind unvollständig; die Bank weist sie voraussichtlich zurück._": [
+		"%n direct debit from an account outside the EEA is incomplete; the bank will probably reject it.",
+		"%n direct debits from accounts outside the EEA are incomplete; the bank will probably reject them."
+	],
 	"Rechnungsordner": "Invoice folder",
 	"Unbekannte Art des Nummernkreises.": "Unknown type of number range.",
 	"Unbekannte Zählerstand-Regel.": "Unknown counter rule.",

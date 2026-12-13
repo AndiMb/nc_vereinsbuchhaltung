@@ -31,7 +31,12 @@ use OCA\Vereinsbuchhaltung\Service\ClubClock;
  *     mandateReference: string, signedDate: string, debtorIban: ?string,
  *     debtorBic: ?string, debtorName: string, remittanceInfo: string,
  *     amendmentIndicator?: bool, originalDebtorAccount?: ?string,
+ *     debtorAddress?: ?array{street: ?string, postalCode: ?string, city: ?string, country: ?string},
  * }
+ *
+ * `debtorAddress` (Issue #407) landet nur bei einem Zahlerkonto außerhalb des
+ * EWR ({@see SepaArea}) als `Dbtr/PstlAdr` in der Datei, siehe
+ * {@see buildDebtorAddress()}.
  *
  * `debtorIban` ist seit Issue #78 (DSGVO-Anonymisierung, Spec §3.8) nullable:
  * ein Jahrzehnte alter, anonymisierter Einzugsposten lässt sich weiterhin
@@ -158,6 +163,9 @@ class PainXmlBuilder {
 		$dbtr = $doc->createElement('Dbtr');
 		$txInf->appendChild($dbtr);
 		$this->el($doc, $dbtr, 'Nm', SepaText::name($row['debtorName']));
+		if (SepaArea::isOutsideEea($row['debtorIban'])) {
+			$this->buildDebtorAddress($doc, $dbtr, $row['debtorAddress'] ?? null);
+		}
 
 		$dbtrAcct = $doc->createElement('DbtrAcct');
 		$txInf->appendChild($dbtrAcct);
@@ -198,6 +206,43 @@ class PainXmlBuilder {
 		$othr = $doc->createElement('Othr');
 		$id->appendChild($othr);
 		$this->el($doc, $othr, 'Id', $originalDebtorAccount ?? 'SMNDA');
+	}
+
+	/**
+	 * Anschrift des Zahlers (`Dbtr/PstlAdr`, Issue #407) – nur für Konten in
+	 * SEPA-Ländern außerhalb des EWR, bei denen das Regelwerk sie verlangt; für
+	 * EWR-Konten ändert sich an der Datei nichts. Form laut `PostalAddressSEPA`
+	 * des Schemas: `Ctry` (ISO-Code des Landes der ANSCHRIFT, nicht der IBAN),
+	 * danach höchstens zwei `AdrLine` (Max70Text): Straße mit Hausnummer, dann
+	 * PLZ und Ort.
+	 *
+	 * Geschrieben wird, was da ist: ein fehlender oder unbrauchbarer
+	 * Ländereintrag bleibt weg, statt ihn zu raten; ohne jede Angabe entfällt
+	 * das Element. Ob die Anschrift vollständig ist, meldet der Lauf als
+	 * Störfall ({@see \OCA\Vereinsbuchhaltung\Service\NonEeaDebtorService}).
+	 *
+	 * @param array{street: ?string, postalCode: ?string, city: ?string, country: ?string}|null $address
+	 */
+	private function buildDebtorAddress(\DOMDocument $doc, \DOMElement $dbtr, ?array $address): void {
+		if ($address === null) {
+			return;
+		}
+		$country = strtoupper(trim((string)$address['country']));
+		$country = preg_match('/^[A-Z]{2}$/', $country) === 1 ? $country : null;
+		$lines = array_values(array_filter([
+			SepaText::convert($address['street'], SepaText::MAX_ADDRESS_LINE),
+			SepaText::convert(trim(($address['postalCode'] ?? '') . ' ' . ($address['city'] ?? '')), SepaText::MAX_ADDRESS_LINE),
+		], static fn (string $line): bool => $line !== ''));
+		if ($country === null && $lines === []) {
+			return;
+		}
+		$pstlAdr = $this->el($doc, $dbtr, 'PstlAdr', null);
+		if ($country !== null) {
+			$this->el($doc, $pstlAdr, 'Ctry', $country);
+		}
+		foreach ($lines as $line) {
+			$this->el($doc, $pstlAdr, 'AdrLine', $line);
+		}
 	}
 
 	/**

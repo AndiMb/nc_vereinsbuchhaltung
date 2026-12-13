@@ -29,6 +29,8 @@ class SepaText {
 	public const MAX_NAME = 70;
 	/** Max140Text – unstrukturierter Verwendungszweck (Ustrd). */
 	public const MAX_REMITTANCE = 140;
+	/** Max70Text – eine Zeile der Zahleranschrift (AdrLine, Issue #407). */
+	public const MAX_ADDRESS_LINE = 70;
 	/** Max35Text – Referenzen (MsgId, PmtInfId, EndToEndId, MndtId). */
 	public const MAX_ID = 35;
 

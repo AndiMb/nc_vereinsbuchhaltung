@@ -75,6 +75,20 @@ German-speaking accounts (`de`, `de_DE`), `npm run build` generates
   window announces this. If only one account is left, the transaction is
   assigned to it in the ordinary way. The split in the entry dialog and split
   rules still take each account only once (chapter 4.1 of the manual).
+- **Direct debits from accounts outside the EEA (#407):** For an account in a
+  SEPA country outside the EEA (such as Switzerland or the United Kingdom)
+  the mandate now requires the BIC – when it is created or changed, in
+  self-service and already in the preview of the member import. For such
+  accounts the collection file carries the payer's address from the member
+  record (street, postal code and city, country), frozen at release like
+  IBAN and BIC. If the BIC or part of the address is missing, the collection
+  reports an exception with action required – listed first in the preview
+  of the date, and in the released run –, and the confirmation before you
+  mark the file as submitted states how many such direct debits there are.
+  Nothing is blocked. A note under the mandate's BIC field says when the
+  BIC is required. For accounts within the EEA the file stays unchanged
+  (chapter 13.5 of the
+  manual).
 
 ## [0.59.0] – 2026-12-08
 

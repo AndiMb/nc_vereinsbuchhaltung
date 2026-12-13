@@ -12,6 +12,7 @@ use OCA\Vereinsbuchhaltung\Db\Member;
 use OCA\Vereinsbuchhaltung\Db\MemberMapper;
 use OCA\Vereinsbuchhaltung\Db\TransactionRunner;
 use OCA\Vereinsbuchhaltung\Service\Sepa\MemberCsvParser;
+use OCA\Vereinsbuchhaltung\Service\Sepa\SepaArea;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IL10N;
 use OCP\IUserManager;
@@ -252,6 +253,10 @@ class MemberImportService {
 				// Vereinswährung (#202): eine IBAN-Zeile legt ein SEPA-Mandat an – nur in Euro.
 				$this->currency->assertSepaAvailable($this->l10n);
 				$this->ibanValidator->validate((string)$row['iban']);
+				// Issue #407: dieselbe Regel wie MandateService::normalizeBic().
+				if ($row['bic'] === null && SepaArea::isOutsideEea((string)$row['iban'])) {
+					$errors[] = $this->l10n->t('Für ein Konto in einem SEPA-Land außerhalb des EWR (z. B. Schweiz, Vereinigtes Königreich) ist die BIC Pflicht.');
+				}
 			} catch (\InvalidArgumentException $e) {
 				$errors[] = $e->getMessage();
 			}

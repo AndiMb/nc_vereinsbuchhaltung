@@ -63,6 +63,7 @@ class DebitBatchService {
 		private ReturnedDebitMapper $returnedDebits,
 		private ClubClock $clock,
 		private ClubCurrency $currency,
+		private NonEeaDebtorService $nonEeaDebtors,
 	) {
 	}
 
@@ -224,12 +225,32 @@ class DebitBatchService {
 		return array_values($ids);
 	}
 
-	/** Das pain.008.001.02-XML eines Laufs, byte-identisch nachrenderbar (Spec §3.5). */
+	/**
+	 * Posten eines noch nicht eingereichten Laufs, deren Konto außerhalb des
+	 * EWR liegt und denen BIC oder Anschrift fehlen (Issue #407) – Störfälle
+	 * mit Handlungsbedarf, siehe {@see NonEeaDebtorService::issuesForItems()}.
+	 *
+	 * @return list<array{severity:string,message:string,objectType:string,objectId:int}>
+	 */
+	public function debtorIssues(int $batchId): array {
+		return $this->nonEeaDebtors->issuesForItems($this->itemMapper->findByBatch($batchId));
+	}
+
+	/**
+	 * Das pain.008.001.02-XML eines Laufs, byte-identisch nachrenderbar (Spec §3.5).
+	 *
+	 * Für ein Konto außerhalb des EWR verlangt die Bank die Anschrift des
+	 * Zahlers (Issue #407). Sie kommt aus dem Schnappschuss des Postens
+	 * (`debtor_address`, bei der Freigabe eingefroren) – keine Abfrage der
+	 * Mitglieder-Akte, die Datei bleibt auch dann byte-identisch, wenn sich die
+	 * Anschrift danach ändert. Posten im EWR bekommen keine Anschrift.
+	 */
 	public function renderXml(int $batchId): string {
 		$batch = $this->batchMapper->find($batchId);
 		$rows = [];
 		foreach ($this->itemMapper->findByBatch($batchId) as $item) {
 			$rows[] = [
+				'debtorAddress' => $item->debtorAddressParts(),
 				'endToEndId' => $item->getEndToEndId(),
 				'amountCents' => $item->getAmountCents(),
 				'sequenceType' => $item->getSequenceType(),
@@ -374,6 +395,7 @@ class DebitBatchService {
 		$item->setAmountCents($claim->getAmountCents());
 		$item->setIban((string)$mandate->getIban());
 		$item->setBic($mandate->getBic());
+		$item->setDebtorAddress($this->nonEeaDebtors->addressSnapshot($mandate));
 		$item->setAccountHolder($mandate->getAccountHolder());
 		$item->setMandateReference($mandate->getMandateReference());
 		$item->setSignedDate((string)$mandate->getSignedAt());

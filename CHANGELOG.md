@@ -79,6 +79,19 @@ sonst `CHANGELOG.en.md`. Für deutschsprachige Konten (`de`, `de_DE`) erzeugt
   Umsatz ihm gewöhnlich zugeordnet. Die Aufteilung im Buchungsdialog und
   Aufteilungsregeln nehmen jedes Konto weiter nur einmal (Kapitel 4.1 des
   Handbuchs).
+- **Lastschrift von Konten außerhalb des EWR (#407):** Für ein Konto in einem
+  SEPA-Land außerhalb des EWR (etwa Schweiz oder Vereinigtes Königreich)
+  verlangt das Mandat jetzt die BIC – beim Anlegen und Ändern, im
+  Self-Service und schon in der Vorschau des Mitgliederimports. Die
+  Einzugsdatei trägt für solche Konten die Anschrift des Zahlers aus der
+  Mitglieder-Akte (Straße, PLZ und Ort, Land), bei der Freigabe eingefroren
+  wie IBAN und BIC. Fehlen BIC oder ein Teil der Anschrift, meldet der
+  Einzug einen Störfall mit Handlungsbedarf – in der Vorschau des Termins
+  zuoberst und im freigegebenen Lauf –, und die Rückfrage vor dem Bestätigen
+  der Einreichung nennt die Zahl solcher Lastschriften. Blockiert wird
+  nichts. Unter dem BIC-Feld des Mandats steht, wann die BIC Pflicht ist.
+  Für Konten im EWR bleibt die Datei unverändert (Kapitel 13.5 des
+  Handbuchs).
 
 ## [0.59.0] – 2026-12-08
 

@@ -53,7 +53,7 @@
 					{{ n('… und %n weiterer Störfall (siehe Vorschau).', '… und %n weitere Störfälle (siehe Vorschau).', hiddenIssues) }}
 				</p>
 				<p class="vbh-hint">
-					{{ t('Störfälle blockieren die Freigabe nicht. Betroffene Forderungen sind nicht im Lauf, sondern bleiben offen.') }}
+					{{ t('Störfälle blockieren die Freigabe nicht. Forderungen ohne einzugsfähiges Mandat sind nicht im Lauf, sondern bleiben offen; alle anderen gehen trotz Störfall in die Datei.') }}
 				</p>
 			</div>
 

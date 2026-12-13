@@ -2442,7 +2442,8 @@ everything, including members, mandates and settings – for instance to restore
 a backup –, use *Clear data set completely* (12.3).
 
 **Fees and SEPA (chapter 13):** The reset takes the collection with it – the
-**direct-debit runs** with their items (including the IBANs in plain text), the
+**direct-debit runs** with their items (including the IBANs in plain text and,
+for accounts outside the EEA, the payer's address), the
 **returned direct debits** and the **dunning status** of the claims. They hang
 on the claims that disappear with the open items and would otherwise be left
 without a reference; everything is deleted together or not at all. **Members,
@@ -2770,7 +2771,7 @@ possible to add at any time:
 
 | Field | What goes there |
 |---|---|
-| **Mandate** | IBAN, optionally BIC, account holder, signature type (paper or electronic) and the date the mandate was signed |
+| **Mandate** | IBAN, BIC (required only for accounts outside the EEA, 13.5), account holder, signature type (paper or electronic) and the date the mandate was signed |
 | **Contribution** | the assignment to a contribution group: monthly fee, interval, payment method and start (see 13.4) |
 
 **The IBAN lives on the mandate, not on the member** – a member without a
@@ -2950,7 +2951,7 @@ and extra columns (voice part …) are simply ignored:
 | Street, ZIP, City, Phone | `Musterweg 12`, `12345`, `Musterstadt`, `0123 456789` | no |
 | Email | `k.brunner@example.org` | no, but strongly recommended |
 | IBAN | `DE02 1203 0000 0000 2020 51` | only if collections are made |
-| BIC | usually empty | no |
+| BIC | usually empty | no – required for accounts outside the EEA (13.5) |
 | Account holder | `Peter Brunner` | no, otherwise the member's display name |
 | Mandate on | `15.01.2026` | yes, as soon as there's an IBAN |
 | Mandate reference | `ALT-0001` | no, otherwise the app assigns one |
@@ -3181,9 +3182,10 @@ Release and submission are two steps for the chosen date:
 - **Step 1 of 2 – "Release & create file"** (*Freigeben & Datei erzeugen*):
   amounts, IBAN and account holder of the items are frozen and the
   **pain.008 file** is created. Each item gets its own end-to-end ID, which
-  is never reused. Exceptions do not block the release: the claims affected
-  stay open and do not enter the run. A date in the past doesn't block
-  anything either.
+  is never reused. Exceptions do not block the release: claims without a
+  collectible mandate stay open and do not enter the run, all others go into
+  the file despite an exception. A date in the past doesn't block anything
+  either.
 - **Step 2 of 2 – "File has been submitted to the bank"** (*Datei ist bei der
   Bank eingereicht*): with **"Download XML"** you get the file and upload it
   in online banking, then you confirm the submission. This is final: from
@@ -3193,6 +3195,27 @@ Release and submission are two steps for the chosen date:
 
 > **Before the first real collection**, test the file against your bank's
 > validation tool. The exact format varies slightly by institution.
+
+**Accounts outside the EEA:** For a direct debit from an account in a SEPA
+country outside the European Economic Area (such as Switzerland or the United
+Kingdom; the country code of the IBAN decides) banks require the **BIC** and
+the full **postal address** of the payer. The app therefore asks for the BIC
+when the mandate is saved (also in self-service and in the member import) and
+writes the address into the file – street and house number, postal code and
+city, and the country. The mandate has no address of its own for the account
+holder: the file gets the address from the **member record**, even if the
+account belongs to someone else. Like BIC and IBAN, it is frozen at release.
+If the BIC or part of the address (including the country) is missing, the
+preview of the date reports an exception with *Action required* – the release
+dialog lists these exceptions first –, and so does a released run. Like all
+exceptions it blocks nothing – the direct debit is still in the file, but the
+bank will probably reject it; the confirmation before you mark the file as
+submitted therefore states once more how many direct debits are affected.
+Complete the data (the BIC in the mandate, the address in the member record),
+then discard the run and release the date again: only the new file contains
+them, the old one stays unchanged. Runs released before this version have no
+frozen address; they report the exception as well. Nothing changes for
+accounts within the EEA.
 
 As long as the file has **not been submitted**, the run can still be changed:
 
@@ -3737,7 +3760,8 @@ therefore blacks out the person and leaves the figures:
   from when the member is due.
 - **What is blacked out.** The member's name, contact details and internal note;
   IBAN, BIC and account holder of all their mandates, also in the frozen
-  collection items of the runs; IP address and browser of the electronic
+  collection items of the runs (there together with the frozen address for
+  accounts outside the EEA); IP address and browser of the electronic
   consent; the mandate's uploaded proof file, as far as it can be removed; the
   free text of the history – reasons for suspension, deferral, waiver and
   cancellation, the reason for an individual minimum, representation notes and

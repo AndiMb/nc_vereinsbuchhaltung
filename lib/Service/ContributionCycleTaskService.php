@@ -64,6 +64,8 @@ class ContributionCycleTaskService {
 		private ITimeFactory $time,
 		private IL10N $l10n,
 		private ClubCurrency $currency,
+		private DebitRunQueryService $runQuery,
+		private NonEeaDebtorService $nonEeaDebtors,
 		?ClubClock $clock = null,
 	) {
 		$this->clock = $clock ?? new ClubClock($this->time);
@@ -99,7 +101,13 @@ class ContributionCycleTaskService {
 	 * Aufgabenliste insgesamt ({@see \OCA\Vereinsbuchhaltung\Controller\TaskController},
 	 * `buchhalter`).
 	 *
-	 * Setzt sich aus drei Quellen zusammen:
+	 * Setzt sich aus vier Quellen zusammen, in dieser Reihenfolge:
+	 * - **Konto außerhalb des EWR ohne BIC oder vollständige Anschrift**
+	 *   (Handlungsbedarf, Issue #407): je Mandat einer Forderung, die in den
+	 *   Lauf käme – siehe {@see NonEeaDebtorService}. Die Lastschrift steht
+	 *   trotzdem im Lauf; die Bank weist sie aber voraussichtlich zurück.
+	 *   Bewusst VORN: der Freigabedialog zeigt nur die ersten Störfälle, und
+	 *   gerade dieser wird sonst erst bei der Rücklastschrift sichtbar.
 	 * - **Kein Mandat + Lastschrift gewollt** (Handlungsbedarf): wie in der
 	 *   Vorwarn-Aufgabe zählen ALLE aktuell offenen Fälle, nicht nur die, deren
 	 *   nächste Periode auf genau diesen Termin zeigt (siehe Klassendoc).
@@ -113,11 +121,14 @@ class ContributionCycleTaskService {
 	 *   Termin fällig und nicht dabei ist. (Überweiser-Zuweisungen bleiben
 	 *   bewusst außen vor: „nie Störfall", Spec §3.5.)
 	 *
+	 * @param OpenItem[]|null $claims die Forderungen des Laufs, falls der
+	 *                                Aufrufer sie schon hat ({@see DebitRunQueryService::preview()}) – spart die zweite Abfrage
 	 * @return list<array{severity:string,message:string,objectType:?string,objectId:?int,kind?:string}>
 	 */
-	public function findRunIssues(string $dueDate, ?string $today = null): array {
+	public function findRunIssues(string $dueDate, ?string $today = null, ?array $claims = null): array {
 		$today ??= $this->today();
 		return [
+			...$this->nonEeaDebtors->issuesForClaims($claims ?? $this->runQuery->preview($dueDate)),
 			...$this->findMissingMandateTasks($today),
 			...$this->findBrokenLeadTimeTasks($today, $dueDate),
 			...$this->findManualClaimsWithoutMandateHint($dueDate),

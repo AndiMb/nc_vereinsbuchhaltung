@@ -34,6 +34,15 @@
 		<p v-if="run.driftWarning && !$slots.actions" class="vbh-hint vbh-hint--warning" role="status">
 			{{ run.driftWarning }}
 		</p>
+		<!-- Konten außerhalb des EWR ohne BIC oder Anschrift (#407): Der Text nennt Mitglied, Fehlendes und den Ausweg. -->
+		<div v-if="run.debtorIssues?.length" class="vbh-hint vbh-hint--warning vbh-rd-issues" role="status">
+			<ul>
+				<li v-for="(issue, index) in run.debtorIssues" :key="index">
+					<DebitStatusTag kind="severity" :value="issue.severity" />
+					<span>{{ issue.message }}</span>
+				</li>
+			</ul>
+		</div>
 
 		<!-- Einhängepunkt für Ticket #103: hier kommen die Aktionen eines Laufs hinein – Datei herunterladen,
 		     „Datei ist bei der Bank eingereicht“, Verwerfen, Termin nach hinten verschieben (Slot `actions`,
@@ -188,6 +197,19 @@ export default {
 .vbh-rd-msgid {
 	font-family: var(--font-family-monospace, monospace);
 	font-size: 0.85em;
+}
+
+.vbh-rd-issues ul {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.vbh-rd-issues li {
+	display: flex;
+	align-items: baseline;
+	gap: 8px;
+	padding: 3px 0;
 }
 
 .vbh-rd-actions {

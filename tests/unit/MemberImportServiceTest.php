@@ -653,6 +653,27 @@ class MemberImportServiceTest extends TestCase {
 		$this->assertStringContainsString('nicht nach einer IBAN', $result['rows'][0]['errors'][0]);
 	}
 
+	/**
+	 * Issue #407: ein Konto außerhalb des EWR braucht eine BIC. Das Anlegen
+	 * (MandateService) lehnt die Zeile sonst ab – die Vorschau sagt es vorher.
+	 */
+	public function testSchweizerIbanOhneBicIstSchonInDerVorschauEinFehler(): void {
+		$this->mandates->expects($this->never())->method('createPaper');
+
+		$result = $this->service()->preview("Name;IBAN;Mandat am\nHeidi Muster;CH93 0076 2011 6238 5295 7;15.01.2026\n");
+
+		$this->assertSame(1, $result['summary']['failed']);
+		$this->assertSame(0, $result['summary']['mandates']);
+		$this->assertStringContainsString('außerhalb des EWR', $result['rows'][0]['errors'][0]);
+	}
+
+	public function testSchweizerIbanMitBicUndEwrIbanOhneBicSindZulaessig(): void {
+		$result = $this->service()->preview("Name;IBAN;BIC;Mandat am\nHeidi Muster;CH9300762011623852957;UBSWCHZH80A;15.01.2026\nOla Nordmann;NO9386011117947;;15.01.2026\n");
+
+		$this->assertSame(2, $result['summary']['ok']);
+		$this->assertSame(2, $result['summary']['mandates']);
+	}
+
 	/** Die Prüfsumme wird nirgends geprüft, nur die Form – eine formal gültige IBAN passiert. */
 	public function testFormalGueltigeIbanMitFalscherPruefsummeBleibtZulaessig(): void {
 		$result = $this->service()->preview("Name;IBAN;Mandat am\nKatrin Brunner;DE00123456780000000000;15.01.2026\n");

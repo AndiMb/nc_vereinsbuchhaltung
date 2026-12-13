@@ -35,6 +35,14 @@ use OCP\AppFramework\Db\Entity;
  * Aufbewahrungsfrist zählt die DSGVO-Löschpflicht mehr als eine erneute
  * Byte-für-Byte-Reproduzierbarkeit eines Jahrzehnte alten Laufs.
  *
+ * `debtor_address` (#407, Migration 000197): die bei der Freigabe eingefrorene
+ * Anschrift des Zahlers als JSON, nur für Konten außerhalb des EWR (sonst
+ * NULL), siehe {@see \OCA\Vereinsbuchhaltung\Service\NonEeaDebtorService}.
+ * Sie wird bei der Anonymisierung wie IBAN und BIC geleert. Nicht in
+ * {@see jsonSerialize()}: die Oberfläche zeigt nur die Störfälle, die nennen,
+ * was fehlt. Die Sicherung nimmt die Spalte wie jede andere mit (Klartext wie
+ * die Anschrift in `vbh_members`).
+ *
  * @method int getBatchId()
  * @method void setBatchId(int $batchId)
  * @method int|null getLiveOpenItemId()
@@ -65,6 +73,8 @@ use OCP\AppFramework\Db\Entity;
  * @method void setAmendmentIndicator(bool $amendmentIndicator)
  * @method string|null getOriginalDebtorAccount()
  * @method void setOriginalDebtorAccount(?string $originalDebtorAccount)
+ * @method string|null getDebtorAddress()
+ * @method void setDebtorAddress(?string $debtorAddress)
  * @method string getCreatedAt()
  * @method void setCreatedAt(string $createdAt)
  */
@@ -83,6 +93,7 @@ class DebitItem extends Entity implements \JsonSerializable {
 	protected $remittanceInfo;
 	protected $amendmentIndicator = false;
 	protected $originalDebtorAccount;
+	protected $debtorAddress;
 	protected $createdAt;
 	/**
 	 * Die `open_item_id`, solange der Lauf lebt (`freigegeben`/`eingereicht`),
@@ -128,6 +139,24 @@ class DebitItem extends Entity implements \JsonSerializable {
 			return str_repeat('•', $len);
 		}
 		return substr($this->iban, 0, 4) . str_repeat('•', $len - 8) . substr($this->iban, -4);
+	}
+
+	/**
+	 * Die eingefrorene Anschrift für die Datei, oder null (EWR-Konto, Posten
+	 * aus der Zeit vor #407, anonymisiert oder unlesbar).
+	 *
+	 * @return array{street: ?string, postalCode: ?string, city: ?string, country: ?string}|null
+	 */
+	public function debtorAddressParts(): ?array {
+		if ($this->debtorAddress === null || $this->debtorAddress === '') {
+			return null;
+		}
+		$data = json_decode((string)$this->debtorAddress, true);
+		if (!is_array($data)) {
+			return null;
+		}
+		$part = static fn (string $key): ?string => isset($data[$key]) && is_string($data[$key]) ? $data[$key] : null;
+		return ['street' => $part('street'), 'postalCode' => $part('postalCode'), 'city' => $part('city'), 'country' => $part('country')];
 	}
 
 	public function jsonSerialize(): array {

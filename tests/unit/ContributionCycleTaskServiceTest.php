@@ -6,15 +6,19 @@ namespace OCA\Vereinsbuchhaltung\Tests\Unit;
 
 use OCA\Vereinsbuchhaltung\Db\Assignment;
 use OCA\Vereinsbuchhaltung\Db\AssignmentMapper;
+use OCA\Vereinsbuchhaltung\Db\DebitItemMapper;
 use OCA\Vereinsbuchhaltung\Db\Mandate;
 use OCA\Vereinsbuchhaltung\Db\MandateMapper;
+use OCA\Vereinsbuchhaltung\Db\Member;
 use OCA\Vereinsbuchhaltung\Db\MemberMapper;
 use OCA\Vereinsbuchhaltung\Db\OpenItem;
 use OCA\Vereinsbuchhaltung\Db\OpenItemMapper;
 use OCA\Vereinsbuchhaltung\Db\Task;
 use OCA\Vereinsbuchhaltung\Service\ContributionCycleSettings;
 use OCA\Vereinsbuchhaltung\Service\ContributionCycleTaskService;
+use OCA\Vereinsbuchhaltung\Service\DebitRunQueryService;
 use OCA\Vereinsbuchhaltung\Service\DirectDebitEligibilityResolver;
+use OCA\Vereinsbuchhaltung\Service\NonEeaDebtorService;
 use OCA\Vereinsbuchhaltung\Tests\Unit\Support\ClubCurrencyStub;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Utility\ITimeFactory;
@@ -100,15 +104,18 @@ class ContributionCycleTaskServiceTest extends TestCase {
 		$time = $this->createMock(ITimeFactory::class);
 		$time->method('getDateTime')->willReturn(new \DateTime($today));
 
+		$eligibility = new DirectDebitEligibilityResolver($this->assignments, $this->mandates);
 		return new ContributionCycleTaskService(
 			$this->openItems,
 			$this->assignments,
 			$this->members,
-			new DirectDebitEligibilityResolver($this->assignments, $this->mandates),
+			$eligibility,
 			new ContributionCycleSettings($config),
 			$time,
 			$l10n,
 			ClubCurrencyStub::of($this),
+			new DebitRunQueryService($this->openItems, $eligibility, $this->createMock(DebitItemMapper::class)),
+			new NonEeaDebtorService($this->mandates, $this->members, $l10n),
 		);
 	}
 
@@ -368,5 +375,93 @@ class ContributionCycleTaskServiceTest extends TestCase {
 		$this->assignments->method('find')->with(1)->willReturn($this->assignment(1, 7, Assignment::PAYMENT_METHOD_TRANSFER));
 
 		$this->assertSame([], $this->service('2026-01-01')->findRunIssues('2026-01-10'));
+	}
+
+	/**
+	 * Issue #407: Konto außerhalb des EWR ohne BIC – Handlungsbedarf in der
+	 * Vorschau des Termins, für jede Forderung, die in den Lauf käme.
+	 */
+	public function testRunIssuesMeldetKontoAusserhalbDesEwrOhneBic(): void {
+		$mandate = $this->activeMandate();
+		$mandate->setId(3);
+		$mandate->setMemberId(7);
+		$mandate->setIban('CH9300762011623852957');
+		$this->mandates->method('findLiveByMember')->willReturn([$mandate]);
+		$this->mandates->method('findAll')->willReturn([$mandate]);
+		$member = new Member();
+		$member->setStreet('Bahnhofstrasse 12');
+		$member->setPostalCode('8001');
+		$member->setCity('Zürich');
+		$member->setCountry('CH');
+		$this->members->method('findOrNull')->with(7)->willReturn($member);
+		$this->openItems->method('findClaimsDueOn')->with('2026-01-10')->willReturn([$this->claim(30, 7, '2026-01-10', null, 4200)]);
+
+		$issues = $this->service('2026-01-01')->findRunIssues('2026-01-10');
+
+		$this->assertCount(1, $issues);
+		$this->assertSame(Task::SEVERITY_ACTION_REQUIRED, $issues[0]['severity']);
+		$this->assertSame('mandate', $issues[0]['objectType']);
+		$this->assertSame(3, $issues[0]['objectId']);
+		$this->assertStringStartsWith('Max Mustermann: Konto in einem SEPA-Land außerhalb des EWR, fehlende Angaben: BIC.', $issues[0]['message']);
+	}
+
+	public function testRunIssuesOhneStoerfallFuerEwrKontoOhneBic(): void {
+		$mandate = $this->activeMandate();
+		$mandate->setId(3);
+		$mandate->setMemberId(7);
+		$mandate->setIban('DE02120300000000202051');
+		$this->mandates->method('findLiveByMember')->willReturn([$mandate]);
+		$this->mandates->method('findAll')->willReturn([$mandate]);
+		$this->openItems->method('findClaimsDueOn')->willReturn([$this->claim(30, 7, '2026-01-10', null, 4200)]);
+
+		$this->assertSame([], $this->service('2026-01-01')->findRunIssues('2026-01-10'));
+	}
+
+	/** Ein Schweizer Mandat ohne BIC für Mitglied 7, Akte vollständig. */
+	private function swissMandateWithoutBic(): Mandate {
+		$mandate = $this->activeMandate();
+		$mandate->setId(3);
+		$mandate->setMemberId(7);
+		$mandate->setIban('CH9300762011623852957');
+		$this->mandates->method('findLiveByMember')->willReturn([$mandate]);
+		$this->mandates->method('findAll')->willReturn([$mandate]);
+		$member = new Member();
+		$member->setStreet('Bahnhofstrasse 12');
+		$member->setPostalCode('8001');
+		$member->setCity('Zürich');
+		$member->setCountry('CH');
+		$this->members->method('findOrNull')->with(7)->willReturn($member);
+		return $mandate;
+	}
+
+	/**
+	 * Der Freigabedialog zeigt nur die ersten Störfälle (ISSUE_LIMIT): der
+	 * EWR-Störfall steht deshalb vor allen anderen, auch vor einer gerissenen
+	 * Vorabinfo-Frist desselben Termins.
+	 */
+	public function testRunIssuesStelltKontenAusserhalbDesEwrNachVorn(): void {
+		$this->swissMandateWithoutBic();
+		$claim = $this->claim(5, 7, '2026-01-04');
+		$this->openItems->method('findClaimsAwaitingPrenotification')->willReturn([$claim]);
+		$this->openItems->method('findClaimsDueOn')->with('2026-01-04')->willReturn([$claim]);
+
+		$issues = $this->service('2026-01-01')->findRunIssues('2026-01-04');
+
+		$this->assertCount(2, $issues);
+		$this->assertSame('mandate', $issues[0]['objectType']);
+		$this->assertStringContainsString('außerhalb des EWR', $issues[0]['message']);
+		$this->assertSame('prenotification_late', $issues[1]['kind']);
+	}
+
+	/** Hat der Aufrufer die Forderungen des Laufs schon, fragt der Dienst sie nicht noch einmal ab. */
+	public function testRunIssuesNimmtMitgelieferteForderungen(): void {
+		$this->swissMandateWithoutBic();
+		// Einmal für den Hinweis auf manuelle Forderungen ohne Mandat – nicht ein zweites Mal für die Vorschau.
+		$this->openItems->expects($this->once())->method('findClaimsDueOn')->willReturn([]);
+
+		$issues = $this->service('2026-01-01')->findRunIssues('2026-01-10', claims: [$this->claim(30, 7, '2026-01-10', null, 4200)]);
+
+		$this->assertCount(1, $issues);
+		$this->assertSame(3, $issues[0]['objectId']);
 	}
 }

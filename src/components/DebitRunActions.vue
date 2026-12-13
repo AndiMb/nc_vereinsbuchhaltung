@@ -184,6 +184,11 @@ export default {
 			if (this.run.nonCollectibleCount > 0) {
 				message += ' ' + this.t('Sie zieht auch von Mandaten ein, die nicht mehr einzugsfähig sind. Ist sie noch nicht bei der Bank, verwerfen Sie den Lauf besser und geben ihn neu frei.')
 			}
+			// #407: blockiert nicht, soll aber vor dem endgültigen Schritt noch einmal auffallen (ein Störfall je Mandat).
+			const incomplete = this.run.debtorIssues?.length ?? 0
+			if (incomplete > 0) {
+				message += ' ' + this.n('%n Lastschrift von einem Konto außerhalb des EWR ist unvollständig; die Bank weist sie voraussichtlich zurück.', '%n Lastschriften von Konten außerhalb des EWR sind unvollständig; die Bank weist sie voraussichtlich zurück.', incomplete)
+			}
 			if (!await this.askConfirm(this.t('Datei als eingereicht bestätigen'), message, this.t('Ja, eingereicht'), 'primary')) { return }
 
 			this.busy = true

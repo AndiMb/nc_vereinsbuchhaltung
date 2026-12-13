@@ -368,6 +368,7 @@ class MemberAnonymizationServiceTest extends TestCase {
 		$debitItem->setIban('DE12500105170648489890');
 		$debitItem->setBic('INGDDEFFXXX');
 		$debitItem->setAccountHolder('Katrin Brunner');
+		$debitItem->setDebtorAddress('{"street":"Bahnhofstrasse 1","postalCode":"8001","city":"Zürich","country":"CH"}');
 		$debitItem->setMandateReference('M-1');
 		$debitItem->setEndToEndId('E2E-1');
 		$debitItem->setRemittanceInfo('Beitrag 2018');
@@ -388,6 +389,8 @@ class MemberAnonymizationServiceTest extends TestCase {
 
 		$this->assertNull($debitItem->getIban());
 		$this->assertNull($debitItem->getBic());
+		// Die eingefrorene Zahleranschrift (#407) geht mit IBAN und BIC.
+		$this->assertNull($debitItem->getDebtorAddress());
 		$this->assertSame(Mandate::REDACTED_ACCOUNT_HOLDER, $debitItem->getAccountHolder());
 		// Strukturiert: bleibt stehen.
 		$this->assertSame(4500, $debitItem->getAmountCents());
