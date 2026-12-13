@@ -180,23 +180,23 @@ Geschäftsbetrieb, Kapitel 5.6):
 | Nr. | Chor | Orchester / Musikverein | Sportverein |
 |---|---|---|---|
 | 4010 | | | Aufnahmegebühren (I) |
-| 4020 | | | Abteilungs- / Kursbeiträge (I) |
+| 4020 | | | Abteilungsbeiträge (I) |
 | 4310 | Konzerteinnahmen / Eintrittsgelder (Z) | Konzerteinnahmen / Eintrittsgelder (Z) | Eintrittsgelder Sportveranstaltungen (Z) |
 | 4320 | Auftrittshonorare (Z) | Auftrittshonorare (Z) | |
 | 4330 | | | Start- / Meldegelder (Einnahmen) (Z) |
 | 4400 | Bewirtungserlöse (W) | Bewirtungserlöse (W) | Bewirtungserlöse (W) |
 | 4410 | | | Werbung / Sponsoring (W) |
 | 4500 | | Ausbildungsbeiträge / Unterricht (Z) | |
-| 5020 | | | Platz- / Hallenkosten (Z) |
-| 5030 | | | Pflege der Sportanlage (Z) |
+| 5020 | | | Platz- / Hallenkosten (I) |
+| 5030 | | | Pflege der Sportanlage (I) |
 | 5110 | Verbandsbeiträge (I) | Verbandsbeiträge (I) | Verbandsabgaben (I) |
 | 5210 | Chorfahrten / Reisekosten (I) | Konzertreisen / Fahrtkosten (I) | Fahrtkosten Wettkämpfe (Z) |
-| 5220 | | | Start- / Meldegelder (Z) |
-| 5500 | Chorleitung / Honorare (I) | Dirigent / Honorare (I) | Übungsleiter / Trainer (Z) |
+| 5220 | | | Start- / Meldegelder (Ausgaben) (Z) |
+| 5500 | Chorleitung / Honorare (I) | Dirigent / Honorare (I) | Übungsleiter / Trainer (I) |
 | 5510 | Stimmbildung / Fortbildung (I) | Ausbilder / Jugendausbildung (Z) | Aus- und Fortbildung / Lizenzen (I) |
 | 5520 | | | Schiedsrichter (Z) |
-| 5600 | Noten / Notenmaterial (I) | Noten / Notenmaterial (I) | Sportgeräte / Material (Z) |
-| 5610 | GEMA / Lizenzen (Z) | GEMA / Lizenzen (Z) | Sportkleidung / Trikots (Z) |
+| 5600 | Noten / Notenmaterial (I) | Noten / Notenmaterial (I) | Sportgeräte / Material (I) |
+| 5610 | GEMA / Lizenzen (Z) | GEMA / Lizenzen (Z) | Sportkleidung / Trikots (I) |
 | 5620 | | Instrumente: Anschaffung (I) | |
 | 5630 | | Instrumente: Reparatur und Pflege (I) | |
 | 5700 | Chorkleidung (I) | Uniformen / Trachten (I) | |
@@ -213,8 +213,12 @@ und nicht übersetzt.
 > sind für die meisten Vereine dieser Art sinnvoll, aber nicht für jeden
 > richtig – ob etwa Konzerteinnahmen zum Zweckbetrieb oder zum
 > wirtschaftlichen Geschäftsbetrieb gehören, hängt von der Satzung und den
-> Umständen ab. Prüfen Sie die Zuordnung mit Ihrer Steuerberatung und ändern
-> Sie sie bei Bedarf im Konto-Dialog (Kapitel 5.6).
+> Umständen ab. Im Sportverein stehen die Konten des Übungsbetriebs der
+> Mitglieder (Sportstätte, Übungsleiter, Geräte, Kleidung) wie die
+> Mitgliedsbeiträge im ideellen Bereich, die Wettkampfkonten (Fahrten,
+> Start- und Meldegelder, Schiedsrichter) im Zweckbetrieb. Prüfen Sie die
+> Zuordnung mit Ihrer Steuerberatung und ändern Sie sie bei Bedarf im
+> Konto-Dialog (Kapitel 5.6).
 
 Jedes Konto hat:
 - eine **Nummer** (frei, z. B. 1200),

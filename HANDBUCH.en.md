@@ -176,23 +176,23 @@ as in the club's book:
 | No. | Choir | Orchestra / band | Sports club |
 |---|---|---|---|
 | 4010 | | | Aufnahmegebühren – admission fees (I) |
-| 4020 | | | Abteilungs- / Kursbeiträge – division / course fees (I) |
+| 4020 | | | Abteilungsbeiträge – division fees (I) |
 | 4310 | Konzerteinnahmen / Eintrittsgelder – concert income / tickets (Z) | Konzerteinnahmen / Eintrittsgelder – concert income / tickets (Z) | Eintrittsgelder Sportveranstaltungen – tickets for sports events (Z) |
 | 4320 | Auftrittshonorare – performance fees (Z) | Auftrittshonorare – performance fees (Z) | |
 | 4330 | | | Start- / Meldegelder (Einnahmen) – entry fees received (Z) |
 | 4400 | Bewirtungserlöse – catering income (W) | Bewirtungserlöse – catering income (W) | Bewirtungserlöse – catering income (W) |
 | 4410 | | | Werbung / Sponsoring – advertising / sponsoring (W) |
 | 4500 | | Ausbildungsbeiträge / Unterricht – tuition fees (Z) | |
-| 5020 | | | Platz- / Hallenkosten – pitch / hall costs (Z) |
-| 5030 | | | Pflege der Sportanlage – facility upkeep (Z) |
+| 5020 | | | Platz- / Hallenkosten – pitch / hall costs (I) |
+| 5030 | | | Pflege der Sportanlage – facility upkeep (I) |
 | 5110 | Verbandsbeiträge – association fees (I) | Verbandsbeiträge – association fees (I) | Verbandsabgaben – association levies (I) |
 | 5210 | Chorfahrten / Reisekosten – choir trips / travel (I) | Konzertreisen / Fahrtkosten – concert tours / travel (I) | Fahrtkosten Wettkämpfe – travel to competitions (Z) |
-| 5220 | | | Start- / Meldegelder – entry fees paid (Z) |
-| 5500 | Chorleitung / Honorare – choir director / fees (I) | Dirigent / Honorare – conductor / fees (I) | Übungsleiter / Trainer – coaches (Z) |
+| 5220 | | | Start- / Meldegelder (Ausgaben) – entry fees paid (Z) |
+| 5500 | Chorleitung / Honorare – choir director / fees (I) | Dirigent / Honorare – conductor / fees (I) | Übungsleiter / Trainer – coaches (I) |
 | 5510 | Stimmbildung / Fortbildung – voice training / further training (I) | Ausbilder / Jugendausbildung – instructors / youth training (Z) | Aus- und Fortbildung / Lizenzen – training / licences (I) |
 | 5520 | | | Schiedsrichter – referees (Z) |
-| 5600 | Noten / Notenmaterial – sheet music (I) | Noten / Notenmaterial – sheet music (I) | Sportgeräte / Material – sports equipment (Z) |
-| 5610 | GEMA / Lizenzen – music licensing (Z) | GEMA / Lizenzen – music licensing (Z) | Sportkleidung / Trikots – sportswear / jerseys (Z) |
+| 5600 | Noten / Notenmaterial – sheet music (I) | Noten / Notenmaterial – sheet music (I) | Sportgeräte / Material – sports equipment (I) |
+| 5610 | GEMA / Lizenzen – music licensing (Z) | GEMA / Lizenzen – music licensing (Z) | Sportkleidung / Trikots – sportswear / jerseys (I) |
 | 5620 | | Instrumente: Anschaffung – instrument purchases (I) | |
 | 5630 | | Instrumente: Reparatur und Pflege – instrument repair and care (I) | |
 | 5700 | Chorkleidung – choir outfits (I) | Uniformen / Trachten – uniforms / costumes (I) | |
@@ -209,7 +209,11 @@ translated.
 > for most clubs of this kind, but are not right for every club – whether
 > concert income, for example, belongs to the purpose-related business or to
 > the commercial business depends on the statutes and the
-> circumstances. Check the assignment with your tax adviser and change it in
+> circumstances. In the sports club template, the accounts of the members'
+> ordinary training (facilities, coaches, equipment, sportswear) sit in the
+> ideational sphere like the membership fees that pay for it, the
+> competition accounts (travel, entry fees, referees) in the purpose-related
+> business. Check the assignment with your tax adviser and change it in
 > the account dialog if needed (chapter 5.6).
 
 Every account has:
