@@ -20,6 +20,7 @@ use OCA\Vereinsbuchhaltung\Db\OpenItemMapper;
 use OCA\Vereinsbuchhaltung\Db\ReturnedDebitMapper;
 use OCA\Vereinsbuchhaltung\Db\TransactionRunner;
 use OCA\Vereinsbuchhaltung\Service\Sepa\PainXmlBuilder;
+use OCA\Vereinsbuchhaltung\Service\Sepa\SepaArea;
 use OCA\Vereinsbuchhaltung\Service\Sepa\SepaCreditor;
 use OCA\Vereinsbuchhaltung\Service\Sepa\SepaReference;
 use OCP\AppFramework\Db\DoesNotExistException;
@@ -63,6 +64,7 @@ class DebitBatchService {
 		private ReturnedDebitMapper $returnedDebits,
 		private ClubClock $clock,
 		private ClubCurrency $currency,
+		private NonEeaDebtorService $nonEeaDebtors,
 	) {
 	}
 
@@ -224,12 +226,35 @@ class DebitBatchService {
 		return array_values($ids);
 	}
 
-	/** Das pain.008.001.02-XML eines Laufs, byte-identisch nachrenderbar (Spec §3.5). */
+	/**
+	 * Posten eines noch nicht eingereichten Laufs, deren Konto außerhalb des
+	 * EWR liegt und denen BIC oder Anschrift fehlen (Issue #407) – Störfälle
+	 * mit Handlungsbedarf, siehe {@see NonEeaDebtorService::issuesForItems()}.
+	 *
+	 * @return list<array{severity:string,message:string,objectType:string,objectId:int}>
+	 */
+	public function debtorIssues(int $batchId): array {
+		return $this->nonEeaDebtors->issuesForItems($this->itemMapper->findByBatch($batchId));
+	}
+
+	/**
+	 * Das pain.008.001.02-XML eines Laufs, byte-identisch nachrenderbar (Spec §3.5).
+	 *
+	 * Ausnahme seit Issue #407: Für ein Konto außerhalb des EWR verlangt die
+	 * Bank die Anschrift des Zahlers. Die steht nicht im Schnappschuss des
+	 * Postens (dafür fehlen die Spalten), sondern wird bei jedem Erzeugen aus
+	 * der Mitglieder-Akte gelesen – so wirkt eine nachgetragene Anschrift ohne
+	 * Neufreigabe. Posten im EWR bekommen keine Anschrift; ihre Datei bleibt
+	 * byte-identisch.
+	 */
 	public function renderXml(int $batchId): string {
 		$batch = $this->batchMapper->find($batchId);
 		$rows = [];
 		foreach ($this->itemMapper->findByBatch($batchId) as $item) {
-			$rows[] = [
+			$address = SepaArea::isOutsideEea($item->getIban())
+				? ['debtorAddress' => $this->nonEeaDebtors->addressForMandate($item->getMandateId())]
+				: [];
+			$rows[] = $address + [
 				'endToEndId' => $item->getEndToEndId(),
 				'amountCents' => $item->getAmountCents(),
 				'sequenceType' => $item->getSequenceType(),

@@ -160,6 +160,46 @@ test.describe('Lastschriftlauf: Freigabe & Einreichung', () => {
 		expect(backward.status()).toBe(400)
 	})
 
+	// Issue #407: Konten in SEPA-Ländern außerhalb des EWR brauchen BIC und Anschrift.
+	test('Konto außerhalb des EWR: BIC Pflicht, Störfall bei fehlender Anschrift, Anschrift in der Datei', async ({ request }) => {
+		const dueDate = '2026-12-06'
+		const iban = 'CH9300762011623852957'
+		const member = await api.createMember(request, { firstName: 'Heidi', lastName: 'Einzug5', email: 'heidi.einzug5@example.org' })
+
+		const withoutBic = await api.createMandate(request, { memberId: member.id, iban, signedAt: '2024-01-01', expectOk: false })
+		expect(withoutBic.status()).toBe(400)
+		expect((await withoutBic.json()).message).toContain('außerhalb des EWR')
+
+		const mandate = await (await api.createMandate(request, { memberId: member.id, iban, bic: 'UBSWCHZH80A', signedAt: '2024-01-01' })).json()
+		await api.activateMandate(request, mandate.id)
+		const claimResp = await api.raw(request, 'POST', '/claims', {
+			data: { memberId: member.id, type: 'beitrag', amount: 20, label: 'Testbeitrag Schweiz', dueDate },
+		})
+		expect(claimResp.ok()).toBeTruthy()
+
+		// Ohne Anschrift: Handlungsbedarf in der Vorschau – und im freigegebenen Lauf.
+		const preview = await api.getJson(request, `/debit-batches/preview?dueDate=${dueDate}`)
+		const issue = preview.issues.find((i) => i.message.includes('Heidi Einzug5'))
+		expect(issue?.severity).toBe('handlungsbedarf')
+		expect(issue.message).toContain('Straße, PLZ, Ort, Land')
+
+		const batch = await (await api.raw(request, 'POST', '/debit-batches', { data: { dueDate } })).json()
+		expect(batch.debtorIssues).toHaveLength(1)
+		let xml = await (await api.raw(request, 'GET', `/debit-batches/${batch.id}/xml`)).text()
+		expect(xml).toContain('<BIC>UBSWCHZH80A</BIC>')
+		expect(xml).not.toContain('<PstlAdr>')
+
+		// Anschrift nachgetragen: der Störfall verschwindet, die Datei trägt sie beim nächsten Herunterladen.
+		await api.raw(request, 'PUT', `/members/${member.id}`, {
+			data: { street: 'Bahnhofstrasse 12', postalCode: '8001', city: 'Zürich', country: 'CH' },
+		})
+		expect((await api.getJson(request, `/debit-batches/${batch.id}`)).debtorIssues).toEqual([])
+		xml = await (await api.raw(request, 'GET', `/debit-batches/${batch.id}/xml`)).text()
+		expect(xml).toMatch(/<PstlAdr>\s*<Ctry>CH<\/Ctry>\s*<AdrLine>Bahnhofstrasse 12<\/AdrLine>\s*<AdrLine>8001 Zuerich<\/AdrLine>\s*<\/PstlAdr>/)
+
+		await api.raw(request, 'POST', `/debit-batches/${batch.id}/discard`, { data: { reason: 'E2E aufräumen' } })
+	})
+
 	test('Freigabe/Einreichung ist Buchhalter vorbehalten, Lesen geht auch als Revisor', async ({ request }) => {
 		const dueDate = '2026-11-29'
 		await memberWithClaimDue(request, {

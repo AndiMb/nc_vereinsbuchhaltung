@@ -98,4 +98,23 @@ class DebitBatchControllerDecorateTest extends TestCase {
 
 		$this->assertSame('Einreichungen/SEPA', $this->controller()->reschedule(7, '2026-11-15')->getData()['xmlStoragePath']);
 	}
+
+	/** Issue #407: ein freigegebener Lauf nennt Posten außerhalb des EWR ohne BIC oder Anschrift. */
+	public function testFreigegebenerLaufNenntStoerfaelleDerZahler(): void {
+		$issue = ['severity' => 'handlungsbedarf', 'message' => 'Heidi Muster: …', 'objectType' => 'mandate', 'objectId' => 3];
+		$this->service->method('debtorIssues')->with(7)->willReturn([$issue]);
+		$this->service->method('release')->willReturn($this->batch());
+
+		$this->assertSame([$issue], $this->controller()->release('2026-11-01')->getData()['debtorIssues']);
+	}
+
+	/** Ein eingereichter Lauf liegt schon bei der Bank: dort hilft der Störfall nicht mehr. */
+	public function testEingereichterLaufOhneStoerfaelleDerZahler(): void {
+		$this->service->expects($this->never())->method('debtorIssues');
+		$batch = $this->batch();
+		$batch->setStatus(DebitBatch::STATUS_SUBMITTED);
+		$this->service->method('submit')->willReturn($batch);
+
+		$this->assertSame([], $this->controller()->submit(7)->getData()['debtorIssues']);
+	}
 }

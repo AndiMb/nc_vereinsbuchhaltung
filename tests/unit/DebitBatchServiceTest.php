@@ -14,6 +14,7 @@ use OCA\Vereinsbuchhaltung\Db\Mandate;
 use OCA\Vereinsbuchhaltung\Db\MandateAmendment;
 use OCA\Vereinsbuchhaltung\Db\MandateAmendmentMapper;
 use OCA\Vereinsbuchhaltung\Db\MandateMapper;
+use OCA\Vereinsbuchhaltung\Db\Member;
 use OCA\Vereinsbuchhaltung\Db\MemberMapper;
 use OCA\Vereinsbuchhaltung\Db\OpenItem;
 use OCA\Vereinsbuchhaltung\Db\OpenItemMapper;
@@ -25,6 +26,7 @@ use OCA\Vereinsbuchhaltung\Service\DebitBatchStateMachine;
 use OCA\Vereinsbuchhaltung\Service\DebitBatchXmlStorageService;
 use OCA\Vereinsbuchhaltung\Service\DebitRunQueryService;
 use OCA\Vereinsbuchhaltung\Service\MandateService;
+use OCA\Vereinsbuchhaltung\Service\NonEeaDebtorService;
 use OCA\Vereinsbuchhaltung\Service\Sepa\PainXmlBuilder;
 use OCA\Vereinsbuchhaltung\Service\SepaDebtorAccountService;
 use OCA\Vereinsbuchhaltung\Tests\Unit\Support\ClubClockStub;
@@ -151,6 +153,7 @@ class DebitBatchServiceTest extends TestCase {
 			$this->returnedDebits,
 			ClubClockStub::system(),
 			ClubCurrencyStub::of($this, $this->currencyCode),
+			new NonEeaDebtorService($this->mandateMapper, $this->memberMapper, $l10n),
 		);
 	}
 
@@ -636,5 +639,60 @@ class DebitBatchServiceTest extends TestCase {
 		$this->expectException(\InvalidArgumentException::class);
 		$this->expectExceptionMessage('nur in Euro');
 		$this->service()->release('2026-10-01');
+	}
+
+	// --- Konten außerhalb des EWR (Issue #407) ------------------------------------------
+
+	/** Ein Schweizer Zahler mit vollständiger Akte; Mandat 3 gehört Mitglied 7. */
+	private function swissDebtor(): void {
+		$member = new Member();
+		$member->setId(7);
+		$member->setStreet('Bahnhofstrasse 12');
+		$member->setPostalCode('8001');
+		$member->setCity('Zürich');
+		$member->setCountry('CH');
+		$this->memberMapper->method('findOrNull')->with(7)->willReturn($member);
+		$this->mandateMapper->method('findOrNull')->with(3)->willReturn($this->mandate(3, 7, iban: 'CH9300762011623852957', bic: 'UBSWCHZH80A'));
+	}
+
+	/**
+	 * Die Anschrift kommt beim Erzeugen der Datei aus der Mitglieder-Akte; EWR-
+	 * Posten derselben Datei bleiben ohne Anschrift.
+	 */
+	public function testRenderXmlSchreibtDieAnschriftNurFuerKontenAusserhalbDesEwr(): void {
+		$this->swissDebtor();
+		$this->batchMapper->method('find')->with(1)->willReturn($this->releasedBatch());
+		$swiss = $this->debitItem(10, 1, 3);
+		$swiss->setIban('CH9300762011623852957');
+		$swiss->setBic('UBSWCHZH80A');
+		$german = $this->debitItem(11, 1, 4);
+		$this->itemMapper->method('findByBatch')->with(1)->willReturn([$swiss, $german]);
+
+		$xml = $this->service()->renderXml(1);
+
+		$doc = new \DOMDocument();
+		$this->assertTrue($doc->loadXML($xml));
+		$this->assertTrue($doc->schemaValidate(self::SCHEMA));
+		$xpath = new \DOMXPath($doc);
+		$xpath->registerNamespace('p', 'urn:iso:std:iso:20022:tech:xsd:pain.008.001.02');
+		$this->assertSame('CH', $xpath->query('//p:DrctDbtTxInf[1]/p:Dbtr/p:PstlAdr/p:Ctry')->item(0)->textContent);
+		$this->assertSame('8001 Zuerich', $xpath->query('//p:DrctDbtTxInf[1]/p:Dbtr/p:PstlAdr/p:AdrLine')->item(1)->textContent);
+		$this->assertSame('UBSWCHZH80A', $xpath->query('//p:DrctDbtTxInf[1]/p:DbtrAgt/p:FinInstnId/p:BIC')->item(0)->textContent);
+		$this->assertSame(0, $xpath->query('//p:DrctDbtTxInf[2]/p:Dbtr/p:PstlAdr')->length);
+	}
+
+	/** Im freigegebenen Lauf zählt die eingefrorene BIC des Postens. */
+	public function testDebtorIssuesMeldetPostenAusserhalbDesEwrOhneBic(): void {
+		$this->swissDebtor();
+		$this->memberMapper->method('displayNameOr')->willReturn('Heidi Muster');
+		$item = $this->debitItem(10, 1, 3);
+		$item->setIban('CH9300762011623852957');
+		$this->itemMapper->method('findByBatch')->with(1)->willReturn([$item, $this->debitItem(11, 1, 4)]);
+
+		$issues = $this->service()->debtorIssues(1);
+
+		$this->assertCount(1, $issues);
+		$this->assertSame('handlungsbedarf', $issues[0]['severity']);
+		$this->assertStringStartsWith('Heidi Muster: Konto in einem SEPA-Land außerhalb des EWR, fehlende Angaben: BIC.', $issues[0]['message']);
 	}
 }

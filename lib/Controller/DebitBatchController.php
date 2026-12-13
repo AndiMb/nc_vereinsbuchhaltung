@@ -76,6 +76,11 @@ class DebitBatchController extends Controller {
 		$data['nonCollectibleCount'] = $batch->getStatus() === DebitBatch::STATUS_RELEASED
 			? $this->service->nonCollectibleCount((int)$batch->getId())
 			: 0;
+		// Konten außerhalb des EWR ohne BIC oder Anschrift (#407): Störfälle mit
+		// Handlungsbedarf, solange sich die Datei noch neu erzeugen lässt.
+		$data['debtorIssues'] = $batch->getStatus() === DebitBatch::STATUS_RELEASED
+			? $this->service->debtorIssues((int)$batch->getId())
+			: [];
 		// Anzeigenamen statt Konten-IDs für „wer/wann" im Einzug-Unterreiter
 		// (Issue #102) - die uid bleibt daneben unverändert erhalten.
 		$data['releasedByName'] = $this->displayNameOf($batch->getReleasedBy());
