@@ -5300,5 +5300,7 @@ OC.L10N.register("vereinsbuchhaltung", {
 	"Datei öffnen": "Bestand openen",
 	"Aufteilung laut {source}": "Splitsing volgens {source}",
 	"Buchung anlegen: {description} über {amount}": "Boeking aanmaken: {description} van {amount}",
-	"Vorschlag verwerfen: {description} über {amount}": "Voorstel verwerpen: {description} van {amount}"
+	"Vorschlag verwerfen: {description} über {amount}": "Voorstel verwerpen: {description} van {amount}",
+	"Zeilen mit demselben Konto werden zu einer Buchungszeile zusammengefasst; die Kostenstellen-Anteile bleiben einzeln erhalten.": "Regels met dezelfde rekening worden samengevoegd tot één boekingsregel; de kostenplaatsaandelen blijven afzonderlijk behouden.",
+	"Zeilen mit demselben Konto werden zu einer Buchungszeile zusammengefasst.": "Regels met dezelfde rekening worden samengevoegd tot één boekingsregel."
 }, "nplurals=2; plural=(n != 1);");

@@ -67,6 +67,14 @@ German-speaking accounts (`de`, `de_DE`), `npm run build` generates
   info line adds the VAT per rate and the invoicing party's IBAN. Photos,
   scans and PDFs without a text layer open the dialog empty as before.
   Nothing is ever booked automatically (chapter 4.3 of the manual).
+- **Split: the same account in several rows (#442):** in the "Split
+  transaction" window an account can now be chosen in more than one row,
+  for instance to put a €100 purchase as €50 with cost centre *Youth* and
+  €50 with *Seniors* on the same expense account. One booking line per
+  account is stored, with the cost-centre shares side by side; a hint in the
+  window announces this. If only one account is left, the transaction is
+  assigned to it in the ordinary way. The split in the entry dialog and split
+  rules still take each account only once (chapter 4.1 of the manual).
 
 ## [0.59.0] – 2026-12-08
 

@@ -5300,5 +5300,7 @@ OC.L10N.register("vereinsbuchhaltung", {
 	"Datei öffnen": "Open file",
 	"Aufteilung laut {source}": "Split as proposed by {source}",
 	"Buchung anlegen: {description} über {amount}": "Create entry: {description} for {amount}",
-	"Vorschlag verwerfen: {description} über {amount}": "Discard proposal: {description} for {amount}"
+	"Vorschlag verwerfen: {description} über {amount}": "Discard proposal: {description} for {amount}",
+	"Zeilen mit demselben Konto werden zu einer Buchungszeile zusammengefasst; die Kostenstellen-Anteile bleiben einzeln erhalten.": "Rows with the same account are combined into one booking line; the cost-centre shares are kept separately.",
+	"Zeilen mit demselben Konto werden zu einer Buchungszeile zusammengefasst.": "Rows with the same account are combined into one booking line."
 }, "nplurals=2; plural=(n != 1);");
