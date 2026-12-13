@@ -667,15 +667,22 @@ genannt hat). Hat die App einen Beleg in der Nextcloud genannt, führt
 „Datei öffnen“ dorthin; angehängt wird er der Buchung nicht.
 
 - **Buchung anlegen** öffnet den Buchungsdialog, vorbelegt mit Datum, Text,
-  Betrag und Konto. Die Art folgt dem Vorzeichen: ein positiver Betrag ist
-  eine Einnahme, ein negativer eine Ausgabe. Gebucht wird erst, wenn Sie den
-  Dialog bestätigen; danach gilt der Vorschlag als gebucht und verschwindet
-  aus dem Abschnitt. Liegt das Datum in einem festgeschriebenen
-  Geschäftsjahr, ist der Knopf gesperrt. Passt das vorgeschlagene Konto
-  nicht zur Art – etwa eine Rücklastschrift (negativer Betrag) auf einem
-  Einnahmenkonto –, bleibt die Kategorie im einfachen Modus leer, und ein
-  Hinweis bittet Sie, eine Kategorie zu wählen oder im Expertenmodus zu
-  buchen; dort sind Soll und Haben bereits vorbelegt.
+  Betrag und Konto; als Geldkonto ist das erste Geldkonto des Kontenrahmens
+  gewählt (im Standard-Kontenrahmen die Kasse). Die Art folgt dem
+  Vorzeichen: ein positiver Betrag ist eine Einnahme, ein negativer eine
+  Ausgabe. Gebucht wird erst, wenn Sie den Dialog bestätigen; danach gilt
+  der Vorschlag als gebucht und verschwindet aus dem Abschnitt. Liegt das
+  Datum in einem festgeschriebenen Geschäftsjahr, ist der Knopf gesperrt.
+  Passt das vorgeschlagene Konto nicht zur Art – etwa eine Rücklastschrift
+  (negativer Betrag) auf einem Einnahmenkonto –, bleibt die Kategorie im
+  einfachen Modus leer, und ein Hinweis bittet Sie, eine Kategorie zu
+  wählen oder im Expertenmodus zu buchen; dort sind Soll und Haben bereits
+  vorbelegt.
+  **„Buchung anlegen“ ist für Geld, das nie als Bankumsatz kommt** (etwa
+  bar). Kommt das Geld über den Kontoauszug, warten Sie auf den Bankumsatz
+  und nehmen Sie dort den Chip (unten). Sonst steht die Einnahme zweimal im
+  Journal: einmal aus dem Vorschlag und noch einmal, wenn der Umsatz aus dem
+  Kontoauszug zugeordnet wird.
 - **Verwerfen** fragt zur Sicherheit nach und nimmt den Vorschlag dann aus
   dem Abschnitt, ohne zu buchen. Die liefernde App sieht ihn danach als
   verworfen; er kommt nicht wieder, auch wenn sie ihn erneut meldet.
@@ -690,16 +697,37 @@ genannt hat). Hat die App einen Beleg in der Nextcloud genannt, führt
   Vorzeichen innerhalb einer Gruppe (Beiträge und eine Gebühr in einem
   Betrag) ergeben keinen Chip; die Vorschläge bleiben im Abschnitt. Zwei
   Vorschläge einer Gruppe auf demselben Konto werden zu einem Teil
-  zusammengefasst, ihre Kostenstellen zu Anteilen daran. Der Chip öffnet die
-  Zuordnung wie „Aufteilen…“: Konten und Beträge können Sie noch ändern, ehe
-  Sie bestätigen. Die Vorschläge gelten dann als mit dem gebucht, was Sie
-  tatsächlich gebucht haben.
-- **Wieder offen:** Heben Sie die Zuordnung des Umsatzes auf oder löschen
-  Sie die Buchung, sind die Vorschläge wieder offen und stehen im Abschnitt.
-  „Rückgängig“ nach dem Aufheben stellt die Zuordnung samt ihren
-  Vorschlägen wieder her. Ordnen Sie den Umsatz nur neu zu (etwa mit einem
-  anderen Konto), bleiben die Vorschläge gebucht; nur wenn Sie dabei den
-  Chip mit anderen Vorschlägen bestätigen, treten diese an ihre Stelle.
+  zusammengefasst, ihre Kostenstellen zu Anteilen daran. Zeigen Sie mit der
+  Maus auf den Chip, nennt er Text und Betrag jedes Vorschlags, für den er
+  steht.
+  Was ein Klick tut, hängt an den Konten: Stehen alle Vorschläge auf
+  **einem** Konto, ordnet der Klick den Umsatz sofort zu, wie „✓ Vorschlag
+  übernehmen“, samt den Anteilen je Kostenstelle. Nur wenn das Konto eine
+  Pflichtangabe verlangt, die die Vorschläge nicht mitbringen, öffnet sich
+  erst *Umsatz zuordnen*. Verteilen sich die Vorschläge auf **mehrere**
+  Konten, öffnet der Chip *Umsatz aufteilen*: Konten und Beträge können Sie
+  dort noch ändern, ehe Sie bestätigen; die Vorschläge gelten dann als mit
+  dem gebucht, was Sie tatsächlich gebucht haben.
+  Hat die liefernde App einen Vorschlag geändert, während Sie ihn vor sich
+  hatten (Dialog offen oder Chip noch im alten Stand), bucht die App nicht:
+  Sie sehen eine Meldung, und Vorschläge und Chips werden neu geladen.
+- **Umsatz schon zugeordnet:** Ist der Bankumsatz bereits ohne den Chip
+  zugeordnet – durch eine Regel beim Import, von Hand oder weil kein Chip
+  möglich war –, bleiben die Vorschläge offen. Wollen Sie sie mit diesem
+  Umsatz verbinden, löschen Sie dessen Buchung unter *Alle Buchungen*
+  (Belege, die an ihr hängen, gehen dabei mit): Der Umsatz steht wieder
+  unter *Zuzuordnen*, und passen die Vorschläge, erscheint der Chip. Ist
+  kein Chip möglich (gemischte Vorzeichen, mehr als 7 Tage Abstand, ein
+  mehrdeutiger Betrag) und das Geld schon anders gebucht, **verwerfen** Sie
+  die Vorschläge – „Buchung anlegen“ buchte es ein zweites Mal.
+- **Wieder offen:** Löschen Sie die Buchung oder heben Sie die Zuordnung
+  des Umsatzes auf, sind die Vorschläge wieder offen und stehen im
+  Abschnitt. „Rückgängig“ nach dem Aufheben stellt die Zuordnung samt ihren
+  Vorschlägen wieder her; angeboten wird es nur bei einem Umsatz mit einem
+  Gegenkonto, nicht bei einem aufgeteilten. Ordnen Sie den Umsatz nur neu
+  zu (etwa mit einem anderen Konto), bleiben die Vorschläge gebucht; nur
+  wenn Sie dabei den Chip mit anderen Vorschlägen bestätigen, treten diese
+  an ihre Stelle.
 
 ### 4.2 Manuelle Buchungen anlegen
 

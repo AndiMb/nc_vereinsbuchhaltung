@@ -653,14 +653,21 @@ file in Nextcloud, "Open file" leads there; it is not attached to the
 posting.
 
 - **Create entry** opens the booking dialog, prefilled with date, text,
-  amount and account. The kind follows the sign: a positive amount is
-  income, a negative one an expense. Nothing is posted until you confirm the
-  dialog; then the proposal counts as booked and disappears from the
-  section. If the date lies in a closed financial year, the button is
-  disabled. If the proposed account does not fit the kind – for example a
-  returned debit (negative amount) on an income account –, the category
-  stays empty in simple mode and a hint asks you to choose a category or to
-  book in expert mode, where debit and credit are already prefilled.
+  amount and account; the cash account selected is the first cash account
+  of the chart of accounts (in the standard chart the cash box). The kind
+  follows the sign: a positive amount is income, a negative one an expense.
+  Nothing is posted until you confirm the dialog; then the proposal counts
+  as booked and disappears from the section. If the date lies in a closed
+  financial year, the button is disabled. If the proposed account does not
+  fit the kind – for example a returned debit (negative amount) on an
+  income account –, the category stays empty in simple mode and a hint
+  asks you to choose a category or to book in expert mode, where debit and
+  credit are already prefilled.
+  **"Create entry" is for money that never shows up as a bank
+  transaction** (cash, for example). If the money comes in through the bank
+  statement, wait for the bank transaction and use the chip there (below).
+  Otherwise the income is in the journal twice: once from the proposal and
+  once more when the transaction from the bank statement is assigned.
 - **Discard** asks for confirmation and then takes the proposal out of the
   section without posting. The delivering app sees it as dismissed from then
   on; it does not come back, even if that app delivers it again.
@@ -674,15 +681,35 @@ posting.
   open transaction. Mixed signs within a group (fees and one charge in one
   amount) give no chip; the proposals stay in the section. Two proposals of
   a group on the same account are merged into one part, their cost centres
-  into shares of it. The chip opens the assignment like "Split…": you can
-  still change accounts and amounts before you confirm. The proposals then
-  count as booked with what you actually booked.
-- **Open again:** if you remove the assignment of the transaction or delete
-  the booking, the proposals are open again and show up in the section.
-  "Undo" after removing restores the assignment together with its proposals.
-  If you merely assign the transaction anew (for example to another
-  account), the proposals stay booked; only if you confirm a chip with other
-  proposals do those take their place.
+  into shares of it. Point at the chip with the mouse and it lists the text
+  and amount of every proposal it stands for.
+  What a click does depends on the accounts: if all proposals are on
+  **one** account, the click assigns the transaction at once, like
+  "✓ Use suggestion", including the shares per cost centre. Only if the
+  account requires a detail that the proposals do not bring does *Assign
+  transaction* open first. If the proposals are spread over **several**
+  accounts, the chip opens *Split transaction*: you can still change
+  accounts and amounts there before you confirm; the proposals then count
+  as booked with what you actually booked.
+  If the delivering app changed a proposal while you had it in front of you
+  (dialog open, or the chip still showing the old state), nothing is
+  posted: you see a message, and proposals and chips are reloaded.
+- **Transaction already assigned:** if the bank transaction was already
+  assigned without the chip – by a rule during import, by hand, or because
+  no chip was possible –, the proposals stay open. To connect them with
+  that transaction, delete its booking under *All entries* (receipts
+  attached to it go with it): the transaction is back under *To assign*,
+  and if the proposals fit, the chip appears. If no chip is possible (mixed
+  signs, more than 7 days apart, an ambiguous amount) and the money is
+  already booked another way, **discard** the proposals – "Create entry"
+  would book it a second time.
+- **Open again:** if you delete the booking or remove the assignment of the
+  transaction, the proposals are open again and show up in the section.
+  "Undo" after removing restores the assignment together with its
+  proposals; it is offered only for a transaction with one contra account,
+  not for a split one. If you merely assign the transaction anew (for
+  example to another account), the proposals stay booked; only if you
+  confirm a chip with other proposals do those take their place.
 
 ### 4.2 Creating manual postings
 

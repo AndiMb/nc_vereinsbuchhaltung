@@ -39,9 +39,29 @@ role in the bookkeeping app:
 | Auditor (read) | `GET` endpoints: proposals, accounts, cost centres |
 | Bookkeeper and above | additionally `POST` (deliver, replace) and `DELETE` (withdraw) |
 
-Every request needs the header `OCS-APIRequest: true`; **write requests
-without it are rejected.** Ask for JSON with `?format=json` or the header
-`Accept: application/json` (the examples use `?format=json`).
+Roles apply to the whole club book, not to a delivering app: every account
+with the auditor role can read every proposal of the book, and every account
+with the bookkeeper role can replace and withdraw every open proposal,
+including those another app delivered.
+
+**Scope of the credentials.** The interface itself only handles proposals,
+but an app password is valid for the whole Nextcloud account. An account
+with the bookkeeper role can therefore also call the bookkeeping app's own
+internal routes (bookings, bank rows) with it. Use a dedicated Nextcloud
+account that has exactly the role your app needs, and nothing else.
+
+Every request needs the header `OCS-APIRequest: true`, **reading as well as
+writing.** Without it Nextcloud itself rejects the request before it reaches
+the app: HTTP **412** with the plain JSON body
+`{"message":"CSRF check failed"}`, outside the OCS envelope. Ask for JSON with
+`?format=json` or the header `Accept: application/json` (the examples use
+`?format=json`).
+
+**From the browser.** If your app calls the interface from its own frontend
+inside a logged-in Nextcloud session, no basic authentication is needed:
+send the session's request token in the header `requesttoken` (as
+`@nextcloud/axios` does). The role rules are the same; the acting account is
+the logged-in user.
 
 Only `/ocs/v2.php` is supported. The routes also answer under
 `/ocs/v1.php`, but with v1 semantics (HTTP 200 with the real status inside
@@ -84,17 +104,17 @@ Responses never contain an internal `id`; **identify a proposal by its
 
 | Field | Type | Meaning |
 |---|---|---|
-| `externalRef` | string | Your reference, unique per proposal, 1 to 190 characters |
-| `date` | string | `YYYY-MM-DD`, the date of the expected booking |
+| `externalRef` | string | Your reference, unique per proposal, 1 to 190 characters, no whitespace at the beginning or end |
+| `date` | string | `YYYY-MM-DD`, the date of the expected booking, year 2000 to 2100 |
 | `amountCents` | integer | Amount in cents, **signed**: positive is income, negative is expense or a reversal. Not 0; at most 100000000000 in absolute value |
 | `description` | string | Text shown to the bookkeeper, 1 to 255 characters |
 | `accountId` | integer or null | Proposed income or expense account (see `GET .../accounts`) |
 | `costCenterId` | integer or null | Proposed cost centre (see `GET .../cost-centers`); only together with `accountId` and only if cost centres are enabled |
 | `group` | string or null | Groups proposals that belong to one bank row, up to 190 characters (for example a run id) |
 | `source` | string or null | Name of your app, up to 64 characters. Without it the user interface shows "Other app" |
-| `fileId` | integer or null | Nextcloud file id of a document; shown as a link only |
+| `fileId` | integer or null | Nextcloud file id of a document; shown as a link only. The bookkeeper can only open it with their own access to that file |
 | `status` | string | `open`, `booked` or `dismissed` |
-| `journalId` | integer or null | Booking number once `status` is `booked`, otherwise `null` |
+| `journalId` | integer or null | Set once `status` is `booked`, otherwise `null`. An opaque internal identifier of the booking: it is not shown in the user interface and is not stable across a backup and restore |
 | `createdAt`, `updatedAt` | string | ISO 8601 timestamps in UTC |
 
 On `POST`, the response additionally contains `created` (`true` if the
@@ -113,8 +133,9 @@ Parameters: the fields above except `status`, `journalId`, `createdAt` and
 `updatedAt`. Required: `externalRef`, `date`, `amountCents`, `description`.
 
 `description`, `group` and `source` are trimmed; a `group` or `source` that
-consists only of whitespace becomes `null`. `externalRef` is **not** trimmed
-(it must still contain a non-blank character).
+consists only of whitespace becomes `null`. `externalRef` is **not** trimmed:
+a reference with whitespace at the beginning or end is rejected with **400**
+(databases do not agree on whether `"a"` and `"a "` are equal).
 
 `costCenterId` is rejected with **400** if the club does not use cost centres
 for bookings, and also if you send it without an `accountId`. Call
@@ -141,21 +162,29 @@ curl -s -u USER:APP-PASSWORD -H 'OCS-APIRequest: true' \
 - New reference: HTTP **201**, `created: true`.
 - Reference of an **open** proposal: the proposal is **replaced** with the
   data you sent (all fields; optional fields you leave out become `null`).
-  HTTP **200**, `created: false`, `status: "open"`.
+  HTTP **200**, `created: false`, `status: "open"`. If every field is the
+  same as before, nothing is written: `updatedAt` stays as it was.
 - Reference of a proposal that is already **booked** or **dismissed**:
   nothing is changed, the current state is returned, HTTP **200**,
-  `created: false`. This also holds if the financial year was closed in the
-  meantime.
+  `created: false`. Only `externalRef` is checked in this case; the other
+  fields are not validated, so the answer is 200 even if they would no
+  longer be valid (for example an account deactivated since). This also
+  holds if the financial year was closed in the meantime.
 
 Both repeated deliveries answer 200 with `created: false`; the returned
 `status` (`open` after a replacement, `booked` or `dismissed` if nothing was
 changed) tells them apart. Check it if your app needs to know whether its
 latest data was taken over.
 
+If you replace an open proposal while the bookkeeper has it open in the
+booking dialog, or while the chip still shows the old state, the bookkeeper
+cannot book the old content: the app refuses, reloads and shows your new
+data.
+
 ### Read status: `GET /proposals`
 
 Optional query parameters: `externalRef` (exact match) and `status` (`open`,
-`booked`, `dismissed`). The result is a list with at most 500 entries, sorted
+`booked`, `dismissed`; an empty `status=` is rejected with 400). The result is a list with at most 500 entries, sorted
 by `date` descending (newest first), then newest delivery first.
 
 A reference in the query string must be URL-encoded (it usually contains
@@ -199,7 +228,8 @@ curl -s -u USER:APP-PASSWORD -H 'OCS-APIRequest: true' -X DELETE \
 ```
 
 Withdrawing a proposal that is booked or dismissed gives **409**; an unknown
-reference gives **404**.
+reference gives **404**. A `DELETE` repeated after a successful withdrawal
+therefore gives 404 as well; treat that as success.
 
 ### Accounts: `GET /accounts`
 
@@ -233,9 +263,15 @@ then do not send `costCenterId`.
   bookkeeper removes the assignment of the bank row or deletes the booking,
   the proposal becomes `open` again; changing only the account of the row
   keeps it booked.
-- `dismissed`: the bookkeeper has rejected it. It stays dismissed; delivering
-  the same reference again does not reopen it. Use a new reference if you
+- `dismissed`: the bookkeeper has discarded it. That does not necessarily
+  mean your data was wrong: the bookkeeper also discards a proposal whose
+  money was already booked another way. It stays dismissed; delivering the
+  same reference again does not reopen it. Use a new reference if you
   really want a new proposal.
+
+A proposal can stay `open` for a long time (for example until the bank
+statement is imported). Neither a long-lasting `open` nor `dismissed` is an
+error; do not treat them as one.
 
 ## Idempotency
 
@@ -247,14 +283,18 @@ one proposal; both get a success answer).
 | State of the reference | `POST` | `DELETE` |
 |---|---|---|
 | unknown | creates, 201 | 404 |
-| `open` | replaces, 200 | withdraws, 200 |
-| `booked` | unchanged, 200, `created: false` | 409 |
-| `dismissed` | unchanged, 200, `created: false` | 409 |
+| `open` | replaces, 200 (nothing written if every field is the same) | withdraws, 200 |
+| `booked` | unchanged, 200, `created: false` (other fields not validated) | 409 |
+| `dismissed` | unchanged, 200, `created: false` (other fields not validated) | 409 |
 
 Choose references that stay stable and are unique over time, for example
 `verein:sepa:<run>:<kind>:<category>`.
 
 ## Errors
+
+Error messages are localised (the language of the account). Match on the
+HTTP status and, for 400, on the field name at the start of the message,
+never on the rest of the text.
 
 | HTTP | Meaning |
 |---|---|
@@ -262,14 +302,16 @@ Choose references that stay stable and are unique over time, for example
 | 401 | Not authenticated |
 | 403 | The account has no sufficient role (reading needs auditor, writing needs bookkeeper) |
 | 404 | Unknown reference (`DELETE`) |
+| 412 | Header `OCS-APIRequest: true` missing. Sent by Nextcloud itself, outside the OCS envelope: `{"message":"CSRF check failed"}` |
 | 409 | Conflict: withdrawing a booked or dismissed proposal, or the proposal changed while it was being replaced |
 | 423 | The date lies in a closed financial year (only for new or open proposals) |
 | 429 | 500 open proposals exist and your request would create another one; withdraw some first. Replacing an open proposal still works at the limit |
 
 ## Limits
 
-- `externalRef` 1 to 190 characters, `description` 1 to 255, `group` up to
-  190, `source` up to 64.
+- `externalRef` 1 to 190 characters without whitespace at the beginning or
+  end, `description` 1 to 255, `group` up to 190, `source` up to 64.
+- `date` a valid date in the years 2000 to 2100.
 - `amountCents` an integer, not 0, absolute value at most 100000000000.
 - At most **500 open proposals** per club (the limit applies only when a new
   proposal would be created); lists return at most 500 entries.
@@ -288,9 +330,20 @@ single proposal without group) adds up to the row amount, every proposal of
 it has an account, all dates are within 7 days of the booking date, and the
 candidate fits no other open bank row. A group with mixed signs gives no
 chip. Two proposals of a group on the same account are merged into one part
-with cost-centre shares. The bookkeeper can still change accounts and
-amounts before confirming; the proposals are then marked as booked with what
-was actually booked.
+with cost-centre shares. The chip's tooltip lists text and amount of each
+proposal it stands for.
+
+If all proposals of the chip are on one account, a click assigns the bank
+row at once, with the cost-centre shares (a dialog opens first only if that
+account requires a detail the proposals do not bring). If they are on
+several accounts, the click opens the split dialog, where the bookkeeper can
+still change accounts and amounts before confirming; the proposals are then
+marked as booked with what was actually booked.
+
+The bookkeeper is told to use "Create entry" only for money that never
+appears as a bank row. If the bank row was already assigned without the
+chip and no chip can be offered, the bookkeeper discards the proposals (see
+the status model).
 
 ## Worked example 1: a SEPA collection in several proposals
 
@@ -321,8 +374,9 @@ club uses cost centres; 5 is "Adults" and 6 is "Youth", as in the
 cost-centre list above.) Once the bank row of 1,600.00 EUR is imported (within
 7 days of 2027-01-05), the bookkeeper sees the chip "Split as proposed by
 Vereinsverwaltung" at that row. Both proposals are on the same account, so they are merged into one part
-on account 17 with two cost-centre shares (1,240.00 and 360.00 EUR);
-applying the chip marks both proposals `booked`. Check with:
+on account 17 with two cost-centre shares (1,240.00 and 360.00 EUR); one
+click on the chip assigns the bank row and marks both proposals `booked`.
+Check with:
 
 ```sh
 curl -s -u USER:APP-PASSWORD -H 'OCS-APIRequest: true' \
