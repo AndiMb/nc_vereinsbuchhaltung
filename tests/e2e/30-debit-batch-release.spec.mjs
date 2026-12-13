@@ -179,7 +179,7 @@ test.describe('Lastschriftlauf: Freigabe & Einreichung', () => {
 
 		// Ohne Anschrift: Handlungsbedarf in der Vorschau – und im freigegebenen Lauf.
 		const preview = await api.getJson(request, `/debit-batches/preview?dueDate=${dueDate}`)
-		const issue = preview.issues.find((i) => i.message.includes('Heidi Einzug5'))
+		const issue = preview.issues.find((i) => i.message.startsWith('Heidi Einzug5: Konto in einem SEPA-Land außerhalb des EWR'))
 		expect(issue?.severity).toBe('handlungsbedarf')
 		expect(issue.message).toContain('Straße, PLZ, Ort, Land')
 
@@ -190,9 +190,10 @@ test.describe('Lastschriftlauf: Freigabe & Einreichung', () => {
 		expect(xml).not.toContain('<PstlAdr>')
 
 		// Anschrift nachgetragen: der Störfall verschwindet, die Datei trägt sie beim nächsten Herunterladen.
-		await api.raw(request, 'PUT', `/members/${member.id}`, {
-			data: { street: 'Bahnhofstrasse 12', postalCode: '8001', city: 'Zürich', country: 'CH' },
+		const update = await api.raw(request, 'PUT', `/members/${member.id}`, {
+			data: { ...member, street: 'Bahnhofstrasse 12', postalCode: '8001', city: 'Zürich', country: 'CH' },
 		})
+		expect(update.ok()).toBeTruthy()
 		expect((await api.getJson(request, `/debit-batches/${batch.id}`)).debtorIssues).toEqual([])
 		xml = await (await api.raw(request, 'GET', `/debit-batches/${batch.id}/xml`)).text()
 		expect(xml).toMatch(/<PstlAdr>\s*<Ctry>CH<\/Ctry>\s*<AdrLine>Bahnhofstrasse 12<\/AdrLine>\s*<AdrLine>8001 Zuerich<\/AdrLine>\s*<\/PstlAdr>/)
