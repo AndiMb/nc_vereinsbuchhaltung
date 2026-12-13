@@ -54,6 +54,32 @@ async function internalId(request, externalRef) {
 	return hit.id
 }
 
+/** Interne id und Stand (updatedAt) eines offenen Vorschlags, wie die Oberfläche sie lädt. */
+async function internalEntry(request, externalRef) {
+	const hit = (await api.getJson(request, '/proposals')).find((p) => p.externalRef === externalRef)
+	expect(hit, `offener Vorschlag ${externalRef} in der internen Liste`).toBeTruthy()
+	return hit
+}
+
+/** Zahl der Buchungssätze im Journal. */
+async function journalCount(request) {
+	return (await api.listJournal(request)).length
+}
+
+/** Status einer Bankzeile und ihr Buchungssatz. */
+async function txState(request, id) {
+	const tx = (await api.listTransactions(request)).find((t) => t.id === id)
+	return { status: tx.status, journalId: tx.journalId ?? null }
+}
+
+/**
+ * Wartet in die nächste volle Sekunde: updatedAt wird sekundengenau
+ * gespeichert, ein Ersetzen in derselben Sekunde hätte denselben Stand.
+ */
+async function nextSecond() {
+	await new Promise((resolve) => setTimeout(resolve, 1100))
+}
+
 /** Geld-Kennzahlen: Geldbestand und „offen“ aus /journal/balances, Zahl der zuzuordnenden Umsätze. */
 async function money(request) {
 	const balances = await api.getJson(request, '/journal/balances')
@@ -149,6 +175,16 @@ test.describe('Buchungsvorschläge anderer Apps (#321)', () => {
 		expect(booked.journalId).toBeGreaterThan(0)
 		const journal = (await api.listJournal(request)).find((e) => e.journal.id === booked.journalId)
 		expect(journal?.journal.description).toBe(description)
+		// Betrag und beide Konten: Einnahme auf dem vorgeschlagenen Ertragskonto,
+		// Gegenbuchung auf dem vorbelegten Geldkonto – dem ersten Geldkonto des
+		// Kontenrahmens (im Standard-Kontenrahmen 1000 Kasse), nicht der Bank.
+		const [cash] = await api.accountsByNumber(request, '1000')
+		expect(cash.isBank).toBe(true)
+		expect(journal.lines).toHaveLength(2)
+		const incomeLine = journal.lines.find((l) => l.accountId === accounts.income.id)
+		const moneyLine = journal.lines.find((l) => l.accountId !== accounts.income.id)
+		expect(incomeLine).toMatchObject({ creditCents: 124000, debitCents: 0 })
+		expect(moneyLine).toMatchObject({ accountId: cash.id, debitCents: 124000, creditCents: 0 })
 		await expect(section).toHaveCount(0)
 
 		// Buchung löschen → der Vorschlag ist wieder offen und erscheint wieder.
@@ -361,6 +397,24 @@ test.describe('Buchungsvorschläge anderer Apps (#321)', () => {
 		expect(again.data).toMatchObject({ created: false, status: 'dismissed', amountCents: 3500, description: 'Zweite Fassung' })
 	})
 
+	test('Unveränderte Lieferung eines offenen Vorschlags: 200, Stand und Änderungsstand der App bleiben', async ({ request }, testInfo) => {
+		const externalRef = `vv:gleich:${uid(testInfo, 'gl')}`
+		const fields = { externalRef, date: TODAY, amountCents: 4100, description: `Gleich ${externalRef}`, accountId: accounts.income.id, source: SOURCE }
+		const first = await api.ocs(request, 'POST', '/proposals', { user: USERS.buchhalter, data: fields, expectStatus: 201 })
+		await nextSecond()
+		const same = await request.fetch(`${BASE_URL}${OCS_PROPOSALS_ENDPOINT}/proposals?format=json`, { method: 'POST', headers: authHeaders(USERS.buchhalter), data: fields })
+		expect(same.status()).toBe(200)
+		expect((await same.json()).ocs.data).toMatchObject({ created: false, status: 'open', updatedAt: first.data.updatedAt })
+		// Kein neuer Änderungsstand: die übrigen Browser laden nicht neu.
+		expect(same.headers()['x-vbh-revision']).toBeUndefined()
+
+		// Gegenprobe: ein geändertes Feld ersetzt, mit neuem Stand.
+		const changed = await request.fetch(`${BASE_URL}${OCS_PROPOSALS_ENDPOINT}/proposals?format=json`, { method: 'POST', headers: authHeaders(USERS.buchhalter), data: { ...fields, amountCents: 4200 } })
+		expect(changed.status()).toBe(200)
+		expect((await changed.json()).ocs.data.updatedAt).not.toBe(first.data.updatedAt)
+		expect(changed.headers()['x-vbh-revision']).toBeTruthy()
+	})
+
 	test('Gebuchter Vorschlag: erneute Lieferung 200 unverändert, Zurückziehen 409', async ({ request }, testInfo) => {
 		const externalRef = `vv:gebucht:${uid(testInfo, 'gb')}`
 		const description = `Gebucht ${uid(testInfo, 't')}`
@@ -377,6 +431,14 @@ test.describe('Buchungsvorschläge anderer Apps (#321)', () => {
 		})
 		expect(again.status).toBe(200)
 		expect(again.data).toMatchObject({ created: false, status: 'booked', journalId: booking.id, amountCents: 2500, description })
+
+		// Auch mit Daten, die heute ungültig wären (Geldkonto statt Ertragskonto, Jahr 1999): nur Bestätigung.
+		const invalid = await api.ocs(request, 'POST', '/proposals', {
+			user: USERS.buchhalter,
+			data: { externalRef, date: '1999-12-31', amountCents: 7700, description: 'geändert', accountId: accounts.bank.id },
+		})
+		expect(invalid.status).toBe(200)
+		expect(invalid.data).toMatchObject({ created: false, status: 'booked', amountCents: 2500 })
 
 		const withdraw = await api.ocs(request, 'DELETE', `/proposals?externalRef=${encodeURIComponent(externalRef)}`, { user: USERS.buchhalter })
 		expect(withdraw.status).toBe(409)
@@ -428,6 +490,10 @@ test.describe('Buchungsvorschläge anderer Apps (#321)', () => {
 			[{ ...base, date: '31.12.2026' }, 'date:'],
 			[{ ...base, externalRef: 'x'.repeat(191) }, 'externalRef:'],
 			[{ ...base, accountId: accounts.bank.id }, 'accountId:'],
+			[{ ...base, externalRef: ` ${base.externalRef}` }, 'externalRef:'],
+			[{ ...base, externalRef: `${base.externalRef} ` }, 'externalRef:'],
+			[{ ...base, date: '1999-12-31' }, 'date:'],
+			[{ ...base, date: '2101-01-01' }, 'date:'],
 		]
 		for (const [data, prefix] of cases) {
 			const res = await post(data)
@@ -448,6 +514,11 @@ test.describe('Buchungsvorschläge anderer Apps (#321)', () => {
 		expect(withdrawn.status).toBe(200)
 		expect(withdrawn.data).toEqual({ externalRef: `${base.externalRef}-digits`, withdrawn: true })
 		expect((await api.ocs(request, 'GET', `/proposals?externalRef=${encodeURIComponent(`${base.externalRef}-digits`)}`, { user: USERS.buchhalter, expectStatus: 200 })).data).toEqual([])
+		// Ein wiederholtes Zurückziehen findet nichts mehr: 404.
+		const again = await api.ocs(request, 'DELETE', `/proposals?externalRef=${encodeURIComponent(`${base.externalRef}-digits`)}`, { user: USERS.buchhalter })
+		expect(again.status).toBe(404)
+		const emptyStatus = await api.ocs(request, 'GET', '/proposals?status=', { user: USERS.buchhalter })
+		expect(emptyStatus.status).toBe(400)
 		const badStatus = await api.ocs(request, 'GET', '/proposals?status=bogus', { user: USERS.buchhalter })
 		expect(badStatus.status).toBe(400)
 		expect(badStatus.meta.statuscode).toBe(400)
@@ -464,6 +535,7 @@ test.describe('Buchungsvorschläge anderer Apps (#321)', () => {
 		const noHeader = await request.fetch(`${BASE_URL}${OCS_PROPOSALS_ENDPOINT}/proposals?format=json`, { method: 'POST', headers, data: { ...base, externalRef: noHeaderRef } })
 		// Nextclouds CSRF-Prüfung greift vor dem Controller: 412, ohne OCS-Umschlag.
 		expect(noHeader.status(), 'Schreibzugriff ohne OCS-APIRequest').toBe(412)
+		expect(await noHeader.json()).toEqual({ message: 'CSRF check failed' })
 		expect((await api.ocs(request, 'GET', `/proposals?externalRef=${encodeURIComponent(noHeaderRef)}`, { user: USERS.buchhalter, expectStatus: 200 })).data).toEqual([])
 
 		// Festgeschriebenes Geschäftsjahr → 423.
@@ -475,6 +547,182 @@ test.describe('Buchungsvorschläge anderer Apps (#321)', () => {
 			expect(locked.meta.statuscode).toBe(423)
 		} finally {
 			await api.reopenPeriod(request, periodId)
+		}
+	})
+
+	// --- Schutz gegen Doppelbuchung am echten Server (Rücknahme der Transaktion) ---
+
+	test('Buchung zweimal mit demselben Vorschlag: zweite 409, genau eine Buchung mehr', async ({ request }, testInfo) => {
+		const externalRef = `vv:zweimal:${uid(testInfo, 'z')}`
+		const description = `Zweimal ${uid(testInfo, 't')}`
+		await deliver(request, { externalRef, amountCents: 2500, description, accountId: accounts.income.id })
+		const id = await internalId(request, externalRef)
+		const before = await journalCount(request)
+		const data = { date: TODAY, description, debitAccountId: accounts.bank.id, creditAccountId: accounts.income.id, amount: 25, proposalId: id }
+
+		const first = await api.raw(request, 'POST', '/journal', { data })
+		expect(first.status()).toBe(201)
+		const second = await api.raw(request, 'POST', '/journal', { data })
+		expect(second.status()).toBe(409)
+
+		expect(await journalCount(request)).toBe(before + 1)
+		expect((await byRef(request, externalRef)).journalId).toBe((await first.json()).id)
+	})
+
+	test('Zuordnung mit schon gebuchtem Vorschlag: 409, Bankzeile offen, keine Buchung', async ({ request }, testInfo) => {
+		const externalRef = `vv:schongebucht:${uid(testInfo, 's')}`
+		const purpose = `Schon gebucht ${uid(testInfo, 'p')}`
+		const tx = await importCredit(request, { amountCents: 2500, purpose })
+		await deliver(request, { externalRef, amountCents: 2500, description: `Schon gebucht ${purpose}`, accountId: accounts.income.id })
+		const id = await internalId(request, externalRef)
+		await api.raw(request, 'POST', '/journal', {
+			expectOk: true,
+			data: { date: TODAY, description: 'Bar', debitAccountId: accounts.bank.id, creditAccountId: accounts.income.id, amount: 25, proposalId: id },
+		})
+		const before = await journalCount(request)
+
+		const res = await api.raw(request, 'POST', `/transactions/${tx.id}/assign`, { data: { contraAccountId: accounts.income.id, proposalIds: [id] } })
+
+		expect(res.status()).toBe(409)
+		expect(await txState(request, tx.id)).toEqual({ status: 'unassigned', journalId: null })
+		expect(await journalCount(request)).toBe(before)
+	})
+
+	test('Zuordnung mit abweichender Summe der Vorschläge: 400, Bankzeile offen', async ({ request }, testInfo) => {
+		const group = `summe-${uid(testInfo, 'g')}`
+		const purpose = `Summe ${uid(testInfo, 'p')}`
+		const tx = await importCredit(request, { amountCents: 124000, purpose })
+		await deliver(request, { externalRef: `vv:${group}:a`, amountCents: 100000, description: `A ${group}`, accountId: accounts.income.id, group })
+		await deliver(request, { externalRef: `vv:${group}:b`, amountCents: 20000, description: `B ${group}`, accountId: accounts.second.id, group })
+		const ids = [await internalId(request, `vv:${group}:a`), await internalId(request, `vv:${group}:b`)]
+		const before = await journalCount(request)
+
+		const res = await api.raw(request, 'POST', `/transactions/${tx.id}/assign`, { data: { contraAccountId: accounts.income.id, proposalIds: ids } })
+
+		expect(res.status()).toBe(400)
+		expect(await txState(request, tx.id)).toEqual({ status: 'unassigned', journalId: null })
+		expect(await journalCount(request)).toBe(before)
+		for (const ref of [`vv:${group}:a`, `vv:${group}:b`]) {
+			expect((await byRef(request, ref)).status).toBe('open')
+		}
+	})
+
+	test('Über die Schnittstelle ersetzt, während der Buchhalter den alten Stand hatte: 409, nichts gebucht', async ({ request }, testInfo) => {
+		test.setTimeout(60000)
+		const purpose = `Ersetzt ${uid(testInfo, 'p')}`
+		const refs = { journal: `vv:ersetzt:j:${uid(testInfo, 'j')}`, assign: `vv:ersetzt:a:${uid(testInfo, 'a')}` }
+		for (const ref of Object.values(refs)) {
+			await deliver(request, { externalRef: ref, amountCents: 124000, description: `Alt ${ref}`, accountId: accounts.income.id })
+		}
+		// So hat der Buchhalter sie geladen: id und Stand.
+		const seen = { journal: await internalEntry(request, refs.journal), assign: await internalEntry(request, refs.assign) }
+
+		// Die liefernde App ersetzt beide (neuer Betrag, Status weiter offen).
+		await nextSecond()
+		for (const ref of Object.values(refs)) {
+			const replaced = await api.ocs(request, 'POST', '/proposals', {
+				user: USERS.buchhalter,
+				data: { externalRef: ref, date: TODAY, amountCents: 130000, description: `Neu ${ref}`, accountId: accounts.income.id, source: SOURCE },
+				expectStatus: 200,
+			})
+			expect(replaced.data.status).toBe('open')
+		}
+		const current = { journal: await internalEntry(request, refs.journal), assign: await internalEntry(request, refs.assign) }
+		expect(current.journal.updatedAt).not.toBe(seen.journal.updatedAt)
+		const before = await journalCount(request)
+
+		// „Buchung anlegen“ mit dem alten Stand.
+		const booking = { date: TODAY, description: 'Alt', debitAccountId: accounts.bank.id, creditAccountId: accounts.income.id, amount: 1240, proposalId: seen.journal.id }
+		const stale = await api.raw(request, 'POST', '/journal', { data: { ...booking, proposalVersion: seen.journal.updatedAt } })
+		expect(stale.status()).toBe(409)
+		expect(await journalCount(request)).toBe(before)
+		expect((await byRef(request, refs.journal)).status).toBe('open')
+
+		// Chip an der Bankzeile mit dem alten Stand.
+		const tx = await importCredit(request, { amountCents: 130000, purpose })
+		const assignData = { contraAccountId: accounts.income.id, proposalIds: [seen.assign.id] }
+		const staleAssign = await api.raw(request, 'POST', `/transactions/${tx.id}/assign`, { data: { ...assignData, proposalVersions: { [seen.assign.id]: seen.assign.updatedAt } } })
+		expect(staleAssign.status()).toBe(409)
+		expect(await txState(request, tx.id)).toEqual({ status: 'unassigned', journalId: null })
+		expect(await journalCount(request)).toBe(before)
+		expect((await byRef(request, refs.assign)).status).toBe('open')
+
+		// Gegenprobe: mit dem aktuellen Stand geht beides durch.
+		const fresh = await api.raw(request, 'POST', '/journal', { data: { ...booking, amount: 1300, proposalVersion: current.journal.updatedAt } })
+		expect(fresh.status()).toBe(201)
+		const assigned = await api.raw(request, 'POST', `/transactions/${tx.id}/assign`, { data: { ...assignData, proposalVersions: { [seen.assign.id]: current.assign.updatedAt } } })
+		expect(assigned.status()).toBe(200)
+		expect((await byRef(request, refs.journal)).status).toBe('booked')
+		expect((await byRef(request, refs.assign)).status).toBe('booked')
+	})
+
+	test('Lesen ohne Header OCS-APIRequest', async ({ request }) => {
+		const headers = { ...authHeaders(USERS.buchhalter) }
+		delete headers['OCS-APIREQUEST']
+		const res = await request.fetch(`${BASE_URL}${OCS_PROPOSALS_ENDPOINT}/proposals?format=json`, { headers })
+		// Wie beim Schreiben: Nextclouds CSRF-Prüfung, 412 ohne OCS-Umschlag.
+		expect(res.status()).toBe(412)
+		expect(await res.json()).toEqual({ message: 'CSRF check failed' })
+	})
+
+	test('Aus der Browsersitzung einer anderen App: mit Request-Token, ohne Basic Auth', async ({ page, request }, testInfo) => {
+		test.setTimeout(60000)
+		const externalRef = `vv:sitzung:${uid(testInfo, 's')}`
+		await openApp(page, USERS.buchhalter)
+		const result = await page.evaluate(async ({ endpoint, externalRef, date }) => {
+			const res = await fetch(`${endpoint}/proposals?format=json`, {
+				method: 'POST',
+				credentials: 'same-origin',
+				// So schickt es @nextcloud/axios: das Token der Sitzung, kein OCS-APIRequest.
+				headers: { 'Content-Type': 'application/json', requesttoken: window.OC.requestToken },
+				body: JSON.stringify({ externalRef, date, amountCents: 1500, description: 'Aus der Sitzung' }),
+			})
+			return { status: res.status, body: await res.json() }
+		}, { endpoint: `${BASE_URL}${OCS_PROPOSALS_ENDPOINT}`, externalRef, date: TODAY })
+		expect(result.status).toBe(201)
+		expect(result.body.ocs.data).toMatchObject({ externalRef, status: 'open', created: true })
+		expect((await byRef(request, externalRef)).status).toBe('open')
+	})
+
+	test('Gruppe auf einem Konto mit zwei Kostenstellen: Chip ordnet zu, beide Anteile in der Buchung', async ({ page, request }, testInfo) => {
+		test.setTimeout(90000)
+		await api.updateSettings(request, { cost_centers_enabled: '1' })
+		try {
+			const adults = await (await api.raw(request, 'POST', '/booking-cost-centers', { expectOk: true, data: { code: 'ERW', name: 'Erwachsene' } })).json()
+			const youth = await (await api.raw(request, 'POST', '/booking-cost-centers', { expectOk: true, data: { code: 'JUG', name: 'Jugend' } })).json()
+			// So sieht die liefernde App sie.
+			const offered = (await api.ocs(request, 'GET', '/cost-centers', { user: USERS.buchhalter, expectStatus: 200 })).data
+			expect(offered.map((c) => c.id).sort()).toEqual([adults.id, youth.id].sort())
+
+			const group = `lauf-${uid(testInfo, 'kst')}`
+			const purpose = `SEPA Lauf ${uid(testInfo, 'kp')}`
+			const refs = [`vv:${group}:erwachsene`, `vv:${group}:jugend`]
+			const tx = await importCredit(request, { amountCents: 160000, purpose })
+			await deliver(request, { externalRef: refs[0], amountCents: 124000, description: `Beiträge Erwachsene ${group}`, accountId: accounts.income.id, costCenterId: adults.id, group })
+			await deliver(request, { externalRef: refs[1], amountCents: 36000, description: `Beiträge Jugend ${group}`, accountId: accounts.income.id, costCenterId: youth.id, group })
+
+			await openZuzuordnen(page, USERS.buchhalter)
+			const chip = visibleSection(page).locator('tr', { hasText: purpose }).getByTestId('vbh-suggest-chip')
+			await expect(chip).toContainText(`Aufteilung laut ${SOURCE}`)
+			// Der Chip nennt, wofür er steht.
+			await expect(chip).toHaveAttribute('title', new RegExp(`Beiträge Erwachsene ${group}: ${(await browserAmount(page, 1240)).replace('.', '\\.')}`))
+			await expect(chip).toHaveAccessibleDescription(new RegExp(`Beiträge Jugend ${group}`))
+			await chip.click()
+			// Ein Konto, keine fehlende Pflichtangabe: ohne Dialog zugeordnet.
+			await expect(page.getByRole('dialog', { name: 'Umsatz aufteilen' })).toHaveCount(0)
+
+			await expect.poll(async () => (await byRef(request, refs[0])).status).toBe('booked')
+			expect((await byRef(request, refs[1])).status).toBe('booked')
+			const assignedTx = (await api.listTransactions(request)).find((t) => t.id === tx.id)
+			expect(assignedTx.status).toBe('assigned')
+			const journal = (await api.listJournal(request)).find((e) => e.journal.id === assignedTx.journalId)
+			const line = journal.lines.find((l) => l.accountId === accounts.income.id)
+			expect(line.creditCents).toBe(160000)
+			const byCostCenter = Object.fromEntries(line.allocations.map((a) => [a.costCenterId, a.amount]))
+			expect(byCostCenter).toEqual({ [adults.id]: 1240, [youth.id]: 360 })
+			expect(line.allocations).toHaveLength(2)
+		} finally {
+			await api.updateSettings(request, { cost_centers_enabled: '0' })
 		}
 	})
 })
