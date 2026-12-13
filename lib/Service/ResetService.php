@@ -31,6 +31,7 @@ use OCA\Vereinsbuchhaltung\Db\JournalLineMapper;
 use OCA\Vereinsbuchhaltung\Db\JournalMapper;
 use OCA\Vereinsbuchhaltung\Db\LineAllocationMapper;
 use OCA\Vereinsbuchhaltung\Db\OpenItemMapper;
+use OCA\Vereinsbuchhaltung\Db\ProposalMapper;
 use OCA\Vereinsbuchhaltung\Db\ReimbursementEventMapper;
 use OCA\Vereinsbuchhaltung\Db\ReimbursementFileMapper;
 use OCA\Vereinsbuchhaltung\Db\ReimbursementMapper;
@@ -83,6 +84,7 @@ class ResetService {
 		private ?DimensionMapper $dimensions = null,
 		private ?DimensionDefaultMapper $dimensionDefaults = null,
 		private ?AccountRequiredDimensionMapper $accountRequiredDimensions = null,
+		private ?ProposalMapper $proposals = null,
 	) {
 	}
 
@@ -141,6 +143,8 @@ class ResetService {
 			// neue Buchungen mit wiederverwendeter ID. Die Zuwendungsbestätigungen
 			// selbst bleiben als Doppel stehen.
 			$this->donations?->deleteAll();
+			// Vorschläge anderer Apps (#321) zeigen auf Buchungssätze und Belege, die hier verschwinden.
+			$this->proposals?->deleteAllForUser($userId);
 			$this->lineMapper->deleteAllForUser($userId);
 			$this->journalMapper->deleteAllForUser($userId);
 			$this->txMapper->deleteAllForUser($userId);

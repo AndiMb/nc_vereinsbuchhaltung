@@ -25,6 +25,7 @@ sonst `CHANGELOG.en.md`. Für deutschsprachige Konten (`de`, `de_DE`) erzeugt
 ## [Unreleased]
 
 **Neu:**
+- **Buchungsvorschläge anderer Apps (#321):** Andere Nextcloud-Apps können über eine versionierte OCS-Schnittstelle (`/ocs/v2.php/apps/vereinsbuchhaltung/api/v1`, Beschreibung in `docs/api/proposals.md`) Buchungsvorschläge liefern, etwa einen Beitragseinzug in mehreren Teilen oder eine Rücklastschrift. Die Vorschläge stehen in einem eigenen Abschnitt unter *Zuzuordnen* (nur für Buchhalter): Der Buchhalter legt daraus eine Buchung an, verwirft sie oder übernimmt bei einer eindeutig passenden Bankzeile den Chip „Aufteilung laut …“ und bestätigt die Zuordnung selbst. Ein Vorschlag ändert nie Geldbestand, „offen“-Summen oder Kontoabstimmung und wird nie automatisch gebucht; hebt man die Zuordnung auf oder löscht die Buchung, ist er wieder offen (Kapitel 4.1 des Handbuchs).
 - **Zahlung einer stornierten Rechnung übernehmen** (#398). War eine Rechnung schon bezahlt und wird storniert, um sie berichtigt neu zu schreiben, lässt sich das eingegangene Geld jetzt auf die neue Rechnung übernehmen: **Zahlung erfassen** zeigt dafür den Reiter *Zahlung übernehmen*, sobald es eine stornierte Rechnung desselben Empfängers mit eingegangener Zahlung gibt. Die ursprüngliche Zahlungsbuchung bleibt stehen; gebucht wird nur, was sich zwischen den Konten der beiden Rechnungen verschiebt. Der zurückzuzahlende Betrag der Stornorechnung sinkt entsprechend, und beide Rechnungen verweisen aufeinander.
 - **Rabattkonto für Rechnungen (#403):** Ist in den Einstellungen unter *Rechnungen → Steuer, Zahlung und Texte → Erweitert* ein Rabattkonto gewählt, bucht die App bei jedem Zahlungseingang den Rabatt der Positionen in einer zweiten Buchung um: Rabattkonto an Erlöskonto. Das Erlöskonto zeigt dann den vollen Preis, das Rabattkonto den gewährten Nachlass; die bisherige Gegenbuchung von Hand entfällt. Teilzahlungen nehmen den Rabatt anteilig mit, Kostenstellen der Positionen gelten auch für die Rabattbuchung, und beim Zurücknehmen der Zahlung verschwindet sie mit. Ohne Rabattkonto bleibt alles wie bisher (Handbuch Kapitel 15.6).
 - **Rechnungsnummer nach dem Leistungsjahr (#392):** Mit dem neuen Schalter *Rechnungsnummer nach dem Leistungsdatum vergeben* (Verwaltungseinstellungen → Rechnungen → Rechnungsnummern) folgen Jahr und Monat der Nummer dem Leistungsdatum statt dem Rechnungsdatum, bei einem Leistungszeitraum dessen Beginn. Ein Auftritt im Januar 2027, der schon 2026 berechnet wird, bekommt so `RE-2027-0001`. Die Zähler der Jahre laufen nebeneinander weiter: Eine Rechnung für 2026 bekommt danach die nächste Nummer aus 2026. Davon profitiert auch, wer beim Rechnungsdatum bleibt – nach dem Jahreswechsel lässt sich noch eine Rechnung mit Datum im alten Jahr festschreiben (Handbuch Kapitel 15.1).
@@ -60,7 +61,8 @@ sonst `CHANGELOG.en.md`. Für deutschsprachige Konten (`de`, `de_DE`) erzeugt
   vollständig gelesen, PDFs mit Textebene nur dort, wo ein Schlüsselwort wie
   „Gesamtbetrag“ oder „Rechnungsnummer“ den Wert eindeutig macht; was
   mehrdeutig ist, bleibt leer; ein Betrag in fremder Währung wird nicht
-  vorbelegt, sondern zum Umrechnen genannt. Die Kategorie kommt aus
+  vorbelegt, sondern zum Umrechnen genannt, einer in unbekannter Währung
+  gar nicht. Die Kategorie kommt aus
   früheren Buchungen mit E-Rechnung derselben Firma, aus Bankumsätzen an
   diese Firma oder aus einer
   Auto-Zuordnungsregel auf den Zahlungspartner, mit Angabe der Herkunft.
@@ -68,6 +70,15 @@ sonst `CHANGELOG.en.md`. Für deutschsprachige Konten (`de`, `de_DE`) erzeugt
   eine Infozeile nennt dazu Mehrwertsteuer je Satz und IBAN des
   Rechnungsstellers. Fotos, Scans und PDFs ohne Textebene öffnen den Dialog
   wie bisher leer. Gebucht wird nie automatisch (Kapitel 4.3 des Handbuchs).
+- **Aufteilen: dasselbe Konto in mehreren Zeilen (#442):** Im Fenster
+  „Umsatz aufteilen“ lässt sich ein Konto jetzt in mehr als einer Zeile
+  wählen, etwa um 100 € Einkauf als 50 € mit Kostenstelle *Jugend* und 50 €
+  mit *Senioren* auf dasselbe Aufwandskonto zu legen. Gespeichert wird eine
+  Buchungszeile je Konto mit den Kostenstellen-Anteilen nebeneinander; ein
+  Hinweis im Fenster kündigt das an. Bleibt nur ein Konto übrig, wird der
+  Umsatz ihm gewöhnlich zugeordnet. Die Aufteilung im Buchungsdialog und
+  Aufteilungsregeln nehmen jedes Konto weiter nur einmal (Kapitel 4.1 des
+  Handbuchs).
 - **Lastschrift von Konten außerhalb des EWR (#407):** Für ein Konto in einem
   SEPA-Land außerhalb des EWR (etwa Schweiz oder Vereinigtes Königreich)
   verlangt das Mandat jetzt die BIC – beim Anlegen und Ändern, im

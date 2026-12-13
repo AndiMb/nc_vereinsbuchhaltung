@@ -29,6 +29,10 @@ export const E2E_TIME_ZONE = 'UTC'
 // App-POSTs brauchen /index.php, sonst antwortet der Server mit Umleitungen.
 const API = `${BASE_URL}/index.php/apps/vereinsbuchhaltung/api`
 
+/** Basis der öffentlichen Vorschlags-Schnittstelle (#321), wie sie die Capability meldet. */
+export const OCS_PROPOSALS_ENDPOINT = '/ocs/v2.php/apps/vereinsbuchhaltung/api/v1'
+const OCS_API = `${BASE_URL}${OCS_PROPOSALS_ENDPOINT}`
+
 export const USERS = {
 	admin: 'admin', // Nextcloud-Admin = automatisch App-Verwalter
 	verwalter: 'test1',
@@ -1006,6 +1010,40 @@ export const api = {
 	/** Roher Zugriff für Spezialfälle; expectOk standardmäßig aus. */
 	async raw(request, method, path, opts = {}) {
 		return call(request, method, path, { expectOk: false, ...opts })
+	},
+
+	// --- Öffentliche OCS-Schnittstelle für Buchungsvorschläge (#321) -----------
+
+	/**
+	 * Aufruf unter /ocs/v2.php/apps/vereinsbuchhaltung/api/v1, so wie eine
+	 * fremde App ihn macht: Basic Auth, Header `OCS-APIRequest: true`, JSON.
+	 * Liefert HTTP-Status und den ausgepackten OCS-Umschlag; `meta` ist null,
+	 * wenn die Antwort keiner ist. Mit `expectStatus` wirft der Helfer bei
+	 * einem anderen Status.
+	 */
+	async ocs(request, method, path, { user = 'admin', data, expectStatus = null } = {}) {
+		const resp = await request.fetch(`${OCS_API}${path}${path.includes('?') ? '&' : '?'}format=json`, {
+			method,
+			headers: authHeaders(user),
+			...(data !== undefined ? { data } : {}),
+		})
+		const text = await resp.text()
+		let body = null
+		try { body = JSON.parse(text) } catch { /* kein JSON – meta bleibt null */ }
+		const result = { status: resp.status(), meta: body?.ocs?.meta ?? null, data: body?.ocs?.data }
+		if (expectStatus !== null && result.status !== expectStatus) {
+			throw new Error(`OCS ${method} ${path} als ${user}: HTTP ${result.status} statt ${expectStatus} – ${text.slice(0, 300)}`)
+		}
+		return result
+	},
+
+	/** Die Capabilities des Servers (`ocs.data.capabilities`), aus Sicht von `user`. */
+	async capabilities(request, { user = 'admin' } = {}) {
+		const resp = await request.fetch(`${BASE_URL}/ocs/v2.php/cloud/capabilities?format=json`, { headers: authHeaders(user) })
+		if (!resp.ok()) {
+			throw new Error(`Capabilities als ${user}: HTTP ${resp.status()} – ${(await resp.text()).slice(0, 300)}`)
+		}
+		return (await resp.json()).ocs.data.capabilities
 	},
 }
 

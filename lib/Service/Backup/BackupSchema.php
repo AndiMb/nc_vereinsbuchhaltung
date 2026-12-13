@@ -72,6 +72,8 @@ final class BackupSchema {
 			'vbh_budget_snap_items' => $plain,
 			'vbh_report_templates' => $plain,
 			'vbh_open_items' => $plain,
+			// Vorschläge anderer Apps (#321): der Beleg liegt in dieser Instanz, im Ziel zeigt er ins Leere.
+			'vbh_proposals' => ['encrypted' => [], 'replace' => ['file_id' => null]],
 			// Mitglieder, Beiträge, Einzug
 			'vbh_members' => $plain,
 			'vbh_mandates' => ['encrypted' => ['iban'], 'replace' => [], 'replaceIfFile' => ['document_file_id' => 'mandates']],

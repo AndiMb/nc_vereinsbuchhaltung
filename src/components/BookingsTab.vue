@@ -417,6 +417,13 @@
 
 			<!-- TRANSACTIONS VIEW (unassigned / assigned) -->
 			<template v-else-if="bookingView === 'unassigned'">
+				<ProposalSection
+					:proposals="openProposals"
+					:canWrite="canWrite"
+					:accountLabel="accountLabel"
+					:isDateClosed="isDateClosed"
+					@book="bookProposal"
+					@dismiss="dismissProposal" />
 				<div v-if="assignProgress.total > 0" class="vbh-progress">
 					<span class="vbh-progress-label">{{ t('{done} von {total} Bankbuchungen zugeordnet', { done: assignProgress.done, total: assignProgress.total }) }}</span>
 					<div class="vbh-progress-bar">
@@ -487,9 +494,17 @@
 							v-if="canWrite && !isSplitAssigned(tx) && !tx.contraAccountId && suggestionsById[tx.id] && !isDateClosed(tx.bookingDate)"
 							type="button"
 							class="vbh-suggest-chip vbh-suggest-chip--big"
+							data-testid="vbh-suggest-chip"
+							:data-proposal-ids="proposalIdsAttr(tx)"
+							:title="proposalChipDetails(tx, '\n')"
+							:aria-describedby="proposalChipDetails(tx) ? `vbh-chip-desc-card-${tx.id}` : null"
 							@click="applySuggestion(tx)">
 							{{ tRaw('✓ Vorschlag übernehmen: {label}', { label: suggestionsById[tx.id].label }) }}
 						</button>
+						<span
+							v-if="canWrite && !isSplitAssigned(tx) && !tx.contraAccountId && proposalChipDetails(tx) && !isDateClosed(tx.bookingDate)"
+							:id="`vbh-chip-desc-card-${tx.id}`"
+							class="hidden-visually">{{ proposalChipDetails(tx) }}</span>
 						<template v-if="isSplitAssigned(tx)">
 							<span class="vbh-split-badge">{{ t('Aufgeteilt auf mehrere Konten') }}</span>
 							<button
@@ -642,10 +657,17 @@
 											<button
 												v-if="canWrite && !tx.contraAccountId && suggestionsById[tx.id] && !isDateClosed(tx.bookingDate)"
 												class="vbh-suggest-chip"
-												:title="tRaw('Vorschlag übernehmen: {label}', { label: suggestionsById[tx.id].label })"
+												data-testid="vbh-suggest-chip"
+												:data-proposal-ids="proposalIdsAttr(tx)"
+												:title="[tRaw('Vorschlag übernehmen: {label}', { label: suggestionsById[tx.id].label }), proposalChipDetails(tx, '\n')].filter(Boolean).join('\n')"
+												:aria-describedby="proposalChipDetails(tx) ? `vbh-chip-desc-row-${tx.id}` : null"
 												@click="applySuggestion(tx)">
 												{{ tRaw('✓ Vorschlag: {label}', { label: suggestionsById[tx.id].label }) }}
 											</button>
+											<span
+												v-if="canWrite && !tx.contraAccountId && proposalChipDetails(tx) && !isDateClosed(tx.bookingDate)"
+												:id="`vbh-chip-desc-row-${tx.id}`"
+												class="hidden-visually">{{ proposalChipDetails(tx) }}</span>
 											<button
 												v-if="canWrite && !isDateClosed(tx.bookingDate)"
 												class="vbh-suggest-chip"
@@ -904,6 +926,7 @@ import AmountInput from './AmountInput.vue'
 import BookingCard from './BookingCard.vue'
 import CommentMark from './CommentMark.vue'
 import DonationsPanel from './DonationsPanel.vue'
+import ProposalSection from './ProposalSection.vue'
 import ReceiptSuggestionConfirmDialog from './ReceiptSuggestionConfirmDialog.vue'
 import ReimbursementAssignDialog from './ReimbursementAssignDialog.vue'
 import ReimbursementsPanel from './ReimbursementsPanel.vue'
@@ -935,7 +958,7 @@ const JOURNAL_PAGE = 200
 
 export default {
 	name: 'BookingsTab',
-	components: { NcButton, NcActions, NcActionButton, NcActionLink, NcSelect, NcEllipsisedOption, NcEmptyContent, NcIconSvgWrapper, AllocationBadge, AmountInput, BookingCard, CommentMark, DonationsPanel, ReceiptSuggestionConfirmDialog, ReimbursementAssignDialog, ReimbursementsPanel, RulesPanel },
+	components: { NcButton, NcActions, NcActionButton, NcActionLink, NcSelect, NcEllipsisedOption, NcEmptyContent, NcIconSvgWrapper, AllocationBadge, AmountInput, BookingCard, CommentMark, DonationsPanel, ProposalSection, ReceiptSuggestionConfirmDialog, ReimbursementAssignDialog, ReimbursementsPanel, RulesPanel },
 	props: {
 		isMobile: { type: Boolean, required: true },
 		// 'plain' | 'signed': Vorzeichen und Farbe am Betrag, siehe lib/flow.js
@@ -962,6 +985,10 @@ export default {
 		onAssign: { type: Function, required: true },
 		openSplitAssign: { type: Function, required: true },
 		applySuggestion: { type: Function, required: true },
+		// Buchungsvorschläge anderer Apps (#321): „Buchung anlegen“ bzw.
+		// „Verwerfen“ im Abschnitt über der Bankliste, siehe App.vue.
+		bookProposal: { type: Function, required: true },
+		dismissProposal: { type: Function, required: true },
 		// Belege direkt in „Zuzuordnen“ vormerken (nur mit Wächter-Ordner), siehe
 		// txPendingFiles/linkTxPendingFiles() in App.vue.
 		watchMode: { type: Boolean, default: false },
@@ -1069,6 +1096,8 @@ export default {
 
 	computed: {
 		exportJournalUrl() { return api.exportJournalUrl(this.selectedPeriodId) },
+		// Offene Buchungsvorschläge anderer Apps (#321), aus useJournal.
+		openProposals() { return (this.proposals || []).filter((p) => p.status === 'open') },
 		accountUsageCounts() {
 			const counts = {}
 			for (const item of this.journalData) {
@@ -1703,6 +1732,32 @@ export default {
 		accountLabel(id) {
 			const acc = this.accountsById[id]
 			return acc ? accountLabel(acc) : `#${id}`
+		},
+
+		/**
+		 * Vorschlags-IDs, für die der Chip einer Bankzeile steht (#321), als
+		 * Attribut für die E2E-Tests; null lässt das Attribut weg.
+		 *
+		 * @param {object} tx Bankzeile
+		 * @return {string|null}
+		 */
+		proposalIdsAttr(tx) {
+			const ids = this.suggestionsById[tx.id]?.proposalIds
+			return ids?.length ? ids.join(',') : null
+		},
+
+		/**
+		 * Wofür ein Vorschlags-Chip steht (#321): Text und Betrag jedes
+		 * Vorschlags, für Titel und Screenreader-Beschreibung. null bei Chips
+		 * aus Regeln oder Verlauf.
+		 *
+		 * @param {object} tx Bankzeile
+		 * @param {string} separator Trenner zwischen den Vorschlägen
+		 * @return {string|null}
+		 */
+		proposalChipDetails(tx, separator = '; ') {
+			const details = this.suggestionsById[tx.id]?.details
+			return details?.length ? details.join(separator) : null
 		},
 
 		accountOptionFor(id) {

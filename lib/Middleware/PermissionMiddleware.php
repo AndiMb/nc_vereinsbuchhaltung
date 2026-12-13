@@ -22,6 +22,10 @@ use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\AppFramework\Middleware;
+use OCP\AppFramework\OCS\OCSException;
+use OCP\AppFramework\OCS\OCSForbiddenException;
+use OCP\AppFramework\OCS\OCSNotFoundException;
+use OCP\AppFramework\OCSController;
 use OCP\IL10N;
 use OCP\IRequest;
 
@@ -181,6 +185,19 @@ class PermissionMiddleware extends Middleware {
 	}
 
 	public function afterException(Controller $controller, string $methodName, \Exception $exception): JSONResponse {
+		// Öffentliche OCS-Schnittstelle (#321): die Antwort gehört in den
+		// OCS-Umschlag. Die Middleware wirft deshalb eine OCS-Ausnahme statt zu
+		// antworten; der MiddlewareDispatcher reicht sie an Nextclouds
+		// OCSMiddleware weiter, die daraus die Antwort mit dem HTTP-Status baut.
+		if ($controller instanceof OCSController) {
+			throw match (true) {
+				$exception instanceof ForbiddenException => new OCSForbiddenException($exception->getMessage(), $exception),
+				$exception instanceof PeriodClosedException => new OCSException($exception->getMessage(), Http::STATUS_LOCKED, $exception),
+				$exception instanceof PeriodNotFoundException => new OCSNotFoundException($exception->getMessage(), $exception),
+				$exception instanceof PaymentTransferredException => new OCSException($exception->getMessage(), Http::STATUS_CONFLICT, $exception),
+				default => $exception,
+			};
+		}
 		if ($exception instanceof ForbiddenException) {
 			return new JSONResponse(['message' => $exception->getMessage()], Http::STATUS_FORBIDDEN);
 		}

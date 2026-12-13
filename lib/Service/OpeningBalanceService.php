@@ -64,7 +64,11 @@ class OpeningBalanceService {
 			$this->periods->assertOpen($userId, $newDate);
 		}
 
-		// bestehende Eröffnungsbuchung dieses Kontos entfernen
+		// bestehende Eröffnungsbuchung dieses Kontos entfernen. Gelöscht wird nur
+		// die Eröffnungsbuchung (Belegnummer „EB“, von diesem Dienst angelegt);
+		// sie erfüllt keinen Buchungsvorschlag (#321), deshalb kein
+		// ProposalService::reopenForJournal(). Wer hier künftig andere Buchungen
+		// löscht, muss es aufrufen.
 		if ($existing !== null) {
 			$existingPeriodId = (int)$existing->getPeriodId();
 			$this->attachmentStorage->deleteForJournal($existing->getId());

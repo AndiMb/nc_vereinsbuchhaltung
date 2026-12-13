@@ -136,6 +136,7 @@ class BackupSchemaTest extends TestCase {
 		$this->assertSame(['file_id' => 0], $tables['vbh_invoice_documents']['replace']);
 		$this->assertSame(['document_file_id' => 'mandates'], $tables['vbh_mandates']['replaceIfFile']);
 		$this->assertSame(['file_id' => 0], $tables['vbh_donation_receipts']['replace']);
+		$this->assertSame(['file_id' => null], $tables['vbh_proposals']['replace']);
 		$this->assertSame(['attachments', 'reimbursements', 'invoices', 'mandates', 'donation_receipts'], BackupSchema::FILE_KINDS);
 	}
 

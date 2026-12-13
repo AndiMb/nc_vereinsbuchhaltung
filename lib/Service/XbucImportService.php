@@ -647,6 +647,15 @@ class XbucImportService {
 	/**
 	 * Löscht einen Buchungssatz samt Zeilen und Belegen. Gibt false zurück, wenn
 	 * er (dem Nutzer) nicht gehört/nicht existiert.
+	 *
+	 * Aufgerufen nur für die Eröffnungsbuchungen des Zieljahres beim
+	 * Jahresübergang ({@see analyzeYearTransition()}: Buchungen, die ein
+	 * Eigenkapitalkonto berühren). Buchungsvorschläge (#321) tragen nur Ertrags-
+	 * und Aufwandskonten; wieder geöffnet wird hier deshalb keiner
+	 * (ProposalService::reopenForJournal()). Ausnahme: eine aus einem Vorschlag
+	 * angelegte Buchung, die im Expertenmodus auf ein Eigenkapitalkonto gesetzt
+	 * wurde, fiele mit unter diese Auswahl; ihr Vorschlag bliebe dann gebucht.
+	 * Wer hier künftig andere Buchungen löscht, muss reopenForJournal() aufrufen.
 	 */
 	private function deleteJournalById(string $userId, int $journalId): bool {
 		try {

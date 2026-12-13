@@ -35,8 +35,15 @@ class RevisionMiddleware extends Middleware {
 		return $response;
 	}
 
-	/** Trägt die Methode {@see NoRevisionBump}, und gilt die Ausnahme für diese Antwort? */
+	/**
+	 * Hat der Aufruf gemeldet, dass er nichts geändert hat
+	 * ({@see RevisionService::markUnchanged()}), oder trägt die Methode
+	 * {@see NoRevisionBump}, und gilt die Ausnahme für diese Antwort?
+	 */
 	private function skipsBump(Controller $controller, string $methodName, Response $response): bool {
+		if ($this->revision->isUnchanged()) {
+			return true;
+		}
 		try {
 			$attributes = (new \ReflectionMethod($controller, $methodName))->getAttributes(NoRevisionBump::class);
 		} catch (\ReflectionException) {
