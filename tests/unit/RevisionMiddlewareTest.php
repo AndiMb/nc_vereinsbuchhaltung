@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace OCA\Vereinsbuchhaltung\Tests\Unit;
 
-use OCA\Vereinsbuchhaltung\Http\UnchangedDataResponse;
 use OCA\Vereinsbuchhaltung\Middleware\NoRevisionBump;
 use OCA\Vereinsbuchhaltung\Middleware\RevisionMiddleware;
 use OCA\Vereinsbuchhaltung\Service\RevisionService;
@@ -99,12 +98,16 @@ class RevisionMiddlewareTest extends TestCase {
 		$this->dispatch('POST', 'bulk', ['linked' => [], 'skipped' => [['journalId' => 1]]]);
 	}
 
-	/** Ein Schreibaufruf, der nichts geändert hat (#321, unveränderte Lieferung eines Vorschlags). */
-	public function testUnveraendertAntwortErhoehtDenStandNicht(): void {
+	/**
+	 * Ein Schreibaufruf, der nichts geändert hat (#321, unveränderte Lieferung
+	 * eines Vorschlags), meldet es dem Dienst. Über die Antwort ginge es nicht:
+	 * Nextclouds Dispatcher macht aus einer DataResponse schon vor
+	 * afterController() eine JSON- bzw. OCS-Antwort.
+	 */
+	public function testAlsUnveraendertGemeldetErhoehtDenStandNicht(): void {
+		$this->revision->method('isUnchanged')->willReturn(true);
 		$this->revision->expects($this->never())->method('bump');
-		$this->request->method('getMethod')->willReturn('POST');
-		(new RevisionMiddleware($this->revision, $this->request))
-			->afterController($this->controller, 'plain', new UnchangedDataResponse(['created' => false]));
+		$this->dispatch('POST', 'plain');
 	}
 
 	public function testSammelbestaetigungMitVerknuepftemPaarErhoeht(): void {

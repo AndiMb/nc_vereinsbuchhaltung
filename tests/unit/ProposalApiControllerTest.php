@@ -9,10 +9,10 @@ use OCA\Vereinsbuchhaltung\Db\Proposal;
 use OCA\Vereinsbuchhaltung\Exception\ConflictException;
 use OCA\Vereinsbuchhaltung\Exception\ProposalLimitException;
 use OCA\Vereinsbuchhaltung\Exception\ProposalValidationException;
-use OCA\Vereinsbuchhaltung\Http\UnchangedDataResponse;
 use OCA\Vereinsbuchhaltung\Middleware\RequiresRole;
 use OCA\Vereinsbuchhaltung\Service\PermissionService;
 use OCA\Vereinsbuchhaltung\Service\ProposalService;
+use OCA\Vereinsbuchhaltung\Service\RevisionService;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\OCS\OCSBadRequestException;
 use OCP\AppFramework\OCS\OCSException;
@@ -32,9 +32,11 @@ use PHPUnit\Framework\TestCase;
 class ProposalApiControllerTest extends TestCase {
 
 	private ProposalService&MockObject $service;
+	private RevisionService&MockObject $revision;
 
 	protected function setUp(): void {
 		$this->service = $this->createMock(ProposalService::class);
+		$this->revision = $this->createMock(RevisionService::class);
 	}
 
 	private function controller(): ProposalApiController {
@@ -44,7 +46,7 @@ class ProposalApiControllerTest extends TestCase {
 		$session->method('getUser')->willReturn($user);
 		$l10n = $this->createMock(IL10N::class);
 		$l10n->method('t')->willReturnArgument(0);
-		return new ProposalApiController($this->createMock(IRequest::class), $this->service, $session, $l10n);
+		return new ProposalApiController($this->createMock(IRequest::class), $this->service, $session, $l10n, $this->revision);
 	}
 
 	private function proposal(string $status = Proposal::STATUS_OPEN): Proposal {
@@ -123,40 +125,41 @@ class ProposalApiControllerTest extends TestCase {
 
 	public function testErsetzen200(): void {
 		$this->service->method('upsert')->willReturn(['proposal' => $this->proposal(), 'created' => false, 'changed' => true]);
+		// Ersetzt: andere Browser sollen es mitbekommen.
+		$this->revision->expects($this->never())->method('markUnchanged');
 
 		$response = $this->createRequest();
 
 		$this->assertSame(200, $response->getStatus());
 		$this->assertFalse($response->getData()['created']);
-		// Ersetzt: andere Browser sollen es mitbekommen.
-		$this->assertNotInstanceOf(UnchangedDataResponse::class, $response);
 	}
 
 	/** Unverändert geliefert: gleiche Antwort, aber ohne neuen Änderungsstand der App. */
 	public function testUnveraendert200OhneNeuenStand(): void {
 		$this->service->method('upsert')->willReturn(['proposal' => $this->proposal(), 'created' => false, 'changed' => false]);
+		$this->revision->expects($this->once())->method('markUnchanged');
 
 		$response = $this->createRequest();
 
 		$this->assertSame(200, $response->getStatus());
 		$this->assertFalse($response->getData()['created']);
-		$this->assertInstanceOf(UnchangedDataResponse::class, $response);
 	}
 
 	public function testAngelegtMitNeuemStand(): void {
 		$this->service->method('upsert')->willReturn(['proposal' => $this->proposal(), 'created' => true, 'changed' => true]);
-		$this->assertNotInstanceOf(UnchangedDataResponse::class, $this->createRequest());
+		$this->revision->expects($this->never())->method('markUnchanged');
+		$this->assertSame(201, $this->createRequest()->getStatus());
 	}
 
 	public function testGebuchterBleibt200MitBestehendemStand(): void {
 		$booked = $this->proposal(Proposal::STATUS_BOOKED);
 		$booked->setJournalId(77);
 		$this->service->method('upsert')->willReturn(['proposal' => $booked, 'created' => false, 'changed' => false]);
+		$this->revision->expects($this->once())->method('markUnchanged');
 
 		$response = $this->createRequest();
 
 		$this->assertSame(200, $response->getStatus());
-		$this->assertInstanceOf(UnchangedDataResponse::class, $response);
 		$this->assertSame('booked', $response->getData()['status']);
 		$this->assertSame(77, $response->getData()['journalId']);
 	}

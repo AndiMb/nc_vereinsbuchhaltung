@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace OCA\Vereinsbuchhaltung\Middleware;
 
-use OCA\Vereinsbuchhaltung\Http\UnchangedDataResponse;
 use OCA\Vereinsbuchhaltung\Service\RevisionService;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http\DataResponse;
@@ -37,11 +36,12 @@ class RevisionMiddleware extends Middleware {
 	}
 
 	/**
-	 * Hat der Aufruf nichts geändert ({@see UnchangedDataResponse}), oder trägt
-	 * die Methode {@see NoRevisionBump}, und gilt die Ausnahme für diese Antwort?
+	 * Hat der Aufruf gemeldet, dass er nichts geändert hat
+	 * ({@see RevisionService::markUnchanged()}), oder trägt die Methode
+	 * {@see NoRevisionBump}, und gilt die Ausnahme für diese Antwort?
 	 */
 	private function skipsBump(Controller $controller, string $methodName, Response $response): bool {
-		if ($response instanceof UnchangedDataResponse) {
+		if ($this->revision->isUnchanged()) {
 			return true;
 		}
 		try {
