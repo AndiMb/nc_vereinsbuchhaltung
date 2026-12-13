@@ -15,6 +15,7 @@ use OCA\Vereinsbuchhaltung\Db\MandateMapper;
 use OCA\Vereinsbuchhaltung\Db\MemberMapper;
 use OCA\Vereinsbuchhaltung\Db\TransactionRunner;
 use OCA\Vereinsbuchhaltung\Service\Sepa\Bic;
+use OCA\Vereinsbuchhaltung\Service\Sepa\SepaArea;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\IAppConfig;
 use OCP\IL10N;
@@ -188,7 +189,7 @@ class MandateService {
 			$mandate->setMemberId($memberId);
 			$mandate->setMandateReference($mandateReference !== null && trim($mandateReference) !== '' ? trim($mandateReference) : $this->generateReference());
 			$mandate->setIban($this->requireIban($iban));
-			$mandate->setBic($this->normalizeBic($bic));
+			$mandate->setBic($this->normalizeBic($bic, $iban));
 			$mandate->setAccountHolder($holder);
 			$mandate->setSignatureType($signatureType);
 			$mandate->setSignedAt($this->normalizeDate($signedAt));
@@ -517,7 +518,7 @@ class MandateService {
 		$this->stateMachine->assertCanAmend($mandate);
 
 		$newIban = $this->requireIban($iban);
-		$newBic = $this->normalizeBic($bic);
+		$newBic = $this->normalizeBic($bic, $iban);
 		if ($newIban === $mandate->getIban() && $newBic === $mandate->getBic()) {
 			throw new \InvalidArgumentException($this->l10n->t('IBAN und BIC sind unverändert – dafür ist kein Amendment nötig.'));
 		}
@@ -571,7 +572,7 @@ class MandateService {
 			$new->setMemberId($old->getMemberId());
 			$new->setMandateReference($this->generateReference());
 			$new->setIban($this->requireIban($iban));
-			$new->setBic($this->normalizeBic($bic));
+			$new->setBic($this->normalizeBic($bic, $iban));
 			$new->setAccountHolder($newAccountHolder);
 			$new->setSignatureType(Mandate::SIGNATURE_PAPER);
 			$new->setSignedAt($this->normalizeDate($signedAt));
@@ -671,7 +672,7 @@ class MandateService {
 			$new->setMemberId($old->getMemberId());
 			$new->setMandateReference($this->generateReference());
 			$new->setIban($this->requireIban($iban));
-			$new->setBic($this->normalizeBic($bic));
+			$new->setBic($this->normalizeBic($bic, $iban));
 			$new->setAccountHolder($newAccountHolder);
 			$new->setSignatureType(Mandate::SIGNATURE_ELECTRONIC);
 			$new->setStatus(Mandate::STATUS_DRAFT);
@@ -724,7 +725,7 @@ class MandateService {
 			$this->stateMachine->assertCanCorrectDraft($mandate);
 
 			$newIban = $this->requireIban($iban);
-			$newBic = $this->normalizeBic($bic);
+			$newBic = $this->normalizeBic($bic, $iban);
 			$newHolder = trim($accountHolder);
 			if ($newHolder === '') {
 				throw new \InvalidArgumentException($this->l10n->t('Der Kontoinhaber ist Pflicht.'));
@@ -1053,9 +1054,22 @@ class MandateService {
 		return $normalized;
 	}
 
-	/** @throws \InvalidArgumentException wenn die BIC nicht dem Format von pain.008 entspricht */
-	private function normalizeBic(?string $bic): ?string {
+	/**
+	 * Ohne BIC ermittelt die Bank sie aus der IBAN („NOTPROVIDED") – aber nur im
+	 * EWR. Für ein Konto in einem SEPA-Land außerhalb (Schweiz, Vereinigtes
+	 * Königreich, …) verlangt das Regelwerk die BIC in der Lastschrift (Issue
+	 * #407, {@see SepaArea}). Bereits gespeicherte Mandate ohne BIC bleiben
+	 * unangetastet; sie meldet der Lauf als Störfall, und hier fallen sie bei
+	 * der nächsten Änderung auf.
+	 *
+	 * @param string $iban die (schon geprüfte) IBAN, zu der die BIC gehört
+	 * @throws \InvalidArgumentException wenn die BIC nicht dem Format von pain.008 entspricht oder für ein Konto außerhalb des EWR fehlt
+	 */
+	private function normalizeBic(?string $bic, string $iban): ?string {
 		if (trim((string)$bic) === '') {
+			if (SepaArea::isOutsideEea($iban)) {
+				throw new \InvalidArgumentException($this->l10n->t('Für ein Konto in einem SEPA-Land außerhalb des EWR (z. B. Schweiz, Vereinigtes Königreich) ist die BIC Pflicht.'));
+			}
 			return null;
 		}
 		return Bic::normalize($bic) ?? throw new \InvalidArgumentException($this->l10n->t('Die BIC sieht nicht gültig aus (8 oder 11 Zeichen).'));

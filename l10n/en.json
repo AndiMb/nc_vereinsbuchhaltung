@@ -3599,6 +3599,7 @@
         "Unbekannter Bezug für das Zahlungsziel.": "Unknown reference date for the payment term.",
         "Das Zahlungsziel muss zwischen %1$d und %2$d Tagen liegen.": "The payment term has to be between %1$d and %2$d days.",
         "Die BIC sieht nicht gültig aus (8 oder 11 Zeichen).": "The BIC does not look valid (8 or 11 characters).",
+        "Für ein Konto in einem SEPA-Land außerhalb des EWR (z. B. Schweiz, Vereinigtes Königreich) ist die BIC Pflicht.": "For an account in a SEPA country outside the EEA (e.g. Switzerland, United Kingdom) the BIC is required.",
         "Rechnungsordner": "Invoice folder",
         "Unbekannte Art des Nummernkreises.": "Unknown type of number range.",
         "Unbekannte Zählerstand-Regel.": "Unknown counter rule.",

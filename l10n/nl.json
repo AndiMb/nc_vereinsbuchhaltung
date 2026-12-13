@@ -3594,6 +3594,7 @@
         "Unbekannter Bezug für das Zahlungsziel.": "Onbekende referentiedatum voor de betalingstermijn.",
         "Das Zahlungsziel muss zwischen %1$d und %2$d Tagen liegen.": "De betalingstermijn moet tussen %1$d en %2$d dagen liggen.",
         "Die BIC sieht nicht gültig aus (8 oder 11 Zeichen).": "De BIC lijkt niet geldig (8 of 11 tekens).",
+        "Für ein Konto in einem SEPA-Land außerhalb des EWR (z. B. Schweiz, Vereinigtes Königreich) ist die BIC Pflicht.": "Voor een rekening in een SEPA-land buiten de EER (bijv. Zwitserland, Verenigd Koninkrijk) is de BIC verplicht.",
         "Rechnungsordner": "Factuurmap",
         "Unbekannte Art des Nummernkreises.": "Onbekend soort nummerreeks.",
         "Unbekannte Zählerstand-Regel.": "Onbekende tellerregel.",
