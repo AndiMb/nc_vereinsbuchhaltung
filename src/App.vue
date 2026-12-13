@@ -1026,7 +1026,7 @@ export default {
 			return !!(this.me && this.me.selfService && this.me.selfService.available)
 		},
 
-		// Auslagenerstattung (docs/reimbursement-design.md): verknuepftes Mitglied,
+		// Auslagenerstattung (docs/specs/reimbursement-design.md): verknuepftes Mitglied,
 		// Funktion an (oder eigene Antraege vorhanden) - siehe ReimbursementAccess.
 		reimbursementAvailable() {
 			return !!(this.me && this.me.reimbursement && this.me.reimbursement.available)
@@ -3091,7 +3091,7 @@ export default {
 		},
 
 		/**
-		 * Auszahlung einer freigegebenen Auslage (docs/reimbursement-design.md §7):
+		 * Auszahlung einer freigegebenen Auslage (docs/specs/reimbursement-design.md §7):
 		 * der normale Buchungsdialog, vorbelegt mit Betrag, Text und Beleg-Referenz.
 		 * Konto, Geldkonto und Kostenstelle waehlt, wer bucht. Nach dem Speichern
 		 * vermerkt saveBooking() die Ueberweisung am Antrag.

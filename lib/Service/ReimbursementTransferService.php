@@ -15,7 +15,7 @@ use Psr\Log\LoggerInterface;
  * Überweisungsdaten einer freigegebenen Auslage samt GiroCode: wer die
  * Erstattung in der Banking-App anweist, scannt den Code oder kopiert die
  * Felder. Gebucht wird erst mit dem Kontoumsatz ({@see ReimbursementMatchingService},
- * docs/reimbursement-design.md §7).
+ * docs/specs/reimbursement-design.md §7).
  *
  * Der Verwendungszweck entsteht hier einmal und steht identisch im GiroCode und
  * in der Anzeige: „<Auslagennummer> - <Zweck>“, auf die 140 Zeichen gekürzt,

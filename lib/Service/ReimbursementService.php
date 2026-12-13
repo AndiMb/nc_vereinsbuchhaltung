@@ -25,7 +25,7 @@ use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IL10N;
 
 /**
- * Auslagenerstattung (docs/reimbursement-design.md): ein Mitglied reicht eine
+ * Auslagenerstattung (docs/specs/reimbursement-design.md): ein Mitglied reicht eine
  * privat verauslagte Ausgabe mit Beleg ein, mindestens N verschiedene Verwalter
  * geben sie frei, erst dann entsteht ein offener Posten zur Überweisung.
  *

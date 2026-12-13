@@ -6,7 +6,7 @@
 // müssen beide Seiten mitziehen – die Tests in reportDefinition.test.js und
 // ReportDefinitionTest.php decken dieselben Fälle ab.
 //
-// Aufbau siehe docs/gliederungsbericht-design.md, Abschnitt 3.2.
+// Aufbau siehe docs/specs/gliederungsbericht-design.md, Abschnitt 3.2.
 import { t, tRaw } from './l10n.js'
 import { newUid } from './rowKeys.js'
 

@@ -887,7 +887,7 @@
 				<NcEmptyContent v-else :name="t('Keine offenen Posten')" :description="t('Legen Sie oben einen neuen offenen Posten an, z. B. einen unbezahlten Mitgliedsbeitrag.')" />
 			</template>
 
-			<!-- AUSLAGEN (Erstattung privat verauslagter Ausgaben, docs/reimbursement-design.md) -->
+			<!-- AUSLAGEN (Erstattung privat verauslagter Ausgaben, docs/specs/reimbursement-design.md) -->
 			<template v-else-if="bookingView === 'reimbursements' && reimbursementsVisible">
 				<ReimbursementsPanel
 					:canWrite="canWrite"

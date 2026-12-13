@@ -15,7 +15,7 @@ use OCP\Migration\SimpleMigrationStep;
 
 /**
  * Datenübernahme für die Mitglied-Entity (Spec §2.2/§3.1 „Umbaupfad",
- * docs/beitraege-sepa-modul-spec.md): legt je distinctem Zahler aus
+ * docs/specs/beitraege-sepa-modul-spec.md): legt je distinctem Zahler aus
  * `vbh_sepa_mandates`/`vbh_membership_fees` genau ein Mitglied an und trägt
  * `member_id` an allen betroffenen Zeilen nach. Version000137 hat die Spalte
  * bereits angelegt, Version000139 entfernt danach die alten Spalten

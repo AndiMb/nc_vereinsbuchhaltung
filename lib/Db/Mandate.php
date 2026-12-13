@@ -8,7 +8,7 @@ use OCP\AppFramework\Db\Entity;
 
 /**
  * SEPA-Lastschriftmandat, voller Lebenszyklus – siehe Spec §2.2 „Mandat
- * (Mandate)" und §3.2 „Mandats-Lifecycle" unter docs/beitraege-sepa-modul-spec.md,
+ * (Mandate)" und §3.2 „Mandats-Lifecycle" unter docs/specs/beitraege-sepa-modul-spec.md,
  * Issue #66. Löste das frühere, flache `vbh_sepa_mandates` ab – ein bewusst
  * neues Tabellenpaar (`vbh_mandates`, `vbh_mandate_amendments`,
  * `vbh_mandate_events`) statt eines Umbaus der alten Tabelle, die erst mit

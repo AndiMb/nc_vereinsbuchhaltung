@@ -100,7 +100,7 @@ import { requiredDimensionIdsOf } from '../lib/dimensionInput.js'
 import { errMsg, formatDate, formatMoney } from '../lib/format.js'
 
 /**
- * „Umsatz einer Auslage zuordnen“ (docs/reimbursement-design.md §7): ein
+ * „Umsatz einer Auslage zuordnen“ (docs/specs/reimbursement-design.md §7): ein
  * Kontoumsatz (Abgang) wird gegen das gewählte Aufwandskonto gebucht, die
  * Auslage gilt als ausgezahlt. Der Chip unter „Zuzuordnen“ öffnet den Dialog mit
  * der erkannten Auslage; wer eine Überweisung ohne Nummer im Text zuordnen will,

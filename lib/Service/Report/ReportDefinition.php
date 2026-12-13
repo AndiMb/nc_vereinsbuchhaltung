@@ -19,7 +19,7 @@ use OCP\IL10N;
  * Dieselben Regeln stehen für die Oberfläche in `src/lib/reportDefinition.js`;
  * maßgeblich ist diese Klasse.
  *
- * Aufbau siehe docs/gliederungsbericht-design.md, Abschnitt 3.2.
+ * Aufbau siehe docs/specs/gliederungsbericht-design.md, Abschnitt 3.2.
  */
 final class ReportDefinition {
 

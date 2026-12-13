@@ -20,7 +20,7 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Überweisungsdaten und GiroCode einer freigegebenen Auslage
- * (docs/reimbursement-design.md §7).
+ * (docs/specs/reimbursement-design.md §7).
  */
 class ReimbursementTransferServiceTest extends TestCase {
 	/** Vereinswährung des Dienstes (#202). */

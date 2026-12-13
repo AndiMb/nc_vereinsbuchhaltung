@@ -24,7 +24,7 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Empfänger und Zeitpunkte der Mails zur Auslagenerstattung
- * (docs/reimbursement-design.md §9).
+ * (docs/specs/reimbursement-design.md §9).
  */
 class ReimbursementMailServiceTest extends TestCase {
 

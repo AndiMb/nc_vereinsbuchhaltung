@@ -1,7 +1,7 @@
 # Auslagenerstattung – Design
 
 Stand: 2026-11-01. Ergebnis der Klärungsrunden (Grilling) vom 2026-10-31/11-01.
-Status: **zur Bestätigung**, noch nichts implementiert.
+Status: **umgesetzt in Version 0.49.0**. Die Abschnittsnummern bleiben stabil, weil der Code auf sie verweist.
 
 ## 1. Ziel
 

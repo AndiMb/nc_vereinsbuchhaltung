@@ -1,7 +1,7 @@
 # Design: Gliederungsbericht mit Vorlagen
 
 Stand: 17.10.2026 · Status: umgesetzt (Branch feature/gliederungsbericht), Abweichungen in §12
-Anforderungen: `docs/gliederungsbericht-anforderungen.md` (F1–F23, N1–N4)
+Anforderungen: `docs/specs/gliederungsbericht-anforderungen.md` (F1–F23, N1–N4)
 
 ## 1. Ausgangslage
 

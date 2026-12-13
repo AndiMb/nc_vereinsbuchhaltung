@@ -474,7 +474,7 @@ import { emptyReimbursementForm, emptyReimbursementInvoice, missingReimbursement
 import { emptyTravelItem, TRAVEL_MAX_ITEMS, TRAVEL_TRANSPORTS, travelItemTypeLabel, travelPayload, travelTotalCents, travelTransportLabel } from '../lib/travelClaims.js'
 
 /**
- * „Mein Bereich → Auslagen“ (docs/reimbursement-design.md): die eigenen
+ * „Mein Bereich → Auslagen“ (docs/specs/reimbursement-design.md): die eigenen
  * Anträge, ein neuer Antrag mit Beleg, Zurückziehen und Belege nachreichen.
  * Mitglieder laden nur hoch - den Wächter-Ordner sehen sie nie.
  */

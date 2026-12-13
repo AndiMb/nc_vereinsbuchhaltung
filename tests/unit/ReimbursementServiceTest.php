@@ -44,7 +44,7 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * Statusmaschine, Rechte und Zählung der Auslagenerstattung
- * (docs/reimbursement-design.md §4).
+ * (docs/specs/reimbursement-design.md §4).
  *
  * Mapper sind durch einfache Ablagen im Speicher ersetzt, die Historie läuft
  * über den echten {@see ReimbursementEventLog}: so prüft jeder Test auch, dass

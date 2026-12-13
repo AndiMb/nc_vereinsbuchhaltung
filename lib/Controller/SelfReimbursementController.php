@@ -29,7 +29,7 @@ use OCP\IRequest;
 use Psr\Log\LoggerInterface;
 
 /**
- * Auslagenerstattung aus Sicht des Mitglieds (docs/reimbursement-design.md):
+ * Auslagenerstattung aus Sicht des Mitglieds (docs/specs/reimbursement-design.md):
  * eigene Anträge sehen, einreichen, zurückziehen, Belege nachreichen.
  *
  * Wie der {@see SelfController} ohne vbh-Rolle: den Zugang prüft die

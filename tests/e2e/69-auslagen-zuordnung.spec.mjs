@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 import { api, BANK_ACCOUNT, BANK_ACCOUNT_IBAN, openApp, openSettingsPage, pickNcSelectOption, switchTab, tabButton, USERS, visibleSection } from './fixtures/nextcloud.mjs'
 
 // Auslagennummer, Überweisung vormerken und den Kontoumsatz der Auslage zuordnen
-// (docs/reimbursement-design.md §7): das Mitglied sieht die Nummer, die Suche findet
+// (docs/specs/reimbursement-design.md §7): das Mitglied sieht die Nummer, die Suche findet
 // sie, das Muster ist einstellbar, die Vormerkung und die Auszahlung lassen sich
 // zurücknehmen, und ein Umsatz wird per Chip oder von Hand einer Auslage zugeordnet.
 //

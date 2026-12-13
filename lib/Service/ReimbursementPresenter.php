@@ -13,7 +13,7 @@ use OCP\IUserManager;
 
 /**
  * Die JSON-Gestalt eines Auslagenantrags - eine für das Mitglied, eine für die
- * Verwaltung (docs/reimbursement-design.md §3 und §5). Die Einzelansicht trägt
+ * Verwaltung (docs/specs/reimbursement-design.md §3 und §5). Die Einzelansicht trägt
  * zusätzlich die Kontoverbindung (Kontoinhaber) des Antrags.
  *
  * Das Mitglied sieht Status mit Fortschritt, Zeitstempel, Ablehnungsgrund und

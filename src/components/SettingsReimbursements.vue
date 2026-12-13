@@ -65,7 +65,7 @@ import api from '../api.js'
 import { useSettingsCardSave } from '../composables/useSettingsCardSave.js'
 
 /**
- * Einstellungen der Auslagenerstattung (docs/reimbursement-design.md §2):
+ * Einstellungen der Auslagenerstattung (docs/specs/reimbursement-design.md §2):
  * Schalter, Zahl der nötigen Freigaben und das Muster der Auslagennummer. Schalter und Zahl werden
  * gemeinsam gespeichert, weil der Server beim Einschalten prüft, ob es genug
  * Verwalter für N+1 gibt - die Meldung dazu steht hier in der Karte.

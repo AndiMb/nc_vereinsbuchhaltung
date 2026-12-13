@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 import { capturedMails, startMailCapture, stopMailCapture } from './fixtures/mail-capture.mjs'
 import { api, BANK_ACCOUNT, BELEG_PNG, dav, openApp, openSettingsPage, pickNcSelectOption, skipBookingTour, switchTab, tabButton, USERS, visibleSection } from './fixtures/nextcloud.mjs'
 
-// Auslagenerstattung (docs/reimbursement-design.md): ein Mitglied reicht eine
+// Auslagenerstattung (docs/specs/reimbursement-design.md): ein Mitglied reicht eine
 // privat verauslagte Ausgabe mit Beleg ein, mindestens N verschiedene Verwalter
 // geben sie frei, erst dann entsteht ein offener Posten zur Überweisung, und
 // jeder Schritt steht in der Historie.

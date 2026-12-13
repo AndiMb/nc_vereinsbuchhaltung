@@ -14,7 +14,7 @@ use OCP\Mail\IMailer;
 use Psr\Log\LoggerInterface;
 
 /**
- * Mails zur Auslagenerstattung (docs/reimbursement-design.md §9):
+ * Mails zur Auslagenerstattung (docs/specs/reimbursement-design.md §9):
  *
  * - neuer Antrag: an alle Verwalter außer dem Einreicher,
  * - endgültig freigegeben, abgelehnt, ausgezahlt: an das Mitglied.

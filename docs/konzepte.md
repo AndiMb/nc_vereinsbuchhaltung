@@ -15,11 +15,11 @@ bleiben eigenständig – siehe [letzter Abschnitt](#weiterhin-eigenständige-do
 **Noch nicht umgesetzt** (Einzelheiten im jeweiligen Abschnitt):
 
 - Belegerkennung mit lokaler KI (Stufe 2) – eigene Dokumente
-  `beleg-erkennung-anforderungen.md` und `beleg-erkennung-design.md`
+  `specs/beleg-erkennung-anforderungen.md` und `specs/beleg-erkennung-design.md`
 - Kreuzbericht über zwei Buchungsdimensionen
 - Folgethemen der Schnittstelle für Buchungsvorschläge
 - offene Befunde aus dem Code-Review des Mitglieder- und SEPA-Moduls (Issues #447–#451)
-- Ausbaustufen des Rechnungsmoduls (Abschnitt „Später" in `rechnungsmodul-design.md`)
+- Ausbaustufen des Rechnungsmoduls (Abschnitt „Später" in `specs/rechnungsmodul-design.md`)
 
 ## Grundlagen
 
@@ -203,7 +203,7 @@ bleiben eigenständig – siehe [letzter Abschnitt](#weiterhin-eigenständige-do
   - Keine neuen Abhängigkeiten: PDF-Text- und ZUGFeRD-Leser lagen schon im Paket.
   - Der Belegindex ist als gemeinsame Grundlage für eine spätere KI-Erkennung (Quelle `ai`) angelegt, statt einer eigenen Erkennungstabelle.
 - **Bewusst ausgeklammert / offen:**
-  - OCR bzw. KI für Fotos und Scan-PDFs; KI-Kontovorschlag (Issue #5, offen). Entwürfe dazu: `docs/beleg-erkennung-*.md`.
+  - OCR bzw. KI für Fotos und Scan-PDFs; KI-Kontovorschlag (Issue #5, offen). Entwürfe dazu: `docs/specs/beleg-erkennung-*.md`.
   - Unterordner (z. B. Kreditoren/Debitoren) als Signal für Einnahme/Ausgabe – Ordnernamen sind frei gewählt.
   - Vorschläge für noch nicht gebuchte Bankumsätze in „Zuzuordnen“; Symbole im Reiter „Konten“.
 - **Quelle:** `specs/2026-10-31-beleg-vorschlaege-design.md`, `plans/2026-10-31-beleg-vorschlaege.md`
@@ -217,7 +217,7 @@ bleiben eigenständig – siehe [letzter Abschnitt](#weiterhin-eigenständige-do
   - Firma wird nie frei aus dem Text gelesen, sondern nur gegen bekannte Namen gesucht (frühere E-Rechnungen, Empfänger ausgehender Zahlungen). Hingenommenes Restrisiko: ein bekannter Zahlungsdienst auf dem Beleg wird als Firma genommen.
   - Kontovorschlag in fester Reihenfolge (frühere Buchung mit E-Rechnung, Bankhistorie, Bankregel auf den Zahlungspartner), nur aktive Aufwandskonten; bei Gleichstand ist die nächste Quelle dran. Regeln auf den Verwendungszweck zählen nicht, weil ihre Suchwörter in zu vielen Rechnungen stehen.
 - **Bewusst ausgeklammert / offen:**
-  - Stufe 2: lokales Modell über Nextcloud TaskProcessing für Fotos, Scans und Text-PDFs ohne sicheren Treffer; füllt dieselbe Antwortstruktur und ergänzt Freigabe, Protokoll und Automatik. Davor steht ein Prototyp (Treffsicherheit an echten Belegen, Laufzeit), beschrieben im älteren Entwurf `docs/beleg-erkennung-design.md` §10; die Erkennungstabelle wird dann neu bewertet.
+  - Stufe 2: lokales Modell über Nextcloud TaskProcessing für Fotos, Scans und Text-PDFs ohne sicheren Treffer; füllt dieselbe Antwortstruktur und ergänzt Freigabe, Protokoll und Automatik. Davor steht ein Prototyp (Treffsicherheit an echten Belegen, Laufzeit), beschrieben im älteren Entwurf `docs/specs/beleg-erkennung-design.md` §10; die Erkennungstabelle wird dann neu bewertet.
   - Belege aus dem Dialog-Upload und Ablagearten ohne Wächter-Ordner, Umsatzsteuer buchen (#417), XRechnung ohne PDF, E-Mail-Eingang (#402).
 - **Quelle:** `specs/2026-12-12-belegvorbelegung-stufe1-design.md`, `plans/2026-12-12-belegvorbelegung-stufe1.md`, Abschlussberichte der Umsetzung
 
@@ -238,7 +238,7 @@ bleiben eigenständig – siehe [letzter Abschnitt](#weiterhin-eigenständige-do
   - Reine Bild-PDFs, XRechnung als XML-Datei im Eingangskorb.
   - Abgleich Beleg ↔ Bankumsatz (vermutlich größter Nutzen), offener Posten „zu zahlen“ aus IBAN und Betrag.
   - MwSt. bleibt reine Information, die App bucht keine Umsatzsteuer aus Belegen.
-- **Quelle:** `beleg-erkennung-anforderungen.md`, `beleg-erkennung-design.md`
+- **Quelle:** `docs/specs/beleg-erkennung-anforderungen.md`, `docs/specs/beleg-erkennung-design.md` (bleiben erhalten)
 
 ## Planung und Berichte
 
@@ -307,7 +307,7 @@ bleiben eigenständig – siehe [letzter Abschnitt](#weiterhin-eigenständige-do
   - Eingefrorener Plan-Stand als Spaltenquelle (Spalten kennen nur Plan, Ist, Differenz).
   - XLSX-Export.
   - Abweichende Zeilenbezeichnungen je Vorlage.
-- **Quelle:** `docs/gliederungsbericht-anforderungen.md` (bleibt erhalten, weil `gliederungsbericht-design.md` auf die Kennungen F1–F23 und N1–N4 verweist)
+- **Quelle:** `docs/specs/gliederungsbericht-anforderungen.md` (bleibt erhalten, weil `gliederungsbericht-design.md` auf die Kennungen F1–F23 und N1–N4 verweist)
 
 ### Gliederungsbericht: Vorlagen löschen und neu anlegen
 - **Stand:** umgesetzt in v0.39.0 (ohne Issue-Nennung im Änderungsprotokoll)
@@ -540,27 +540,27 @@ bleiben eigenständig – siehe [letzter Abschnitt](#weiterhin-eigenständige-do
 
 ## Weiterhin eigenständige Dokumente
 
-### `docs/gliederungsbericht-design.md`
+### `docs/specs/gliederungsbericht-design.md`
 - **Stand:** umgesetzt in v0.38.0, Abweichungen in §12 festgehalten.
 - **Zweck:** Datenmodell der Vorlagendefinition (§3.2) und Rechenregeln des Berichts (§4).
-- **Wofür noch nötig:** Der Code verweist auf §3.2 und §4 (Definition in PHP und JavaScript, Berichtsrechner). Nachschlagen beim Erweitern von Vorlagen, Spaltenarten oder Gruppen. Die Kennungen F1–F23 und N1–N4 löst `docs/gliederungsbericht-anforderungen.md` auf, das deshalb ebenfalls bleibt.
+- **Wofür noch nötig:** Der Code verweist auf §3.2 und §4 (Definition in PHP und JavaScript, Berichtsrechner). Nachschlagen beim Erweitern von Vorlagen, Spaltenarten oder Gruppen. Die Kennungen F1–F23 und N1–N4 löst `docs/specs/gliederungsbericht-anforderungen.md` auf, das deshalb ebenfalls bleibt.
 
-### `docs/rechnungsmodul-design.md`
+### `docs/specs/rechnungsmodul-design.md`
 - **Stand:** umgesetzt ab v0.43.0 (Epic #168), Stufen 1–3 samt Abweichungen dokumentiert; Abschnitt „Später“ ist offen.
 - **Zweck:** Entscheidungen, rechtliche Leitplanken (Pflichtangaben, E-Rechnung), Datenmodell, Bankabgleich und Rollen des optionalen Rechnungsmoduls.
 - **Wofür noch nötig:** Verweisziel aus Entity, Dienst und Migration; Begründung der Lizenz- und Rechtsentscheidungen; Liste der noch nicht gebauten Ausbaustufen.
 
-### `docs/reimbursement-design.md`
+### `docs/specs/reimbursement-design.md`
 - **Stand:** umgesetzt in v0.49.0. Der Kopf des Dokuments sagt noch „zur Bestätigung, noch nichts implementiert“ und ist damit veraltet.
 - **Zweck:** Auslagenerstattung: Antrag, Mehrfachfreigabe durch Verwalter, revisionssichere Historie, offener Posten, Auszahlung, Mails.
 - **Wofür noch nötig:** Mit Abstand am häufigsten aus dem Code zitiert (mit Paragrafennummern, vor allem §2, §5, §7, §9, §10) – die Abschnittsnummern dürfen sich nicht verschieben.
 
-### `docs/beitraege-sepa-modul-spec.md`
+### `docs/specs/beitraege-sepa-modul-spec.md`
 - **Stand:** umgesetzt (Stand 05.10.2026), Umsetzungsstand und Abweichungen in §15.
 - **Zweck:** Vollständige Spezifikation des Beitrags- und SEPA-Moduls: Domänenmodell, Feature-Spezifikationen, Migrationen, Automatik, Compliance, bewusst Ausgeklammertes.
 - **Wofür noch nötig:** Entities, Migrationen, Dienste und Tests verweisen auf §2.2, §3.1 und §3.2. Enthält Verweise auf einen Entscheidungsprozess außerhalb des Repos, die hier nicht auflösbar sind (im Kopf erklärt).
 
-### `docs/NAVIGATION-KONZEPT.md`
+### `docs/specs/NAVIGATION-KONZEPT.md`
 - **Stand:** umgesetzt (v0.22.2), mit Nachtrag zum Reiter „Rechnungen“.
 - **Zweck:** Ordnungsprinzip der Navigation: was in Reiter, was in den Einstellungsdialog gehört, und was bewusst nicht geändert wurde.
 - **Wofür noch nötig:** Rund 20 Code-Kommentare verweisen auf Abschnitt 4 (Reiter „Beiträge“, Pflege am Ort der Nutzung) und Abschnitt 5 (Einstellungsdialog). Maßstab für die Einordnung neuer Funktionen.

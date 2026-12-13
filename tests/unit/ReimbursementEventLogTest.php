@@ -12,7 +12,7 @@ use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Hash-Kette der Historie eines Auslagenantrags (docs/reimbursement-design.md §5).
+ * Hash-Kette der Historie eines Auslagenantrags (docs/specs/reimbursement-design.md §5).
  */
 class ReimbursementEventLogTest extends TestCase {
 

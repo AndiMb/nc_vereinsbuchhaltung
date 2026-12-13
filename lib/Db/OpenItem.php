@@ -123,7 +123,7 @@ class OpenItem extends Entity implements \JsonSerializable {
 	protected $reference;
 	protected $settledCents = 0;
 
-	// Additiv seit Migration 000168 (Auslagenerstattung, docs/reimbursement-design.md).
+	// Additiv seit Migration 000168 (Auslagenerstattung, docs/specs/reimbursement-design.md).
 	protected $reimbursementId;
 
 	/**

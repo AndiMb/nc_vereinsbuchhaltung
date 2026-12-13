@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 import { setMemberLinkToken } from './fixtures/member-link.mjs'
 import { api, authHeaders, BANK_ACCOUNT, BANK_ACCOUNT_IBAN, BASE_URL, neuAnlegen, openApp, switchTab, USERS, visibleSection } from './fixtures/nextcloud.mjs'
 
-// Mitglied-Entity (Issue #65, docs/beitraege-sepa-modul-spec.md §2.2/§3.1):
+// Mitglied-Entity (Issue #65, docs/specs/beitraege-sepa-modul-spec.md §2.2/§3.1):
 // Stammdaten-CRUD unabhängig von einem SEPA-Mandat, dazu die NC-Konto-
 // verknüpfung als reiner Vorschlag – erst ein ausdrücklicher Klick auf
 // "Verknüpfen" setzt sie, die Mailadresse allein wählt nichts vorab aus.

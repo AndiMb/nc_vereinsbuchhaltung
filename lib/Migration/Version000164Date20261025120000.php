@@ -11,7 +11,7 @@ use OCP\Migration\IOutput;
 use OCP\Migration\SimpleMigrationStep;
 
 /**
- * Rechnungsmodul (Epic #168, Design: docs/rechnungsmodul-design.md).
+ * Rechnungsmodul (Epic #168, Design: docs/specs/rechnungsmodul-design.md).
  *
  * Neue Tabellen: Debitoren, Rechnungen, Rechnungspositionen, erzeugte
  * Dokumente, Nummernkreise. Dazu additiv an `vbh_open_items` (geteilte Tabelle

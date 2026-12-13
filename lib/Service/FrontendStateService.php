@@ -189,7 +189,7 @@ class FrontendStateService {
 			'self_service_enabled' => $this->config->getValueString(Application::APP_ID, SelfServiceService::SETTING_ENABLED, '0') === '1',
 			// Zusatzschalter, siehe SelfServiceService::canSwitchToTransfer(). Standard aus.
 			'self_service_transfer_switch_enabled' => $this->config->getValueString(Application::APP_ID, SelfServiceService::SETTING_TRANSFER_SWITCH, '0') === '1',
-			// Auslagenerstattung (docs/reimbursement-design.md §2): Schalter, nötige Freigaben N
+			// Auslagenerstattung (docs/specs/reimbursement-design.md §2): Schalter, nötige Freigaben N
 			// und die Zahl der Verwalter, die zur Wahl von N passen muss (N+1).
 			'reimbursement_enabled' => $this->reimbursementSettings->isEnabled(),
 			'reimbursement_required_approvals' => $this->reimbursementSettings->requiredApprovals(),
