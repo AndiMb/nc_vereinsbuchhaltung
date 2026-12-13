@@ -814,22 +814,30 @@ Dialog öffnet sich als **Ausgabe** mit der Datei in der Warteliste.
   Währung zum Umrechnen. Bei E-Rechnungen steht die Währung in der
   Rechnung, bei PDFs mit Textebene zählt ein Währungszeichen oder -code
   neben dem Gesamtbetrag (etwa „$", „USD" oder „CHF"); ohne eine solche
-  Angabe gilt die Währung des Vereins.
+  Angabe gilt die Währung des Vereins. Neben dem Gesamtbetrag heißt direkt
+  davor oder dahinter, auch in Klammern, oder zwischen Schlüsselwort und
+  Betrag („Gesamtbetrag (EUR): 119,00"). Steht dort eine Währung, die die
+  App nicht kennt, stehen zwei verschiedene Währungen da oder steht eine
+  Währung nur weiter hinten in der Zeile, bleibt der Betrag leer.
 - **E-Rechnungen** (ZUGFeRD/Factur-X, also ein PDF mit eingebetteter
   Rechnung) werden vollständig und exakt gelesen. Gutschriften und eigene
   Ausgangsrechnungen des Vereins, die im Ordner liegen, ergeben keine
   Vorbelegung.
 - **PDFs mit Textebene:** Der Betrag nur, wenn genau ein Betrag hinter
   einem Wort wie „Gesamtbetrag", „Rechnungsbetrag", „Summe brutto" oder „zu
-  zahlen" steht; Zwischensummen, Netto-, Steuer- und Rabattzeilen zählen
-  nicht, ein Prozentsatz davor schadet nicht. Nennen mehrere solche Zeilen
+  zahlen" steht und dazwischen nur Wörter wie „brutto" oder „inkl. MwSt.";
+  Zwischensummen, Netto-, Steuer- und Rabattzeilen zählen nicht, ebenso
+  wenig Zeilen wie „Total paid" oder „Total weight 2,50 kg"; ein
+  Prozentsatz davor schadet nicht. Nennen mehrere solche Zeilen
   verschiedene Beträge (etwa Gesamtbetrag und Zahlbetrag nach Skonto oder
   nach einer Anzahlung), bleibt der Betrag leer. Das Datum hinter
-  „Rechnungsdatum" oder „Belegdatum", sonst hinter einem schlichten „Datum"
-  (nicht Liefer-, Bestell- oder Fälligkeitsdatum); enthält der Text gar
-  kein solches Wort, gilt ein Datum nur, wenn es das einzige im Text ist.
-  Die Rechnungsnummer hinter „Rechnungsnummer", „Rechnungs-Nr." oder
-  „Belegnummer", sofern sie eine Ziffer enthält und kein Datum ist.
+  „Rechnungsdatum" oder „Belegdatum" – steht eines davon im Text, zählt nur
+  dieses –, sonst hinter einem allein stehenden „Datum" (nicht Liefer-,
+  Bestell- oder Fälligkeitsdatum, nicht „Datum der Lieferung"); enthält der
+  Text gar kein solches Wort, gilt ein Datum nur, wenn es das einzige im
+  Text ist. Die Rechnungsnummer hinter „Rechnungsnummer", „Rechnungs-Nr."
+  oder „Belegnummer", sofern sie eine Ziffer enthält, kein Datum und keine
+  andere Nummer wie „Kundennr. 12345" ist.
   Englische Schlüsselwörter wie „Total", „Invoice date" oder „Invoice no."
   erkennt die App ebenso, unabhängig von der Spracheinstellung. Den
   Firmennamen liest die App nicht frei aus dem Text, sondern sucht darin

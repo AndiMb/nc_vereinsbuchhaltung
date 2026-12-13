@@ -60,7 +60,8 @@ sonst `CHANGELOG.en.md`. Für deutschsprachige Konten (`de`, `de_DE`) erzeugt
   vollständig gelesen, PDFs mit Textebene nur dort, wo ein Schlüsselwort wie
   „Gesamtbetrag“ oder „Rechnungsnummer“ den Wert eindeutig macht; was
   mehrdeutig ist, bleibt leer; ein Betrag in fremder Währung wird nicht
-  vorbelegt, sondern zum Umrechnen genannt. Die Kategorie kommt aus
+  vorbelegt, sondern zum Umrechnen genannt, einer in unbekannter Währung
+  gar nicht. Die Kategorie kommt aus
   früheren Buchungen mit E-Rechnung derselben Firma, aus Bankumsätzen an
   diese Firma oder aus einer
   Auto-Zuordnungsregel auf den Zahlungspartner, mit Angabe der Herkunft.
