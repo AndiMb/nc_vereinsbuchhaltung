@@ -24,6 +24,15 @@ sonst `CHANGELOG.en.md`. Für deutschsprachige Konten (`de`, `de_DE`) erzeugt
 
 ## [Unreleased]
 
+**Behoben:**
+- **Forderung bleibt nicht „bezahlt“, wenn ihre Buchung verschwindet:** Wer die Zuordnung eines Bankumsatzes entfernte oder änderte oder die Buchung im Journal löschte, mit der eine Beitragsforderung bezahlt worden war (Zahlungseingang, SEPA-Sammelgutschrift), ließ die Forderung bisher als bezahlt zurück – ohne Buchung dahinter. Sie ist jetzt wieder offen, mit Eintrag im Änderungsprotokoll.
+- **Ein Bankumsatz wird nicht doppelt gebucht:** Ordneten zwei Anfragen denselben Umsatz gleichzeitig zu (Doppelklick bei langsamer Verbindung, zwei Buchhalter), konnten zwei Buchungssätze für eine Geldbewegung entstehen. Die zweite Anfrage wird jetzt mit dem Hinweis abgewiesen, die Ansicht neu zu laden.
+- **Kontoauszug-Import schreibt keine halbe Zuordnung fest:** Scheiterte eine automatische Zuordnung (Rechnungszahlung, Regel) mittendrin, konnte der Umsatz als zugeordnet stehen bleiben, während die Rechnung offen blieb. Jeder Versuch wird jetzt als Ganzes zurückgenommen; der Umsatz bleibt dann unter „Zuzuordnen“.
+
+**Verbessert:**
+- **Beiträge & SEPA laden schneller:** Die Liste der Lastschriftläufe, der Zeitstrahl, die Forderungsübersicht und die Mandatsliste fragten die Datenbank und die Dateiablage bisher je Posten, je Forderung und je Mandat einzeln ab. Sie holen ihre Zahlen jetzt gesammelt; bei mehreren Jahren Einzugsgeschichte waren das Zehntausende Abfragen je Aufruf.
+- **„Zuzuordnen“ mit vielen Umsätzen:** Die Liste zeigt zunächst 200 Umsätze und den Rest über „Weitere Buchungen anzeigen“ – nach einem großen ersten Import bleibt die Seite bedienbar.
+
 ## [0.60.0] – 2026-12-13
 
 **Neu:**

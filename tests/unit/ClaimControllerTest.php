@@ -44,7 +44,7 @@ class ClaimControllerTest extends TestCase {
 		$l10n = $this->createMock(IL10N::class);
 		$l10n->method('t')->willReturnCallback(static fn (string $text, array $params = []): string => vsprintf($text, $params));
 
-		return new ClaimController($this->createMock(IRequest::class), $this->service, $this->overview, $this->permissions, $session, $l10n);
+		return new ClaimController($this->createMock(IRequest::class), $this->service, $this->overview, $this->permissions, $session, $l10n, new \OCA\Vereinsbuchhaltung\Db\ReadCache());
 	}
 
 	private function declaredRole(string $method): ?string {

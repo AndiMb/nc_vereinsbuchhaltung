@@ -8,6 +8,7 @@ use OCA\Vereinsbuchhaltung\AppInfo\Application;
 use OCA\Vereinsbuchhaltung\Db\DebitBatch;
 use OCA\Vereinsbuchhaltung\Db\MemberMapper;
 use OCA\Vereinsbuchhaltung\Db\OpenItem;
+use OCA\Vereinsbuchhaltung\Db\ReadCache;
 use OCA\Vereinsbuchhaltung\Middleware\RequiresRole;
 use OCA\Vereinsbuchhaltung\Service\ContributionCycleSettings;
 use OCA\Vereinsbuchhaltung\Service\ContributionCycleTaskService;
@@ -56,16 +57,22 @@ class DebitBatchController extends Controller {
 		private MemberMapper $members,
 		private IUserManager $userManager,
 		private ForeignHomeGuard $foreignHomeGuard,
+		private ReadCache $readCache,
 	) {
 		parent::__construct(Application::APP_ID, $request);
 	}
 
-	/** @return array<string,mixed> */
-	private function decorate(DebitBatch $batch): array {
-		$items = $this->service->findItems((int)$batch->getId());
+	/**
+	 * @param array<int, array{count:int, sumCents:int}>|null $totals Zahlen aller gezeigten Läufe aus EINER Abfrage, sonst nur für diesen Lauf geholt
+	 * @return array<string,mixed>
+	 */
+	private function decorate(DebitBatch $batch, ?array $totals = null): array {
+		$batchId = (int)$batch->getId();
+		// Anzahl und Summe als Aggregat: die Liste lädt nicht jeden Posten jedes Laufs der Vereinsgeschichte.
+		$totals ??= $this->service->itemTotals([$batchId]);
 		$data = $batch->jsonSerialize();
-		$data['itemCount'] = count($items);
-		$data['sumCents'] = array_sum(array_column($items, 'amountCents'));
+		$data['itemCount'] = $totals[$batchId]['count'] ?? 0;
+		$data['sumCents'] = $totals[$batchId]['sumCents'] ?? 0;
 		// Abweichungspruefung nur fuer das Freigabe->Einreichung-Fenster
 		// sinnvoll (Spec §3.5) - ein eingereichter/verworfener Lauf ist bereits
 		// abgeschlossen, eine "Abweichung" waere folgenlose Nacharbeit.
@@ -105,7 +112,11 @@ class DebitBatchController extends Controller {
 	#[NoAdminRequired]
 	#[RequiresRole(PermissionService::ROLE_READ)]
 	public function index(): DataResponse {
-		return new DataResponse(array_map($this->decorate(...), $this->service->findAll()));
+		// Im Lese-Puffer: die Prüfungen eines freigegebenen Laufs fragen Mandate sonst je Posten einzeln ab.
+		return new DataResponse($this->readCache->during(function (): array {
+			$totals = $this->service->itemTotals();
+			return array_map(fn (DebitBatch $batch): array => $this->decorate($batch, $totals), $this->service->findAll());
+		}));
 	}
 
 	#[NoAdminRequired]
@@ -116,9 +127,11 @@ class DebitBatchController extends Controller {
 		} catch (DoesNotExistException) {
 			return new DataResponse(['message' => $this->l10n->t('Lauf nicht gefunden')], Http::STATUS_NOT_FOUND);
 		}
-		$data = $this->decorate($batch);
-		$data['items'] = $this->service->findItems($id);
-		return new DataResponse($data);
+		return new DataResponse($this->readCache->during(function () use ($batch, $id): array {
+			$data = $this->decorate($batch);
+			$data['items'] = $this->service->findItems($id);
+			return $data;
+		}));
 	}
 
 	/**
@@ -155,7 +168,8 @@ class DebitBatchController extends Controller {
 	#[RequiresRole(PermissionService::ROLE_READ)]
 	public function timeline(?int $year = null): DataResponse {
 		try {
-			return new DataResponse($this->timeline->build($year));
+			// Im Lese-Puffer: die Einzugsfähigkeit je Forderung kommt aus einmal geladenen Zuweisungen und Mandaten.
+			return new DataResponse($this->readCache->during(fn (): array => $this->timeline->build($year)));
 		} catch (\InvalidArgumentException $e) {
 			return new DataResponse(['message' => $e->getMessage()], Http::STATUS_BAD_REQUEST);
 		}

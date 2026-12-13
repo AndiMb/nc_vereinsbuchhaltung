@@ -20,6 +20,31 @@ class BankTransactionMapper extends EncryptingMapper {
 		return ['counterpartyIban'];
 	}
 
+	/**
+	 * Hängt den Umsatz an einen Buchungssatz (oder löst ihn, `$newJournalId`
+	 * = null) – aber nur, wenn er noch an dem hängt, den der Aufrufer gesehen
+	 * hat. Der Vergleich läuft in der Datenbank und nicht auf der vorab
+	 * geladenen Entity: von zwei gleichzeitigen Zuordnungen desselben Umsatzes
+	 * (Doppelklick, zwei Buchhalter, Hand gegen Importregel) gewinnt genau eine,
+	 * die andere bekommt false und muss ihre Buchung zurückrollen. Sonst
+	 * entstünden zwei Buchungssätze für eine Geldbewegung.
+	 *
+	 * Alt und neu müssen sich unterscheiden: MariaDB zählt nur tatsächlich
+	 * geänderte Zeilen.
+	 */
+	public function switchJournal(int $id, string $userId, ?int $expectedJournalId, ?int $newJournalId): bool {
+		$qb = $this->db->getQueryBuilder();
+		$qb->update($this->getTableName())
+			->set('journal_id', $qb->createNamedParameter($newJournalId, $newJournalId === null ? IQueryBuilder::PARAM_NULL : IQueryBuilder::PARAM_INT))
+			->set('status', $qb->createNamedParameter($newJournalId === null ? 'unassigned' : 'assigned'))
+			->where($qb->expr()->eq('id', $qb->createNamedParameter($id, IQueryBuilder::PARAM_INT)))
+			->andWhere($qb->expr()->eq('user_id', $qb->createNamedParameter($userId)))
+			->andWhere($expectedJournalId === null
+				? $qb->expr()->isNull('journal_id')
+				: $qb->expr()->eq('journal_id', $qb->createNamedParameter($expectedJournalId, IQueryBuilder::PARAM_INT)));
+		return $qb->executeStatement() === 1;
+	}
+
 	public function find(int $id, string $userId): BankTransaction {
 		$qb = $this->db->getQueryBuilder();
 		$qb->select('*')

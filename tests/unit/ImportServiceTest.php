@@ -59,6 +59,7 @@ class ImportServiceTest extends TestCase {
 		$journals->method('findManualBookingKeys')->willReturn([]);
 		$transaction = $this->createMock(TransactionRunner::class);
 		$transaction->method('run')->willReturnCallback(static fn (callable $work) => $work());
+		$transaction->method('runIsolated')->willReturnCallback(static fn (callable $work) => $work());
 
 		return new ImportService(
 			$parsers ?? $this->createMock(StatementParserRegistry::class),
@@ -209,6 +210,7 @@ class ImportServiceTest extends TestCase {
 		$journals->method('findManualBookingKeys')->willReturn([]);
 		$transaction = $this->createMock(TransactionRunner::class);
 		$transaction->method('run')->willReturnCallback(static fn (callable $work) => $work());
+		$transaction->method('runIsolated')->willReturnCallback(static fn (callable $work) => $work());
 		$settings = $this->createMock(InvoiceSettings::class);
 		$settings->method('autoAssign')->willReturn($autoAssign);
 

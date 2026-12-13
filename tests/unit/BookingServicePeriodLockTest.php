@@ -10,6 +10,7 @@ use OCA\Vereinsbuchhaltung\Db\Journal;
 use OCA\Vereinsbuchhaltung\Db\JournalLineMapper;
 use OCA\Vereinsbuchhaltung\Db\JournalMapper;
 use OCA\Vereinsbuchhaltung\Db\TransactionRunner;
+use OCA\Vereinsbuchhaltung\Exception\ConflictException;
 use OCA\Vereinsbuchhaltung\Exception\PeriodClosedException;
 use OCA\Vereinsbuchhaltung\Service\AccountService;
 use OCA\Vereinsbuchhaltung\Service\AttachmentStorageService;
@@ -31,6 +32,9 @@ use PHPUnit\Framework\TestCase;
  */
 class BookingServicePeriodLockTest extends TestCase {
 
+	/** Ob der Umsatz in der Datenbank noch so steht, wie die Zuordnung ihn gesehen hat. */
+	private bool $switchSucceeds = true;
+
 	private JournalMapper&MockObject $journals;
 	private JournalLineMapper&MockObject $lines;
 	private BankTransactionMapper&MockObject $txs;
@@ -41,6 +45,7 @@ class BookingServicePeriodLockTest extends TestCase {
 		$this->journals = $this->createMock(JournalMapper::class);
 		$this->lines = $this->createMock(JournalLineMapper::class);
 		$this->txs = $this->createMock(BankTransactionMapper::class);
+		$this->txs->method('switchJournal')->willReturnCallback(fn (): bool => $this->switchSucceeds);
 		$this->entryNumbers = $this->createMock(EntryNumberService::class);
 		$this->periods = $this->createMock(PeriodService::class);
 		// 2012 ist abgeschlossen, 2013 offen.
@@ -147,5 +152,21 @@ class BookingServicePeriodLockTest extends TestCase {
 		$tx = $this->service()->unassign($this->transaction('2013-01-02', 9));
 
 		$this->assertSame('unassigned', $tx->getStatus());
+	}
+
+	/**
+	 * Zwei gleichzeitige Anfragen zum selben Umsatz: die Entity stammt von vor
+	 * der Transaktion, in der Datenbank hat inzwischen jemand anderes zugeordnet.
+	 * Die zweite darf den Umsatz nicht überschreiben – sonst blieben zwei
+	 * Buchungssätze für eine Geldbewegung.
+	 */
+	public function testUnassignBrichtAbWennDerUmsatzInzwischenAndersZugeordnetIst(): void {
+		$this->journal('2013-01-02');
+		$this->switchSucceeds = false;
+		$this->txs->expects($this->once())->method('switchJournal')->with(5, '__verein__', 9, null);
+		$this->txs->expects($this->never())->method('update');
+
+		$this->expectException(ConflictException::class);
+		$this->service()->unassign($this->transaction('2013-01-02', 9));
 	}
 }

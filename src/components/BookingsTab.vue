@@ -435,7 +435,7 @@
 						{{ t('{n} Buchungen', { n: currentTransactions.length }) }}
 					</div>
 					<div
-						v-for="tx in currentTransactions"
+						v-for="tx in pagedTransactions"
 						:key="'m' + tx.id"
 						class="vbh-mcard"
 						:class="tx.status === 'assigned' ? '' : 'open'">
@@ -559,6 +559,11 @@
 							</ul>
 						</template>
 					</div>
+					<div v-if="remainingTransactions" class="vbh-loadmore">
+						<NcButton variant="secondary" @click="showMoreTransactions">
+							{{ t('Weitere Buchungen anzeigen ({n} verbleibend)', { n: remainingTransactions }) }}
+						</NcButton>
+					</div>
 				</div>
 				<div v-else-if="currentTransactions.length" class="vbh-tablecard">
 					<div class="vbh-tablecount">
@@ -583,7 +588,7 @@
 							</tr>
 						</thead>
 						<transition-group tag="tbody" name="vbh-row">
-							<tr v-for="tx in currentTransactions" :key="tx.id" :class="{ assigned: tx.status === 'assigned', open: tx.status !== 'assigned' }">
+							<tr v-for="tx in pagedTransactions" :key="tx.id" :class="{ assigned: tx.status === 'assigned', open: tx.status !== 'assigned' }">
 								<td class="nowrap">
 									{{ formatDate(tx.bookingDate) }}
 								</td>
@@ -720,6 +725,11 @@
 							</tr>
 						</transition-group>
 					</table>
+					<div v-if="remainingTransactions" class="vbh-loadmore">
+						<NcButton variant="secondary" @click="showMoreTransactions">
+							{{ t('Weitere Buchungen anzeigen ({n} verbleibend)', { n: remainingTransactions }) }}
+						</NcButton>
+					</div>
 				</div>
 				<NcEmptyContent v-else-if="bookingSearch" :name="t('Keine Treffer')" :description="t('Suchfilter anpassen.')" />
 				<NcEmptyContent v-else :name="t('Alle Buchungen zugeordnet')" :description="t('Keine offenen Bankbuchungen – alles erledigt.')">
@@ -1069,6 +1079,9 @@ export default {
 			filtersOpen: false,
 			// Wie viele der gefilterten Buchungen gerade dargestellt werden.
 			journalLimit: JOURNAL_PAGE,
+			// Auch „Zuzuordnen“ zeigt nur einen Ausschnitt: jede Zeile trägt ein Konto-Auswahlfeld,
+			// und nach einem ersten großen Import stünden sonst über tausend davon im Dokument.
+			txLimit: JOURNAL_PAGE,
 			// Belegvorschläge (#229): Antwort von GET /attachments/suggestions
 			// für das gewählte Geschäftsjahr. items kann ein leeres Array sein.
 			suggestionItems: {},
@@ -1326,6 +1339,10 @@ export default {
 			return txs
 		},
 
+		pagedTransactions() { return this.currentTransactions.slice(0, this.txLimit) },
+
+		remainingTransactions() { return Math.max(0, this.currentTransactions.length - this.txLimit) },
+
 		assignProgress() {
 			const { total, assigned: done } = this.txContext.progress
 			return { total, done, pct: total ? Math.round((done / total) * 100) : 0 }
@@ -1395,7 +1412,11 @@ export default {
 		},
 
 		// Neue Auswahl, neue Liste: wieder mit den ersten JOURNAL_PAGE Buchungen.
-		bookingSearch() { this.journalLimit = JOURNAL_PAGE },
+		bookingSearch() {
+			this.journalLimit = JOURNAL_PAGE
+			this.txLimit = JOURNAL_PAGE
+		},
+
 		bookingFilter() { this.journalLimit = JOURNAL_PAGE },
 		filterFrom() { this.journalLimit = JOURNAL_PAGE },
 		filterIncludeSub() { this.journalLimit = JOURNAL_PAGE },
@@ -1642,6 +1663,8 @@ export default {
 		},
 
 		showMoreJournalRows() { this.journalLimit += JOURNAL_PAGE },
+
+		showMoreTransactions() { this.txLimit += JOURNAL_PAGE },
 
 		canAttachToTx(tx) {
 			return this.watchMode && this.canWrite && !this.isDateClosed(tx.bookingDate)

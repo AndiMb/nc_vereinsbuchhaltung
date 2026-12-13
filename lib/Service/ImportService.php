@@ -206,7 +206,9 @@ class ImportService {
 							$accountId,
 							abs((int)$tx->getAmountCents()),
 						);
-						$this->bookingService->assign($tx, $accountId, $allocations);
+						// Als abgegrenzter Teilschritt: scheitert die Zuordnung mittendrin, bleibt
+						// nichts von ihr stehen (kein Buchungssatz ohne zugeordneten Umsatz).
+						$this->transaction->runIsolated(fn () => $this->bookingService->assign($tx, $accountId, $allocations));
 						$autoAssigned++;
 					} catch (\Throwable) {
 						// Regel ins Leere (gelöschtes Gegenkonto) oder Jahr bereits
@@ -389,10 +391,21 @@ class ImportService {
 		}
 		try {
 			$match = $this->invoiceMatching->autoMatch($tx);
-			if ($match === null) {
-				return false;
-			}
-			$this->invoicePayments->payFromBankTransaction($tx, $match['invoiceId']);
+		} catch (\Throwable) {
+			return false;
+		}
+		if ($match === null) {
+			return false;
+		}
+		try {
+			// Als abgegrenzter Teilschritt: die Zahlung besteht aus mehreren Schreibvorgängen
+			// (Buchung, Umsatz, Rabattbuchung, Zahlungszeile). Scheitert einer, bleibt keiner
+			// stehen – sonst wäre der Umsatz „zugeordnet“, die Rechnung aber weiter offen.
+			// Auf einer Kopie: die Buchung schreibt ihren Stand in die Entity, und nach einem
+			// zurückgerollten Versuch sollen die Regeln den Umsatz so sehen, wie er in der Datenbank steht.
+			$attempt = clone $tx;
+			$payments = $this->invoicePayments;
+			$this->transaction->runIsolated(static fn () => $payments->payFromBankTransaction($attempt, $match['invoiceId']));
 			return true;
 		} catch (\Throwable) {
 			return false;
@@ -422,7 +435,8 @@ class ImportService {
 				}
 				$parts[] = $part;
 			}
-			$this->bookingService->assignParts($tx, $parts);
+			// Als abgegrenzter Teilschritt, siehe die einfache Regel in doCommit().
+			$this->transaction->runIsolated(fn () => $this->bookingService->assignParts($tx, $parts));
 			return true;
 		} catch (\Throwable) {
 			return false;

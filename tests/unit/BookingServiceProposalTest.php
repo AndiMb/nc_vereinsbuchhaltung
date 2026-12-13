@@ -32,6 +32,9 @@ use PHPUnit\Framework\TestCase;
  */
 class BookingServiceProposalTest extends TestCase {
 
+	/** Ob der Umsatz in der Datenbank noch so steht, wie die Zuordnung ihn gesehen hat. */
+	private bool $switchSucceeds = true;
+
 	private const OLD_JOURNAL = 9;
 	private const NEW_JOURNAL = 10;
 
@@ -60,6 +63,7 @@ class BookingServiceProposalTest extends TestCase {
 			return $journal;
 		});
 		$this->txs = $this->createMock(BankTransactionMapper::class);
+		$this->txs->method('switchJournal')->willReturnCallback(fn (): bool => $this->switchSucceeds);
 		$this->txs->method('update')->willReturnCallback(function (BankTransaction $tx): BankTransaction {
 			$this->calls[] = 'updateTx';
 			return $tx;

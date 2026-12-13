@@ -65,6 +65,7 @@ class DebitBatchControllerSettingsTest extends TestCase {
 			$this->createMock(MemberMapper::class),
 			$this->createMock(IUserManager::class),
 			$this->guard,
+			new \OCA\Vereinsbuchhaltung\Db\ReadCache(),
 		);
 	}
 

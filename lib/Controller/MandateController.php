@@ -76,13 +76,14 @@ class MandateController extends Controller {
 	 * durch, die Maskierung selbst hängt deshalb an der tatsächlichen Rolle,
 	 * nicht am Türsteher.
 	 */
-	private function decorate(Mandate $mandate): array {
+	private function decorate(Mandate $mandate, ?bool $hasDocument = null): array {
 		$data = $mandate->jsonSerialize();
 		if (!$this->permissions->canWrite()) {
 			$data['iban'] = $mandate->maskedIban();
 		}
 		$data['storyText'] = $mandate->storyText($this->l10n);
-		$data['hasDocument'] = $this->documents->hasDocument($mandate);
+		// Listen reichen das Ergebnis einer Sammelabfrage herein, statt je Mandat im Dateibaum zu suchen.
+		$data['hasDocument'] = $hasDocument ?? $this->documents->hasDocument($mandate);
 		// Bei einem elektronischen Mandat ist die protokollierte Zustimmung der
 		// Nachweis (Issue #153) – wie beim Hinweis in MandateTaskService.
 		$data['showMissingDocumentWarning'] = $this->documents->showMissingDocumentWarning() && !$data['hasDocument'] && $mandate->isLive() && !$mandate->isElectronic() && !$mandate->hasConsent();
@@ -117,7 +118,12 @@ class MandateController extends Controller {
 	#[NoAdminRequired]
 	#[RequiresRole(PermissionService::ROLE_READ)]
 	public function index(): DataResponse {
-		return new DataResponse(array_map($this->decorate(...), $this->service->findAll()));
+		$mandates = $this->service->findAll();
+		$presence = $this->documents->documentPresence($mandates);
+		return new DataResponse(array_map(
+			fn (Mandate $mandate): array => $this->decorate($mandate, $presence[(int)$mandate->getId()] ?? null),
+			array_values($mandates),
+		));
 	}
 
 	#[NoAdminRequired]

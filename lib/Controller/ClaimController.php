@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OCA\Vereinsbuchhaltung\Controller;
 
 use OCA\Vereinsbuchhaltung\AppInfo\Application;
+use OCA\Vereinsbuchhaltung\Db\ReadCache;
 use OCA\Vereinsbuchhaltung\Middleware\RequiresRole;
 use OCA\Vereinsbuchhaltung\Service\ClaimOverviewService;
 use OCA\Vereinsbuchhaltung\Service\ClaimService;
@@ -37,6 +38,7 @@ class ClaimController extends Controller {
 		private PermissionService $permissions,
 		private IUserSession $userSession,
 		private IL10N $l10n,
+		private ReadCache $readCache,
 	) {
 		parent::__construct(Application::APP_ID, $request);
 	}
@@ -48,7 +50,7 @@ class ClaimController extends Controller {
 	#[NoAdminRequired]
 	#[RequiresRole(PermissionService::ROLE_READ)]
 	public function index(): DataResponse {
-		return new DataResponse($this->service->listMasked());
+		return new DataResponse($this->readCache->during(fn (): array => $this->service->listMasked()));
 	}
 
 	/**
@@ -60,7 +62,9 @@ class ClaimController extends Controller {
 	#[NoAdminRequired]
 	#[RequiresRole(PermissionService::ROLE_READ)]
 	public function overview(): DataResponse {
-		return new DataResponse($this->overview->build($this->permissions->canWrite()));
+		// Im Lese-Puffer wie die Aufgabenliste: Aufgaben, Mahnstand und Einzugsfähigkeit fragen
+		// Mandate, Zuweisungen und Mahnschreiben sonst je Forderung einzeln ab.
+		return new DataResponse($this->readCache->during(fn (): array => $this->overview->build($this->permissions->canWrite())));
 	}
 
 	#[NoAdminRequired]

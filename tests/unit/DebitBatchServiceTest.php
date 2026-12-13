@@ -600,7 +600,13 @@ class DebitBatchServiceTest extends TestCase {
 		$erlassen = $this->claim(12, 7, 1000);
 		$erlassen->setStatus('waived');
 		$erlassen->setSettledAt('2026-10-02T10:00:00+00:00');
-		$this->openItems->method('find')->willReturnCallback(fn (int $id) => $id === 12 ? $erlassen : $this->claim($id, 7, 1000));
+		$this->openItems->method('findByIds')->willReturnCallback(function (array $ids) use ($erlassen): array {
+			$found = [];
+			foreach ($ids as $id) {
+				$found[$id] = $id === 12 ? $erlassen : $this->claim($id, 7, 1000);
+			}
+			return $found;
+		});
 		$this->memberMapper->method('displayNameOr')->willReturn('Katrin Brunner');
 
 		$rows = $this->service()->findItems(1, '2026-10-05');
@@ -622,7 +628,7 @@ class DebitBatchServiceTest extends TestCase {
 		$this->batchMapper->method('find')->with(1)->willReturn($batch);
 		$this->itemMapper->method('findByBatch')->with(1)->willReturn([$this->debitItem(10, 1, 3)]);
 		$this->returnedDebits->method('findReceivedAtByBatch')->willReturn([]);
-		$this->openItems->method('find')->willThrowException(new \OCP\AppFramework\Db\DoesNotExistException('weg'));
+		$this->openItems->method('findByIds')->willReturn([]);
 
 		$rows = $this->service()->findItems(1, '2026-10-05');
 

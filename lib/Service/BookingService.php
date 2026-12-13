@@ -11,6 +11,7 @@ use OCA\Vereinsbuchhaltung\Db\JournalLine;
 use OCA\Vereinsbuchhaltung\Db\JournalLineMapper;
 use OCA\Vereinsbuchhaltung\Db\JournalMapper;
 use OCA\Vereinsbuchhaltung\Db\TransactionRunner;
+use OCA\Vereinsbuchhaltung\Exception\ConflictException;
 use OCA\Vereinsbuchhaltung\Service\CostCenter\LineAllocationWriter;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\IL10N;
@@ -51,6 +52,8 @@ class BookingService {
 		// Buchungsvorschläge anderer Apps (#321): gebucht markieren und wieder
 		// öffnen in derselben Transaktion wie die Buchung.
 		private ?ProposalService $proposals = null,
+		// Forderungen, die ein Buchungssatz bezahlt hat, sind mit ihm wieder offen.
+		private ?ClaimPaymentReverter $claimPayments = null,
 	) {
 	}
 
@@ -219,6 +222,8 @@ class BookingService {
 		// festhalten: bleibt das Gegenkonto, bleibt sie auch (Issue #7).
 		$snapshot = [];
 		$reopened = [];
+		// Der Stand, auf dem diese Zuordnung beruht – siehe claimTransaction().
+		$previousJournalId = $tx->getJournalId();
 		if ($tx->getJournalId() !== null) {
 			$snapshot = $this->allocations?->snapshot($tx->getJournalId()) ?? [];
 			$reopened = $this->removeJournal($tx->getJournalId(), $userId);
@@ -247,6 +252,7 @@ class BookingService {
 		$journal->setBankTxId($tx->getId());
 		$journal->setCreatedAt((new \DateTime())->format('Y-m-d H:i:s')); // UTC-Zeitstempel (#263)
 		$journal = $this->journalMapper->insert($journal);
+		$this->claimTransaction($tx, $previousJournalId, $journal->getId());
 
 		// Geldeingang: Bank im Soll, die Gegenkonten im Haben – bei Ausgang
 		// umgekehrt. Das Geldkonto bleibt eine Zeile über den vollen Betrag.
@@ -318,7 +324,9 @@ class BookingService {
 			$this->periods->assertOpen($tx->getUserId(), (string)$tx->getBookingDate());
 			$reopened = [];
 			if ($tx->getJournalId() !== null) {
-				$reopened = $this->removeJournal($tx->getJournalId(), $tx->getUserId());
+				$previousJournalId = $tx->getJournalId();
+				$reopened = $this->removeJournal($previousJournalId, $tx->getUserId());
+				$this->claimTransaction($tx, $previousJournalId, null);
 			}
 			$tx->setContraAccountId(null);
 			$tx->setJournalId(null);
@@ -358,6 +366,22 @@ class BookingService {
 	}
 
 	/**
+	 * Hängt den Umsatz in der Datenbank um – nur, wenn er dort noch an dem
+	 * Buchungssatz hängt, den die (vor der Transaktion geladene) Entity zeigt.
+	 * Hat inzwischen jemand anderes denselben Umsatz zugeordnet oder gelöst,
+	 * bricht die Zuordnung ab und die Transaktion rollt die eben angelegte
+	 * Buchung zurück – statt eine zweite Buchung für dieselbe Geldbewegung
+	 * stehen zu lassen.
+	 *
+	 * @throws ConflictException wenn der Umsatz inzwischen anders zugeordnet ist
+	 */
+	private function claimTransaction(BankTransaction $tx, ?int $expectedJournalId, ?int $newJournalId): void {
+		if (!$this->txMapper->switchJournal((int)$tx->getId(), (string)$tx->getUserId(), $expectedJournalId, $newJournalId)) {
+			throw new ConflictException($this->l10n->t('Dieser Umsatz wurde inzwischen von jemand anderem zugeordnet oder geändert. Bitte laden Sie die Ansicht neu.'));
+		}
+	}
+
+	/**
 	 * Entfernt einen Buchungssatz samt Zeilen und Belegen und schließt die
 	 * dadurch entstehende Lücke in der Buchungsnummerierung des Geschäftsjahres.
 	 *
@@ -386,6 +410,8 @@ class BookingService {
 		$companions = $this->invoicePayments?->revertForJournal($journal->getId()) ?? [];
 		// Ebenso die Auszahlung einer Auslage; sie holt die Belege zurück, bevor sie mit der Buchung gehen.
 		$this->reimbursementPayments?->revertForJournal($journal->getId());
+		// Zuletzt die Forderungen, die dieser Buchungssatz bezahlt hat: sie sind wieder offen.
+		$this->claimPayments?->revertForJournal($journal->getId());
 		$this->attachmentStorage->deleteForJournal($journal->getId());
 		$this->allocations?->deleteByJournal($journal->getId());
 		$this->lineMapper->deleteByJournal($journal->getId());

@@ -34,6 +34,9 @@ class TransactionRunner {
 	/** @var list<callable():void> Aufgaben, die nach einem Rollback laufen müssen */
 	private array $afterRollback = [];
 
+	/** Fortlaufende Nummer für Sicherungspunkte, siehe {@see runIsolated()}. */
+	private int $savepoints = 0;
+
 	public function __construct(
 		private IDBConnection $db,
 	) {
@@ -156,6 +159,62 @@ class TransactionRunner {
 		}
 
 		$this->runAfterCommit();
+		return $result;
+	}
+
+	/**
+	 * Führt $fn als abgegrenzten Teilschritt einer laufenden Transaktion aus:
+	 * scheitert er, wird NUR er zurückgerollt (Sicherungspunkt), die äußere
+	 * Transaktion bleibt brauchbar, und die Exception geht an den Aufrufer.
+	 *
+	 * Gedacht für „versuch es, sonst eben nicht“ innerhalb eines größeren
+	 * Vorgangs – der Kontoauszugsimport ordnet je Zeile automatisch zu und
+	 * lässt die Zeile bei einem Fehler offen. Ein bloßes try/catch um einen
+	 * verschachtelten {@see run()} reicht dafür nicht: der zählt nur die Tiefe,
+	 * und was der Teilschritt vor dem Fehler schon geschrieben hat (Buchungssatz,
+	 * Umsatz „zugeordnet“), würde mit dem Rest festgeschrieben – eine halbe
+	 * Zuordnung. Auf PostgreSQL wäre nach einem Datenbankfehler zudem die ganze
+	 * Transaktion verloren.
+	 *
+	 * Mit dem Teilschritt verfallen auch seine aufgeschobenen Aufgaben
+	 * ({@see afterCommit()}, etwa Protokolleinträge und Dateilöschungen); seine
+	 * Rollback-Aufgaben ({@see afterRollback()}) laufen sofort.
+	 *
+	 * Ohne laufende Transaktion ist es ein gewöhnliches {@see run()}.
+	 *
+	 * @template T
+	 * @param callable():T $fn
+	 * @return T
+	 */
+	public function runIsolated(callable $fn) {
+		if ($this->depth === 0) {
+			return $this->run($fn);
+		}
+		// SAVEPOINT / ROLLBACK TO SAVEPOINT / RELEASE SAVEPOINT sind auf SQLite, MariaDB/MySQL
+		// und PostgreSQL gleich; IDBConnection bietet dafür keine eigene Methode.
+		$name = 'vbh_sp_' . (++$this->savepoints);
+		$commitTasks = count($this->afterCommit);
+		$rollbackTasks = count($this->afterRollback);
+		$this->db->executeStatement('SAVEPOINT ' . $name);
+		$this->depth++;
+		try {
+			$result = $fn();
+		} catch (\Throwable $e) {
+			$this->db->executeStatement('ROLLBACK TO SAVEPOINT ' . $name);
+			$this->db->executeStatement('RELEASE SAVEPOINT ' . $name);
+			array_splice($this->afterCommit, $commitTasks);
+			foreach (array_splice($this->afterRollback, $rollbackTasks) as $task) {
+				try {
+					$task();
+				} catch (\Throwable) {
+					// Wie in runAfterRollback(): die eigentliche Ursache geht vor.
+				}
+			}
+			throw $e;
+		} finally {
+			$this->depth--;
+		}
+		$this->db->executeStatement('RELEASE SAVEPOINT ' . $name);
 		return $result;
 	}
 
