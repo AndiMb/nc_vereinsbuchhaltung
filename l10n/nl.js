@@ -5259,5 +5259,7 @@ OC.L10N.register("vereinsbuchhaltung", {
 	"Betrag laut Beleg: {amount} – bitte umrechnen": "Bedrag volgens bewijsstuk: {amount} – reken dit om",
 	"aus früherer Buchung": "uit een eerdere boeking",
 	"aus Bankumsätzen": "uit banktransacties",
-	"aus Bankregel": "uit een bankregel"
+	"aus Bankregel": "uit een bankregel",
+	"Zeilen mit demselben Konto werden zu einer Buchungszeile zusammengefasst; die Kostenstellen-Anteile bleiben einzeln erhalten.": "Regels met dezelfde rekening worden samengevoegd tot één boekingsregel; de kostenplaatsaandelen blijven afzonderlijk behouden.",
+	"Zeilen mit demselben Konto werden zu einer Buchungszeile zusammengefasst.": "Regels met dezelfde rekening worden samengevoegd tot één boekingsregel."
 }, "nplurals=2; plural=(n != 1);");

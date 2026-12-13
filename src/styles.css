@@ -1284,6 +1284,9 @@ span.vbh-attachment-name.vbh-attachment-name { font-size: 0.9em; color: var(--co
 
 .vbh-split-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 
+/* Hinweis: Zeilen mit demselben Konto werden eine Buchungszeile (Issue #442) */
+.vbh-split-merge-hint { margin: 8px 0 0; }
+
 .vbh-split-badge { display: inline-block; padding: 2px 8px; border-radius: 12px; background: var(--color-background-dark); font-size: 0.85em; }
 /* Kopf des Aufteilen-Dialogs: der Umsatz, um den es geht */
 .vbh-split-tx { margin: 8px 0; padding: 8px 10px; border-radius: var(--border-radius-large, 12px); background: var(--color-background-dark); }

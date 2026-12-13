@@ -94,6 +94,9 @@
 						</div>
 					</li>
 				</ul>
+				<p v-if="mergeHint" class="vbh-hint vbh-hint--info vbh-split-merge-hint">
+					{{ mergeHint }}
+				</p>
 				<!-- Einzelzuordnung (Issue #429): von hier in die Aufteilung wechseln. -->
 				<div v-if="single" class="vbh-split-actions">
 					<NcButton variant="tertiary" @click="$emit('split')">
@@ -145,6 +148,7 @@ import { formatDate, formatMoney } from '../lib/format.js'
 import { newUid } from '../lib/rowKeys.js'
 import { isSelectableOption } from '../lib/selectOptions.js'
 import { splitBalanced, splitRemainder } from '../lib/split.js'
+import { sharedAccountIds } from '../lib/splitMerge.js'
 
 /**
  * Teilt einen Bankumsatz beim Zuordnen auf mehrere Gegenkonten auf.
@@ -208,12 +212,29 @@ export default {
 			return splitBalanced(this.totalEuro, this.parts)
 		},
 
-		/** Aktive Konten nach Kategorie gruppiert, ohne die bereits belegten. */
+		/**
+		 * Hinweis, wenn ein Konto in mehreren Zeilen steht (Issue #442): sie
+		 * werden eine Buchungszeile. Den Satz über die Kostenstellen gibt es
+		 * nur, wenn ein solches Konto überhaupt eine trägt.
+		 */
+		mergeHint() {
+			if (this.single) { return '' }
+			const shared = sharedAccountIds(this.parts)
+			if (!shared.length) { return '' }
+			return shared.some((accountId) => this.carries({ accountId }))
+				? this.t('Zeilen mit demselben Konto werden zu einer Buchungszeile zusammengefasst; die Kostenstellen-Anteile bleiben einzeln erhalten.')
+				: this.t('Zeilen mit demselben Konto werden zu einer Buchungszeile zusammengefasst.')
+		},
+
+		/**
+		 * Aktive Konten nach Kategorie gruppiert. Ein Konto darf in mehreren
+		 * Zeilen stehen (Issue #442), etwa je Teilbetrag mit eigener
+		 * Kostenstelle; App.vue fasst solche Zeilen beim Speichern zusammen.
+		 */
 		accountOptions() {
-			const used = new Set(this.parts.map((p) => p.accountId).filter(Boolean))
 			const groups = {}
 			for (const acc of this.accountsSorted) {
-				if (!acc.active || used.has(acc.id)) { continue }
+				if (!acc.active) { continue }
 				const cat = acc.category || this.t('Sonstige')
 				;(groups[cat] = groups[cat] || []).push(acc)
 			}

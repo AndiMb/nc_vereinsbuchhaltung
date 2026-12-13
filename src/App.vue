@@ -542,6 +542,7 @@ import { reimbursementBookingPrefill } from './lib/reimbursements.js'
 import { newUid } from './lib/rowKeys.js'
 import { ruleSplitSuggestion } from './lib/ruleSplit.js'
 import { splitBalanced, splitRemainder, splitSideOf } from './lib/split.js'
+import { mergeSplitRows } from './lib/splitMerge.js'
 
 // Selten gebrauchte Reiter und Dialoge sind eigene Webpack-Chunks und werden erst
 // beim ersten Anzeigen geladen (Sichtbarkeit steuern v-if / visitedTabs).
@@ -2492,9 +2493,12 @@ export default {
 					: this.t('Die Aufteilung übersteigt den Umsatz um {amount}.', { amount: formatMoney(-rest) }))
 				return
 			}
+			// Zeilen auf demselben Konto werden eine Buchungszeile (Issue #442); bleibt eines übrig, ist es eine Einzelzuordnung.
+			const merged = mergeSplitRows(rows)
+			if (merged.length === 1) { await this.saveSingleAssign(tx, merged[0]); return }
 			try {
 				const revision = this.attachmentsRevision
-				const { data } = await api.assignTransactionParts(tx.id, rows.map((p) => ({
+				const { data } = await api.assignTransactionParts(tx.id, merged.map((p) => ({
 					accountId: p.accountId,
 					amount: Number(p.amount),
 					// Kostenstellen (Issue #7) nur bei eingeschaltetem Modul mitschicken.
