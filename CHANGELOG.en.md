@@ -65,6 +65,16 @@ German-speaking accounts (`de`, `de_DE`), `npm run build` generates
   changed; an info line adds the VAT per rate and the invoicing party's
   IBAN. Photos, scans and PDFs without a text layer open the dialog empty as
   before. Nothing is ever booked automatically (chapter 4.3 of the manual).
+- **Direct debits from accounts outside the EEA (#407):** For an account in a
+  SEPA country outside the EEA (such as Switzerland or the United Kingdom)
+  the mandate now requires the BIC – when it is created or changed, in
+  self-service and already in the preview of the member import. For such
+  accounts the collection file carries the payer's address from the member
+  record (street, postal code and city, country). If the BIC or part of the
+  address is missing, the collection reports an exception with action
+  required, in the preview of the date and in the released run. For
+  accounts within the EEA the file stays unchanged (chapter 13.5 of the
+  manual).
 
 ## [0.59.0] – 2026-12-08
 

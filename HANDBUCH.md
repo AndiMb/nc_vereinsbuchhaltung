@@ -2917,7 +2917,7 @@ zusätzliche Spalten (Stimmlage …) werden einfach übergangen:
 | Straße, PLZ, Ort, Telefon | `Musterweg 12`, `12345`, `Musterstadt`, `0123 456789` | nein |
 | E-Mail | `k.brunner@example.org` | nein, aber dringend empfohlen |
 | IBAN | `DE02 1203 0000 0000 2020 51` | nur wenn eingezogen werden soll |
-| BIC | meist leer | nein |
+| BIC | meist leer | nein – Pflicht bei Konten außerhalb des EWR (13.5) |
 | Kontoinhaber | `Peter Brunner` | nein, sonst Anzeigename des Mitglieds |
 | Mandat am | `15.01.2026` | ja, sobald eine IBAN dasteht |
 | Mandatsreferenz | `ALT-0001` | nein, sonst vergibt die App eine |
@@ -3150,8 +3150,9 @@ Freigabe und Einreichung sind zwei Schritte beim gewählten Termin:
 - **Schritt 1 von 2 – „Freigeben & Datei erzeugen":** Beträge, IBAN und
   Kontoinhaber der Posten werden eingefroren und die **pain.008-Datei**
   erzeugt. Jeder Posten bekommt eine eigene End-to-End-ID, die nie
-  wiederverwendet wird. Störfälle blockieren die Freigabe nicht: betroffene
-  Forderungen bleiben offen und kommen nicht in den Lauf. Auch ein Termin in der
+  wiederverwendet wird. Störfälle blockieren die Freigabe nicht: Forderungen
+  ohne einzugsfähiges Mandat bleiben offen und kommen nicht in den Lauf, alle
+  anderen gehen trotz Störfall in die Datei. Auch ein Termin in der
   Vergangenheit blockiert nichts.
 - **Schritt 2 von 2 – „Datei ist bei der Bank eingereicht":** Mit **„XML
   herunterladen"** holen Sie die Datei und laden sie im Online-Banking hoch,
@@ -3162,6 +3163,22 @@ Freigabe und Einreichung sind zwei Schritte beim gewählten Termin:
 
 > **Vor dem ersten echten Einzug** die Datei mit dem Prüftool Ihrer Hausbank
 > gegentesten. Das genaue Format weicht je nach Institut leicht ab.
+
+**Konten außerhalb des EWR:** Für eine Lastschrift von einem Konto in einem
+SEPA-Land außerhalb des Europäischen Wirtschaftsraums (etwa Schweiz oder
+Vereinigtes Königreich; maßgeblich ist das Länderkürzel der IBAN) verlangen die
+Banken die **BIC** und die vollständige **Anschrift** des Zahlers. Die App
+fragt die BIC deshalb beim Speichern des Mandats ab (auch im Self-Service und
+beim Mitgliederimport) und schreibt die Anschrift in die Datei – Straße mit
+Hausnummer, PLZ und Ort sowie das Land. Das Mandat kennt keine eigene Anschrift
+des Kontoinhabers: in die Datei kommt die Anschrift aus der **Mitglieder-Akte**,
+auch wenn das Konto jemand anderem gehört. Fehlt die BIC oder ein Teil der
+Anschrift (auch das Land), meldet die Vorschau des Termins einen Störfall mit
+*Handlungsbedarf*, ein freigegebener Lauf ebenso. Wie alle Störfälle blockiert
+er nichts – die Lastschrift steht trotzdem in der Datei, die Bank weist sie
+aber voraussichtlich zurück. Eine nachgetragene Anschrift steht beim nächsten
+Herunterladen in der Datei; eine nachgetragene BIC erst, wenn Sie den Lauf
+verwerfen und neu freigeben. Für Konten im EWR ändert sich nichts.
 
 Solange die Datei **nicht eingereicht** ist, lässt sich der Lauf noch ändern:
 

@@ -68,6 +68,15 @@ sonst `CHANGELOG.en.md`. Für deutschsprachige Konten (`de`, `de_DE`) erzeugt
   eine Infozeile nennt dazu Mehrwertsteuer je Satz und IBAN des
   Rechnungsstellers. Fotos, Scans und PDFs ohne Textebene öffnen den Dialog
   wie bisher leer. Gebucht wird nie automatisch (Kapitel 4.3 des Handbuchs).
+- **Lastschrift von Konten außerhalb des EWR (#407):** Für ein Konto in einem
+  SEPA-Land außerhalb des EWR (etwa Schweiz oder Vereinigtes Königreich)
+  verlangt das Mandat jetzt die BIC – beim Anlegen und Ändern, im
+  Self-Service und schon in der Vorschau des Mitgliederimports. Die
+  Einzugsdatei trägt für solche Konten die Anschrift des Zahlers aus der
+  Mitglieder-Akte (Straße, PLZ und Ort, Land). Fehlen BIC oder ein Teil der
+  Anschrift, meldet der Einzug einen Störfall mit Handlungsbedarf, in der
+  Vorschau des Termins und im freigegebenen Lauf. Für Konten im EWR bleibt
+  die Datei unverändert (Kapitel 13.5 des Handbuchs).
 
 ## [0.59.0] – 2026-12-08
 
