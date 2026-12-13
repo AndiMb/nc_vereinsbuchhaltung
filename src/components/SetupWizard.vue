@@ -21,7 +21,7 @@
 					<strong>{{ t('Ich habe Daten aus „zero Buchhaltung"') }}</strong>
 					<span>{{ t('Kontenrahmen und bisherige Buchungen per .xbuc-Datei übernehmen.') }}</span>
 				</button>
-				<button class="vbh-wizard-choice" @click="openTemplates">
+				<button ref="freshStart" class="vbh-wizard-choice" @click="openTemplates">
 					<NcIconSvgWrapper :path="mdiPlusBoxOutline" :size="28" />
 					<strong>{{ t('Ich fange neu an') }}</strong>
 					<span>{{ t('Kontenrahmen passend zur Vereinsart wählen und direkt loslegen.') }}</span>
@@ -80,26 +80,27 @@
 					</label>
 				</fieldset>
 
-				<div v-if="selectedTemplate" class="vbh-wizard-preview" aria-live="polite">
-					<template v-if="selectedTemplate.accounts.length">
-						<p id="vbh-wizard-preview-title" class="vbh-wizard-preview__title">
-							{{ t('Zusätzlich zum Standard-Kontenrahmen:') }}
-						</p>
-						<ul class="vbh-wizard-preview__list" data-testid="vbh-chart-template-accounts" aria-labelledby="vbh-wizard-preview-title">
-							<li v-for="account in selectedTemplate.accounts" :key="account.number">
-								<span class="vbh-wizard-preview__number">{{ account.number }}</span>
-								{{ account.name }}
-							</li>
-						</ul>
-					</template>
-					<p v-else class="vbh-wizard-preview__title">
-						{{ t('Nur der Standard-Kontenrahmen, ohne zusätzliche Konten.') }}
+				<!-- Angesagt wird nur die Überschrift mit der Anzahl, nicht bei jeder
+					Pfeiltaste die ganze Kontenliste. -->
+				<div v-if="selectedTemplate" class="vbh-wizard-preview">
+					<p id="vbh-wizard-preview-title" class="vbh-wizard-preview__title" aria-live="polite">
+						{{ previewTitle }}
 					</p>
+					<ul
+						v-if="selectedTemplate.accounts.length"
+						class="vbh-wizard-preview__list"
+						data-testid="vbh-chart-template-accounts"
+						aria-labelledby="vbh-wizard-preview-title">
+						<li v-for="account in selectedTemplate.accounts" :key="account.number">
+							<span class="vbh-wizard-preview__number">{{ account.number }}</span>
+							{{ account.name }}
+						</li>
+					</ul>
 				</div>
 			</template>
 
 			<div class="vbh-wizard-actions">
-				<NcButton variant="tertiary" @click="step = 'start'">
+				<NcButton variant="tertiary" @click="backToStart">
 					{{ t('Zurück') }}
 				</NcButton>
 				<NcButton
@@ -153,6 +154,14 @@ export default {
 		selectedTemplate() {
 			return this.templates.find((tpl) => tpl.key === this.selectedKey) || null
 		},
+
+		previewTitle() {
+			const count = this.selectedTemplate?.accounts.length || 0
+			// Die kleinste Vorlage fügt 11 Konten hinzu – eine Einzahl gibt es nicht.
+			return count > 0
+				? this.t('Zusätzlich zum Standard-Kontenrahmen: {n} Konten', { n: count })
+				: this.t('Nur der Standard-Kontenrahmen, ohne zusätzliche Konten.')
+		},
 	},
 
 	methods: {
@@ -177,6 +186,13 @@ export default {
 			} finally {
 				this.templatesLoading = false
 			}
+		},
+
+		// Zurück zum Start: der Fokus kehrt auf „Ich fange neu an" zurück, wie er
+		// beim Weg nach vorn auf die Überschrift der Vorlagen springt.
+		backToStart() {
+			this.step = 'start'
+			this.$nextTick(() => this.$refs.freshStart?.focus())
 		},
 
 		confirmTemplate() {

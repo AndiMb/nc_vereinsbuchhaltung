@@ -20,6 +20,8 @@ use OCA\Vereinsbuchhaltung\Service\IbanValidator;
 use OCA\Vereinsbuchhaltung\Service\Sepa\SepaImportSettingsService;
 use OCA\Vereinsbuchhaltung\Service\SepaDebtorAccountService;
 use OCA\Vereinsbuchhaltung\Service\Statement\RowNormalizer;
+use OCP\DB\Exception as DbException;
+use OCP\IDBConnection;
 use OCP\IL10N;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
@@ -35,6 +37,9 @@ class AccountSeedTemplateTest extends TestCase {
 	private AuditService&MockObject $audit;
 	/** @var list<Account> */
 	private array $inserted = [];
+	/** Das wievielte insert() scheitert (0 = keins). */
+	private int $failAt = 0;
+	private ?\Throwable $failure = null;
 
 	protected function setUp(): void {
 		$this->mapper = $this->createMock(AccountMapper::class);
@@ -42,6 +47,9 @@ class AccountSeedTemplateTest extends TestCase {
 		$this->inserted = [];
 		$this->mapper->method('findByNumber')->willReturn(null);
 		$this->mapper->method('insert')->willReturnCallback(function (Account $account): Account {
+			if ($this->failAt > 0 && count($this->inserted) + 1 === $this->failAt && $this->failure !== null) {
+				throw $this->failure;
+			}
 			$account->setId(count($this->inserted) + 1);
 			$this->inserted[] = $account;
 			return $account;
@@ -49,11 +57,13 @@ class AccountSeedTemplateTest extends TestCase {
 		$this->mapper->method('findAll')->willReturnCallback(fn (): array => $this->inserted);
 	}
 
-	private function service(): AccountService {
+	private function service(?TransactionRunner $runner = null): AccountService {
 		$l10n = $this->createMock(IL10N::class);
 		$l10n->method('t')->willReturnCallback(static fn (string $text, $params = []) => vsprintf($text, (array)$params));
-		$runner = $this->createMock(TransactionRunner::class);
-		$runner->method('run')->willReturnCallback(static fn (callable $work) => $work());
+		if ($runner === null) {
+			$runner = $this->createMock(TransactionRunner::class);
+			$runner->method('run')->willReturnCallback(static fn (callable $work) => $work());
+		}
 
 		return new AccountService(
 			$this->mapper,
@@ -154,5 +164,41 @@ class AccountSeedTemplateTest extends TestCase {
 		$this->audit->expects($this->never())->method('log');
 
 		$this->assertSame([], $this->service()->seedDefaults(self::BOOK, 'choir'));
+	}
+
+	/**
+	 * Alles oder nichts: scheitert ein späteres Konto, rollt die eine äußere
+	 * Transaktion auch die schon angelegten zurück. create() läuft verschachtelt
+	 * im selben TransactionRunner und öffnet keine eigene Transaktion.
+	 */
+	public function testScheitertEinSpaeteresKontoBleibtNichtsStehen(): void {
+		$db = $this->createMock(IDBConnection::class);
+		$db->expects($this->once())->method('beginTransaction');
+		$db->expects($this->never())->method('commit');
+		$db->expects($this->once())->method('rollBack');
+		$this->mapper->method('countForUser')->willReturn(0);
+		$failure = $this->createMock(DbException::class);
+		$failure->method('getReason')->willReturn(DbException::REASON_CONNECTION_LOST);
+		$this->failure = $failure;
+		$this->failAt = 20;
+		$this->audit->expects($this->never())->method('log');
+
+		$this->expectException(DbException::class);
+		$this->service(new TransactionRunner($db))->seedDefaults(self::BOOK, 'sports');
+	}
+
+	public function testErfolgreichesAnlegenIstEineTransaktionSamtProtokoll(): void {
+		$db = $this->createMock(IDBConnection::class);
+		$db->expects($this->once())->method('beginTransaction');
+		$db->expects($this->once())->method('commit');
+		$db->expects($this->never())->method('rollBack');
+		$this->mapper->method('countForUser')->willReturn(0);
+		$runner = new TransactionRunner($db);
+		$this->audit->expects($this->once())->method('log')
+			->willReturnCallback(function () use ($runner): void {
+				$this->assertTrue($runner->isActive(), 'Protokolleintrag innerhalb der Transaktion');
+			});
+
+		$this->assertCount(31, $this->service($runner)->seedDefaults(self::BOOK, 'sports'));
 	}
 }

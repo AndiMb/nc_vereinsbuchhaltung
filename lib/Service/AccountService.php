@@ -518,29 +518,34 @@ class AccountService {
 			return $this->mapper->findAll($userId);
 		}
 		$accounts = ChartTemplates::accounts($template);
-		foreach ($accounts as $def) {
-			$this->create(
-				$userId,
-				$def['number'],
-				$def['name'],
-				$def['type'],
-				$def['category'],
-				$def['isBank'] ?? false,
-				null,
-				$def['sphere'] ?? null,
-				audit: false,
-			);
-		}
-		if ($template === ChartTemplates::STANDARD) {
-			$this->audit->log('Standard-Kontenrahmen angelegt', 'account', null, [
-				'konten' => count($accounts),
-			]);
-		} else {
-			$this->audit->log('Kontenrahmen aus Vorlage angelegt', 'account', null, [
-				'konten' => count($accounts),
-				'vorlage' => $template,
-			]);
-		}
+		// Alles oder nichts: ein halber Kontenrahmen ließe sich nicht mehr aus
+		// einer Vorlage anlegen (es gibt ja schon Konten). create() läuft im
+		// selben TransactionRunner verschachtelt mit, ohne eigene Transaktion.
+		$this->transaction->run(function () use ($userId, $template, $accounts): void {
+			foreach ($accounts as $def) {
+				$this->create(
+					$userId,
+					$def['number'],
+					$def['name'],
+					$def['type'],
+					$def['category'],
+					$def['isBank'] ?? false,
+					null,
+					$def['sphere'] ?? null,
+					audit: false,
+				);
+			}
+			if ($template === ChartTemplates::STANDARD) {
+				$this->audit->log('Standard-Kontenrahmen angelegt', 'account', null, [
+					'konten' => count($accounts),
+				]);
+			} else {
+				$this->audit->log('Kontenrahmen aus Vorlage angelegt', 'account', null, [
+					'konten' => count($accounts),
+					'vorlage' => $template,
+				]);
+			}
+		});
 		return $this->mapper->findAll($userId);
 	}
 

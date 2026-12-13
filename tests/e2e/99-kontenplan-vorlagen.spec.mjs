@@ -49,6 +49,15 @@ test.describe('Kontenrahmen-Vorlagen im Setup-Assistenten', () => {
 		await expect(preview).toContainText('Übungsleiter / Trainer')
 		await expect(preview).toContainText('4410')
 		await expect(preview).not.toContainText('Chorleitung')
+		await expect(page.locator('#vbh-wizard-preview-title')).toHaveText(`Zusätzlich zum Standard-Kontenrahmen: ${SPORTS.length} Konten`)
+		await expect(page.locator('#vbh-wizard-preview-title')).toHaveAttribute('aria-live', 'polite')
+		await expect(preview).not.toHaveAttribute('aria-live', /.+/)
+
+		// „Zurück" bringt den Fokus auf „Ich fange neu an"; die Wahl bleibt erhalten.
+		await page.getByRole('button', { name: 'Zurück' }).click()
+		await expect(page.getByRole('button', { name: 'Ich fange neu an' })).toBeFocused()
+		await page.getByRole('button', { name: 'Ich fange neu an' }).click()
+		await expect(page.getByRole('radio', { name: /^Sportverein/ })).toBeChecked()
 
 		await page.getByTestId('vbh-chart-template-confirm').click()
 		await expect(page.getByText('Willkommen bei der Vereinsbuchhaltung!')).toBeHidden()

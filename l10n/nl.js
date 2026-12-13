@@ -5322,7 +5322,6 @@ OC.L10N.register("vereinsbuchhaltung", {
 	"Vorlagen werden geladen …": "Sjablonen worden geladen …",
 	"Die Vorlagen konnten nicht geladen werden. Sie können trotzdem mit dem Standard-Kontenrahmen starten.": "De sjablonen konden niet worden geladen. U kunt toch met het standaardrekeningschema beginnen.",
 	"Kontenrahmen-Vorlage": "Sjabloon voor het rekeningschema",
-	"Zusätzlich zum Standard-Kontenrahmen:": "Naast het standaardrekeningschema:",
 	"Nur der Standard-Kontenrahmen, ohne zusätzliche Konten.": "Alleen het standaardrekeningschema, zonder extra rekeningen.",
 	"Unbekannte Kontenrahmen-Vorlage: %s": "Onbekend sjabloon voor het rekeningschema: %s",
 	"Allgemein (schlank)": "Algemeen (beknopt)",
@@ -5333,5 +5332,7 @@ OC.L10N.register("vereinsbuchhaltung", {
 	"Zusätzlich Konten für Konzerte, Dirigent, Ausbildung, Instrumente, Noten und Bewirtung.": "Extra rekeningen voor concerten, dirigent, opleiding, instrumenten, bladmuziek en horeca.",
 	"Sportverein": "Sportvereniging",
 	"Zusätzlich Konten für Abteilungen, Übungsleiter, Sportstätten, Wettkämpfe und Sponsoring.": "Extra rekeningen voor afdelingen, trainers, sportaccommodaties, wedstrijden en sponsoring.",
-	"Kontenrahmen aus Vorlage angelegt": "Rekeningschema aangemaakt vanuit sjabloon"
+	"Kontenrahmen aus Vorlage angelegt": "Rekeningschema aangemaakt vanuit sjabloon",
+	"Zusätzlich zum Standard-Kontenrahmen: {n} Konten": "Naast het standaardrekeningschema: {n} rekeningen",
+	"Ungültige Kontenrahmen-Vorlage.": "Ongeldig sjabloon voor het rekeningschema."
 }, "nplurals=2; plural=(n != 1);");

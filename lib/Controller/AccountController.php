@@ -140,11 +140,16 @@ class AccountController extends Controller {
 	/**
 	 * Kontenrahmen anlegen, solange der Verein noch keine Konten hat.
 	 *
-	 * @param string|null $template Kontenrahmen-Vorlage (Issue #4, siehe
-	 *                              ChartTemplates::KEYS); nicht mitgesendet oder leer = Standard
+	 * @param mixed $template Kontenrahmen-Vorlage (Issue #4, siehe
+	 *                        ChartTemplates::KEYS); nicht mitgesendet oder leer = Standard.
+	 *                        Bewusst ohne Typ: aus dem JSON-Body kann auch eine Liste
+	 *                        oder Zahl kommen – das soll 400 sein, kein TypeError (500).
 	 */
 	#[NoAdminRequired]
-	public function seedDefaults(?string $template = null): DataResponse {
+	public function seedDefaults(mixed $template = null): DataResponse {
+		if ($template !== null && !is_string($template)) {
+			return new DataResponse(['message' => $this->l10n->t('Ungültige Kontenrahmen-Vorlage.')], Http::STATUS_BAD_REQUEST);
+		}
 		try {
 			return new DataResponse($this->service->seedDefaults(
 				$this->userId(),

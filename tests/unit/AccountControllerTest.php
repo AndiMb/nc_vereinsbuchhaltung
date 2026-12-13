@@ -23,12 +23,14 @@ class AccountControllerTest extends TestCase {
 
 	private function controller(): AccountController {
 		$this->service = $this->createMock(AccountService::class);
+		$l10n = $this->createMock(IL10N::class);
+		$l10n->method('t')->willReturnCallback(static fn (string $text, $params = []) => vsprintf($text, (array)$params));
 		return new AccountController(
 			$this->createMock(IRequest::class),
 			$this->service,
 			$this->createMock(OpeningBalanceService::class),
 			$this->createMock(AuditService::class),
-			$this->createMock(IL10N::class),
+			$l10n,
 		);
 	}
 
@@ -101,6 +103,27 @@ class AccountControllerTest extends TestCase {
 
 		$this->assertSame(Http::STATUS_BAD_REQUEST, $response->getStatus());
 		$this->assertSame(['message' => 'Unbekannte Kontenrahmen-Vorlage: verein'], $response->getData());
+	}
+
+	/** @return array<string, array{mixed}> */
+	public static function keineZeichenkette(): array {
+		return ['Liste' => [['sports']], 'Zahl' => [4], 'Wahrheitswert' => [true], 'Objekt' => [['key' => 'sports']]];
+	}
+
+	/**
+	 * Aus dem JSON-Body kann jeder Typ kommen; eine Vorlage ist nur eine
+	 * Zeichenkette. Alles andere ist 400 statt eines TypeError (500).
+	 *
+	 * @dataProvider keineZeichenkette
+	 */
+	public function testVorlageOhneZeichenketteIst400(mixed $template): void {
+		$controller = $this->controller();
+		$this->service->expects($this->never())->method('seedDefaults');
+
+		$response = $controller->seedDefaults($template);
+
+		$this->assertSame(Http::STATUS_BAD_REQUEST, $response->getStatus());
+		$this->assertSame(['message' => 'Ungültige Kontenrahmen-Vorlage.'], $response->getData());
 	}
 
 	public function testVorlagenlisteKommtVomDienst(): void {

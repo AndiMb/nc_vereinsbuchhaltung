@@ -5323,7 +5323,6 @@
         "Vorlagen werden geladen …": "Loading templates …",
         "Die Vorlagen konnten nicht geladen werden. Sie können trotzdem mit dem Standard-Kontenrahmen starten.": "The templates could not be loaded. You can still start with the standard chart of accounts.",
         "Kontenrahmen-Vorlage": "Chart of accounts template",
-        "Zusätzlich zum Standard-Kontenrahmen:": "In addition to the standard chart of accounts:",
         "Nur der Standard-Kontenrahmen, ohne zusätzliche Konten.": "Just the standard chart of accounts, without additional accounts.",
         "Unbekannte Kontenrahmen-Vorlage: %s": "Unknown chart of accounts template: %s",
         "Allgemein (schlank)": "General (lean)",
@@ -5334,7 +5333,9 @@
         "Zusätzlich Konten für Konzerte, Dirigent, Ausbildung, Instrumente, Noten und Bewirtung.": "Additional accounts for concerts, conductor, training, instruments, sheet music and catering.",
         "Sportverein": "Sports club",
         "Zusätzlich Konten für Abteilungen, Übungsleiter, Sportstätten, Wettkämpfe und Sponsoring.": "Additional accounts for divisions, coaches, sports facilities, competitions and sponsoring.",
-        "Kontenrahmen aus Vorlage angelegt": "Chart of accounts created from template"
+        "Kontenrahmen aus Vorlage angelegt": "Chart of accounts created from template",
+        "Zusätzlich zum Standard-Kontenrahmen: {n} Konten": "In addition to the standard chart of accounts: {n} accounts",
+        "Ungültige Kontenrahmen-Vorlage.": "Invalid chart of accounts template."
     },
     "pluralForm": "nplurals=2; plural=(n != 1);"
 }
