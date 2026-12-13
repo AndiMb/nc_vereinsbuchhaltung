@@ -67,8 +67,8 @@ class DemoDataService {
 		/**
 		 * Ein Konto des Standard-Kontenrahmens.
 		 *
-		 * Die Beispieldaten setzen voraus, dass AccountService::DEFAULTS genau
-		 * diese Nummern enthält. Fällt dort eine weg, soll das hier mit einer
+		 * Die Beispieldaten setzen voraus, dass der Standardrahmen
+		 * (ChartTemplates, Vorlage „standard") genau diese Nummern enthält. Fällt dort eine weg, soll das hier mit einer
 		 * verständlichen Meldung auffallen statt mit einem Zugriff auf null
 		 * mitten im Anlegen der Buchungen – dann stünde der Verein mit halb
 		 * angelegten Beispieldaten da.

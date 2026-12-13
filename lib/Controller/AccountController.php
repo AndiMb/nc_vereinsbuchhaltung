@@ -8,6 +8,7 @@ use OCA\Vereinsbuchhaltung\AppInfo\Application;
 use OCA\Vereinsbuchhaltung\Exception\UserFacingException;
 use OCA\Vereinsbuchhaltung\Service\AccountService;
 use OCA\Vereinsbuchhaltung\Service\AuditService;
+use OCA\Vereinsbuchhaltung\Service\ChartTemplates;
 use OCA\Vereinsbuchhaltung\Service\OpeningBalanceService;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Db\DoesNotExistException;
@@ -136,9 +137,33 @@ class AccountController extends Controller {
 		}
 	}
 
+	/**
+	 * Kontenrahmen anlegen, solange der Verein noch keine Konten hat.
+	 *
+	 * @param mixed $template Kontenrahmen-Vorlage (Issue #4, siehe
+	 *                        ChartTemplates::KEYS); nicht mitgesendet oder leer = Standard.
+	 *                        Bewusst ohne Typ: aus dem JSON-Body kann auch eine Liste
+	 *                        oder Zahl kommen – das soll 400 sein, kein TypeError (500).
+	 */
 	#[NoAdminRequired]
-	public function seedDefaults(): DataResponse {
-		return new DataResponse($this->service->seedDefaults($this->userId()));
+	public function seedDefaults(mixed $template = null): DataResponse {
+		if ($template !== null && !is_string($template)) {
+			return new DataResponse(['message' => $this->l10n->t('Ungültige Kontenrahmen-Vorlage.')], Http::STATUS_BAD_REQUEST);
+		}
+		try {
+			return new DataResponse($this->service->seedDefaults(
+				$this->userId(),
+				$template !== null && $template !== '' ? $template : ChartTemplates::STANDARD,
+			));
+		} catch (\InvalidArgumentException $e) {
+			return new DataResponse(['message' => $e->getMessage()], Http::STATUS_BAD_REQUEST);
+		}
+	}
+
+	/** Die Kontenrahmen-Vorlagen für die Auswahl im Start-Assistenten (Issue #4). */
+	#[NoAdminRequired]
+	public function chartTemplates(): DataResponse {
+		return new DataResponse($this->service->chartTemplates());
 	}
 
 	/**

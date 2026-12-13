@@ -61,7 +61,9 @@ export default {
 	createAccount: (data) => axios.post(url('/accounts'), data),
 	updateAccount: (id, data) => axios.put(url(`/accounts/${id}`), data),
 	deleteAccount: (id) => axios.delete(url(`/accounts/${id}`)),
-	seedAccounts: () => axios.post(url('/accounts/seed')),
+	// Ohne Vorlage der Standard-Kontenrahmen (Issue #4: Vorlagen je Vereinsart)
+	seedAccounts: (template) => axios.post(url('/accounts/seed'), template ? { template } : {}),
+	chartTemplates: () => axios.get(url('/chart-templates')),
 	setOpening: (id, amount, date) => axios.post(url(`/accounts/${id}/opening`), { amount, date }),
 	accountJournal: (id, includeChildren, period) => axios.get(url(`/accounts/${id}/journal`), { params: { includeChildren: includeChildren ? 1 : 0, period: period || undefined } }),
 

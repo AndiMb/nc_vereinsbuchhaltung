@@ -24,33 +24,6 @@ use OCP\IL10N;
 class AccountService {
 
 	/**
-	 * Schlanker Standard-Kontenrahmen für Vereine (doppelte Buchführung).
-	 * Bewusst kompakt – frei erweiterbar.
-	 *
-	 * @var array<int, array{number:string, name:string, type:string, category:string, isBank?:bool}>
-	 */
-	private const DEFAULTS = [
-		// Bestandskonten
-		['number' => '1200', 'name' => 'Bankkonto', 'type' => 'asset', 'category' => 'Geldkonten', 'isBank' => true],
-		['number' => '1000', 'name' => 'Kasse', 'type' => 'asset', 'category' => 'Geldkonten', 'isBank' => true],
-		['number' => '0800', 'name' => 'Vereinsvermögen', 'type' => 'equity', 'category' => 'Eigenkapital'],
-		// Erträge – Vorbelegung „ideell", da der schlanke Standardrahmen keine
-		// wirtschaftliche Tätigkeit vorsieht; bei Bedarf im Konto-Dialog anpassen.
-		['number' => '4000', 'name' => 'Mitgliedsbeiträge', 'type' => 'income', 'category' => 'Einnahmen', 'sphere' => 'ideell'],
-		['number' => '4100', 'name' => 'Spenden', 'type' => 'income', 'category' => 'Einnahmen', 'sphere' => 'ideell'],
-		['number' => '4200', 'name' => 'Zuschüsse / Fördermittel', 'type' => 'income', 'category' => 'Einnahmen', 'sphere' => 'ideell'],
-		['number' => '4300', 'name' => 'Veranstaltungseinnahmen', 'type' => 'income', 'category' => 'Einnahmen', 'sphere' => 'zweckbetrieb'],
-		['number' => '4900', 'name' => 'Sonstige Einnahmen', 'type' => 'income', 'category' => 'Einnahmen'],
-		// Aufwendungen
-		['number' => '5000', 'name' => 'Raum- / Mietkosten', 'type' => 'expense', 'category' => 'Ausgaben', 'sphere' => 'ideell'],
-		['number' => '5100', 'name' => 'Versicherungen / Beiträge', 'type' => 'expense', 'category' => 'Ausgaben', 'sphere' => 'ideell'],
-		['number' => '5200', 'name' => 'Veranstaltungskosten', 'type' => 'expense', 'category' => 'Ausgaben', 'sphere' => 'zweckbetrieb'],
-		['number' => '5300', 'name' => 'Büro- / Verwaltungskosten', 'type' => 'expense', 'category' => 'Ausgaben', 'sphere' => 'ideell'],
-		['number' => '5400', 'name' => 'Bankgebühren', 'type' => 'expense', 'category' => 'Ausgaben', 'sphere' => 'ideell'],
-		['number' => '5900', 'name' => 'Sonstige Ausgaben', 'type' => 'expense', 'category' => 'Ausgaben'],
-	];
-
-	/**
 	 * Konto-Felder, die in die Zahlen einer Auswertung eingehen – und damit den
 	 * Bericht eines abgeschlossenen Geschäftsjahres nachträglich verändern
 	 * würden. Siehe {@see AccountEvaluationLock}.
@@ -530,31 +503,59 @@ class AccountService {
 	}
 
 	/**
-	 * Legt den Standard-Kontenrahmen an (nur wenn noch keine Konten existieren).
+	 * Legt den Kontenrahmen aus einer Vorlage an (nur wenn noch keine Konten
+	 * existieren) – ohne Angabe den schlanken Standardrahmen. Siehe
+	 * {@see ChartTemplates}.
 	 *
 	 * @return Account[] alle Konten nach dem Seeding
+	 * @throws \InvalidArgumentException bei einer unbekannten Vorlage (dann wird nichts angelegt)
 	 */
-	public function seedDefaults(string $userId): array {
+	public function seedDefaults(string $userId, string $template = ChartTemplates::STANDARD): array {
+		if (!ChartTemplates::exists($template)) {
+			throw new \InvalidArgumentException($this->l10n->t('Unbekannte Kontenrahmen-Vorlage: %s', [$template]));
+		}
 		if ($this->mapper->countForUser($userId) > 0) {
 			return $this->mapper->findAll($userId);
 		}
-		foreach (self::DEFAULTS as $def) {
-			$this->create(
-				$userId,
-				$def['number'],
-				$def['name'],
-				$def['type'],
-				$def['category'],
-				$def['isBank'] ?? false,
-				null,
-				$def['sphere'] ?? null,
-				audit: false,
-			);
-		}
-		$this->audit->log('Standard-Kontenrahmen angelegt', 'account', null, [
-			'konten' => count(self::DEFAULTS),
-		]);
+		$accounts = ChartTemplates::accounts($template);
+		// Alles oder nichts: ein halber Kontenrahmen ließe sich nicht mehr aus
+		// einer Vorlage anlegen (es gibt ja schon Konten). create() läuft im
+		// selben TransactionRunner verschachtelt mit, ohne eigene Transaktion.
+		$this->transaction->run(function () use ($userId, $template, $accounts): void {
+			foreach ($accounts as $def) {
+				$this->create(
+					$userId,
+					$def['number'],
+					$def['name'],
+					$def['type'],
+					$def['category'],
+					$def['isBank'] ?? false,
+					null,
+					$def['sphere'] ?? null,
+					audit: false,
+				);
+			}
+			if ($template === ChartTemplates::STANDARD) {
+				$this->audit->log('Standard-Kontenrahmen angelegt', 'account', null, [
+					'konten' => count($accounts),
+				]);
+			} else {
+				$this->audit->log('Kontenrahmen aus Vorlage angelegt', 'account', null, [
+					'konten' => count($accounts),
+					'vorlage' => $template,
+				]);
+			}
+		});
 		return $this->mapper->findAll($userId);
+	}
+
+	/**
+	 * Die Kontenrahmen-Vorlagen für die Auswahl im Start-Assistenten.
+	 *
+	 * @return list<array{key:string, label:string, description:string, accounts:list<array{number:string, name:string, type:string, sphere:string}>}>
+	 */
+	public function chartTemplates(): array {
+		return ChartTemplates::describe($this->l10n);
 	}
 
 	/**

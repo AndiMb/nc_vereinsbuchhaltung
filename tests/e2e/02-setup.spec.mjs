@@ -13,6 +13,8 @@ test.describe('Setup-Assistent', () => {
 		await openApp(page, USERS.verwalter)
 		await expect(page.getByText('Willkommen bei der Vereinsbuchhaltung!')).toBeVisible()
 		await page.getByRole('button', { name: 'Ich fange neu an' }).click()
+		// Vorlage wählen (Issue #4): der Standard ist vorgewählt, siehe 99-kontenplan-vorlagen.
+		await page.getByTestId('vbh-chart-template-confirm').click()
 
 		// Der Assistent schließt sich, der Kontenrahmen ist da.
 		await expect(page.getByText('Willkommen bei der Vereinsbuchhaltung!')).toBeHidden()

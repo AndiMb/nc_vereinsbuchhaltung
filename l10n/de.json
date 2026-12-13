@@ -119,7 +119,9 @@
         "%s bittet Sie, Ihr SEPA-Lastschriftmandat selbst einzurichten. Das geht in wenigen Minuten in Ihrem Nextcloud-Konto.": "%s bittet dich, dein SEPA-Lastschriftmandat selbst einzurichten. Das geht in wenigen Minuten in deinem Nextcloud-Konto.",
         "Legen Sie ein Passwort für Ihr Nextcloud-Konto „%s\" fest. Der Link ist 7 Tage gültig.": "Lege ein Passwort für dein Nextcloud-Konto „%s\" fest. Der Link ist 7 Tage gültig.",
         "Damit Ihr Mitgliedsbeitrag und andere Beträge bequem per Lastschrift eingezogen werden können, hinterlegen Sie bitte unter „Mein Bereich\" Ihre IBAN und erteilen Sie das SEPA-Lastschriftmandat.": "Damit dein Mitgliedsbeitrag und andere Beträge bequem per Lastschrift eingezogen werden können, hinterlege bitte unter „Mein Bereich\" deine IBAN und erteile das SEPA-Lastschriftmandat.",
-        "Dort können Sie auch wählen, wie oft der Beitrag eingezogen wird.": "Dort kannst du auch wählen, wie oft der Beitrag eingezogen wird."
+        "Dort können Sie auch wählen, wie oft der Beitrag eingezogen wird.": "Dort kannst du auch wählen, wie oft der Beitrag eingezogen wird.",
+        "Welcher Kontenrahmen passt zu Ihrem Verein?": "Welcher Kontenrahmen passt zu deinem Verein?",
+        "Die Vorlagen konnten nicht geladen werden. Sie können trotzdem mit dem Standard-Kontenrahmen starten.": "Die Vorlagen konnten nicht geladen werden. Du kannst trotzdem mit dem Standard-Kontenrahmen starten."
     },
     "pluralForm": "nplurals=2; plural=(n != 1);"
 }

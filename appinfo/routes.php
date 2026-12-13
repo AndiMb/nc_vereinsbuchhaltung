@@ -14,6 +14,8 @@ return [
 		['name' => 'account#update', 'url' => '/api/accounts/{id}', 'verb' => 'PUT'],
 		['name' => 'account#destroy', 'url' => '/api/accounts/{id}', 'verb' => 'DELETE'],
 		['name' => 'account#seedDefaults', 'url' => '/api/accounts/seed', 'verb' => 'POST'],
+		// Bewusst nicht unter /api/accounts/…: dort finge GET /api/accounts/{id} die Anfrage ab.
+		['name' => 'account#chartTemplates', 'url' => '/api/chart-templates', 'verb' => 'GET'],
 		['name' => 'account#setOpening', 'url' => '/api/accounts/{id}/opening', 'verb' => 'POST'],
 		['name' => 'account#bulkSphere', 'url' => '/api/accounts/sphere-bulk', 'verb' => 'POST'],
 		// Kontoabstimmung (#159): POST wegen des Datei-Uploads, liest nur.
