@@ -116,6 +116,36 @@ class JournalControllerProposalTest extends TestCase {
 		$this->assertSame(['message' => 'Ungültige Vorschlagskennung.'], $response->getData());
 	}
 
+	public function testAnlegenReichtStandDurch(): void {
+		$this->journalService->expects($this->once())->method('createBookingLines')
+			->with('__verein__', '2026-03-01', 'Beiträge', null, $this->anything(), null, true, 9, '2027-01-01T10:00:00+00:00')
+			->willReturn(new Journal());
+
+		$response = $this->controller()->create('2026-03-01', 'Beiträge', 1200, 4000, 1240.0, null, [], 9, '2027-01-01T10:00:00+00:00');
+
+		$this->assertSame(201, $response->getStatus());
+	}
+
+	/** @return array<string, array{mixed, mixed}> */
+	public static function ungueltigeStaende(): array {
+		return [
+			'Stand ohne Vorschlag' => [null, '2027-01-01T10:00:00+00:00'],
+			'Zahl' => [9, 1767225600],
+			'Liste' => [9, ['2027-01-01T10:00:00+00:00']],
+			'bool' => [9, true],
+		];
+	}
+
+	#[DataProvider('ungueltigeStaende')]
+	public function testUngueltigerStandGibt400(mixed $proposalId, mixed $proposalVersion): void {
+		$this->journalService->expects($this->never())->method('createBookingLines');
+
+		$response = $this->controller()->create('2026-03-01', 'Beiträge', 1200, 4000, 1240.0, null, [], $proposalId, $proposalVersion);
+
+		$this->assertSame(400, $response->getStatus());
+		$this->assertSame(['message' => 'Ungültiger Stand eines Vorschlags.'], $response->getData());
+	}
+
 	public function testVorschlagskonfliktGibt409(): void {
 		$this->journalService->method('createBookingLines')->willThrowException(new ConflictException('geändert'));
 		$response = $this->create(9);

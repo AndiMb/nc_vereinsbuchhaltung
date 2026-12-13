@@ -102,6 +102,8 @@ class JournalService {
 	 * @param bool $audit Einzeleintrag im Änderungsprotokoll
 	 * @param int|null $proposalId Buchungsvorschlag (#321), den diese Buchung
 	 *                             erfüllt; er wird in derselben Transaktion als gebucht markiert
+	 * @param string|null $proposalVersion Stand des Vorschlags, den der Buchhalter vor sich
+	 *                                     hatte; null = ohne Prüfung ({@see ProposalService::markBooked()})
 	 * @throws \InvalidArgumentException wenn die Zeilen nicht ausgeglichen sind
 	 * @throws ConflictException wenn der Vorschlag nicht mehr offen ist
 	 */
@@ -114,13 +116,14 @@ class JournalService {
 		?int $entryNo = null,
 		bool $audit = true,
 		?int $proposalId = null,
+		?string $proposalVersion = null,
 	): Journal {
 		$this->assertLines($lines);
 		if ($proposalId !== null && $this->proposals === null) {
 			throw new \LogicException('JournalService ohne ProposalService kann keine Vorschläge markieren.');
 		}
 		$insert = fn (): Journal => $this->transaction->run(
-			fn (): Journal => $this->insertBooking($userId, $date, $description, $docRef, $lines, $entryNo, $audit, $proposalId),
+			fn (): Journal => $this->insertBooking($userId, $date, $description, $docRef, $lines, $entryNo, $audit, $proposalId, $proposalVersion),
 		);
 
 		// Nummer vorgegeben (Import vergibt sie selbst) oder wir stecken schon in
@@ -144,6 +147,7 @@ class JournalService {
 		?int $entryNo,
 		bool $audit,
 		?int $proposalId = null,
+		?string $proposalVersion = null,
 	): Journal {
 		$this->periods->assertOpen($userId, $date);
 
@@ -169,7 +173,7 @@ class JournalService {
 			if ($this->proposals === null) {
 				throw new \LogicException('JournalService ohne ProposalService kann keine Vorschläge markieren.');
 			}
-			$this->proposals->markBooked($userId, [$proposalId], $journal->getId(), null);
+			$this->proposals->markBooked($userId, [$proposalId], $journal->getId(), null, $proposalVersion === null ? null : [$proposalId => $proposalVersion]);
 		}
 
 		if ($audit) {

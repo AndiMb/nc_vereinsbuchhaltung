@@ -171,11 +171,16 @@ class ProposalService {
 	 * @param list<int> $proposalIds
 	 * @param BankTransaction|null $tx die zugeordnete Bankzeile; sie muss auf
 	 *                                 diese Buchung zeigen und ihr Betrag der Summe der Vorschläge entsprechen
-	 * @throws \InvalidArgumentException bei ungültigen Kennungen, fremder oder
-	 *                                   unbekannter Buchung oder abweichender Summe
-	 * @throws ConflictException wenn ein Vorschlag fehlt oder nicht mehr offen ist
+	 * @param array<mixed>|null $versions Stand je Vorschlag, den der Buchhalter vor
+	 *                                    sich hatte (`updatedAt` der internen Liste, {@see Proposal::version()}),
+	 *                                    genau ein Eintrag je Kennung. null = ohne Prüfung des Stands (andere
+	 *                                    Aufrufer, „Rückgängig“).
+	 * @throws \InvalidArgumentException bei ungültigen Kennungen oder Ständen, fremder
+	 *                                   oder unbekannter Buchung oder abweichender Summe
+	 * @throws ConflictException wenn ein Vorschlag fehlt, nicht mehr offen ist
+	 *                           oder inzwischen ersetzt wurde
 	 */
-	public function markBooked(string $userId, array $proposalIds, int $journalId, ?BankTransaction $tx = null): void {
+	public function markBooked(string $userId, array $proposalIds, int $journalId, ?BankTransaction $tx = null, ?array $versions = null): void {
 		if ($proposalIds === []) {
 			throw new \InvalidArgumentException($this->l10n->t('Es wurde kein Vorschlag angegeben.'));
 		}
@@ -186,6 +191,9 @@ class ProposalService {
 		}
 		if (count(array_unique($proposalIds)) !== count($proposalIds)) {
 			throw new \InvalidArgumentException($this->l10n->t('Ein Vorschlag wurde mehrfach angegeben.'));
+		}
+		if ($versions !== null) {
+			$this->assertVersions($proposalIds, $versions);
 		}
 		if ($tx !== null && $tx->getJournalId() !== $journalId) {
 			throw new \InvalidArgumentException($this->l10n->t('Die Bankzeile gehört nicht zu dieser Buchung.'));
@@ -205,6 +213,11 @@ class ProposalService {
 		foreach ($proposalIds as $id) {
 			$proposal = $byId[$id] ?? null;
 			if ($proposal === null || $proposal->getStatus() !== Proposal::STATUS_OPEN) {
+				throw $stale;
+			}
+			// Über die Schnittstelle ersetzt, während der Dialog offen war: der
+			// Buchhalter hätte einen anderen Inhalt gebucht als den, der jetzt gilt.
+			if ($versions !== null && $proposal->version() !== $versions[$id]) {
 				throw $stale;
 			}
 			$sum += $proposal->getAmountCents();
@@ -230,6 +243,26 @@ class ProposalService {
 		}
 		foreach ($marked as $proposal) {
 			$this->log('Vorschlag gebucht', $proposal, null, ['journalId' => $journalId]);
+		}
+	}
+
+	/**
+	 * Genau ein Stand je Kennung, jeder im Format von {@see Proposal::version()}.
+	 *
+	 * @param list<int> $proposalIds
+	 * @param array<mixed> $versions
+	 * @throws \InvalidArgumentException
+	 */
+	private function assertVersions(array $proposalIds, array $versions): void {
+		$invalid = new \InvalidArgumentException($this->l10n->t('Ungültiger Stand eines Vorschlags.'));
+		if (count($versions) !== count($proposalIds)) {
+			throw $invalid;
+		}
+		foreach ($proposalIds as $id) {
+			$version = $versions[$id] ?? null;
+			if (!is_string($version) || preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+00:00\z/D', $version) !== 1) {
+				throw $invalid;
+			}
 		}
 	}
 

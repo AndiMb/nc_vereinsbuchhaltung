@@ -83,11 +83,16 @@ class TransactionController extends Controller {
 	 * @param mixed $proposalIds Buchungsvorschläge (#321), die diese Zuordnung
 	 *                           erfüllt; sie werden in derselben Transaktion als gebucht markiert.
 	 *                           Ungetypt, damit null „keine“ heißt und ein falscher Wert 400 statt 500 gibt.
+	 * @param mixed $proposalVersions Stand je Vorschlag, den der Buchhalter vor sich hatte:
+	 *                                Objekt `{"<id>": "<updatedAt aus GET /proposals>"}`, ein Eintrag je Kennung.
+	 *                                Weicht einer ab, wurde der Vorschlag inzwischen ersetzt: 409, nichts
+	 *                                gebucht. Ohne den Parameter wird der Stand nicht geprüft (etwa „Rückgängig“).
 	 */
 	#[NoAdminRequired]
-	public function assign(int $id, int $contraAccountId = 0, array $parts = [], ?array $allocations = null, mixed $proposalIds = []): DataResponse {
+	public function assign(int $id, int $contraAccountId = 0, array $parts = [], ?array $allocations = null, mixed $proposalIds = [], mixed $proposalVersions = null): DataResponse {
 		try {
 			$proposalIds = $this->proposalIds($proposalIds);
+			$proposalVersions = $this->proposalVersions($proposalVersions, $proposalIds);
 			$tx = $this->txMapper->find($id, $this->userId());
 			// Zuordnen ist Handeingabe: mit „Pflichtangaben erzwingen“ (Issue #429)
 			// muss jede Gegenzeile die Pflicht-Dimensionen ihres Kontos tragen.
@@ -98,7 +103,7 @@ class TransactionController extends Controller {
 					'amountCents' => abs((int)$tx->getAmountCents()),
 					'allocations' => $single ?? [],
 				]]);
-				$tx = $this->bookingService->assign($tx, $contraAccountId, $single, $proposalIds);
+				$tx = $this->bookingService->assign($tx, $contraAccountId, $single, $proposalIds, $proposalVersions);
 			} else {
 				// Beträge kommen in Euro und werden je Teil einzeln auf Cent
 				// gerundet – erst danach prüft validateParts() die Summe.
@@ -119,7 +124,7 @@ class TransactionController extends Controller {
 					array_values(array_filter($parts, 'is_array')),
 				);
 				$this->requiredDimensions->assert($this->userId(), $parsedParts);
-				$tx = $this->bookingService->assignParts($tx, $parsedParts, $proposalIds);
+				$tx = $this->bookingService->assignParts($tx, $parsedParts, $proposalIds, $proposalVersions);
 			}
 			return new DataResponse($tx);
 		} catch (DoesNotExistException) {
@@ -156,6 +161,33 @@ class TransactionController extends Controller {
 			$ids[] = $id;
 		}
 		return $ids;
+	}
+
+	/**
+	 * Stand je Vorschlag: Zuordnung Kennung → Zeichenkette. Ob jede Kennung
+	 * genau einen Eintrag hat und das Format stimmt, prüft
+	 * {@see \OCA\Vereinsbuchhaltung\Service\ProposalService::markBooked()}.
+	 *
+	 * @param list<int> $proposalIds
+	 * @return array<int, string>|null
+	 * @throws \InvalidArgumentException
+	 */
+	private function proposalVersions(mixed $value, array $proposalIds): ?array {
+		if ($value === null) {
+			return null;
+		}
+		$invalid = new \InvalidArgumentException($this->l10n->t('Ungültiger Stand eines Vorschlags.'));
+		if ($proposalIds === [] || !is_array($value)) {
+			throw $invalid;
+		}
+		$versions = [];
+		foreach ($value as $id => $version) {
+			if (!is_int($id) || !is_string($version)) {
+				throw $invalid;
+			}
+			$versions[$id] = $version;
+		}
+		return $versions;
 	}
 
 	#[NoAdminRequired]

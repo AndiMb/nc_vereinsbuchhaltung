@@ -6,7 +6,7 @@
 //
 // Ein Vorschlag so, wie ihn die Oberflaeche erhaelt (Proposal::jsonSerialize()):
 // { id, date, amountCents (mit Vorzeichen), description, accountId, costCenterId,
-//   group, source, status, ... }.
+//   group, source, status, updatedAt, ... }.
 import { defaultAllocation } from './allocation.js'
 import { t, tRaw } from './l10n.js'
 
@@ -100,7 +100,7 @@ function fits(tx, candidate, accountsById) {
  * @param {{amountCents: number, bookingDate: string}} tx Bankzeile
  * @param {Array} proposals Vorschlaege (beliebiger Status)
  * @param {object} accountsById Konten nach ID
- * @return {null|{proposalIds: number[], source: string|null, parts: Array}}
+ * @return {null|{proposalIds: number[], proposalVersions: object, source: string|null, parts: Array}}
  */
 export function matchProposals(tx, proposals, accountsById) {
 	if (!tx || !tx.amountCents) { return null }
@@ -166,6 +166,9 @@ function toMatch(candidate) {
 	const sorted = [...candidate].sort(byDateThenId)
 	return {
 		proposalIds: sorted.map((p) => p.id),
+		// Stand je Vorschlag, wie geliefert: geht beim Buchen mit; hat die
+		// liefernde App einen Vorschlag inzwischen ersetzt, antwortet der Server 409.
+		proposalVersions: Object.fromEntries(sorted.map((p) => [p.id, p.updatedAt])),
 		source: sorted[0].source || null,
 		parts: buildParts(sorted),
 	}
@@ -176,7 +179,7 @@ function toMatch(candidate) {
  * App.vue), erweitert um die Vorschlags-IDs und die Kostenstellen-Anteile.
  *
  * @param {object} match Ergebnis von matchProposals()
- * @return {{accountId: number, label: string, proposalIds: number[], splitParts: Array|null, costCenters: Array}}
+ * @return {{accountId: number, label: string, proposalIds: number[], proposalVersions: object, splitParts: Array|null, costCenters: Array}}
  */
 export function proposalSuggestion(match) {
 	const [first] = match.parts
@@ -184,6 +187,7 @@ export function proposalSuggestion(match) {
 		accountId: first.accountId,
 		label: tRaw('Aufteilung laut {source}', { source: match.source || t('Andere App') }),
 		proposalIds: match.proposalIds,
+		proposalVersions: match.proposalVersions,
 		splitParts: match.parts.length > 1
 			? match.parts.map((p) => ({ accountId: p.accountId, amountCents: p.amountCents, costCenterId: null, costCenters: p.costCenters }))
 			: null,

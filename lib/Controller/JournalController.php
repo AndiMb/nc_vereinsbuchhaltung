@@ -331,14 +331,20 @@ class JournalController extends Controller {
 	 *                          erfüllt; er wird in derselben Transaktion als gebucht markiert.
 	 *                          Ungetypt: als int castete Nextcloud "5abc" still zu 5 und true zu 1.
 	 *                          Erlaubt ist eine positive ganze Zahl, auch als Ziffernfolge.
+	 * @param mixed $proposalVersion Stand des Vorschlags, den der Buchhalter vor sich hatte
+	 *                               (`updatedAt` aus GET /proposals). Weicht er ab, wurde der Vorschlag
+	 *                               inzwischen ersetzt: 409, nichts gebucht. Ohne ihn wird der Stand nicht geprüft.
 	 */
 	#[NoAdminRequired]
-	public function create(string $date, string $description, int $debitAccountId = 0, int $creditAccountId = 0, float $amount = 0, ?string $documentRef = null, array $lines = [], mixed $proposalId = null): DataResponse {
+	public function create(string $date, string $description, int $debitAccountId = 0, int $creditAccountId = 0, float $amount = 0, ?string $documentRef = null, array $lines = [], mixed $proposalId = null, mixed $proposalVersion = null): DataResponse {
 		if (is_string($proposalId) && preg_match('/^\d{1,18}\z/D', $proposalId) === 1) {
 			$proposalId = (int)$proposalId;
 		}
 		if ($proposalId !== null && (!is_int($proposalId) || $proposalId < 1)) {
 			return new DataResponse(['message' => $this->l10n->t('Ungültige Vorschlagskennung.')], Http::STATUS_BAD_REQUEST);
+		}
+		if ($proposalVersion !== null && ($proposalId === null || !is_string($proposalVersion))) {
+			return new DataResponse(['message' => $this->l10n->t('Ungültiger Stand eines Vorschlags.')], Http::STATUS_BAD_REQUEST);
 		}
 		[$error, $bookingLines] = $this->prepareLines($date, $debitAccountId, $creditAccountId, $amount, $lines);
 		if ($error !== null) {
@@ -352,7 +358,7 @@ class JournalController extends Controller {
 			return new DataResponse(['message' => $e->getMessage()], Http::STATUS_BAD_REQUEST);
 		}
 		try {
-			$journal = $this->journalService->createBookingLines($this->userId(), $date, $description, $documentRef, $bookingLines, null, true, $proposalId);
+			$journal = $this->journalService->createBookingLines($this->userId(), $date, $description, $documentRef, $bookingLines, null, true, $proposalId, $proposalVersion);
 		} catch (ConflictException $e) {
 			return new DataResponse(['message' => $e->getMessage()], Http::STATUS_CONFLICT);
 		} catch (\InvalidArgumentException $e) {

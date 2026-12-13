@@ -96,6 +96,15 @@ class Proposal extends Entity implements \JsonSerializable {
 		];
 	}
 
+	/**
+	 * Stand dieses Vorschlags: `updatedAt` genau so, wie die Antwort es
+	 * liefert. Die Oberfläche schickt ihn beim Buchen mit; weicht er ab, wurde
+	 * der Vorschlag inzwischen ersetzt ({@see \OCA\Vereinsbuchhaltung\Service\ProposalService::markBooked()}).
+	 */
+	public function version(): ?string {
+		return self::utc($this->updatedAt);
+	}
+
 	private static function utc(?\DateTime $time): ?string {
 		return $time === null
 			? null

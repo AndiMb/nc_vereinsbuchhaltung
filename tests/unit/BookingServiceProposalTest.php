@@ -157,6 +157,28 @@ class BookingServiceProposalTest extends TestCase {
 		$this->service()->assign($this->transaction(), 4000, null, [7]);
 	}
 
+	public function testStandGehtMitDenVorschlaegenAnDenDienst(): void {
+		$versions = [5 => '2027-01-01T10:00:00+00:00', 6 => '2027-01-01T10:00:01+00:00'];
+		$this->proposals->expects($this->once())->method('markBooked')
+			->with('__verein__', [5, 6], self::NEW_JOURNAL, $this->anything(), $versions);
+		$this->service()->assignParts($this->transaction(), self::PARTS, [5, 6], $versions);
+	}
+
+	public function testEinzelzuordnungReichtStandDurch(): void {
+		$versions = [7 => '2027-01-01T10:00:00+00:00'];
+		$this->proposals->expects($this->once())->method('markBooked')
+			->with('__verein__', [7], self::NEW_JOURNAL, $this->anything(), $versions);
+		$this->service()->assign($this->transaction(), 4000, null, [7], $versions);
+	}
+
+	/** Neu-Zuordnung ohne eigene Vorschläge übernimmt die alten ohne Prüfung des Stands. */
+	public function testUebernommeneVorschlaegeOhneStand(): void {
+		$this->beobachteVorschlaege([5, 6]);
+		$this->proposals->expects($this->once())->method('markBooked')
+			->with('__verein__', [5, 6], self::NEW_JOURNAL, $this->anything(), null);
+		$this->service()->assign($this->transaction(self::OLD_JOURNAL), 4200);
+	}
+
 	public function testOhneVorschlaegeKeinMarkieren(): void {
 		$this->proposals->expects($this->never())->method('markBooked');
 		$this->service()->assignParts($this->transaction(), self::PARTS);

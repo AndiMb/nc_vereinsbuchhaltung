@@ -613,6 +613,69 @@ class ProposalServiceTest extends TestCase {
 		$this->service()->markBooked('__verein__', $ids, 77, null);
 	}
 
+	// --- Stand der Vorschläge beim Buchen (#321, Ersetzen während der Dialog offen ist)
+
+	public function testMarkBookedMitPassendemStand(): void {
+		$a = self::proposal(5, 'vv:a', 100000);
+		$b = self::proposal(6, 'vv:b', 24000);
+		$this->vorhanden([$a, $b]);
+		$this->proposals->expects($this->exactly(2))->method('updateIfOpen')->willReturn(1);
+		$versions = [5 => $a->version(), 6 => $b->version()];
+
+		$this->service()->markBooked('__verein__', [5, 6], 77, self::bankzeile(124000, 77), $versions);
+
+		$this->assertSame(Proposal::STATUS_BOOKED, $a->getStatus());
+		$this->assertSame(Proposal::STATUS_BOOKED, $b->getStatus());
+	}
+
+	/** Über die Schnittstelle ersetzt, während der Buchhalter den alten Stand vor sich hatte. */
+	public function testMarkBookedMitAbweichendemStand(): void {
+		$a = self::proposal(5, 'vv:a', 100000);
+		$b = self::proposal(6, 'vv:b', 24000);
+		$this->vorhanden([$a, $b]);
+		$this->proposals->expects($this->never())->method('updateIfOpen');
+		$this->audit->expects($this->never())->method('log');
+		$versions = [5 => $a->version(), 6 => '2026-12-31T23:59:59+00:00'];
+
+		try {
+			$this->service()->markBooked('__verein__', [5, 6], 77, self::bankzeile(124000, 77), $versions);
+			$this->fail('keine Ausnahme');
+		} catch (ConflictException) {
+			$this->addToAssertionCount(1);
+		}
+		$this->assertSame(Proposal::STATUS_OPEN, $a->getStatus());
+	}
+
+	public function testMarkBookedOhneStandWieBisher(): void {
+		$a = self::proposal(5, 'vv:a', 100000);
+		$a->setUpdatedAt(new \DateTime('2030-06-01 12:00:00'));
+		$this->vorhanden([$a]);
+		$this->proposals->expects($this->once())->method('updateIfOpen')->willReturn(1);
+		$this->service()->markBooked('__verein__', [5], 77, null, null);
+		$this->assertSame(Proposal::STATUS_BOOKED, $a->getStatus());
+	}
+
+	/** @return array<string, array{mixed}> */
+	public static function ungueltigeStaende(): array {
+		return [
+			'kein Datum' => [[5 => 'gestern']],
+			'Zahl' => [[5 => 1767225600]],
+			'null' => [[5 => null]],
+			'ohne Zeitzone' => [[5 => '2027-01-01T10:00:00']],
+			'Eintrag fehlt' => [[6 => '2027-01-01T10:00:00+00:00']],
+			'Eintrag zu viel' => [[5 => '2027-01-01T10:00:00+00:00', 6 => '2027-01-01T10:00:00+00:00']],
+			'Liste statt Zuordnung' => [['2027-01-01T10:00:00+00:00']],
+		];
+	}
+
+	#[DataProvider('ungueltigeStaende')]
+	public function testMarkBookedUngueltigerStand(array $versions): void {
+		$this->vorhanden([self::proposal(5, 'vv:a', 100000)]);
+		$this->proposals->expects($this->never())->method('updateIfOpen');
+		$this->expectException(\InvalidArgumentException::class);
+		$this->service()->markBooked('__verein__', [5], 77, null, $versions);
+	}
+
 	public function testMarkBookedOeffnetKeineEigeneTransaktion(): void {
 		$this->vorhanden([self::proposal(5, 'vv:a', 100000)]);
 		$this->proposals->method('updateIfOpen')->willReturn(1);

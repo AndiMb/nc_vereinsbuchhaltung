@@ -27,7 +27,16 @@ describe('Konstanten', () => {
 })
 
 describe('matchProposals', () => {
-	it('einzelner Vorschlag ohne Gruppe', () => expect(matchProposals(tx, [p(1, 124000)], acc)).toEqual({ proposalIds: [1], source: 'Vereinsverwaltung', parts: [{ accountId: 40, amountCents: 124000, costCenters: [] }] }))
+	it('einzelner Vorschlag ohne Gruppe', () => expect(matchProposals(tx, [p(1, 124000)], acc)).toMatchObject({ proposalIds: [1], source: 'Vereinsverwaltung', parts: [{ accountId: 40, amountCents: 124000, costCenters: [] }] }))
+	// Ersetzt die liefernde App einen Vorschlag, während der Buchhalter ihn vor
+	// sich hat, lehnt der Server das Buchen mit dem alten Stand ab (409).
+	it('Stand je Vorschlag: updatedAt, wie geliefert', () => {
+		const m = matchProposals(tx, [
+			p(1, 100000, { group: 'g', updatedAt: '2027-01-15T08:00:00+00:00' }),
+			p(2, 24000, { group: 'g', accountId: 41, updatedAt: '2027-01-15T09:30:00+00:00' }),
+		], acc)
+		expect(m.proposalVersions).toEqual({ 1: '2027-01-15T08:00:00+00:00', 2: '2027-01-15T09:30:00+00:00' })
+	})
 	it('Gruppe aus zwei Konten', () => expect(matchProposals(tx, [p(1, 100000, { group: 'lauf-42' }), p(2, 24000, { group: 'lauf-42', accountId: 41 })], acc).parts.map((x) => [x.accountId, x.amountCents])).toEqual([[40, 100000], [41, 24000]]))
 	it('Summe weicht ab', () => expect(matchProposals(tx, [p(1, 100000, { group: 'g' }), p(2, 23999, { group: 'g' })], acc)).toBeNull())
 	it('genau 7 Tage passt, 8 nicht', () => {
@@ -127,6 +136,10 @@ describe('proposalSuggestion', () => {
 		expect(s.accountId).toBe(40)
 		expect(s.costCenters).toEqual([{ costCenterId: 11, amountCents: 124000 }])
 		expect(s.proposalIds).toEqual([1])
+	})
+	it('Stand geht mit', () => {
+		const versions = { 1: '2027-01-15T08:00:00+00:00' }
+		expect(proposalSuggestion({ ...one, proposalVersions: versions }).proposalVersions).toEqual(versions)
 	})
 	it('zwei Teile: Aufteilung', () => {
 		const s = proposalSuggestion(two)

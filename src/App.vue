@@ -860,8 +860,9 @@ export default {
 			// single: Zuordnung auf ein Konto mit Pflicht-Dimension (Issue #429) -
 			// derselbe Dialog mit genau einer Zeile über den ganzen Betrag.
 			// proposalIds: Vorschläge anderer Apps (#321), für die der Chip stand;
-			// sie gehen mit der Zuordnung an den Server.
-			splitAssign: { open: false, tx: null, parts: [], single: false, proposalIds: undefined },
+			// sie gehen mit der Zuordnung an den Server, proposalVersions (Stand
+			// je Vorschlag beim Klick) ebenso.
+			splitAssign: { open: false, tx: null, parts: [], single: false, proposalIds: undefined, proposalVersions: undefined },
 			singleAssignSaving: false,
 			// Belege, die beim Anlegen gesammelt und nach dem Speichern hochgeladen
 			// werden: File-Objekte aus dem Datei-Feld oder { kind: 'link', fileId,
@@ -2350,9 +2351,11 @@ export default {
 		 * @param {number|string} value Gegenkonto, '' hebt die Zuordnung auf
 		 * @param {Array|undefined} allocations Verteilung aus einer Regel
 		 * @param {number[]|undefined} proposalIds Buchungsvorschläge (#321), für die der Chip stand
+		 * @param {object|undefined} proposalVersions Stand je Vorschlag ({ id: updatedAt }), den der Chip
+		 *        zeigte; der Server lehnt mit 409 ab, wenn einer inzwischen ersetzt wurde
 		 * @return {Promise<boolean>|undefined}
 		 */
-		startAssign(tx, value, allocations = undefined, proposalIds = undefined) {
+		startAssign(tx, value, allocations = undefined, proposalIds = undefined, proposalVersions = undefined) {
 			const accountId = value === '' ? null : Number(value)
 			const amount = Math.abs(tx.amountCents || 0) / 100
 			const ctx = {
@@ -2360,13 +2363,14 @@ export default {
 				valuesById: this.bookingCostCentersById,
 				requiredIdsOf: (id) => this.enforceableRequiredIds(id),
 			}
-			if (!needsAssignDialog(accountId, allocations, amount, ctx)) { return this.onAssign(tx, value, allocations, proposalIds) }
+			if (!needsAssignDialog(accountId, allocations, amount, ctx)) { return this.onAssign(tx, value, allocations, proposalIds, proposalVersions) }
 			this.splitAssign = {
 				open: true,
 				single: true,
 				tx,
 				parts: [{ uid: newUid(), accountId, amount, allocations: allocations || [] }],
 				proposalIds,
+				proposalVersions,
 			}
 			return undefined
 		},
@@ -2385,9 +2389,10 @@ export default {
 		 * @param {number|string} value Gegenkonto, '' hebt die Zuordnung auf
 		 * @param {Array|undefined} allocations Verteilung
 		 * @param {number[]|undefined} proposalIds Buchungsvorschläge (#321), die diese Zuordnung erfüllt
+		 * @param {object|undefined} proposalVersions Stand je Vorschlag, siehe startAssign()
 		 * @return {Promise<boolean>} false, wenn die Zuordnung scheiterte (bereits gemeldet)
 		 */
-		async onAssign(tx, value, allocations = undefined, proposalIds = undefined) {
+		async onAssign(tx, value, allocations = undefined, proposalIds = undefined, proposalVersions = undefined) {
 			const prevContra = tx.contraAccountId
 			const revision = this.attachmentsRevision
 			try {
@@ -2398,12 +2403,13 @@ export default {
 						// Angabe erneut ab, statt ohne sie (und bei erzwungenen
 						// Pflichtangaben gar nicht) wiederherzustellen. Die mit der
 						// Buchung wieder geöffneten Vorschläge (#321) gehen mit,
-						// damit sie wieder als gebucht gelten.
+						// damit sie wieder als gebucht gelten - ohne Stand: hier
+						// wird nur die eben aufgehobene Zuordnung wiederhergestellt.
 						const reopened = data?.reopenedProposalIds?.length ? data.reopenedProposalIds : undefined
 						showUndo(this.t('Zuordnung entfernt'), () => this.startAssign(tx, prevContra, undefined, reopened))
 					}
 				} else {
-					const { data } = await api.assignTransaction(tx.id, Number(value), allocations, proposalIds)
+					const { data } = await api.assignTransaction(tx.id, Number(value), allocations, proposalIds, proposalVersions)
 					await this.linkTxPendingFiles(tx.id, data && data.journalId)
 				}
 				this.afterOwnJournalWrite(revision)
@@ -2476,8 +2482,9 @@ export default {
 		 *        fertige Teile aus einer Aufteilungsregel (Issue #163) oder aus Buchungsvorschlägen
 		 *        anderer Apps (#321, dann mit costCenters je Teil); der Nutzer bestaetigt sie nur noch
 		 * @param {number[]|undefined} proposalIds Buchungsvorschläge (#321), für die der Chip stand
+		 * @param {object|undefined} proposalVersions Stand je Vorschlag, siehe startAssign()
 		 */
-		openSplitAssign(tx, preset = null, proposalIds = undefined) {
+		openSplitAssign(tx, preset = null, proposalIds = undefined, proposalVersions = undefined) {
 			if (preset) {
 				const parts = preset.map((p) => {
 					const amount = p.amountCents / 100
@@ -2494,7 +2501,7 @@ export default {
 						...(this.costCentersEnabled ? { allocations } : {}),
 					}
 				})
-				this.splitAssign = { open: true, tx, parts, proposalIds }
+				this.splitAssign = { open: true, tx, parts, proposalIds, proposalVersions }
 				return
 			}
 			// Der Vorschlag (Regel/Verlauf) landet in der ersten Zeile: bei einer
@@ -2512,15 +2519,17 @@ export default {
 		},
 
 		closeSplitAssign() {
-			this.splitAssign = { open: false, tx: null, parts: [], single: false, proposalIds: undefined }
+			this.splitAssign = { open: false, tx: null, parts: [], single: false, proposalIds: undefined, proposalVersions: undefined }
 		},
 
 		async saveSplitAssign() {
 			// proposalIds bleiben, auch wenn Konten oder Beträge geändert wurden:
 			// der Kassierer hat die Buchung der Vorschläge bestätigt (#321).
-			const { tx, parts, single, proposalIds } = this.splitAssign
+			// Der Stand dagegen ist der beim Öffnen: hat die liefernde App einen
+			// Vorschlag seitdem ersetzt, lehnt der Server mit 409 ab.
+			const { tx, parts, single, proposalIds, proposalVersions } = this.splitAssign
 			if (!tx) { return }
-			if (single) { await this.saveSingleAssign(tx, parts[0], proposalIds); return }
+			if (single) { await this.saveSingleAssign(tx, parts[0], proposalIds, proposalVersions); return }
 			const rows = parts.filter((p) => p.accountId || p.amount)
 			if (rows.length < 2) { showError(this.t('Eine Aufteilung braucht mindestens zwei Zeilen.')); return }
 			if (rows.some((p) => !p.accountId)) { showError(this.t('Jeder Zeile der Aufteilung fehlt noch ein Konto.')); return }
@@ -2547,7 +2556,7 @@ export default {
 					amount: Number(p.amount),
 					// Kostenstellen (Issue #7) nur bei eingeschaltetem Modul mitschicken.
 					...(this.costCentersEnabled ? { allocations: toPayload(p.allocations) } : {}),
-				})), proposalIds)
+				})), proposalIds, proposalVersions)
 				showSuccess(this.t('Umsatz aufgeteilt zugeordnet.'))
 				this.closeSplitAssign()
 				await this.linkTxPendingFiles(tx.id, data && data.journalId)
@@ -2569,8 +2578,9 @@ export default {
 		 * @param {object} tx Bankbuchung
 		 * @param {{accountId: number|null, amount: number, allocations?: Array}} part die eine Zeile
 		 * @param {number[]|undefined} proposalIds Buchungsvorschläge (#321), für die der Chip stand
+		 * @param {object|undefined} proposalVersions Stand je Vorschlag, siehe startAssign()
 		 */
-		async saveSingleAssign(tx, part, proposalIds = undefined) {
+		async saveSingleAssign(tx, part, proposalIds = undefined, proposalVersions = undefined) {
 			if (!part?.accountId) { showError(this.t('Bitte ein Konto wählen.')); return }
 			const problem = this.costCentersEnabled ? allocationError(Number(part.amount), part.allocations, this.bookingCostCentersById) : null
 			if (problem) {
@@ -2584,7 +2594,7 @@ export default {
 			if (this.singleAssignSaving) { return }
 			this.singleAssignSaving = true
 			try {
-				const ok = await this.onAssign(tx, part.accountId, this.costCentersEnabled ? toPayload(part.allocations) : undefined, proposalIds)
+				const ok = await this.onAssign(tx, part.accountId, this.costCentersEnabled ? toPayload(part.allocations) : undefined, proposalIds, proposalVersions)
 				if (ok) { this.closeSplitAssign() }
 			} finally {
 				this.singleAssignSaving = false
@@ -2647,14 +2657,14 @@ export default {
 			// Kostenstelle kommen aus den Vorschlägen, nicht aus einer Regel.
 			if (s.proposalIds) {
 				if (s.splitParts) {
-					this.openSplitAssign(tx, s.splitParts, s.proposalIds)
+					this.openSplitAssign(tx, s.splitParts, s.proposalIds, s.proposalVersions)
 					return
 				}
 				const account = this.accountsById[s.accountId]
 				const allocations = this.costCentersEnabled
 					? proposalAllocations(s.costCenters, account, this.bookingCostCentersById, this.dimensionsById)
 					: undefined
-				this.startAssign(tx, s.accountId, allocations, s.proposalIds)
+				this.startAssign(tx, s.accountId, allocations, s.proposalIds, s.proposalVersions)
 				return
 			}
 			// Aufteilungsregel: den Aufteilen-Dialog vorbelegt oeffnen, gebucht
@@ -3470,7 +3480,11 @@ export default {
 				} else {
 					// Aus einem Buchungsvorschlag (#321): seine id geht mit, der
 					// Server markiert ihn in derselben Transaktion als gebucht.
-					const { data } = await api.createBooking(this.bookingProposal ? { ...payload, proposalId: this.bookingProposal.id } : payload)
+					// Der Stand (updatedAt beim Öffnen) geht mit: hat die liefernde
+					// App den Vorschlag seitdem ersetzt, antwortet der Server 409.
+					const { data } = await api.createBooking(this.bookingProposal
+						? { ...payload, proposalId: this.bookingProposal.id, proposalVersion: this.bookingProposal.updatedAt }
+						: payload)
 					wrote = true
 					// Ab hier gilt der Vorschlag als gebucht; ein weiterer Klick wird
 					// zum Bearbeiten (f.id) und darf die id nicht noch einmal schicken.
@@ -3514,7 +3528,8 @@ export default {
 				if (proposalCreate && wrote) { await this.loadTransactions(this.selectedPeriodId) }
 				if (e?.response?.status === 409 && proposalCreate && !wrote) {
 					// Der Vorschlag ist nicht mehr offen (inzwischen gebucht,
-					// verworfen oder zurückgezogen) - keine Buchung angelegt.
+					// verworfen oder zurückgezogen) oder wurde über die
+					// Schnittstelle ersetzt - keine Buchung angelegt.
 					showError(this.errMsg(e, this.t('Buchung konnte nicht gespeichert werden')))
 					this.closeBooking()
 					await this.loadTransactions(this.selectedPeriodId)

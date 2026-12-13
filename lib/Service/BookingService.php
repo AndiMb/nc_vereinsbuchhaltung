@@ -61,13 +61,14 @@ class BookingService {
 	 *                                                                         Betrags auf Kostenstellen (Issue #7); null = nichts gesagt, eine bei erneuter
 	 *                                                                         Zuordnung vorhandene Verteilung bleibt dann bei gleichem Konto erhalten
 	 * @param list<int> $proposalIds Buchungsvorschläge (#321), die diese Zuordnung erfüllt
+	 * @param array<mixed>|null $proposalVersions Stand je Vorschlag, siehe {@see self::assignParts()}
 	 */
-	public function assign(BankTransaction $tx, int $contraAccountId, ?array $allocations = null, array $proposalIds = []): BankTransaction {
+	public function assign(BankTransaction $tx, int $contraAccountId, ?array $allocations = null, array $proposalIds = [], ?array $proposalVersions = null): BankTransaction {
 		$part = ['accountId' => $contraAccountId, 'amountCents' => abs($tx->getAmountCents())];
 		if ($allocations !== null) {
 			$part['allocations'] = $allocations;
 		}
-		return $this->assignParts($tx, [$part], $proposalIds);
+		return $this->assignParts($tx, [$part], $proposalIds, $proposalVersions);
 	}
 
 	/**
@@ -82,10 +83,12 @@ class BookingService {
 	 * @param array<int, array{accountId:int, amountCents:int, allocations?: list<array{costCenterId:int, amountCents:int}>}> $parts `allocations` verteilt den Teil auf Kostenstellen (Issue #7)
 	 * @param list<int> $proposalIds Buchungsvorschläge (#321), die diese Zuordnung
 	 *                               erfüllt; sie werden in derselben Transaktion als gebucht markiert
+	 * @param array<mixed>|null $proposalVersions Stand je Vorschlag, den der Buchhalter vor sich
+	 *                                            hatte; null = ohne Prüfung ({@see ProposalService::markBooked()})
 	 * @throws \InvalidArgumentException wenn die Teile nicht den Umsatz ergeben
 	 * @throws \OCA\Vereinsbuchhaltung\Exception\ConflictException wenn ein Vorschlag nicht mehr offen ist
 	 */
-	public function assignParts(BankTransaction $tx, array $parts, array $proposalIds = []): BankTransaction {
+	public function assignParts(BankTransaction $tx, array $parts, array $proposalIds = [], ?array $proposalVersions = null): BankTransaction {
 		$error = self::validateParts($parts, abs($tx->getAmountCents()));
 		if ($error !== null) {
 			throw new \InvalidArgumentException($this->translatePartsError($error));
@@ -93,7 +96,7 @@ class BookingService {
 		if ($proposalIds !== [] && $this->proposals === null) {
 			throw new \LogicException('BookingService ohne ProposalService kann keine Vorschläge markieren.');
 		}
-		$run = fn (): BankTransaction => $this->transaction->run(fn (): BankTransaction => $this->doAssign($tx, $parts, $proposalIds));
+		$run = fn (): BankTransaction => $this->transaction->run(fn (): BankTransaction => $this->doAssign($tx, $parts, $proposalIds, $proposalVersions));
 		if ($this->transaction->isActive()) {
 			return $run();
 		}
@@ -191,8 +194,9 @@ class BookingService {
 	/**
 	 * @param array<int, array{accountId:int, amountCents:int}> $parts bereits geprüft
 	 * @param list<int> $proposalIds
+	 * @param array<mixed>|null $proposalVersions
 	 */
-	private function doAssign(BankTransaction $tx, array $parts, array $proposalIds): BankTransaction {
+	private function doAssign(BankTransaction $tx, array $parts, array $proposalIds, ?array $proposalVersions): BankTransaction {
 		$userId = $tx->getUserId();
 		$this->periods->assertOpen($userId, (string)$tx->getBookingDate());
 		// Gegenkonten validieren (gehören dem Nutzer)
@@ -222,8 +226,10 @@ class BookingService {
 		// Neu-Zuordnung ohne eigene Vorschläge (#321): dieselbe Bankzeile, dasselbe
 		// Geld - die Vorschläge der alten Buchung gehen an die neue über und
 		// bleiben gebucht. Nennt der Aufrufer Vorschläge, ersetzen sie die alten.
+		// Die übernommenen sind ohne Stand: der Buchhalter hat sie nicht vor sich gehabt.
 		if ($proposalIds === []) {
 			$proposalIds = $reopened;
+			$proposalVersions = null;
 		}
 
 		$amount = $tx->getAmountCents();
@@ -279,7 +285,7 @@ class BookingService {
 			if ($this->proposals === null) {
 				throw new \LogicException('BookingService ohne ProposalService kann keine Vorschläge markieren.');
 			}
-			$this->proposals->markBooked($userId, $proposalIds, $journal->getId(), $tx);
+			$this->proposals->markBooked($userId, $proposalIds, $journal->getId(), $tx, $proposalVersions);
 		}
 		$this->audit->log($isSplit ? 'Umsatz aufgeteilt zugeordnet' : 'Umsatz zugeordnet', 'transaction', $tx->getId(), [
 			'date' => $tx->getBookingDate(),

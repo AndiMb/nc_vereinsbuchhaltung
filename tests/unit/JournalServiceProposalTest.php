@@ -102,6 +102,20 @@ class JournalServiceProposalTest extends TestCase {
 		$this->assertSame(['insertJournal', 'markBooked'], $this->calls);
 	}
 
+	public function testAnlegenMitVorschlagUndStand(): void {
+		$this->proposals->expects($this->once())->method('markBooked')
+			->with('__verein__', [9], self::JOURNAL, null, [9 => '2027-01-01T10:00:00+00:00']);
+
+		$this->service()->createBookingLines('__verein__', '2026-03-01', 'Beiträge', null, self::LINES, proposalId: 9, proposalVersion: '2027-01-01T10:00:00+00:00');
+	}
+
+	public function testAnlegenMitVorschlagOhneStandWieBisher(): void {
+		$this->proposals->expects($this->once())->method('markBooked')
+			->with('__verein__', [9], self::JOURNAL, null, null);
+
+		$this->service()->createBookingLines('__verein__', '2026-03-01', 'Beiträge', null, self::LINES, proposalId: 9);
+	}
+
 	public function testAnlegenOhneVorschlag(): void {
 		$this->proposals->expects($this->never())->method('markBooked');
 		$this->service()->createBookingLines('__verein__', '2026-03-01', 'Beiträge', null, self::LINES);

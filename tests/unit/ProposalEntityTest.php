@@ -44,6 +44,13 @@ class ProposalEntityTest extends TestCase {
 		], $p->jsonSerialize());
 	}
 
+	/** Der Stand, den die Oberfläche beim Buchen mitschickt, ist genau das gelieferte updatedAt. */
+	public function testStandIstUpdatedAtDerAntwort(): void {
+		$p = self::proposal(status: 'open', journalId: null);
+		$this->assertSame('2026-12-12T10:05:00+00:00', $p->version());
+		$this->assertSame($p->jsonSerialize()['updatedAt'], $p->version());
+	}
+
 	public function testJournalNurBeiGebucht(): void {
 		$this->assertSame(77, self::proposal(status: 'booked', journalId: 77)->jsonSerialize()['journalId']);
 	}

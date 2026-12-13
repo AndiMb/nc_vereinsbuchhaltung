@@ -5276,6 +5276,7 @@
         "Der Vorschlag wurde inzwischen geändert.": "The proposal has been changed in the meantime.",
         "Es wurde kein Vorschlag angegeben.": "No proposal was given.",
         "Ungültige Vorschlagskennung.": "Invalid proposal ID.",
+        "Ungültiger Stand eines Vorschlags.": "Invalid version of a proposal.",
         "Ein Vorschlag wurde mehrfach angegeben.": "A proposal was given more than once.",
         "Die Bankzeile gehört nicht zu dieser Buchung.": "The bank row does not belong to this entry.",
         "Ein Vorschlag wurde inzwischen geändert, gebucht oder zurückgezogen. Bitte neu laden.": "A proposal has been changed, booked or withdrawn in the meantime. Please reload.",
