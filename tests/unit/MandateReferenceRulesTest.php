@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OCA\Vereinsbuchhaltung\Tests\Unit;
 
 use OCA\Vereinsbuchhaltung\Service\Sepa\MandateReferenceRules;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -21,7 +22,7 @@ class MandateReferenceRulesTest extends TestCase {
 		];
 	}
 
-	/** @dataProvider gueltig */
+	#[DataProvider('gueltig')]
 	public function testGueltig(string $reference): void {
 		$this->assertTrue(MandateReferenceRules::isValid($reference));
 	}
@@ -42,7 +43,7 @@ class MandateReferenceRulesTest extends TestCase {
 		];
 	}
 
-	/** @dataProvider ungueltig */
+	#[DataProvider('ungueltig')]
 	public function testUngueltig(string $reference): void {
 		$this->assertFalse(MandateReferenceRules::isValid($reference));
 	}
