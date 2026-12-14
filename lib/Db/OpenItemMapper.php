@@ -331,6 +331,35 @@ class OpenItemMapper extends QBMapper {
 	}
 
 	/**
+	 * Vermerkt die Vorabinfo, aber nur, wenn sie noch nicht vermerkt ist
+	 * (Issue #449): der Vermerk steht vor dem Versand und ist zugleich die
+	 * Sperre gegen einen parallelen Lauf.
+	 *
+	 * @return bool true: dieser Lauf hat die Forderung für sich
+	 */
+	public function claimPrenotification(int $id, string $prenotifiedAt): bool {
+		$qb = $this->db->getQueryBuilder();
+		$qb->update($this->getTableName())
+			->set('prenotified_at', $qb->createNamedParameter($prenotifiedAt))
+			->where($qb->expr()->eq('id', $qb->createNamedParameter($id, IQueryBuilder::PARAM_INT)))
+			->andWhere($qb->expr()->isNull('prenotified_at'));
+		return $qb->executeStatement() === 1;
+	}
+
+	/**
+	 * Nimmt den Vermerk zurück, wenn die Mail nicht rausging – nur den eigenen
+	 * (gleicher Zeitstempel), nie einen fremden.
+	 */
+	public function releasePrenotification(int $id, string $prenotifiedAt): void {
+		$qb = $this->db->getQueryBuilder();
+		$qb->update($this->getTableName())
+			->set('prenotified_at', $qb->createNamedParameter(null))
+			->where($qb->expr()->eq('id', $qb->createNamedParameter($id, IQueryBuilder::PARAM_INT)))
+			->andWhere($qb->expr()->eq('prenotified_at', $qb->createNamedParameter($prenotifiedAt)));
+		$qb->executeStatement();
+	}
+
+	/**
 	 * Alle (noch offenen, nicht stornierten) Forderungen mit Fälligkeit genau
 	 * `$dueDate` – die „rein als Abfrage" gebündelte Sicht auf einen Lauf
 	 * (Issue #70/Spec §3.5: „Ein Lauf bündelt Forderungen aller Turnusse …

@@ -15,6 +15,7 @@ use OCA\Vereinsbuchhaltung\Db\OpenItem;
 use OCA\Vereinsbuchhaltung\Db\OpenItemMapper;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Utility\ITimeFactory;
+use OCP\DB\Exception as DbException;
 use OCP\IAppConfig;
 use OCP\IL10N;
 use OCP\IUserManager;
@@ -257,10 +258,20 @@ class DunningLadderService {
 		}
 		[$email, $displayName] = $recipient;
 
+		$claimed = [];
 		try {
 			$message = $this->buildMessage($stage, $displayName, $email, $pending, $this->recipientL10n->forMember($member));
+			// Erst die Stufe eintragen, dann senden (Issue #449): bricht der Lauf
+			// zwischen beidem ab, ginge die Mail sonst beim nächsten Lauf ein
+			// zweites Mal raus. Der eindeutige Index (Forderung, Stufe) macht den
+			// Eintrag zugleich zur Sperre gegen einen parallelen Lauf.
+			$claimed = $this->claimNotices($pending, $stage);
+			if ($claimed === null) {
+				return ['sent' => 0, 'skipped' => 1, 'failed' => 0];
+			}
 			$failedRecipients = $this->mailer->send($message);
 		} catch (\Throwable $e) {
+			$this->releaseNotices($claimed);
 			$this->logger->warning('Mahnwesen: Versand für Mitglied {id} fehlgeschlagen', [
 				'app' => Application::APP_ID,
 				'id' => $memberId,
@@ -269,21 +280,60 @@ class DunningLadderService {
 			return ['sent' => 0, 'skipped' => 0, 'failed' => 1];
 		}
 		if ($failedRecipients !== []) {
+			$this->releaseNotices($claimed);
 			return ['sent' => 0, 'skipped' => 0, 'failed' => 1];
 		}
+		return ['sent' => 1, 'skipped' => 0, 'failed' => 0];
+	}
 
+	/**
+	 * Trägt die Stufe für alle Positionen der Mail ein, bevor sie rausgeht.
+	 *
+	 * @param list<array{0:OpenItem,1:\Closure(IL10N): string}> $pending
+	 * @return list<DunningNotice>|null null: ein paralleler Lauf hat die Stufe schon eingetragen
+	 */
+	private function claimNotices(array $pending, int $stage): ?array {
 		$batchReference = uniqid('mahnung-', true);
 		$sentAt = $this->now();
-		foreach ($pending as [$item]) {
-			$notice = new DunningNotice();
-			$notice->setOpenItemId((int)$item->getId());
-			$notice->setStage($stage);
-			$notice->setSentAt($sentAt);
-			$notice->setMailBatchReference($batchReference);
-			$notice->setCreatedAt($sentAt);
-			$this->notices->insert($notice);
+		$claimed = [];
+		try {
+			foreach ($pending as [$item]) {
+				$notice = new DunningNotice();
+				$notice->setOpenItemId((int)$item->getId());
+				$notice->setStage($stage);
+				$notice->setSentAt($sentAt);
+				$notice->setMailBatchReference($batchReference);
+				$notice->setCreatedAt($sentAt);
+				$claimed[] = $this->notices->insert($notice);
+			}
+		} catch (DbException $e) {
+			$this->releaseNotices($claimed);
+			if ($e->getReason() === DbException::REASON_UNIQUE_CONSTRAINT_VIOLATION) {
+				return null;
+			}
+			throw $e;
 		}
-		return ['sent' => 1, 'skipped' => 0, 'failed' => 0];
+		return $claimed;
+	}
+
+	/**
+	 * Nimmt die Einträge zurück, wenn die Mail nicht rausging – der nächste
+	 * Lauf versucht es dann erneut.
+	 *
+	 * @param list<DunningNotice> $claimed
+	 */
+	private function releaseNotices(array $claimed): void {
+		foreach ($claimed as $notice) {
+			try {
+				$this->notices->delete($notice);
+			} catch (\Throwable $e) {
+				$this->logger->error('Mahnwesen: Eintrag für Position {item} ließ sich nach gescheitertem Versand nicht zurücknehmen', [
+					'app' => Application::APP_ID,
+					'item' => $notice->getOpenItemId(),
+					'exception' => $e,
+				]);
+			}
+		}
 	}
 
 	/** @param list<array{0:OpenItem,1:\Closure(IL10N): string}> $pending */

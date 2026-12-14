@@ -117,6 +117,44 @@ class ContributionPreNotificationService {
 			return 'skipped';
 		}
 		[$email, $displayName] = $recipient;
+
+		// Erst vermerken, dann senden (Issue #449): bricht der Lauf zwischen
+		// beidem ab, ginge die Vorabinfo sonst beim nächsten Lauf doppelt raus.
+		// Der bedingte Vermerk ist zugleich die Sperre gegen einen parallelen
+		// Lauf - die Mail nennt nur die Forderungen, die dieser Lauf für sich hat.
+		$now = $this->now();
+		$items = array_values(array_filter($items, fn (OpenItem $item): bool => $this->openItems->claimPrenotification((int)$item->getId(), $now)));
+		if ($items === []) {
+			return 'skipped';
+		}
+		try {
+			$failedRecipients = $this->sendMail($memberId, $member, $email, $displayName, $items);
+		} catch (\Throwable $e) {
+			$this->releasePrenotifications($items, $now);
+			throw $e;
+		}
+		if ($failedRecipients !== []) {
+			$this->releasePrenotifications($items, $now);
+			return 'failed';
+		}
+		foreach ($items as $item) {
+			$item->setPrenotifiedAt($now);
+		}
+		return 'sent';
+	}
+
+	/** @param OpenItem[] $items */
+	private function releasePrenotifications(array $items, string $now): void {
+		foreach ($items as $item) {
+			$this->openItems->releasePrenotification((int)$item->getId(), $now);
+		}
+	}
+
+	/**
+	 * @param OpenItem[] $items
+	 * @return string[] Empfänger, an die die Mail nicht ging
+	 */
+	private function sendMail(int $memberId, Member $member, string $email, string $displayName, array $items): array {
 		// Sprache des Empfängers, nicht die des Cron-Laufs (siehe RecipientL10n).
 		$l = $this->recipientL10n->forMember($member);
 
@@ -157,17 +195,7 @@ class ContributionPreNotificationService {
 		$message->setSubject($template->renderSubject());
 		$message->useTemplate($template);
 
-		$failedRecipients = $this->mailer->send($message);
-		if ($failedRecipients !== []) {
-			return 'failed';
-		}
-
-		$now = $this->now();
-		foreach ($items as $item) {
-			$item->setPrenotifiedAt($now);
-			$this->openItems->update($item);
-		}
-		return 'sent';
+		return $this->mailer->send($message);
 	}
 
 	private function positionLine(OpenItem $item, IL10N $l): string {
