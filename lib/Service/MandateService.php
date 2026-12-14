@@ -15,6 +15,7 @@ use OCA\Vereinsbuchhaltung\Db\MandateMapper;
 use OCA\Vereinsbuchhaltung\Db\MemberMapper;
 use OCA\Vereinsbuchhaltung\Db\TransactionRunner;
 use OCA\Vereinsbuchhaltung\Service\Sepa\Bic;
+use OCA\Vereinsbuchhaltung\Service\Sepa\MandateReferenceRules;
 use OCA\Vereinsbuchhaltung\Service\Sepa\SepaArea;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\IAppConfig;
@@ -183,11 +184,12 @@ class MandateService {
 		if ($holder === '') {
 			throw new \InvalidArgumentException($this->l10n->t('Der Kontoinhaber ist Pflicht.'));
 		}
+		$mandateReference = $this->checkManualReference($mandateReference);
 
 		return $this->transaction->run(function () use ($memberId, $iban, $bic, $holder, $signatureType, $signedAt, $mandateReference): Mandate {
 			$mandate = new Mandate();
 			$mandate->setMemberId($memberId);
-			$mandate->setMandateReference($mandateReference !== null && trim($mandateReference) !== '' ? trim($mandateReference) : $this->generateReference());
+			$mandate->setMandateReference($mandateReference ?? $this->generateReference());
 			$mandate->setIban($this->requireIban($iban));
 			$mandate->setBic($this->normalizeBic($bic, $iban));
 			$mandate->setAccountHolder($holder);
@@ -958,6 +960,31 @@ class MandateService {
 	}
 
 	// --- Referenz --------------------------------------------------------------
+
+	/**
+	 * Von Hand eingegebene Referenz prüfen (Issue #451): SEPA-Regeln
+	 * ({@see MandateReferenceRules}) und noch nicht vergeben. Leer heißt
+	 * „erzeugen lassen“.
+	 *
+	 * @return string|null die Referenz oder null, wenn keine eingegeben wurde
+	 * @throws \InvalidArgumentException
+	 */
+	private function checkManualReference(?string $mandateReference): ?string {
+		$reference = trim((string)$mandateReference);
+		if ($reference === '') {
+			return null;
+		}
+		if (!MandateReferenceRules::isValid($reference)) {
+			throw new \InvalidArgumentException($this->l10n->t(
+				'Die Mandatsreferenz darf höchstens %1$d Zeichen haben: Buchstaben ohne Umlaute, Ziffern und %2$s, ohne Leerzeichen; ein „/“ nicht am Anfang oder Ende.',
+				[MandateReferenceRules::MAX_LENGTH, "' : ? , - ( + . ) /"],
+			));
+		}
+		if ($this->mapper->findByReference($reference) !== null) {
+			throw new \InvalidArgumentException($this->l10n->t('Die Mandatsreferenz %s ist schon vergeben.', [$reference]));
+		}
+		return $reference;
+	}
 
 	public function generateReference(): string {
 		$prefix = trim($this->config->getValueString(Application::APP_ID, self::SETTING_REFERENCE_PREFIX, MandateReferenceGenerator::DEFAULT_PREFIX));

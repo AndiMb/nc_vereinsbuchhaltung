@@ -300,7 +300,7 @@
 							<input v-model="createForm.accountHolder" :placeholder="member.displayName || t('sonst Anzeigename des Mitglieds')">
 						</label>
 						<label>{{ t('Mandatsreferenz') }}
-							<input v-model="createForm.mandateReference" :placeholder="t('sonst automatisch vergeben')">
+							<input v-model="createForm.mandateReference" maxlength="35" :placeholder="t('sonst automatisch vergeben')">
 						</label>
 						<label v-if="createForm.signatureType === 'papier'">{{ t('Mandat unterschrieben am') }}
 							<input v-model="createForm.signedAt" type="date">

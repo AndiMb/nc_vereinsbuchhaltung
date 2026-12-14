@@ -203,6 +203,52 @@ class DunningLadderServiceTest extends TestCase {
 		$this->assertSame(DunningNotice::STAGE_PAYMENT_REQUEST, $this->insertedNotices[0]->getStage());
 	}
 
+	/** Issue #449: die Stufe steht fest, bevor die Mail rausgeht – ein Abbruch dazwischen verschickt sie nicht doppelt. */
+	public function testStufeWirdVorDemVersandEingetragen(): void {
+		$item = $this->claim(1, 7);
+		$this->notices->method('findByOpenItemAndStage')->willReturn(null);
+		$this->mailer->method('send')->willReturnCallback(function (): array {
+			$this->assertCount(1, $this->insertedNotices, 'beim Versand ist die Stufe schon eingetragen');
+			return [];
+		});
+
+		$this->assertSame(['sent' => 1, 'skipped' => 0, 'failed' => 0], $this->service()->triggerPaymentRequest($item, fn (): string => 'x'));
+	}
+
+	/** Geht die Mail nicht raus, wird der Eintrag zurückgenommen, damit der nächste Lauf es erneut versucht. */
+	public function testGescheiterterVersandNimmtDenEintragZurueck(): void {
+		$item = $this->claim(1, 7);
+		$this->notices->method('findByOpenItemAndStage')->willReturn(null);
+		$this->mailer->method('send')->willThrowException(new \RuntimeException('SMTP weg'));
+		$deleted = [];
+		$this->notices->method('delete')->willReturnCallback(function (DunningNotice $n) use (&$deleted): DunningNotice {
+			$deleted[] = $n;
+			return $n;
+		});
+
+		$result = $this->service()->triggerPaymentRequest($item, fn (): string => 'x');
+
+		$this->assertSame(['sent' => 0, 'skipped' => 0, 'failed' => 1], $result);
+		$this->assertSame($this->insertedNotices, $deleted);
+	}
+
+	/** Hat ein paralleler Lauf die Stufe schon eingetragen (eindeutiger Index), geht keine zweite Mail raus. */
+	public function testParallelerLaufVerschicktNichtDoppelt(): void {
+		$item = $this->claim(1, 7);
+		$this->notices->method('findByOpenItemAndStage')->willReturn(null);
+		$notices = $this->createMock(DunningNoticeMapper::class);
+		$notices->method('findByOpenItemAndStage')->willReturn(null);
+		$notices->method('insert')->willThrowException(new class('Duplicate') extends \OCP\DB\Exception {
+			public function getReason(): ?int {
+				return self::REASON_UNIQUE_CONSTRAINT_VIOLATION;
+			}
+		});
+		$this->notices = $notices;
+		$this->mailer->expects($this->never())->method('send');
+
+		$this->assertSame(['sent' => 0, 'skipped' => 1, 'failed' => 0], $this->service()->triggerPaymentRequest($item, fn (): string => 'x'));
+	}
+
 	public function testTriggerPaymentRequestIstIdempotentBeiBereitsVorhandenerNotiz(): void {
 		$item = $this->claim(1, 7);
 		$this->notices->method('findByOpenItemAndStage')->willReturn($this->notice(1, DunningNotice::STAGE_PAYMENT_REQUEST, '2026-10-01T00:00:00+00:00'));

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace OCA\Vereinsbuchhaltung\Migration;
 
+use OCA\Vereinsbuchhaltung\Service\ContributionAmount;
+
 /**
  * Plant die Übernahme des bisherigen flachen Beitrags- und SEPA-Moduls
  * (`vbh_sepa_mandates`, `vbh_membership_fees`) in das Mitglieder-Modell
@@ -20,14 +22,23 @@ namespace OCA\Vereinsbuchhaltung\Migration;
  * Unterschriften der Mitglieder und in den bereits eingezogenen Lastschriften.
  *
  * **Beiträge.** Ein alter Beitrag war ein Betrag je Zahlung mit einer
- * Häufigkeit. Das neue Modell rechnet in Monatsbeträgen mal Turnus; nur wenn
- * sich der Betrag ohne Rest auf Monate verteilen lässt, wird er übernommen.
- * Alles andere (100,00 € jährlich = 8,333… € im Monat) würde stillschweigend
- * eine andere Summe fordern und bleibt deshalb ausdrücklich unübernommen:
- * der bisherige Betrag steht dann in der Notiz der Akte, und eine Aufgabe
- * nennt die Zahl. Die Zuweisung beginnt nie in der Vergangenheit (der
- * Tageslauf holte sonst Perioden nach, die das alte Modul längst abgerechnet
- * hat), sondern im Monat der nächsten Fälligkeit, frühestens im laufenden Monat.
+ * Häufigkeit. Das neue Modell rechnet in Monatsbeträgen mal Turnus; lässt
+ * sich der Betrag ohne Rest auf Monate verteilen, wird er so übernommen.
+ * Ein jährlicher Beitrag, bei dem das nicht aufgeht (50,00 € = 4,1666… € im
+ * Monat), wird zum Jahresbetrag einer Jahresgruppe (Issue #447) – die gibt es
+ * aber erst seit Migration 183. Migration 158 läuft davor und lässt solche
+ * Beiträge deshalb liegen (`deferred`), Migration 198 übernimmt sie
+ * ({@see planFees()} mit `$annualBasis`). Vierteljährliche und halbjährliche
+ * Beiträge ohne ganzzahligen Monatsbetrag (20,00 € im Quartal) passen in
+ * keine Gruppe: Jahresgruppen kennen nur den jährlichen Turnus, und ein
+ * gerundeter Monatsbetrag würde stillschweigend eine andere Summe fordern.
+ * Sie bleiben ausdrücklich unübernommen: der bisherige Betrag steht dann in
+ * der Notiz der Akte, und eine Aufgabe nennt die Zahl.
+ *
+ * Die Zuweisung beginnt nie in der Vergangenheit (der Tageslauf holte sonst
+ * Perioden nach, die das alte Modul längst abgerechnet hat), und nie in einem
+ * Monat, den das alte Modul schon abgerechnet hat (Issue #448): siehe
+ * {@see validFrom()}.
  */
 final class LegacyContributionPlanner {
 
@@ -147,15 +158,19 @@ final class LegacyContributionPlanner {
 	 * @param array<int,true> $membersWithLiveMandate Mitglieder mit einem wirksamen Mandat (Zahlart Lastschrift)
 	 * @param string $today JJJJ-MM-TT
 	 * @param array<int,true> $transferredFeeIds Alt-Beiträge, die ein früherer Lauf schon übernommen hat (still übergangen)
+	 * @param bool $annualBasis Jahresgruppen gibt es schon (ab Migration 183): jährliche Beiträge ohne
+	 *                          ganzzahligen Monatsbetrag werden Jahresbeträge statt `deferred`
 	 * @return array{
-	 *   assignments: list<array{legacyId:int, memberId:int, monthlyCents:int, intervalMonths:int, validFrom:string, paymentMethod:string, details:array<string,mixed>}>,
+	 *   assignments: list<array{legacyId:int, memberId:int, monthlyCents:int, annualCents:?int, intervalMonths:int, validFrom:string, paymentMethod:string, details:array<string,mixed>}>,
 	 *   notTransferred: list<array{legacyId:int, memberId:int, note:string}>,
+	 *   deferred: list<int>,
 	 *   inactive: int
 	 * }
 	 */
-	public static function planFees(array $fees, array $knownMembers, array $membersWithAssignment, array $membersWithLiveMandate, string $today, array $transferredFeeIds = []): array {
+	public static function planFees(array $fees, array $knownMembers, array $membersWithAssignment, array $membersWithLiveMandate, string $today, array $transferredFeeIds = [], bool $annualBasis = false): array {
 		$assignments = [];
 		$notTransferred = [];
+		$deferred = [];
 		$inactive = 0;
 		$taken = $membersWithAssignment;
 
@@ -181,7 +196,13 @@ final class LegacyContributionPlanner {
 				$nextDue = trim((string)($fee['start_date'] ?? ''));
 			}
 
-			if ($months === null || $amount <= 0 || $amount % $months !== 0) {
+			// Jährlich, aber nicht in gleiche Monatsbeträge teilbar: ein Fall für eine Jahresgruppe (#447).
+			$annual = $months === 12 && $amount > 0 && $amount % $months !== 0;
+			if ($annual && !$annualBasis) {
+				$deferred[] = $id;
+				continue;
+			}
+			if (!$annual && ($months === null || $amount <= 0 || $amount % $months !== 0)) {
 				$notTransferred[] = [
 					'legacyId' => $id,
 					'memberId' => $memberId,
@@ -207,14 +228,15 @@ final class LegacyContributionPlanner {
 				continue;
 			}
 
-			$base = $nextDue !== '' && $nextDue > $today ? $nextDue : $today;
 			$taken[$memberId] = true;
 			$assignments[] = [
 				'legacyId' => $id,
 				'memberId' => $memberId,
-				'monthlyCents' => intdiv($amount, $months),
+				// Bei Jahresbeträgen ein gerundeter Hilfswert, wie ihn ContributionGroupService/AssignmentService setzen.
+				'monthlyCents' => $annual ? ContributionAmount::monthlyFromAnnual($amount) : intdiv($amount, $months),
+				'annualCents' => $annual ? $amount : null,
 				'intervalMonths' => $months,
-				'validFrom' => substr($base, 0, 7) . '-01',
+				'validFrom' => self::validFrom($nextDue, $today),
 				'paymentMethod' => isset($membersWithLiveMandate[$memberId]) || !empty($fee['mandate_id']) ? 'direct_debit' : 'ueberweisung',
 				'details' => [
 					'source' => 'beitragsmodul-alt',
@@ -225,12 +247,41 @@ final class LegacyContributionPlanner {
 			];
 		}
 
-		return ['assignments' => $assignments, 'notTransferred' => $notTransferred, 'inactive' => $inactive];
+		return ['assignments' => $assignments, 'notTransferred' => $notTransferred, 'deferred' => $deferred, 'inactive' => $inactive];
+	}
+
+	/**
+	 * Erster Monat der neuen Zuweisung (Issue #448).
+	 *
+	 * Das alte Modul hat bis zum Tag vor der nächsten Fälligkeit abgerechnet.
+	 * Das neue Modell rechnet angefangene Monate voll; begänne die Zuweisung im
+	 * Monat einer Fälligkeit am 15., stünde dieser Monat ein zweites Mal in
+	 * Rechnung. Deshalb beginnt sie im Monat der Fälligkeit nur, wenn die auf
+	 * den Ersten fällt, sonst im Folgemonat – und nie vor dem laufenden Monat.
+	 *
+	 * @param string $nextDue nächste Fälligkeit im alten Modul (JJJJ-MM-TT) oder leer
+	 * @param string $today JJJJ-MM-TT
+	 * @return string JJJJ-MM-01
+	 */
+	public static function validFrom(string $nextDue, string $today): string {
+		$currentMonth = substr($today, 0, 7) . '-01';
+		if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $nextDue) !== 1) {
+			return $currentMonth;
+		}
+		$start = substr($nextDue, 8, 2) === '01'
+			? $nextDue
+			: (new \DateTimeImmutable(substr($nextDue, 0, 7) . '-01'))->modify('+1 month')->format('Y-m-d');
+		return max($start, $currentMonth);
 	}
 
 	/** Name der Beitragsgruppe zu einem Monatsbetrag („Beitrag 15,00 € im Monat (übernommen)“). */
 	public static function groupName(int $monthlyCents): string {
 		return sprintf('Beitrag %s im Monat (übernommen)', self::euro($monthlyCents));
+	}
+
+	/** Name der Jahresgruppe zu einem Jahresbetrag („Beitrag 50,00 € im Jahr (übernommen)“, Issue #447). */
+	public static function annualGroupName(int $annualCents): string {
+		return sprintf('Beitrag %s im Jahr (übernommen)', self::euro($annualCents));
 	}
 
 	public static function euro(int $cents): string {

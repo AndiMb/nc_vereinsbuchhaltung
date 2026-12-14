@@ -85,6 +85,7 @@ class ResetService {
 		private ?DimensionDefaultMapper $dimensionDefaults = null,
 		private ?AccountRequiredDimensionMapper $accountRequiredDimensions = null,
 		private ?ProposalMapper $proposals = null,
+		private ?LegacyContributionTables $legacyTables = null,
 	) {
 	}
 
@@ -166,6 +167,8 @@ class ResetService {
 			// Forderungen darunter (Issue #123) – sie gehen vor ihnen, und die
 			// Zeiger der Mandate auf sie werden im selben Zug gelöst.
 			$this->contribution->deleteClaimDependents();
+			// Die Sammeleinzüge des früheren Beitragsmoduls gehören ebenso zum Buchungsbestand (#450).
+			$this->legacyTables?->deleteBatches();
 			// Rechnungen verweisen auf Konten, Kostenstellen und offene Posten,
 			// die hier verschwinden. Empfänger und Nummernkreise bleiben wie die
 			// Mitglieder stehen: Adressen sind Stammdaten, und der Zähler läuft

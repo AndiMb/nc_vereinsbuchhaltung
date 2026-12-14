@@ -359,6 +359,10 @@ class MemberCsvParser {
 		$memberNumber = ($raw['memberNumber'] ?? '') !== '' ? $raw['memberNumber'] : null;
 		$accountHolder = ($raw['accountHolder'] ?? '') !== '' ? $raw['accountHolder'] : null;
 		$mandateReference = ($raw['mandateReference'] ?? '') !== '' ? $raw['mandateReference'] : null;
+		// Schon in der Vorschau melden, nicht erst beim Übernehmen (Issue #451).
+		if ($mandateReference !== null && !MandateReferenceRules::isValid($mandateReference)) {
+			$errors[] = $this->msg('Ungültige Mandatsreferenz (höchstens %1$d Zeichen, ohne Leerzeichen und Umlaute): %2$s', [MandateReferenceRules::MAX_LENGTH, $mandateReference]);
+		}
 		$groupName = ($raw['groupName'] ?? '') !== '' ? $raw['groupName'] : null;
 
 		$iban = ($raw['iban'] ?? '') !== '' ? strtoupper(str_replace(' ', '', $raw['iban'])) : null;

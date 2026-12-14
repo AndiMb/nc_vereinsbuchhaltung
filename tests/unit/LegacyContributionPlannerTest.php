@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OCA\Vereinsbuchhaltung\Tests\Unit;
 
 use OCA\Vereinsbuchhaltung\Migration\LegacyContributionPlanner;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -131,16 +132,54 @@ class LegacyContributionPlannerTest extends TestCase {
 		$this->assertSame('ueberweisung', $b['paymentMethod'], 'Ohne Mandat: Überweisung');
 	}
 
-	public function testNichtTeilbarerBetragWirdNichtUebernommenSondernNotiert(): void {
+	/** Vierteljährlich ohne ganzzahligen Monatsbetrag passt in keine Gruppe: notiert, nicht übernommen. */
+	public function testNichtTeilbarerQuartalsbetragWirdNichtUebernommenSondernNotiert(): void {
 		$plan = LegacyContributionPlanner::planFees([
-			$this->fee(1, 7, 10000, 'yearly', ['next_due_date' => '2027-01-01']),
-		], [7 => 'A'], [], [], '2026-10-10');
+			$this->fee(1, 7, 2000, 'quarterly', ['next_due_date' => '2027-01-01']),
+		], [7 => 'A'], [], [], '2026-10-10', [], true);
 
 		$this->assertSame([], $plan['assignments']);
 		$this->assertCount(1, $plan['notTransferred']);
 		$this->assertSame(7, $plan['notTransferred'][0]['memberId']);
-		$this->assertStringContainsString('100,00 € jährlich', $plan['notTransferred'][0]['note']);
+		$this->assertStringContainsString('20,00 € vierteljährlich', $plan['notTransferred'][0]['note']);
 		$this->assertStringContainsString('01.01.2027', $plan['notTransferred'][0]['note']);
+	}
+
+	/** #447: Migration 158 (noch ohne Jahresgruppen) lässt einen jährlichen Beitrag wie 50,00 € still liegen … */
+	public function testNichtTeilbarerJahresbetragWirdOhneJahresgruppenZurueckgestellt(): void {
+		$plan = LegacyContributionPlanner::planFees([
+			$this->fee(1, 7, 5000, 'yearly'),
+		], [7 => 'A'], [], [], '2026-10-10');
+
+		$this->assertSame([], $plan['assignments']);
+		$this->assertSame([], $plan['notTransferred'], 'keine Notiz: Migration 198 übernimmt ihn');
+		$this->assertSame([1], $plan['deferred']);
+	}
+
+	/** … und Migration 198 übernimmt ihn als Jahresbetrag mit dem echten Betrag und Turnus. */
+	public function testNichtTeilbarerJahresbetragWirdJahresbetrag(): void {
+		$plan = LegacyContributionPlanner::planFees([
+			$this->fee(1, 7, 5000, 'yearly', ['next_due_date' => '2027-03-01']),
+		], [7 => 'A'], [], [7 => true], '2026-10-10', [], true);
+
+		$this->assertSame([], $plan['notTransferred']);
+		$this->assertCount(1, $plan['assignments']);
+		$a = $plan['assignments'][0];
+		$this->assertSame(5000, $a['annualCents']);
+		$this->assertSame(12, $a['intervalMonths']);
+		$this->assertSame(417, $a['monthlyCents'], 'gerundeter Hilfswert wie bei Jahresgruppen aus der Oberfläche');
+		$this->assertSame('2027-03-01', $a['validFrom']);
+		$this->assertSame('direct_debit', $a['paymentMethod']);
+	}
+
+	/** Teilbare Beiträge bleiben Monatsbeträge, auch wenn es Jahresgruppen gibt. */
+	public function testTeilbarerBeitragBleibtMonatsbetrag(): void {
+		$plan = LegacyContributionPlanner::planFees([
+			$this->fee(1, 7, 6000, 'yearly'),
+		], [7 => 'A'], [], [], '2026-10-10', [], true);
+
+		$this->assertNull($plan['assignments'][0]['annualCents']);
+		$this->assertSame(500, $plan['assignments'][0]['monthlyCents']);
 	}
 
 	public function testUnbekannteHaeufigkeitUndBetragNullWerdenNichtUebernommen(): void {
@@ -161,7 +200,7 @@ class LegacyContributionPlannerTest extends TestCase {
 		], [7 => 'A', 8 => 'B', 9 => 'C'], [], [], '2026-10-10');
 
 		$this->assertSame('2026-10-01', $plan['assignments'][0]['validFrom'], 'Längst Fälliges beginnt im laufenden Monat, ohne Nachholen');
-		$this->assertSame('2026-11-01', $plan['assignments'][1]['validFrom'], 'Künftig Fälliges beginnt im Monat der Fälligkeit');
+		$this->assertSame('2026-12-01', $plan['assignments'][1]['validFrom'], 'Am 15.11. fällig: der November ist abgerechnet, es geht im Dezember weiter (#448)');
 		$this->assertSame('2026-10-01', $plan['assignments'][2]['validFrom']);
 	}
 
@@ -182,7 +221,7 @@ class LegacyContributionPlannerTest extends TestCase {
 	public function testBereitsUebernommeneBeitraegeWerdenBeimZweitenLaufStillUebergangen(): void {
 		$plan = LegacyContributionPlanner::planFees([
 			$this->fee(1, 7, 1500),
-			$this->fee(2, 8, 10000, 'yearly'),
+			$this->fee(2, 8, 2000, 'quarterly'),
 		], [7 => 'A', 8 => 'B'], [7 => true], [], '2026-10-10', [1 => true]);
 
 		$this->assertSame([], $plan['assignments']);
@@ -192,5 +231,24 @@ class LegacyContributionPlannerTest extends TestCase {
 
 	public function testGruppenNameNenntDenMonatsbetrag(): void {
 		$this->assertSame('Beitrag 15,00 € im Monat (übernommen)', LegacyContributionPlanner::groupName(1500));
+		$this->assertSame('Beitrag 50,00 € im Jahr (übernommen)', LegacyContributionPlanner::annualGroupName(5000));
+	}
+
+	/** @return array<string, array{string, string, string}> nächste Fälligkeit, heute, erwarteter Beginn */
+	public static function beginn(): array {
+		return [
+			'fällig am Ersten: dieser Monat ist noch offen' => ['2026-11-01', '2026-10-10', '2026-11-01'],
+			'fällig am 15.: der Monat ist abgerechnet' => ['2026-11-15', '2026-10-10', '2026-12-01'],
+			'fällig am 31.12.: Jahreswechsel' => ['2026-12-31', '2026-10-10', '2027-01-01'],
+			'längst fällig: laufender Monat, ohne Nachholen' => ['2026-03-15', '2026-10-10', '2026-10-01'],
+			'fällig früher im laufenden Monat' => ['2026-10-05', '2026-10-10', '2026-11-01'],
+			'ohne Fälligkeit' => ['', '2026-10-10', '2026-10-01'],
+		];
+	}
+
+	/** #448: die Zuweisung beginnt nicht in einem Monat, den das alte Modul schon abgerechnet hat. */
+	#[DataProvider('beginn')]
+	public function testBeginnDerZuweisung(string $nextDue, string $today, string $expected): void {
+		$this->assertSame($expected, LegacyContributionPlanner::validFrom($nextDue, $today));
 	}
 }

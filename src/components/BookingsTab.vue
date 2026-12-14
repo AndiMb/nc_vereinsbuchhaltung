@@ -140,14 +140,14 @@
 						type="date"
 						:value="filterFrom || ''"
 						:max="filterTo || null"
-						@change="$emit('update:filter-from', $event.target.value || null)">
+						@change="onDateFilterInput('update:filter-from', $event.target.value)">
 				</label>
 				<label class="vbh-filter-date">{{ t('Bis') }}
 					<input
 						type="date"
 						:value="filterTo || ''"
 						:min="filterFrom || null"
-						@change="$emit('update:filter-to', $event.target.value || null)">
+						@change="onDateFilterInput('update:filter-to', $event.target.value)">
 				</label>
 				<NcButton
 					v-if="filterFrom || filterTo"
@@ -955,7 +955,7 @@ import { currencySymbol } from '../lib/clubCurrency.js'
 import { bookingFlow, flowClass, flowLabel, formatFlowMoney, transactionFlow } from '../lib/flow.js'
 import { amountClass, errMsg, formatDate, formatMoney } from '../lib/format.js'
 import { filteredBalance } from '../lib/journalBalance.js'
-import { journalRowInDateRange } from '../lib/journalDateFilter.js'
+import { dateFilterInput, journalRowInDateRange } from '../lib/journalDateFilter.js'
 import { openItemStatusLabel } from '../lib/openItems.js'
 import { rangeIds } from '../lib/receiptBatch.js'
 import { levelIcon, suggestionTitle, sureSuggestionPairs } from '../lib/receiptSuggestions.js'
@@ -1486,6 +1486,12 @@ export default {
 		formatMoney,
 		formatDate,
 		levelIcon,
+
+		// Halb getippte Jahre nicht melden, sonst leert die URL-Prüfung das Feld (#453).
+		onDateFilterInput(event, value) {
+			const input = dateFilterInput(value)
+			if (input.commit) { this.$emit(event, input.value) }
+		},
 
 		clearDateFilter() {
 			this.$emit('update:filter-from', null)

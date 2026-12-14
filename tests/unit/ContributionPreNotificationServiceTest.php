@@ -45,7 +45,7 @@ class ContributionPreNotificationServiceTest extends TestCase {
 	private IMailer&MockObject $mailer;
 	/** @var array<string,string> */
 	private array $configStore = [];
-	/** @var OpenItem[] aktualisierte Forderungen (update()-Aufrufe) */
+	/** @var array<int, string> vermerkte Vorabinfos je Forderung (prenotified_at in der Datenbank) */
 	private array $updated = [];
 
 	protected function setUp(): void {
@@ -58,9 +58,18 @@ class ContributionPreNotificationServiceTest extends TestCase {
 		$this->userManager = $this->createMock(IUserManager::class);
 		$this->mailer = $this->createMock(IMailer::class);
 
-		$this->openItems->method('update')->willReturnCallback(function (OpenItem $item): OpenItem {
-			$this->updated[] = $item;
-			return $item;
+		// Bedingter Vermerk wie in der Datenbank: nur, wenn noch keiner gesetzt ist (Issue #449).
+		$this->openItems->method('claimPrenotification')->willReturnCallback(function (int $id, string $at): bool {
+			if (isset($this->updated[$id])) {
+				return false;
+			}
+			$this->updated[$id] = $at;
+			return true;
+		});
+		$this->openItems->method('releasePrenotification')->willReturnCallback(function (int $id, string $at): void {
+			if (($this->updated[$id] ?? null) === $at) {
+				unset($this->updated[$id]);
+			}
 		});
 	}
 
@@ -110,6 +119,14 @@ class ContributionPreNotificationServiceTest extends TestCase {
 	 * @return IMessage&MockObject
 	 */
 	private function stubMailer(array $failedRecipients = []): IMessage&MockObject {
+		return $this->stubMailerWith(static fn (): array => $failedRecipients);
+	}
+
+	/**
+	 * @param \Closure(): array<string,string> $send Ergebnis von IMailer::send()
+	 * @return IMessage&MockObject
+	 */
+	private function stubMailerWith(\Closure $send): IMessage&MockObject {
 		$template = $this->createMock(IEMailTemplate::class);
 		$template->method('renderSubject')->willReturn('Bevorstehender Lastschrifteinzug von Verein');
 		$this->mailer->method('createEMailTemplate')->willReturn($template);
@@ -119,7 +136,7 @@ class ContributionPreNotificationServiceTest extends TestCase {
 		$message->method('setSubject')->willReturnSelf();
 		$message->method('useTemplate')->willReturnSelf();
 		$this->mailer->method('createMessage')->willReturn($message);
-		$this->mailer->method('send')->willReturn($failedRecipients);
+		$this->mailer->method('send')->willReturnCallback($send);
 		return $message;
 	}
 
@@ -165,10 +182,46 @@ class ContributionPreNotificationServiceTest extends TestCase {
 		$result = $this->service('2025-12-25')->sendDue();
 
 		$this->assertSame(['sent' => 1, 'skipped' => 0, 'failed' => 0], $result);
-		$this->assertCount(2, $this->updated);
-		foreach ($this->updated as $item) {
-			$this->assertNotNull($item->getPrenotifiedAt());
-		}
+		$this->assertSame([1, 2], array_keys($this->updated));
+		$this->assertNotNull($claim1->getPrenotifiedAt());
+		$this->assertNotNull($claim2->getPrenotifiedAt());
+	}
+
+	/** Issue #449: der Vermerk steht vor dem Versand – ein Abbruch dazwischen verschickt die Vorabinfo nicht doppelt. */
+	public function testVermerkStehtVorDemVersand(): void {
+		$this->setMandateActive(true);
+		$this->openItems->method('findClaimsAwaitingPrenotification')->willReturn([$this->claim(1, 7, '2026-01-05')]);
+		$this->members->method('findOrNull')->with(7)->willReturn($this->member());
+		$this->stubMailerWith(function (): array {
+			$this->assertArrayHasKey(1, $this->updated, 'beim Versand ist die Vorabinfo schon vermerkt');
+			return [];
+		});
+
+		$this->assertSame(['sent' => 1, 'skipped' => 0, 'failed' => 0], $this->service('2025-12-25')->sendDue());
+	}
+
+	/** Hat ein paralleler Lauf die Forderung schon vermerkt, geht keine zweite Mail raus. */
+	public function testParallelerLaufVerschicktNichtDoppelt(): void {
+		$this->setMandateActive(true);
+		$this->openItems->method('findClaimsAwaitingPrenotification')->willReturn([$this->claim(1, 7, '2026-01-05')]);
+		$this->members->method('findOrNull')->with(7)->willReturn($this->member());
+		$this->updated[1] = '2025-12-25T00:00:00+00:00';
+		$this->mailer->expects($this->never())->method('send');
+
+		$this->assertSame(['sent' => 0, 'skipped' => 1, 'failed' => 0], $this->service('2025-12-25')->sendDue());
+	}
+
+	/** Bricht der Versand mit einer Ausnahme ab, wird der Vermerk zurückgenommen. */
+	public function testAusnahmeBeimVersandNimmtDenVermerkZurueck(): void {
+		$this->setMandateActive(true);
+		$this->openItems->method('findClaimsAwaitingPrenotification')->willReturn([$this->claim(1, 7, '2026-01-05')]);
+		$this->members->method('findOrNull')->with(7)->willReturn($this->member());
+		$this->stubMailerWith(static function (): array {
+			throw new \RuntimeException('SMTP weg');
+		});
+
+		$this->assertSame(['sent' => 0, 'skipped' => 0, 'failed' => 1], $this->service('2025-12-25')->sendDue());
+		$this->assertSame([], $this->updated);
 	}
 
 	public function testOhneEmpfaengerAdresseWirdUebersprungenOhneMarkierung(): void {

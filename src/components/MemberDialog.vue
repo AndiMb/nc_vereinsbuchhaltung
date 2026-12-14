@@ -114,7 +114,7 @@
 						<input v-model="form.accountHolder" :placeholder="t('sonst Anzeigename des Mitglieds')">
 					</label>
 					<label>{{ t('Mandatsreferenz') }}
-						<input v-model="form.mandateReference" :placeholder="t('sonst automatisch vergeben')">
+						<input v-model="form.mandateReference" maxlength="35" :placeholder="t('sonst automatisch vergeben')">
 					</label>
 					<label v-if="form.signatureType === 'papier'">{{ t('Mandat unterschrieben am') }}
 						<input v-model="form.signedDate" type="date">

@@ -29,6 +29,7 @@ use OCA\Vereinsbuchhaltung\Service\PermissionService;
 use OCA\Vereinsbuchhaltung\Service\ReimbursementSettings;
 use OCA\Vereinsbuchhaltung\Service\ReportService;
 use OCA\Vereinsbuchhaltung\Service\SelfServiceService;
+use OCA\Vereinsbuchhaltung\Service\Sepa\MandateReferenceRules;
 use OCA\Vereinsbuchhaltung\Service\SepaDebtorAccountService;
 use OCA\Vereinsbuchhaltung\Service\UpdateHintSettings;
 use OCA\Vereinsbuchhaltung\Service\WatchFolderService;
@@ -470,7 +471,8 @@ class SettingsController extends Controller {
 		// zurück) - dasselbe Muster wie ein geleerter Belegablage-Pfad oben.
 		if (array_key_exists('mandate_reference_prefix', $params)) {
 			$prefix = mb_substr(trim((string)$params['mandate_reference_prefix']), 0, 16);
-			if (preg_match('/[\/\\\\]/', $prefix) === 1) {
+			// Die erzeugte Referenz `<Präfix>-<Nr.>` muss die SEPA-Regeln erfüllen (Issue #451).
+			if (preg_match('/[\/\\\\]/', $prefix) === 1 || !MandateReferenceRules::isValidPrefix($prefix)) {
 				return new DataResponse(['message' => $this->l10n->t('Ungültiges Mandatsreferenz-Präfix.')], Http::STATUS_BAD_REQUEST);
 			}
 			$this->config->setValueString($appId, MandateService::SETTING_REFERENCE_PREFIX, $prefix);

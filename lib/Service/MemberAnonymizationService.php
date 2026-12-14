@@ -82,6 +82,8 @@ use OCP\IL10N;
  *   Issue #68): `overrideReason` (schon heute im Self-Service explizit
  *   ausgeblendet, siehe {@see \OCA\Vereinsbuchhaltung\Controller\SelfController::assignmentData()}).
  * - {@see \OCA\Vereinsbuchhaltung\Db\AssignmentEvent} (je Zuweisung): `onBehalfNote`.
+ * - Nicht übernommene Mandate und Beiträge des früheren Beitragsmoduls
+ *   (Issue #450, {@see LegacyContributionTables}): werden gelöscht.
  *
  * **Bekannte, bewusst nicht adressierte Lücke** (siehe PR-Beschreibung
  * Issue #78): generierte Ereignistexte
@@ -120,6 +122,7 @@ class MemberAnonymizationService {
 		private DebtorMapper $debtors,
 		private ?ReimbursementDraftCleaner $drafts = null,
 		private ?DonationReceiptService $donationReceipts = null,
+		private ?LegacyContributionTables $legacyTables = null,
 	) {
 	}
 
@@ -148,6 +151,8 @@ class MemberAnonymizationService {
 			// ist 10 Jahre aufzubewahren (§ 50 Abs. 7 EStDV) – dieselbe Frist, nach der
 			// die Anonymisierung überhaupt erst möglich ist.
 			$this->donationReceipts?->deleteForMember($memberId);
+			// Nicht übernommene Mandate und Beiträge des früheren Beitragsmoduls tragen Name und IBAN (#450).
+			$this->legacyTables?->deleteForMember($memberId);
 			$this->redactAssignments($memberId);
 			$this->redactDebtors($memberId, $now);
 			$this->redactMember($member, $now);

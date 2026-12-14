@@ -5342,7 +5342,10 @@
         "Neu: Beim Aufteilen eines Umsatzes darf dasselbe Konto in mehreren Zeilen stehen, etwa mit je einer eigenen Kostenstelle.": "Nieuw: Bij het splitsen van een transactie mag dezelfde rekening in meerdere regels staan, bijvoorbeeld elk met een eigen kostenplaats.",
         "Neu: Rechnungen und Mahnungen tragen in der Schweiz und in Liechtenstein den Zahlteil mit QR-Code; ein Rabattkonto und die Rechnungsnummer nach dem Leistungsjahr sind einstellbar.": "Nieuw: In Zwitserland en Liechtenstein dragen facturen en aanmaningen het betaaldeel met QR-code; een kortingsrekening en factuurnummering naar het jaar van de prestatie zijn instelbaar.",
         "Neu: Lastschriften von Konten außerhalb des EWR (etwa Schweiz) verlangen die BIC und tragen die Anschrift des Zahlers in der Einzugsdatei; fehlt etwas, meldet der Einzug einen Störfall.": "Nieuw: Incasso’s van rekeningen buiten de EER (zoals Zwitserland) vereisen de BIC en bevatten het adres van de betaler in het incassobestand; ontbreekt er iets, dan meldt de incasso een afwijking.",
-        "Dieser Umsatz wurde inzwischen von jemand anderem zugeordnet oder geändert. Bitte laden Sie die Ansicht neu.": "Deze transactie is intussen door iemand anders toegewezen of gewijzigd. Laad de weergave opnieuw."
+        "Dieser Umsatz wurde inzwischen von jemand anderem zugeordnet oder geändert. Bitte laden Sie die Ansicht neu.": "Deze transactie is intussen door iemand anders toegewezen of gewijzigd. Laad de weergave opnieuw.",
+        "Die Mandatsreferenz darf höchstens %1$d Zeichen haben: Buchstaben ohne Umlaute, Ziffern und %2$s, ohne Leerzeichen; ein „/“ nicht am Anfang oder Ende.": "Het machtigingskenmerk mag hoogstens %1$d tekens hebben: letters zonder trema's of accenten, cijfers en %2$s, zonder spaties; een „/” niet aan het begin of einde.",
+        "Die Mandatsreferenz %s ist schon vergeben.": "Het machtigingskenmerk %s is al in gebruik.",
+        "Ungültige Mandatsreferenz (höchstens %1$d Zeichen, ohne Leerzeichen und Umlaute): %2$s": "Ongeldig machtigingskenmerk (hoogstens %1$d tekens, zonder spaties of trema's): %2$s"
     },
     "pluralForm": "nplurals=2; plural=(n != 1);"
 }
