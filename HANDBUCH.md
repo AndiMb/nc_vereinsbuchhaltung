@@ -712,6 +712,18 @@ Konto übrig, wird der Umsatz diesem Konto gewöhnlich zugeordnet, nicht als
 Aufteilung. Die Aufteilung im Buchungsdialog (*Betrag aufteilen*) und
 Aufteilungsregeln nehmen weiterhin jedes Konto nur einmal.
 
+Ein Teilbetrag darf auch **negativ** sein – etwa für Pfand oder eine
+Gutschrift, die der Umsatz schon verrechnet. Beispiel: 100,00 € Ausgang an den
+Getränkehändler → 120,00 € auf *Veranstaltungskosten* und −20,00 € auf
+*Pfand*. Die negative Zeile bucht die App auf der Gegenseite, hier 20,00 € im
+Haben von *Pfand*; die Teilbeträge ergeben mit ihrem Vorzeichen zusammen den
+Umsatz. Kostenstellen einer negativen Zeile bekommen ebenfalls negative
+Beträge (im Beispiel −20,00 € *Jugend*) und mindern im Bericht die
+Kostenstelle. Nur 0 ist als Teilbetrag nicht erlaubt. Steht ein Konto sowohl
+mit positivem als auch mit negativem Betrag in der Aufteilung, verrechnen Sie
+die beiden bitte selbst in einer Zeile. Die Aufteilung im Buchungsdialog nimmt
+weiterhin nur positive Beträge.
+
 > Ein aufgeteilter Umsatz zeigt in der Liste „Aufgeteilt auf mehrere Konten"
 > statt eines Kontonamens – ein einzelnes Konto gibt es dort ja nicht mehr.
 > Für Vorschläge merkt sich die App eine solche Zuordnung bewusst **nicht**:

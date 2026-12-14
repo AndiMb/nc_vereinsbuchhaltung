@@ -83,6 +83,10 @@ class BookingService {
 	 * Geldkontoseite bleibt dabei eine Zeile über den vollen Betrag – nur die
 	 * Gegenseite wird aufgeteilt.
 	 *
+	 * Ein Teil darf negativ sein (Issue #442): 100 € Ausgang = 120 € Einkauf
+	 * und −20 € Pfand. Er wird auf der anderen Seite gebucht, siehe
+	 * {@see self::unsignedPart()}; die Teile ergeben zusammen den Umsatz.
+	 *
 	 * @param array<int, array{accountId:int, amountCents:int, allocations?: list<array{costCenterId:int, amountCents:int}>}> $parts `allocations` verteilt den Teil auf Kostenstellen (Issue #7)
 	 * @param list<int> $proposalIds Buchungsvorschläge (#321), die diese Zuordnung
 	 *                               erfüllt; sie werden in derselben Transaktion als gebucht markiert
@@ -118,7 +122,8 @@ class BookingService {
 	 * Nutzermeldung.
 	 *
 	 * @param array<int, array{accountId:int, amountCents:int}> $parts
-	 * @param int $totalCents Betrag des Umsatzes (ohne Vorzeichen)
+	 * @param int $totalCents Betrag des Umsatzes (ohne Vorzeichen); die Teile
+	 *                        tragen ihr Vorzeichen und ergeben zusammen diesen Betrag
 	 * @return array{code:string, params?:array<string,int>}|null Fehlercode oder null, wenn die Aufteilung aufgeht
 	 */
 	public static function validateParts(array $parts, int $totalCents): ?array {
@@ -142,7 +147,7 @@ class BookingService {
 			if ($accountId <= 0) {
 				return ['code' => 'missing_account'];
 			}
-			if ($amount <= 0) {
+			if ($amount === 0) {
 				return ['code' => 'zero_amount'];
 			}
 			if (isset($seen[$accountId])) {
@@ -172,7 +177,7 @@ class BookingService {
 			'missing_contra' => $this->l10n->t('Es fehlt das Gegenkonto.'),
 			'too_many_parts' => $this->l10n->t('Ein Umsatz lässt sich auf höchstens %d Konten aufteilen.', [$params['max']]),
 			'missing_account' => $this->l10n->t('Jeder Teilbetrag braucht ein Konto.'),
-			'zero_amount' => $this->l10n->t('Jeder Teilbetrag muss größer als 0 sein.'),
+			'zero_amount' => $this->l10n->t('Kein Teilbetrag darf 0 sein.'),
 			'duplicate_account' => $this->l10n->t('Jedes Konto darf in der Aufteilung nur einmal vorkommen.'),
 			'too_little' => $this->l10n->t(
 				'Die Aufteilung ergibt %1$s statt %2$s – es fehlen noch %3$s.',
@@ -205,11 +210,14 @@ class BookingService {
 		// Gegenkonten validieren (gehören dem Nutzer)
 		$contras = [];
 		foreach ($parts as $part) {
+			$unsigned = self::unsignedPart($part);
 			$contras[] = [
 				'account' => $this->accountService->find($part['accountId'], $userId),
-				'amountCents' => $part['amountCents'],
+				'amountCents' => $unsigned['amountCents'],
+				'signedCents' => (int)$part['amountCents'],
+				'reversed' => (int)$part['amountCents'] < 0,
 				// null = der Aufrufer hat zu den Kostenstellen nichts gesagt.
-				'allocations' => $part['allocations'] ?? null,
+				'allocations' => $unsigned['allocations'] ?? null,
 			];
 		}
 		// Das Geldkonto folgt der IBAN aus dem Auszug, damit bei mehreren
@@ -256,17 +264,18 @@ class BookingService {
 
 		// Geldeingang: Bank im Soll, die Gegenkonten im Haben – bei Ausgang
 		// umgekehrt. Das Geldkonto bleibt eine Zeile über den vollen Betrag.
-		$lines = [];
+		// Ein negativer Teil (Issue #442) steht auf der Seite der Bank.
+		$contraLines = [];
+		foreach ($contras as $contra) {
+			$onCredit = ($amount >= 0) !== $contra['reversed'];
+			$contraLines[] = $onCredit
+				? self::contraLine($contra, 0, $contra['amountCents'])
+				: self::contraLine($contra, $contra['amountCents'], 0);
+		}
 		if ($amount >= 0) {
-			$lines[] = ['accountId' => $bank->getId(), 'debitCents' => $abs, 'creditCents' => 0];
-			foreach ($contras as $contra) {
-				$lines[] = self::contraLine($contra, 0, $contra['amountCents']);
-			}
+			$lines = [['accountId' => $bank->getId(), 'debitCents' => $abs, 'creditCents' => 0], ...$contraLines];
 		} else {
-			foreach ($contras as $contra) {
-				$lines[] = self::contraLine($contra, $contra['amountCents'], 0);
-			}
-			$lines[] = ['accountId' => $bank->getId(), 'debitCents' => 0, 'creditCents' => $abs];
+			$lines = [...$contraLines, ['accountId' => $bank->getId(), 'debitCents' => 0, 'creditCents' => $abs]];
 		}
 		foreach ($lines as $line) {
 			$this->addLine($journal->getId(), $line['accountId'], $line['debitCents'], $line['creditCents']);
@@ -298,7 +307,7 @@ class BookingService {
 			'amount' => $tx->getAmountCents() / 100,
 			'contra' => implode(', ', array_map(
 				fn (array $c): string => $c['account']->getNumber() . ' ' . $c['account']->getName()
-					. ($isSplit ? ' (' . $this->currency->format((int)$c['amountCents']) . ')' : ''),
+					. ($isSplit ? ' (' . $this->currency->format((int)$c['signedCents']) . ')' : ''),
 				$contras,
 			)),
 		]);
@@ -422,6 +431,34 @@ class BookingService {
 			$reopened = [...$reopened, ...$this->removeJournal($companionId, $userId)];
 		}
 		return $reopened;
+	}
+
+	/**
+	 * Ein Teil ohne Vorzeichen, wie er gebucht wird (Issue #442).
+	 *
+	 * Ein negativer Teil wird eine Zeile über den Betrag ohne Vorzeichen auf
+	 * der anderen Seite. Seine Kostenstellen-Anteile kommen mit
+	 * dem Vorzeichen des Teils und werden mit umgedreht – an der Buchungszeile
+	 * sind sie wie überall positiv ({@see AllocationRules::validate()}). Auch
+	 * die Pflichtprüfung ({@see RequiredDimensionGuard}) bekommt den Teil in
+	 * dieser Form.
+	 *
+	 * @param array<string, mixed> $part `accountId`, `amountCents` mit Vorzeichen, optional `allocations`
+	 * @return array<string, mixed> derselbe Teil, `amountCents` ohne Vorzeichen
+	 */
+	public static function unsignedPart(array $part): array {
+		$amount = (int)($part['amountCents'] ?? 0);
+		if ($amount >= 0) {
+			return $part;
+		}
+		$part['amountCents'] = -$amount;
+		if (is_array($part['allocations'] ?? null)) {
+			$part['allocations'] = array_map(
+				static fn (array $a): array => ['costCenterId' => (int)$a['costCenterId'], 'amountCents' => -(int)$a['amountCents']],
+				$part['allocations'],
+			);
+		}
+		return $part;
 	}
 
 	/**

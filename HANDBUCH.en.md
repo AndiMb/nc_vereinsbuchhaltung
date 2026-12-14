@@ -698,6 +698,17 @@ is assigned to that account in the ordinary way, not as a split. The split in
 the entry dialog (*Split amount*) and split rules still take each account
 only once.
 
+A partial amount may also be **negative** – for instance a deposit refund or a
+credit that the transaction already nets off. Example: a €100.00 payment to the
+drinks supplier → €120.00 to *Event costs* and −€20.00 to *Deposits*. The app
+books the negative row on the opposite side, here €20.00 on the credit side of
+*Deposits*; together, with their signs, the partial amounts make up the
+transaction. Cost centres of a negative row get negative amounts as well (in
+the example −€20.00 *Youth*) and reduce that cost centre in the report. Only 0
+is not allowed as a partial amount. If an account appears in the split with
+both a positive and a negative amount, please net them yourself in one row.
+The split in the entry dialog still takes positive amounts only.
+
 > A split transaction shows "Split across several accounts" in the list
 > instead of an account name – there is no longer a single account to show
 > there. For suggestions, the app deliberately does **not** remember such an

@@ -14,6 +14,7 @@ import {
 	followAmount,
 	isSingleFull,
 	mergeDimension,
+	openRemainderEuro,
 	remainderEuro,
 	requiredRemainder,
 	syncAllocations,
@@ -94,6 +95,23 @@ describe('allocationError', () => {
 
 	it('meldet missing bei Betrag ohne Kostenstelle', () => {
 		expect(allocationError(1000, [{ costCenterId: null, amount: 100 }], VALUES)).toBe('missing')
+	})
+
+	// Issue #442: eine negative Zeile im Dialog „Umsatz aufteilen“ (Pfand, Gutschrift)
+	it('laesst bei negativer Zeile negative Anteile zu', () => {
+		expect(allocationError(-20, [{ costCenterId: SEN, amount: -20 }], VALUES)).toBeNull()
+		expect(allocationError(-20, [{ costCenterId: SEN, amount: -12 }, { costCenterId: AJU, amount: -8 }], VALUES)).toBeNull()
+	})
+
+	it('meldet amount, wenn ein Anteil das Vorzeichen der Zeile nicht hat', () => {
+		expect(allocationError(-20, [{ costCenterId: SEN, amount: 20 }], VALUES)).toBe('amount')
+		expect(allocationError(-20, [{ costCenterId: SEN, amount: -25 }, { costCenterId: AJU, amount: 5 }], VALUES)).toBe('amount')
+		expect(allocationErrorDimension(-20, [{ costCenterId: SEN, amount: 20 }], VALUES)).toBe(1)
+		expect(allocationErrorDimension(-20, [{ costCenterId: SEN, amount: -20 }], VALUES)).toBeNull()
+	})
+
+	it('meldet exceeds, wenn eine negative Zeile ueberverteilt ist', () => {
+		expect(allocationError(-20, [{ costCenterId: SEN, amount: -15 }, { costCenterId: AJU, amount: -5.01 }], VALUES)).toBe('exceeds')
 	})
 
 	it('uebergeht ganz leere Zeilen', () => {
@@ -590,6 +608,28 @@ describe('requiredRemainder', () => {
 // Pflichtangaben als Sperre (Issue #429): Konto 10 verlangt Dimension 1,
 // Konto 11 die Dimensionen 1 und 2. Werte 100/101 gehoeren zu Dimension 1,
 // 200 zu Dimension 2.
+describe('openRemainderEuro', () => {
+	it('ist bei positiver Zeile der Rest', () => {
+		expect(openRemainderEuro(100, [{ costCenterId: SEN, amount: 30 }])).toBe(70)
+	})
+	it('zeigt bei negativer Zeile den offenen Betrag positiv, Ueberverteilung negativ', () => {
+		expect(openRemainderEuro(-20, [{ costCenterId: SEN, amount: -5 }])).toBe(15)
+		expect(openRemainderEuro(-20, [{ costCenterId: SEN, amount: -25 }])).toBe(-5)
+	})
+})
+
+describe('Negative Zeilen (Issue #442)', () => {
+	const required = { type: 'expense', costCenterRequired: true }
+	it('requiredRemainder zaehlt den offenen Betrag einer negativen Zeile', () => {
+		expect(requiredRemainder(-20, [], required)).toBe(20)
+		expect(requiredRemainder(-20, [{ costCenterId: SEN, amount: -15 }], required)).toBe(5)
+		expect(requiredRemainder(-20, [{ costCenterId: SEN, amount: -20 }], required)).toBe(0)
+	})
+	it('toPayload behaelt negative Anteile', () => {
+		expect(toPayload([{ costCenterId: SEN, amount: -20 }, { costCenterId: AJU, amount: 0 }])).toEqual([{ costCenterId: SEN, amount: -20 }])
+	})
+})
+
 describe('firstRequiredGap', () => {
 	const values = { 100: { id: 100, dimensionId: 1 }, 101: { id: 101, dimensionId: 1 }, 200: { id: 200, dimensionId: 2 } }
 	const requiredIdsOf = (accountId) => ({ 10: [1], 11: [1, 2] })[accountId] || []
@@ -615,6 +655,10 @@ describe('firstRequiredGap', () => {
 	})
 	it('rechnet in Cent', () => {
 		expect(gap([{ accountId: 10, amount: 0.3, allocations: [{ costCenterId: 100, amount: 0.1 }, { costCenterId: 101, amount: 0.2 }] }])).toBeNull()
+	})
+	it('negative Zeile: fehlender Betrag ohne Vorzeichen, volle Abdeckung keine Luecke', () => {
+		expect(gap([{ accountId: 10, amount: -20 }])).toEqual({ accountId: 10, dimensionId: 1, missing: 20 })
+		expect(gap([{ accountId: 10, amount: -20, allocations: [{ costCenterId: 100, amount: -20 }] }])).toBeNull()
 	})
 	it('unbekannte Standarddimension (null) zaehlt jeden Wert', () => {
 		expect(firstRequiredGap([{ accountId: 10, amount: 50, allocations: [{ costCenterId: 200, amount: 50 }] }], values, () => [null])).toBeNull()

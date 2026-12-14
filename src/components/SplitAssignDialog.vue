@@ -17,6 +17,7 @@
 			</p>
 			<p v-else class="vbh-hint vbh-hint--info">
 				{{ t('Der Umsatz wird auf mehrere Gegenkonten verteilt – für eine Überweisung, die mehreres zugleich enthält (z. B. Beitrag und Spende). Das Geldkonto bleibt unverändert.') }}
+				{{ t('Ein negativer Teilbetrag (z. B. Pfand oder Gutschrift) wird auf der Gegenseite gebucht.') }}
 			</p>
 
 			<div v-if="tx" class="vbh-split-tx">
