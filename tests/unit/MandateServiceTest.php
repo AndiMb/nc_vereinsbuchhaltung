@@ -180,6 +180,22 @@ class MandateServiceTest extends TestCase {
 		$this->assertSame(Mandate::STATUS_DRAFT, $mandate->getStatus());
 	}
 
+	/** Issue #451: eine von Hand eingegebene Referenz wird übernommen, wenn sie den SEPA-Regeln folgt … */
+	public function testHandeingegebeneReferenzWirdUebernommen(): void {
+		$this->memberWithoutMandate();
+		$mandate = $this->service()->createPaper(42, 'DE12500105170648489890', null, null, '2026-01-01', ' TSV/2026-07 ');
+		$this->assertSame('TSV/2026-07', $mandate->getMandateReference());
+	}
+
+	/** … und abgelehnt, wenn sie die Bank zurückweisen würde. */
+	public function testHandeingegebeneReferenzMitLeerzeichenWirdAbgelehnt(): void {
+		$this->memberWithoutMandate();
+		$this->mandateMapper->expects($this->never())->method('insert');
+
+		$this->expectException(\InvalidArgumentException::class);
+		$this->service()->createPaper(42, 'DE12500105170648489890', null, null, '2026-01-01', 'TSV 2026 07');
+	}
+
 	// --- IBAN/BIC-Wechsel bei gleichem Kontoinhaber: Amendment, kein neues Mandat ----
 
 	public function testGleicherKontoinhaberErzeugtNurEinAmendmentKeinNeuesMandat(): void {

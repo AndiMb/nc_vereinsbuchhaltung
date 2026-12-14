@@ -106,7 +106,7 @@ class MandateDocumentService {
 			throw new UserFacingException($this->l10n->t('Für die Mandats-Nachweisablage ist noch kein Nextcloud-Nutzer eingerichtet (Einstellungen → Belegablage).'));
 		}
 		$folder = $this->ensureFolder($this->rootFolder->getUserFolder($this->owner()), $this->folderPath());
-		$name = $folder->getNonExistingName($mandate->getMandateReference() . '_' . SafeFileName::of($fileName, 150));
+		$name = $folder->getNonExistingName(SafeFileName::of($mandate->getMandateReference(), 64) . '_' . SafeFileName::of($fileName, 150));
 		$file = $folder->newFile($name);
 		$file->putContent($content);
 		return $file->getId();

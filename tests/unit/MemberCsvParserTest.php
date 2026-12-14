@@ -343,6 +343,15 @@ class MemberCsvParserTest extends TestCase {
 		$this->assertSame('Chormitglieder', $zeile['groupName']);
 	}
 
+	/** Issue #451: eine Referenz, die die Bank zurückweisen würde, fällt schon in der Vorschau auf. */
+	public function testUngueltigeMandatsreferenzIstFehler(): void {
+		$csv = "Name;IBAN;Mandat am;Mandatsreferenz\n"
+			. "Katrin Brunner;DE02120300000000202051;15.01.2026;Alte Ref Nr. 42\n";
+		$zeile = $this->parser->parse($csv)['rows'][0];
+		$this->assertCount(1, $zeile['errors']);
+		$this->assertStringContainsString('Alte Ref Nr. 42', $zeile['errors'][0]);
+	}
+
 	/**
 	 * Ob eine Beitragsgruppe zum Betrag passt, weiß erst MemberImportService
 	 * (Datenbankzugriff) – der Parser liefert groupName nur unverändert durch,
