@@ -26,7 +26,10 @@ use OCP\Migration\SimpleMigrationStep;
  * im neuen Modell steht. So gibt es die IBAN eines Mitglieds nur einmal –
  * dort, wo Reset und Anonymisierung sie kennen –, und was in den Alt-Tabellen
  * stehen bleibt, ist genau der Rest, der nicht übernommen werden konnte
- * (nicht teilbare Beträge, doppelte Referenzen, inaktive Beiträge). Die
+ * (nicht teilbare Beträge, doppelte Referenzen, inaktive Beiträge). Jährliche
+ * Beiträge ohne ganzzahligen Monatsbetrag lässt dieser Schritt still liegen:
+ * sie werden Jahresbeträge, sobald es Jahresgruppen gibt
+ * ({@see Version000198Date20261214120000}, Issue #447). Die
  * Sammeleinzüge `vbh_sepa_batches`/`vbh_sepa_batch_items` lassen sich nicht
  * sinnvoll in das neue Einzugsmodell überführen und bleiben unangetastet.
  * Tabellen, die zu Beginn leer sind (Neuinstallation, Modul nie benutzt),
@@ -39,13 +42,13 @@ use OCP\Migration\SimpleMigrationStep;
 class Version000158Date20261010000000 extends SimpleMigrationStep {
 
 	/** Tabellen des neuen Modells, ohne die nichts übernommen wird. */
-	private const REQUIRED = [
+	protected const REQUIRED = [
 		'vbh_members', 'vbh_mandates', 'vbh_mandate_events',
 		'vbh_assignments', 'vbh_assignment_events', 'vbh_contribution_groups', 'vbh_tasks',
 	];
 
 	public function __construct(
-		private IDBConnection $db,
+		protected IDBConnection $db,
 	) {
 	}
 
@@ -176,7 +179,7 @@ class Version000158Date20261010000000 extends SimpleMigrationStep {
 	}
 
 	/** @return list<array<string,mixed>> */
-	private function rows(string $table): array {
+	protected function rows(string $table): array {
 		$qb = $this->db->getQueryBuilder();
 		$qb->select('*')->from($table)->orderBy('id');
 		$result = $qb->executeQuery();
@@ -186,7 +189,7 @@ class Version000158Date20261010000000 extends SimpleMigrationStep {
 	}
 
 	/** @return array<int,string> Mitglieds-ID => Anzeigename */
-	private function memberNames(): array {
+	protected function memberNames(): array {
 		$names = [];
 		foreach ($this->rows('vbh_members') as $row) {
 			$name = (($row['member_type'] ?? 'person') === 'organisation')
@@ -211,7 +214,7 @@ class Version000158Date20261010000000 extends SimpleMigrationStep {
 	}
 
 	/** @return array<int,true> */
-	private function membersWithActiveMandate(): array {
+	protected function membersWithActiveMandate(): array {
 		$qb = $this->db->getQueryBuilder();
 		$qb->select('member_id')->from('vbh_mandates')
 			->where($qb->expr()->eq('status', $qb->createNamedParameter('aktiv')));
@@ -225,7 +228,7 @@ class Version000158Date20261010000000 extends SimpleMigrationStep {
 	}
 
 	/** @return array<int,true> */
-	private function membersWithAssignment(): array {
+	protected function membersWithAssignment(): array {
 		$qb = $this->db->getQueryBuilder();
 		$qb->select('member_id')->from('vbh_assignments');
 		$result = $qb->executeQuery();
@@ -243,7 +246,7 @@ class Version000158Date20261010000000 extends SimpleMigrationStep {
 	 *
 	 * @return array<int,true>
 	 */
-	private function transferredFeeIds(): array {
+	protected function transferredFeeIds(): array {
 		$qb = $this->db->getQueryBuilder();
 		$qb->select('details')->from('vbh_assignment_events')
 			->where($qb->expr()->like('details', $qb->createNamedParameter('%beitragsmodul-alt%')));
@@ -267,7 +270,7 @@ class Version000158Date20261010000000 extends SimpleMigrationStep {
 	/**
 	 * @param array<string,mixed> $values Spalte => Wert (null bleibt NULL)
 	 */
-	private function insertRow(string $table, array $values): int {
+	protected function insertRow(string $table, array $values): int {
 		$qb = $this->db->getQueryBuilder();
 		$params = [];
 		foreach ($values as $column => $value) {
@@ -279,7 +282,7 @@ class Version000158Date20261010000000 extends SimpleMigrationStep {
 	}
 
 	/** Beitragsgruppe zum Monatsbetrag: vorhandene mit gleichem Namen, sonst neu (Untergrenze = Betrag). */
-	private function groupFor(int $monthlyCents, string $now): int {
+	protected function groupFor(int $monthlyCents, string $now): int {
 		$name = LegacyContributionPlanner::groupName($monthlyCents);
 		$qb = $this->db->getQueryBuilder();
 		$qb->select('id')->from('vbh_contribution_groups')
@@ -310,7 +313,7 @@ class Version000158Date20261010000000 extends SimpleMigrationStep {
 		return $empty;
 	}
 
-	private function deleteRow(string $table, int $id): void {
+	protected function deleteRow(string $table, int $id): void {
 		$qb = $this->db->getQueryBuilder();
 		$qb->delete($table)
 			->where($qb->expr()->eq('id', $qb->createNamedParameter($id, IQueryBuilder::PARAM_INT)));
@@ -343,7 +346,7 @@ class Version000158Date20261010000000 extends SimpleMigrationStep {
 	}
 
 	/** @return bool false, wenn die Zeile schon in der Notiz steht (ein früherer Lauf hat sie geschrieben) */
-	private function appendNote(int $memberId, string $line): bool {
+	protected function appendNote(int $memberId, string $line): bool {
 		$qb = $this->db->getQueryBuilder();
 		$qb->select('internal_note')->from('vbh_members')
 			->where($qb->expr()->eq('id', $qb->createNamedParameter($memberId, IQueryBuilder::PARAM_INT)));
@@ -363,7 +366,7 @@ class Version000158Date20261010000000 extends SimpleMigrationStep {
 		return true;
 	}
 
-	private function insertTask(string $message, string $severity = 'hinweis'): void {
+	protected function insertTask(string $message, string $severity = 'hinweis'): void {
 		$this->insertRow('vbh_tasks', [
 			'severity' => $severity,
 			'message' => $message,
