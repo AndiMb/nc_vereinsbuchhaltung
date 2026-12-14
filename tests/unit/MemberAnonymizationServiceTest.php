@@ -29,6 +29,7 @@ use OCA\Vereinsbuchhaltung\Db\ReturnedDebitMapper;
 use OCA\Vereinsbuchhaltung\Db\TransactionRunner;
 use OCA\Vereinsbuchhaltung\Service\AnonymizationCandidateService;
 use OCA\Vereinsbuchhaltung\Service\AuditService;
+use OCA\Vereinsbuchhaltung\Service\LegacyContributionTables;
 use OCA\Vereinsbuchhaltung\Service\MandateDocumentService;
 use OCA\Vereinsbuchhaltung\Service\MemberAnonymizationService;
 use OCP\AppFramework\Utility\ITimeFactory;
@@ -93,7 +94,7 @@ class MemberAnonymizationServiceTest extends TestCase {
 		$this->eligibility->method('isEligible')->willReturn(true);
 	}
 
-	private function service(): MemberAnonymizationService {
+	private function service(?LegacyContributionTables $legacy = null): MemberAnonymizationService {
 		$transaction = $this->createMock(TransactionRunner::class);
 		$transaction->method('run')->willReturnCallback(static fn (callable $fn) => $fn());
 		// Keine Transaktion aktiv (Testkontext) - dasselbe Verhalten wie das
@@ -124,6 +125,9 @@ class MemberAnonymizationServiceTest extends TestCase {
 			$time,
 			$l10n,
 			$this->debtors,
+			null,
+			null,
+			$legacy,
 		);
 	}
 
@@ -163,6 +167,27 @@ class MemberAnonymizationServiceTest extends TestCase {
 
 		$this->expectException(\InvalidArgumentException::class);
 		$this->service()->anonymize(42);
+	}
+
+	/** #450: nicht übernommene Mandate und Beiträge des früheren Beitragsmoduls fallen mit. */
+	public function testLoeschtAltdatenDesFrueherenBeitragsmoduls(): void {
+		$this->members->method('find')->willReturn($this->member());
+		$legacy = $this->createMock(LegacyContributionTables::class);
+		$legacy->expects($this->once())->method('deleteForMember')->with(42);
+
+		$this->service($legacy)->anonymize(42);
+	}
+
+	/** Wer nicht anonymisiert werden darf, verliert auch die Altdaten nicht. */
+	public function testLaesstAltdatenStehenWennNichtAnonymisierungsreif(): void {
+		$this->members->method('find')->willReturn($this->member());
+		$this->eligibility = $this->createMock(AnonymizationCandidateService::class);
+		$this->eligibility->method('isEligible')->willReturn(false);
+		$legacy = $this->createMock(LegacyContributionTables::class);
+		$legacy->expects($this->never())->method('deleteForMember');
+
+		$this->expectException(\InvalidArgumentException::class);
+		$this->service($legacy)->anonymize(42);
 	}
 
 	// --- Mitglied --------------------------------------------------------------

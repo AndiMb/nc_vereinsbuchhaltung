@@ -50,6 +50,7 @@ use OCA\Vereinsbuchhaltung\Service\ContributionResetService;
 use OCA\Vereinsbuchhaltung\Service\FieldCipher;
 use OCA\Vereinsbuchhaltung\Service\Invoice\InvoiceDocumentStorage;
 use OCA\Vereinsbuchhaltung\Service\InvoiceSettings;
+use OCA\Vereinsbuchhaltung\Service\LegacyContributionTables;
 use OCA\Vereinsbuchhaltung\Service\PeriodService;
 use OCA\Vereinsbuchhaltung\Service\Report\ReportTemplateService;
 use OCA\Vereinsbuchhaltung\Service\ResetService;
@@ -266,8 +267,11 @@ class ResetServiceTest extends TestCase {
 		return $service;
 	}
 
-	/** @param ContributionResetService|null $contribution anderer Forderungs-Anteil, etwa einer, der abbricht */
-	private function service(?ContributionResetService $contribution = null): ResetService {
+	/**
+	 * @param ContributionResetService|null $contribution anderer Forderungs-Anteil, etwa einer, der abbricht
+	 * @param LegacyContributionTables|null $legacy Alt-Tabellen des früheren Beitragsmoduls (#450)
+	 */
+	private function service(?ContributionResetService $contribution = null, ?LegacyContributionTables $legacy = null): ResetService {
 		$storage = $this->createMock(AttachmentStorageService::class);
 		$storage->method('deleteAllFiles')->willReturnCallback(function (): void {
 			$this->log[] = 'FILES';
@@ -372,7 +376,19 @@ class ResetServiceTest extends TestCase {
 			new DimensionDefaultMapper($this->db),
 			new AccountRequiredDimensionMapper($this->db),
 			$this->recordingService(ProposalMapper::class, 'deleteAllForUser', 'vbh_proposals'),
+			$legacy,
 		);
+	}
+
+	/**
+	 * #450: Die Sammeleinzüge des früheren Beitragsmoduls gehen mit, in derselben Transaktion. Die
+	 * Tabellen stehen nicht in WIPED_TABLES, weil es sie nur auf Instanzen gibt, die das Modul benutzt haben.
+	 */
+	public function testAlteSammeleinzuegeGehenMit(): void {
+		$this->service(null, $this->recordingService(LegacyContributionTables::class, 'deleteBatches', 'legacy batches'))->resetAll('admin');
+
+		$this->assertGreaterThan($this->position('BEGIN'), $this->position('DELETE legacy batches'));
+		$this->assertLessThan($this->position('COMMIT'), $this->position('DELETE legacy batches'));
 	}
 
 	/** @return list<string> Tabellen, auf die ein DELETE lief */
