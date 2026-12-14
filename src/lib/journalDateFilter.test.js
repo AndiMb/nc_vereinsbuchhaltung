@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { journalRowInDateRange, parseDateParam } from './journalDateFilter.js'
+import { dateFilterInput, journalRowInDateRange, parseDateParam } from './journalDateFilter.js'
 
 describe('parseDateParam', () => {
 	it('nimmt ein Kalenderdatum JJJJ-MM-TT', () => {
@@ -8,9 +8,22 @@ describe('parseDateParam', () => {
 	})
 
 	it('verwirft alles andere', () => {
-		for (const raw of [undefined, null, '', '2026-9-30', '30.09.2026', '2026-09-31', '2026-13-01', '2025-02-29', '2026-09-30T00:00', ['2026-09-30'], 20260930]) {
+		for (const raw of [undefined, null, '', '0002-09-30', '0020-09-30', '0202-09-30', '2026-9-30', '30.09.2026', '2026-09-31', '2026-13-01', '2025-02-29', '2026-09-30T00:00', ['2026-09-30'], 20260930]) {
 			expect(parseDateParam(raw)).toBeNull()
 		}
+	})
+})
+
+describe('dateFilterInput (Issue #453)', () => {
+	it('meldet ein halb getipptes Jahr nicht', () => {
+		for (const value of ['0002-03-15', '0020-03-15', '0202-03-15']) {
+			expect(dateFilterInput(value)).toEqual({ commit: false, value: null })
+		}
+	})
+
+	it('meldet ein vollständiges Datum und das leere Feld', () => {
+		expect(dateFilterInput('2026-03-15')).toEqual({ commit: true, value: '2026-03-15' })
+		expect(dateFilterInput('')).toEqual({ commit: true, value: null })
 	})
 })
 
