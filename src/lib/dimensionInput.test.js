@@ -177,7 +177,7 @@ describe('editorTexts', () => {
 			expect(x.rowRemove(2)).toBe('Kostenstelle 2 entfernen')
 			expect(x.add()).toBe('+ Kostenstelle')
 			expect(x.missing()).toBe('Einem Betrag fehlt die Kostenstelle.')
-			expect(x.amount()).toBe('Jede Kostenstelle braucht einen Betrag größer als 0.')
+			expect(x.amount()).toBe('Jede Kostenstelle braucht einen Betrag ungleich 0 mit dem Vorzeichen ihrer Zeile.')
 			expect(x.duplicate()).toBe('Jede Kostenstelle nur einmal je Zeile.')
 			expect(x.rest('5,00 €')).toBe('Rest ohne Kostenstelle: 5,00 €')
 			expect(x.required('5,00 €')).toBe('Für dieses Konto ist eine Kostenstelle vorgesehen; 5,00 € sind noch nicht zugeordnet.')

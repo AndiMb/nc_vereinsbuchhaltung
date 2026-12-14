@@ -545,7 +545,7 @@ import { reimbursementBookingPrefill } from './lib/reimbursements.js'
 import { newUid } from './lib/rowKeys.js'
 import { ruleSplitSuggestion } from './lib/ruleSplit.js'
 import { splitBalanced, splitRemainder, splitSideOf } from './lib/split.js'
-import { mergeSplitRows } from './lib/splitMerge.js'
+import { mergeSplitRows, mixedSignAccountIds } from './lib/splitMerge.js'
 
 // Selten gebrauchte Reiter und Dialoge sind eigene Webpack-Chunks und werden erst
 // beim ersten Anzeigen geladen (Sichtbarkeit steuern v-if / visitedTabs).
@@ -2545,7 +2545,10 @@ export default {
 			const rows = parts.filter((p) => p.accountId || p.amount)
 			if (rows.length < 2) { showError(this.t('Eine Aufteilung braucht mindestens zwei Zeilen.')); return }
 			if (rows.some((p) => !p.accountId)) { showError(this.t('Jeder Zeile der Aufteilung fehlt noch ein Konto.')); return }
-			if (rows.some((p) => !(Number(p.amount) > 0))) { showError(this.t('Jede Zeile der Aufteilung braucht einen Betrag größer als 0.')); return }
+			// Negative Zeilen sind erlaubt (Issue #442, z. B. Pfand oder Gutschrift), nur 0 nicht.
+			if (rows.some((p) => !(Math.abs(Number(p.amount)) >= 0.005))) { showError(this.t('Jede Zeile der Aufteilung braucht einen Betrag ungleich 0.')); return }
+			const mixed = mixedSignAccountIds(rows)
+			if (mixed.length) { showError(this.tRaw('Das Konto „{account}“ steht mit positiven und negativen Beträgen in der Aufteilung. Bitte in einer Zeile verrechnen.', { account: this.accountLabel(mixed[0]) })); return }
 			const faulty = this.costCentersEnabled ? rows.find((p) => allocationError(Number(p.amount), p.allocations, this.bookingCostCentersById)) : null
 			if (faulty) {
 				const dimensionId = allocationErrorDimension(Number(faulty.amount), faulty.allocations, this.bookingCostCentersById)

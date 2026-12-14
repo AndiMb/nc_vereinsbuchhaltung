@@ -19,6 +19,20 @@ import { splitSideOf } from './split.js'
 
 const cents = (euro) => Math.round(Number(euro || 0) * 100)
 
+/** Vorzeichen einer Zeile; eine leere Zeile zaehlt als positiv. */
+const signOf = (euro) => (cents(euro) < 0 ? -1 : 1)
+
+/**
+ * Passt der Anteil zur Zeile? Er braucht einen Betrag ungleich 0 mit dem
+ * Vorzeichen der Zeile (Issue #442: eine negative Zeile verteilt sich auf
+ * negative Anteile).
+ *
+ * @param {number} lineAmountEuro Betrag der Buchungszeile
+ * @param {number} shareEuro Betrag des Anteils
+ * @return {boolean}
+ */
+const fitsLine = (lineAmountEuro, shareEuro) => cents(shareEuro) * signOf(lineAmountEuro) > 0
+
 /**
  * Summe einer Verteilung in Cent. Gerechnet wird je Eintrag in Cent, damit
  * 33,33 + 33,33 + 33,34 wirklich 100 ergibt.
@@ -42,6 +56,20 @@ export function allocatedCents(allocations) {
  */
 export function remainderEuro(lineAmountEuro, allocations) {
 	return (cents(lineAmountEuro) - allocatedCents(allocations)) / 100
+}
+
+/**
+ * Der noch offene Rest in Richtung der Zeile: positiv = noch nicht alles
+ * zugeordnet, negativ = zu viel. Bei einer negativen Zeile (Issue #442, z. B.
+ * Pfand im Dialog „Umsatz aufteilen“) ist der Rest selbst negativ, solange
+ * etwas fehlt; hier zaehlt das Vorzeichen der Zeile.
+ *
+ * @param {number} lineAmountEuro Betrag der Buchungszeile (mit Vorzeichen)
+ * @param {Array} allocations Verteilung
+ * @return {number} offener Rest in Euro
+ */
+export function openRemainderEuro(lineAmountEuro, allocations) {
+	return remainderEuro(lineAmountEuro, allocations) * signOf(lineAmountEuro)
 }
 
 const isBlank = (a) => !a.costCenterId && !cents(a.amount)
@@ -113,12 +141,12 @@ export function allocationError(lineAmountEuro, allocations, valuesById) {
 	const seen = new Set()
 	for (const a of rows) {
 		if (!a.costCenterId) { return 'missing' }
-		if (!(cents(a.amount) > 0)) { return 'amount' }
+		if (!fitsLine(lineAmountEuro, a.amount)) { return 'amount' }
 		if (seen.has(a.costCenterId)) { return 'duplicate' }
 		seen.add(a.costCenterId)
 	}
 	for (const part of Object.values(byDimension(rows, valuesById))) {
-		if (allocatedCents(part) > cents(lineAmountEuro)) { return 'exceeds' }
+		if (Math.abs(allocatedCents(part)) > Math.abs(cents(lineAmountEuro))) { return 'exceeds' }
 	}
 	return null
 }
@@ -139,11 +167,11 @@ export function allocationErrorDimension(lineAmountEuro, allocations, valuesById
 	const known = (id) => (id ? id : null)
 	const seen = new Set()
 	for (const a of rows) {
-		if (!a.costCenterId || !(cents(a.amount) > 0) || seen.has(a.costCenterId)) { return known(dimensionOfEntry(a, valuesById)) }
+		if (!a.costCenterId || !fitsLine(lineAmountEuro, a.amount) || seen.has(a.costCenterId)) { return known(dimensionOfEntry(a, valuesById)) }
 		seen.add(a.costCenterId)
 	}
 	for (const [id, part] of Object.entries(byDimension(rows, valuesById))) {
-		if (allocatedCents(part) > cents(lineAmountEuro)) { return known(Number(id)) }
+		if (Math.abs(allocatedCents(part)) > Math.abs(cents(lineAmountEuro))) { return known(Number(id)) }
 	}
 	return null
 }
@@ -194,7 +222,7 @@ export function followAmount(oldAmountEuro, newAmountEuro, allocations, valuesBy
  */
 export function toPayload(allocations) {
 	return (allocations || [])
-		.filter((a) => a.costCenterId && cents(a.amount) > 0)
+		.filter((a) => a.costCenterId && cents(a.amount) !== 0)
 		.map((a) => ({ costCenterId: a.costCenterId, amount: cents(a.amount) / 100 }))
 }
 
@@ -341,7 +369,7 @@ export function withAllocations(payloadLines, allocations, carryingIds) {
  */
 export function requiredRemainder(lineAmountEuro, allocations, account) {
 	if (!account?.costCenterRequired) { return 0 }
-	const rest = cents(lineAmountEuro) - allocatedCents((allocations || []).filter((a) => a.costCenterId))
+	const rest = (cents(lineAmountEuro) - allocatedCents((allocations || []).filter((a) => a.costCenterId))) * signOf(lineAmountEuro)
 	return rest > 0 ? rest / 100 : 0
 }
 
@@ -425,7 +453,9 @@ export function allocationBadges(allocations, valuesById, dimensions) {
  */
 export function firstRequiredGap(lines, valuesById, requiredIdsOf) {
 	for (const line of lines || []) {
-		const amount = cents(line.amount)
+		// Negative Zeilen (Issue #442) zaehlen mit ihrem Betrag; ihre Anteile auch.
+		const sign = signOf(line.amount)
+		const amount = cents(line.amount) * sign
 		const required = requiredIdsOf(line.accountId) || []
 		if (amount <= 0 || !required.length) { continue }
 		const entries = (line.allocations || []).filter((a) => a.costCenterId)
@@ -433,7 +463,7 @@ export function firstRequiredGap(lines, valuesById, requiredIdsOf) {
 			const part = dimensionId === null
 				? entries
 				: entries.filter((a) => valuesById[a.costCenterId]?.dimensionId === dimensionId)
-			const missing = amount - allocatedCents(part)
+			const missing = amount - allocatedCents(part) * sign
 			if (missing > 0) { return { accountId: line.accountId, dimensionId, missing: missing / 100 } }
 		}
 	}

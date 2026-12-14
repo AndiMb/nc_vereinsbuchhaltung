@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { allocationError } from './allocation.js'
-import { mergeSplitRows, sharedAccountIds } from './splitMerge.js'
+import { mergeSplitRows, mixedSignAccountIds, sharedAccountIds } from './splitMerge.js'
 
 // Zeilen des Dialogs „Umsatz aufteilen“ mit demselben Konto (Issue #442):
 // der Nutzer denkt in Zeilen („50 hier, 50 dort“), gespeichert wird eine
@@ -152,5 +152,39 @@ describe('sharedAccountIds', () => {
 	it('zählt Zeilen ohne Konto nicht', () => {
 		expect(sharedAccountIds([{ accountId: null }, { accountId: null }, { accountId: ACC }])).toEqual([])
 		expect(sharedAccountIds(undefined)).toEqual([])
+	})
+})
+
+describe('mixedSignAccountIds', () => {
+	it('nennt Konten mit positiven und negativen Zeilen', () => {
+		expect(mixedSignAccountIds([
+			{ accountId: ACC, amount: 120 },
+			{ accountId: OTHER, amount: -20 },
+			{ accountId: ACC, amount: -10 },
+		])).toEqual([ACC])
+	})
+	it('gleiche Vorzeichen, leere Zeilen und Nullbetraege sind kein Fall', () => {
+		expect(mixedSignAccountIds([
+			{ accountId: ACC, amount: -10 },
+			{ accountId: ACC, amount: -5 },
+			{ accountId: OTHER, amount: 0 },
+			{ accountId: OTHER, amount: 5 },
+			{ accountId: null, amount: -3 },
+		])).toEqual([])
+	})
+})
+
+describe('mergeSplitRows mit negativen Zeilen (Issue #442)', () => {
+	it('fasst negative Zeilen desselben Kontos samt Anteilen zusammen', () => {
+		const merged = mergeSplitRows([
+			{ accountId: ACC, amount: 120 },
+			{ accountId: OTHER, amount: -15, allocations: [{ costCenterId: KST1, amount: -15 }] },
+			{ accountId: OTHER, amount: -5, allocations: [{ costCenterId: KST2, amount: -5 }] },
+		])
+		expect(merged).toEqual([
+			{ accountId: ACC, amount: 120, allocations: [] },
+			{ accountId: OTHER, amount: -20, allocations: [{ costCenterId: KST1, amount: -15 }, { costCenterId: KST2, amount: -5 }] },
+		])
+		expect(allocationError(merged[1].amount, merged[1].allocations, valuesById)).toBeNull()
 	})
 })

@@ -24,6 +24,9 @@ sonst `CHANGELOG.en.md`. Für deutschsprachige Konten (`de`, `de_DE`) erzeugt
 
 ## [Unreleased]
 
+**Neu:**
+- **Aufteilen: negative Teilbeträge (#442):** Im Fenster *Umsatz aufteilen* darf ein Teilbetrag jetzt negativ sein – etwa für Pfand oder eine Gutschrift, die der Umsatz schon verrechnet (100,00 € Ausgang = 120,00 € Einkauf und −20,00 € Pfand). Die negative Zeile wird auf der Gegenseite gebucht. Kostenstellen einer solchen Zeile nehmen ebenfalls negative Beträge an; bisher meldete das Feld „Jede Kostenstelle braucht einen Betrag größer als 0“.
+
 **Behoben:**
 - **Forderung bleibt nicht „bezahlt“, wenn ihre Buchung verschwindet:** Wer die Zuordnung eines Bankumsatzes entfernte oder änderte oder die Buchung im Journal löschte, mit der eine Beitragsforderung bezahlt worden war (Zahlungseingang, SEPA-Sammelgutschrift), ließ die Forderung bisher als bezahlt zurück – ohne Buchung dahinter. Sie ist jetzt wieder offen, mit Eintrag im Änderungsprotokoll.
 - **Ein Bankumsatz wird nicht doppelt gebucht:** Ordneten zwei Anfragen denselben Umsatz gleichzeitig zu (Doppelklick bei langsamer Verbindung, zwei Buchhalter), konnten zwei Buchungssätze für eine Geldbewegung entstehen. Die zweite Anfrage wird jetzt mit dem Hinweis abgewiesen, die Ansicht neu zu laden.

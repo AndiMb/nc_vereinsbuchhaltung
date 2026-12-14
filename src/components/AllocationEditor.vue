@@ -66,7 +66,7 @@
 					{{ texts.add() }}
 				</NcButton>
 				<NcButton
-					v-if="!disabled && rest > 0.0049 && rows.length"
+					v-if="!disabled && open > 0.0049 && rows.length"
 					variant="tertiary"
 					size="small"
 					:title="t('Den noch offenen Rest in die letzte Zeile schreiben')"
@@ -99,7 +99,7 @@ import NcButton from '@nextcloud/vue/components/NcButton'
 import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
 import AmountInput from './AmountInput.vue'
 import { useBookingCostCenters } from '../composables/useBookingCostCenters.js'
-import { allocationError, isSingleFull, remainderEuro, requiredRemainder } from '../lib/allocation.js'
+import { allocationError, isSingleFull, openRemainderEuro, remainderEuro, requiredRemainder } from '../lib/allocation.js'
 import { editorOptions, editorTexts } from '../lib/dimensionInput.js'
 import { formatMoney } from '../lib/format.js'
 
@@ -175,6 +175,9 @@ export default {
 
 		rest() { return remainderEuro(this.lineAmount, this.rows) },
 
+		// In Richtung der Zeile: bei einer negativen Zeile (Issue #442) ist der Rest negativ, solange etwas fehlt.
+		open() { return openRemainderEuro(this.lineAmount, this.rows) },
+
 		error() { return allocationError(this.lineAmount, this.rows, this.costCentersById) },
 
 		openRequired() {
@@ -186,8 +189,8 @@ export default {
 				case 'missing': return this.texts.missing()
 				case 'amount': return this.texts.amount()
 				case 'duplicate': return this.texts.duplicate()
-				case 'exceeds': return this.t('Zu viel verteilt: {amount}', { amount: formatMoney(-this.rest) })
-				default: return this.rest > 0.0049
+				case 'exceeds': return this.t('Zu viel verteilt: {amount}', { amount: formatMoney(Math.abs(this.rest)) })
+				default: return this.open > 0.0049
 					? this.texts.rest(formatMoney(this.rest))
 					: this.t('✓ vollständig verteilt')
 			}

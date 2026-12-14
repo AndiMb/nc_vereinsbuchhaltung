@@ -115,7 +115,7 @@ export function overflowingInactive(lineAmountEuro, dimensions, allocations, val
 		groups[id].entries.push(entry)
 	}
 	return Object.values(groups)
-		.filter((g) => allocatedCents(g.entries) > cents(lineAmountEuro))
+		.filter((g) => Math.abs(allocatedCents(g.entries)) > Math.abs(cents(lineAmountEuro)))
 		.map((g) => g.dimension)
 }
 
@@ -173,7 +173,7 @@ export function editorTexts(dimension) {
 			rowRemove: (n) => t('Kostenstelle {n} entfernen', { n }),
 			add: () => t('+ Kostenstelle'),
 			missing: () => t('Einem Betrag fehlt die Kostenstelle.'),
-			amount: () => t('Jede Kostenstelle braucht einen Betrag größer als 0.'),
+			amount: () => t('Jede Kostenstelle braucht einen Betrag ungleich 0 mit dem Vorzeichen ihrer Zeile.'),
 			duplicate: () => t('Jede Kostenstelle nur einmal je Zeile.'),
 			rest: (amount) => t('Rest ohne Kostenstelle: {amount}', { amount }),
 			required: (amount) => t('Für dieses Konto ist eine Kostenstelle vorgesehen; {amount} sind noch nicht zugeordnet.', { amount }),
@@ -188,7 +188,7 @@ export function editorTexts(dimension) {
 		rowRemove: (n) => tRaw('{label} {n} entfernen', { label }, { n }),
 		add: () => tRaw('+ {label}', { label }),
 		missing: () => tRaw('Einem Betrag fehlt die Angabe „{label}“.', { label }),
-		amount: () => tRaw('Jeder Eintrag „{label}“ braucht einen Betrag größer als 0.', { label }),
+		amount: () => tRaw('Jeder Eintrag „{label}“ braucht einen Betrag ungleich 0 mit dem Vorzeichen seiner Zeile.', { label }),
 		duplicate: () => tRaw('Jeden Eintrag „{label}“ nur einmal je Zeile.', { label }),
 		rest: (amount) => tRaw('Rest ohne {name}: {amount}', { name: label }, { amount }),
 		required: (amount) => tRaw('Für dieses Konto ist die Angabe „{label}“ vorgesehen; {amount} sind noch nicht zugeordnet.', { label }, { amount }),

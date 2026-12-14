@@ -46,6 +46,28 @@ export function mergeSplitRows(rows) {
 }
 
 /**
+ * Konten, die in der Aufteilung zugleich mit positivem und negativem Betrag
+ * vorkommen (Issue #442). Zusammengefasst ergaeben sie eine Buchungszeile,
+ * deren Kostenstellen-Anteile verschiedene Vorzeichen haetten - das laesst
+ * sich nicht speichern. Der Nutzer verrechnet sie dann selbst in einer Zeile.
+ *
+ * @param {Array<{accountId: number|null, amount: number}>} rows Zeilen in Euro
+ * @return {Array<number>} betroffene Konten, nach erstem Auftreten
+ */
+export function mixedSignAccountIds(rows) {
+	const signs = new Map()
+	const mixed = []
+	for (const { accountId, amount } of rows || []) {
+		const c = cents(amount)
+		if (!accountId || !c) { continue }
+		const sign = Math.sign(c)
+		if (signs.has(accountId) && signs.get(accountId) !== sign && !mixed.includes(accountId)) { mixed.push(accountId) }
+		if (!signs.has(accountId)) { signs.set(accountId, sign) }
+	}
+	return mixed
+}
+
+/**
  * Kommt ein Konto in mehr als einer Zeile vor? Grundlage des Hinweises im
  * Dialog, dass diese Zeilen eine Buchungszeile werden.
  *

@@ -175,6 +175,25 @@ class TransactionControllerTest extends TestCase {
 		]);
 	}
 
+	/** Issue #442: ein negativer Teil geht ohne Vorzeichen in die Pflichtprüfung, samt Anteilen. */
+	public function testNegativerTeilGehtOhneVorzeichenInDiePruefung(): void {
+		$tx = $this->unassigned(10000);
+		$this->txMapper->method('find')->willReturn($tx);
+		$this->requiredDimensions->expects($this->once())->method('assert')->with($this->anything(), [
+			['accountId' => 4200, 'amountCents' => 12000],
+			['accountId' => 4300, 'amountCents' => 2000, 'allocations' => [['costCenterId' => 7, 'amountCents' => 2000]]],
+		]);
+		$this->bookingService->expects($this->once())->method('assignParts')->with($tx, [
+			['accountId' => 4200, 'amountCents' => 12000],
+			['accountId' => 4300, 'amountCents' => -2000, 'allocations' => [['costCenterId' => 7, 'amountCents' => -2000]]],
+		])->willReturn($tx);
+
+		$this->controller()->assign(5, 0, [
+			['accountId' => 4200, 'amount' => 120],
+			['accountId' => 4300, 'amount' => -20, 'allocations' => [['costCenterId' => 7, 'amount' => -20]]],
+		]);
+	}
+
 	// --- Buchungsvorschläge (#321) -------------------------------------------
 
 	public function testZuordnungReichtVorschlagsIdsDurch(): void {

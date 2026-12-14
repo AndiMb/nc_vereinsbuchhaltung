@@ -157,6 +157,38 @@ class BookingServiceAllocationTest extends TestCase {
 		], $this->applied['lines']);
 	}
 
+	/**
+	 * Issue #442: 1.000 € Ausgang = 1.200 € Einkauf und −200 € Pfand. Der
+	 * negative Teil steht auf der Seite der Bank, seine Anteile werden positiv.
+	 */
+	public function testNegativerTeilStehtAufDerSeiteDerBank(): void {
+		$this->service()->assignParts($this->transaction(), [
+			['accountId' => 5300, 'amountCents' => 120000, 'allocations' => [['costCenterId' => 3, 'amountCents' => 120000]]],
+			['accountId' => 5400, 'amountCents' => -20000, 'allocations' => [['costCenterId' => 5, 'amountCents' => -20000]]],
+		]);
+
+		$this->assertSame([
+			['accountId' => 5300, 'debitCents' => 120000, 'creditCents' => 0, 'allocations' => [['costCenterId' => 3, 'amountCents' => 120000]]],
+			['accountId' => 5400, 'debitCents' => 0, 'creditCents' => 20000, 'allocations' => [['costCenterId' => 5, 'amountCents' => 20000]]],
+			['accountId' => self::BANK, 'debitCents' => 0, 'creditCents' => 100000],
+		], $this->applied['lines']);
+	}
+
+	public function testNegativerTeilBeimGeldeingangStehtImSoll(): void {
+		$tx = $this->transaction();
+		$tx->setAmountCents(50000);
+		$this->service()->assignParts($tx, [
+			['accountId' => 4000, 'amountCents' => 60000],
+			['accountId' => 5400, 'amountCents' => -10000],
+		]);
+
+		$this->assertSame([
+			['accountId' => self::BANK, 'debitCents' => 50000, 'creditCents' => 0],
+			['accountId' => 4000, 'debitCents' => 0, 'creditCents' => 60000],
+			['accountId' => 5400, 'debitCents' => 10000, 'creditCents' => 0],
+		], $this->applied['lines']);
+	}
+
 	public function testEinzelzuordnungReichtVerteilungDurch(): void {
 		$this->service()->assign($this->transaction(), 5300, self::SEN_600);
 		$this->assertSame(

@@ -123,7 +123,8 @@ class TransactionController extends Controller {
 					},
 					array_values(array_filter($parts, 'is_array')),
 				);
-				$this->requiredDimensions->assert($this->userId(), $parsedParts);
+				// Negative Teile (Issue #442) prüft die Pflichtangabe mit ihrem Betrag ohne Vorzeichen.
+				$this->requiredDimensions->assert($this->userId(), array_map(BookingService::unsignedPart(...), $parsedParts));
 				$tx = $this->bookingService->assignParts($tx, $parsedParts, $proposalIds, $proposalVersions);
 			}
 			return new DataResponse($tx);

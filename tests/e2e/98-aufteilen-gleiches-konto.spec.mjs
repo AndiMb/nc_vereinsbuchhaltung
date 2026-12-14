@@ -116,4 +116,44 @@ test.describe('Aufteilen: dasselbe Konto in mehreren Zeilen', () => {
 			[other.id, 4000, [[sen.id, 4000]]],
 		].sort((x, y) => x[0] - y[0]))
 	})
+
+	// Issue #442, zweiter Teil: ein negativer Teilbetrag (Pfand, Gutschrift)
+	// mit eigener Kostenstelle. Er wird auf der Gegenseite gebucht, sein Anteil
+	// an der Buchungszeile ist positiv.
+	test('negativer Teilbetrag mit Kostenstelle: Zeile auf der Gegenseite', async ({ page, request }, testInfo) => {
+		const purpose = `E442 Pfand ${RUN}-${testInfo.retry}`
+		const dialog = await openSplit(page, request, purpose, `Getraenkemarkt ${RUN}-${testInfo.retry}`, 10000, '12')
+
+		await fillRow(dialog, 0, EXPENSE_ACCOUNT, '120', 'JUG · Jugend')
+		await fillRow(dialog, 1, OTHER_EXPENSE_ACCOUNT, '-20', 'SEN · Senioren')
+		await expect(dialog.getByText('Jede Kostenstelle braucht einen Betrag ungleich 0 mit dem Vorzeichen ihrer Zeile.')).toHaveCount(0)
+		await expect(dialog.getByText('✓ geht auf')).toBeVisible()
+		await dialog.getByRole('button', { name: 'Zuordnen', exact: true }).click()
+		await expect(dialog).toBeHidden()
+
+		await expect.poll(async () => (await api.listTransactions(request)).find((t) => t.purpose === purpose)?.status).toBe('assigned')
+		const tx = (await api.listTransactions(request)).find((t) => t.purpose === purpose)
+		const entry = (await api.listJournal(request)).find((e) => e.journal.id === tx.journalId)
+		const sides = entry.lines
+			.filter((l) => l.accountId === expense.id || l.accountId === other.id)
+			.map((l) => [l.accountId, l.debitCents, l.creditCents, (l.allocations ?? []).map((a) => [a.costCenterId, Math.round(a.amount * 100)])])
+			.sort((x, y) => x[0] - y[0])
+		expect(sides).toEqual([
+			[expense.id, 12000, 0, [[jug.id, 12000]]],
+			[other.id, 0, 2000, [[sen.id, 2000]]],
+		].sort((x, y) => x[0] - y[0]))
+	})
+
+	test('dasselbe Konto mit positivem und negativem Betrag wird abgewiesen', async ({ page, request }, testInfo) => {
+		const purpose = `E442 Gemischt ${RUN}-${testInfo.retry}`
+		const dialog = await openSplit(page, request, purpose, `Baumarkt ${RUN}-${testInfo.retry}`, 10000, '13')
+
+		await fillRow(dialog, 0, EXPENSE_ACCOUNT, '110')
+		await fillRow(dialog, 1, EXPENSE_ACCOUNT, '-10')
+		await expect(dialog.getByText('✓ geht auf')).toBeVisible()
+		await dialog.getByRole('button', { name: 'Zuordnen', exact: true }).click()
+		await expect(page.getByText('steht mit positiven und negativen Beträgen in der Aufteilung')).toBeVisible()
+		await expect(dialog).toBeVisible()
+		expect((await api.listTransactions(request)).find((t) => t.purpose === purpose)?.status).toBe('unassigned')
+	})
 })

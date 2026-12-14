@@ -203,6 +203,34 @@ class JournalSplitTest extends TestCase {
 		$this->assertNotNull(BookingService::validateParts($parts, 25000));
 	}
 
+	/** Issue #442: ein negativer Teil (Pfand, Gutschrift) ist erlaubt, wenn die Summe aufgeht. */
+	public function testNegativerTeilbetragIstGueltig(): void {
+		$parts = [
+			['accountId' => 8100, 'amountCents' => 30000],
+			['accountId' => 8200, 'amountCents' => -5000],
+		];
+		$this->assertNull(BookingService::validateParts($parts, 25000));
+	}
+
+	public function testNegativerTeilbetragZaehltBeiDerSummeMitVorzeichen(): void {
+		$parts = [
+			['accountId' => 8100, 'amountCents' => 25000],
+			['accountId' => 8200, 'amountCents' => -5000],
+		];
+		$this->assertSame('too_little', BookingService::validateParts($parts, 25000)['code'] ?? null);
+	}
+
+	public function testUnsignedPartDrehtBetragUndAnteile(): void {
+		$this->assertSame(
+			['accountId' => 8200, 'amountCents' => 5000, 'allocations' => [['costCenterId' => 3, 'amountCents' => 5000]]],
+			BookingService::unsignedPart(['accountId' => 8200, 'amountCents' => -5000, 'allocations' => [['costCenterId' => 3, 'amountCents' => -5000]]]),
+		);
+		$this->assertSame(
+			['accountId' => 8100, 'amountCents' => 5000],
+			BookingService::unsignedPart(['accountId' => 8100, 'amountCents' => 5000]),
+		);
+	}
+
 	public function testUmsatzUeberNullLaesstSichNichtZuordnen(): void {
 		$this->assertNotNull(BookingService::validateParts([['accountId' => 8100, 'amountCents' => 0]], 0));
 	}

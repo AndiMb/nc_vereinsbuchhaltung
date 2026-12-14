@@ -22,6 +22,9 @@ German-speaking accounts (`de`, `de_DE`), `npm run build` generates
 
 ## [Unreleased]
 
+**New:**
+- **Split: negative partial amounts (#442):** in the *Split transaction* window a partial amount may now be negative – for instance a deposit refund or a credit the transaction already nets off (€100.00 out = €120.00 purchase and −€20.00 deposit). The negative row is booked on the opposite side. Cost centres of such a row take negative amounts too; previously the field reported “Each cost centre needs an amount greater than 0”.
+
 **Fixed:**
 - **A claim no longer stays “paid” when its booking disappears:** removing or changing the assignment of a bank transaction, or deleting the journal entry that had paid a membership claim (incoming payment, SEPA collective credit), used to leave the claim marked as paid – with no booking behind it. It is now open again, with an entry in the audit log.
 - **A bank transaction is no longer booked twice:** when two requests assigned the same transaction at the same time (double click on a slow connection, two bookkeepers), two journal entries could result for one movement of money. The second request is now rejected with a note to reload the view.
