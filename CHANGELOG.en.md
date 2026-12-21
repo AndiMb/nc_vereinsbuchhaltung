@@ -22,6 +22,8 @@ German-speaking accounts (`de`, `de_DE`), `npm run build` generates
 
 ## [Unreleased]
 
+## [0.61.0] – 2026-12-21
+
 **New:**
 - **Split: negative partial amounts (#442):** in the *Split transaction* window a partial amount may now be negative – for instance a deposit refund or a credit the transaction already nets off (€100.00 out = €120.00 purchase and −€20.00 deposit). The negative row is booked on the opposite side. Cost centres of such a row take negative amounts too; previously the field reported “Each cost centre needs an amount greater than 0”.
 
@@ -29,6 +31,12 @@ German-speaking accounts (`de`, `de_DE`), `npm run build` generates
 - **A claim no longer stays “paid” when its booking disappears:** removing or changing the assignment of a bank transaction, or deleting the journal entry that had paid a membership claim (incoming payment, SEPA collective credit), used to leave the claim marked as paid – with no booking behind it. It is now open again, with an entry in the audit log.
 - **A bank transaction is no longer booked twice:** when two requests assigned the same transaction at the same time (double click on a slow connection, two bookkeepers), two journal entries could result for one movement of money. The second request is now rejected with a note to reload the view.
 - **Statement import no longer commits half an assignment:** if an automatic assignment (invoice payment, rule) failed midway, the transaction could remain assigned while the invoice stayed open. Each attempt is now rolled back as a whole; the transaction then stays under “To assign”.
+- **Takeover of old contributions: annual amounts (#447):** annual contributions of the former contribution module that cannot be split into equal monthly amounts (for instance €50.00 a year) were left behind by the update; no claim was created for these members any more. The update now takes them over as an annual amount in a group “Beitrag 50,00 € im Jahr (übernommen)”, with a note in the member file and a task to check them. Members who have been given an assignment by hand in the meantime are not touched. Quarterly and half-yearly contributions without a whole monthly amount still fit no group and stay noted as before.
+- **Takeover of old contributions: no month billed twice (#448):** when updating from a version before 0.35, the assignment taken over started in the month of the next due date. If that date was not the first of the month, the month was billed twice, because the former module had billed up to the day before. The assignment now starts in the following month.
+- **Dunning and pre-notification mails are no longer sent twice (#449):** both background jobs sent the mail and recorded the send only afterwards. If a run was interrupted in between, or two ran at the same time, the same mail went out a second time. The send is now recorded first; if it fails, the record is taken back and the next run tries again.
+- **Reset and anonymisation cover the former contribution module (#450):** the tables of the former contribution module remain after the update wherever they held data. Reset and anonymisation passed them by, so name and IBAN survived both. Reset now also deletes the old collective debits; anonymising a member deletes their old mandates and contributions that were not taken over.
+- **Mandate reference is validated (#451):** a mandate reference entered by hand must now follow the SEPA rules (at most 35 characters, SEPA character set without spaces, no “/” at the start, at the end or doubled) and must not be in use yet. The same applies to the prefix of generated references and to the mandate reference in the member CSV import, there already in the preview.
+- **Date filter of the entry list (#453):** typing the year into the date field lost the whole input, day and month included, after the first digit. The filter now leaves half-typed years alone.
 
 **Improved:**
 - **Contributions & SEPA load faster:** the list of direct debit runs, the timeline, the claims overview and the mandate list used to query the database and the file storage once per item, per claim and per mandate. They now fetch their figures in bulk; with several years of collection history that was tens of thousands of queries per request.

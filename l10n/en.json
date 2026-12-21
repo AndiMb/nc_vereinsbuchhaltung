@@ -5348,7 +5348,11 @@
         "Dieser Umsatz wurde inzwischen von jemand anderem zugeordnet oder geändert. Bitte laden Sie die Ansicht neu.": "This transaction has meanwhile been assigned or changed by someone else. Please reload the view.",
         "Die Mandatsreferenz darf höchstens %1$d Zeichen haben: Buchstaben ohne Umlaute, Ziffern und %2$s, ohne Leerzeichen; ein „/“ nicht am Anfang oder Ende.": "The mandate reference may have at most %1$d characters: letters without umlauts, digits and %2$s, no spaces; a “/” not at the beginning or end.",
         "Die Mandatsreferenz %s ist schon vergeben.": "The mandate reference %s is already in use.",
-        "Ungültige Mandatsreferenz (höchstens %1$d Zeichen, ohne Leerzeichen und Umlaute): %2$s": "Invalid mandate reference (at most %1$d characters, no spaces or umlauts): %2$s"
+        "Ungültige Mandatsreferenz (höchstens %1$d Zeichen, ohne Leerzeichen und Umlaute): %2$s": "Invalid mandate reference (at most %1$d characters, no spaces or umlauts): %2$s",
+        "Neu: Beim Aufteilen eines Umsatzes darf ein Teilbetrag negativ sein, etwa für Pfand oder eine Gutschrift; Kostenstellen einer solchen Zeile nehmen ebenfalls negative Beträge an.": "New: When splitting a transaction a partial amount may be negative, for instance for a deposit refund or a credit; cost centres of such a row take negative amounts too.",
+        "Behoben: Eine Beitragsforderung ist wieder offen, wenn die Buchung ihrer Zahlung gelöscht oder die Zuordnung des Bankumsatzes aufgehoben wird.": "Fixed: a contribution claim is open again when the booking of its payment is deleted or the assignment of the bank transaction is removed.",
+        "Behoben: Jährliche Beiträge aus dem früheren Beitragsmodul, die sich nicht in gleiche Monatsbeträge teilen ließen, sind jetzt übernommen – dazu erscheint eine Aufgabe zum Prüfen.": "Fixed: annual contributions from the former contribution module that could not be split into equal monthly amounts have now been taken over – a task to check them appears.",
+        "Behoben: Mahnungen und Vorabinformationen gehen nicht mehr doppelt raus, wenn ein Hintergrundlauf abbricht.": "Fixed: dunning and pre-notification mails are no longer sent twice when a background run is interrupted."
     },
     "pluralForm": "nplurals=2; plural=(n != 1);"
 }

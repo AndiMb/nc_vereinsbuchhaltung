@@ -25,6 +25,16 @@ import { compareVersions, isNewerVersion } from '../lib/version.js'
 export function buildWhatsNewEntries() {
 	return [
 		{
+			version: '0.61.0',
+			roles: ['verwalter', 'buchhalter'],
+			items: [
+				t('Neu: Beim Aufteilen eines Umsatzes darf ein Teilbetrag negativ sein, etwa für Pfand oder eine Gutschrift; Kostenstellen einer solchen Zeile nehmen ebenfalls negative Beträge an.'),
+				t('Behoben: Eine Beitragsforderung ist wieder offen, wenn die Buchung ihrer Zahlung gelöscht oder die Zuordnung des Bankumsatzes aufgehoben wird.'),
+				t('Behoben: Jährliche Beiträge aus dem früheren Beitragsmodul, die sich nicht in gleiche Monatsbeträge teilen ließen, sind jetzt übernommen – dazu erscheint eine Aufgabe zum Prüfen.'),
+				t('Behoben: Mahnungen und Vorabinformationen gehen nicht mehr doppelt raus, wenn ein Hintergrundlauf abbricht.'),
+			],
+		},
+		{
 			version: '0.60.0',
 			roles: ['verwalter', 'buchhalter'],
 			items: [
