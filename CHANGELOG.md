@@ -24,6 +24,8 @@ sonst `CHANGELOG.en.md`. Für deutschsprachige Konten (`de`, `de_DE`) erzeugt
 
 ## [Unreleased]
 
+## [0.61.1] – 2026-12-22
+
 **Sicherheit:**
 - **Passwort-Link nur an die Adresse des Kontos:** Willkommens-Mail und Mandats-Anfrage schickten den Link zum Festlegen des Passworts eines neu angelegten Nextcloud-Kontos an die Mailadresse der Akte, auch wenn im Konto eine andere stand oder die Verknüpfung noch nicht bestätigt war. Wer diese Adresse las, konnte das Konto übernehmen. Der Link geht jetzt nur noch mit, wenn die Verknüpfung gilt und beide Adressen übereinstimmen; sonst sagt die App nach dem Versand, warum er fehlt.
 - **Eröffnungssaldo in abgeschlossenen Geschäftsjahren:** Über die Schnittstelle ließ sich mit einer abweichenden Schreibweise des Datums ein Eröffnungssaldo in ein abgeschlossenes Geschäftsjahr buchen. Es gilt jetzt nur noch JJJJ-MM-TT.

@@ -22,6 +22,8 @@ German-speaking accounts (`de`, `de_DE`), `npm run build` generates
 
 ## [Unreleased]
 
+## [0.61.1] – 2026-12-22
+
 **Security:**
 - **Password link only to the account's own address:** the welcome email and the mandate request sent the link for setting the password of a newly created Nextcloud account to the email address of the member record, even if the account had a different one or the link to the account had not been confirmed yet. Whoever read that mailbox could take over the account. The link is now only included if the link to the account is in effect and both addresses match; otherwise the app tells you after sending why it is missing.
 - **Opening balance in closed fiscal years:** through the API, a different notation of the date allowed an opening balance to be posted into a closed fiscal year. Only YYYY-MM-DD is accepted now.

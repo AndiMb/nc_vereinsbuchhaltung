@@ -25,6 +25,16 @@ import { compareVersions, isNewerVersion } from '../lib/version.js'
 export function buildWhatsNewEntries() {
 	return [
 		{
+			version: '0.61.1',
+			roles: ['verwalter', 'buchhalter'],
+			items: [
+				t('Sicherheit: Diese Version schließt mehrere Sicherheitslücken, unter anderem bei Eröffnungssalden, Lastschriftläufen und den Ordnern für Dokumente.'),
+				t('Neu angelegte Nextcloud-Konten: Den Link zum Festlegen des Passworts verschickt die App nur noch, wenn die Mailadresse in der Mitgliedsakte mit der im Konto übereinstimmt. Fehlt er, sagt die App nach dem Versand, warum.'),
+				t('Beim Einspielen einer Sicherung bleibt das vorhandene Änderungsprotokoll erhalten; die Einträge der Sicherung kommen gekennzeichnet hinzu.'),
+				t('Anonymisierung: Spenden und Zuwendungsbestätigungen zählen jetzt bei der Zehnjahresfrist mit. Manche Mitglieder werden dadurch später zur Anonymisierung vorgeschlagen als bisher angezeigt.'),
+			],
+		},
+		{
 			version: '0.61.0',
 			roles: ['verwalter', 'buchhalter'],
 			items: [

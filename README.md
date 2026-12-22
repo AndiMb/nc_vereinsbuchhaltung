@@ -82,7 +82,7 @@ Eine schlanke Buchhaltungs-App für Vereine, direkt in Nextcloud integriert. Kon
 - **Geldbestand in der Kopfzeile**: die Kontostände aller Geldkonten als eine Zahl; einzelne Konten (z. B. Festgeld) lassen sich davon ausnehmen, ohne dass sie aus Kassenbericht, Vermögensübersicht oder Saldenliste verschwinden
 
 ### Kassenprüfung
-- **Änderungsprotokoll** (Berichte → Protokoll, für alle Leseberechtigten): wer hat wann Buchungen angelegt/geändert/gelöscht, zugeordnet, importiert, Belege oder Berechtigungen geändert, Jahre abgeschlossen; übersteht bewusst auch „Alle Daten löschen"
+- **Änderungsprotokoll** (Berichte → Protokoll, für alle Leseberechtigten): wer hat wann Buchungen angelegt/geändert/gelöscht, zugeordnet, importiert, Belege oder Berechtigungen geändert, Jahre abgeschlossen; übersteht bewusst auch „Alle Daten löschen" und das Einspielen einer Sicherung
 - **Beleg-ZIP**: alle Belege eines Jahres als ZIP-Download, ein Ordner je Buchung (`NNNN_Datum_Beschreibung/`); fehlende Dateien werden aufgelistet statt den Export abzubrechen
 - **Filter „nur ohne Beleg"** im Journal: zeigt Buchungen ohne angehängten Beleg
 - **Journal-Filter nach Datum und Konto**: Buchungsdatum „Von“ / „Bis“ sowie ein Konto, auf Wunsch samt allen Unterkonten; beides steht im Link der Seite

@@ -83,7 +83,7 @@ A lightweight accounting app for nonprofit clubs, integrated directly into Nextc
 - **Funds in the header**: the balances of all cash accounts as a single figure; individual accounts (a fixed-term deposit, say) can be left out of it without disappearing from the cash report, the assets overview or the trial balance
 
 ### Audit support
-- **Change log** (Reports → Log, for everyone with read access): who created/changed/deleted, assigned, imported postings, changed attachments or permissions, or closed years, and when; deliberately survives even "delete all data"
+- **Change log** (Reports → Log, for everyone with read access): who created/changed/deleted, assigned, imported postings, changed attachments or permissions, or closed years, and when; deliberately survives even "delete all data" and restoring a backup
 - **Receipt ZIP**: all receipts for a year as a ZIP download, one folder per posting (`NNNN_date_description/`); missing files are listed instead of aborting the export
 - **"Only without receipt" filter** in the journal: shows postings without an attached receipt
 - **Journal filters by date and account**: booking date "From" / "To" and an account, optionally including all its sub-accounts; both are part of the page's link
