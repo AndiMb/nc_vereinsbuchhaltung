@@ -309,7 +309,7 @@ class DonationReceiptService {
 		$receipts = [];
 		foreach ($donors as [$kind, $id]) {
 			foreach ($this->donations?->findByDonor($kind, $id) ?? [] as $donation) {
-				$this->donations?->delete($donation);
+				$this->donations->delete($donation);
 			}
 			$receipts = array_merge($receipts, $this->receiptsOf($kind, $id));
 		}

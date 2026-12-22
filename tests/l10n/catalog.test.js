@@ -167,7 +167,8 @@ describe('Sie-Form im Quelltext, Du-Fassung in l10n/de.json', () => {
 		// Der Dialog MandateDraftDiscardDialog.vue dient Verwaltung und Mitglied; seine zwei Mitgliedertexte
 		// stehen in de.json, werden hier aber nicht verlangt (die zwei anderen sprechen die Verwaltung an).
 		// Ein Satz an die Verwaltung im gemeinsamen Widerrufs-Dialog (die Verwaltung kann entsperren, das Mitglied nicht).
-		const staffOnly = ['Nur ein neues Konto? Entsperren Sie das Mandat zuerst']
+		// Ebenso der Hinweis nach dem Versand, warum der Passwort-Link in der Mail fehlt (MemberSetupSteps::passwordNotice()).
+		const staffOnly = ['Nur ein neues Konto? Entsperren Sie das Mandat zuerst', 'Die Mail enthält keinen Link zum Festlegen des Passworts: ']
 		const missing = [...keys.entries()]
 			.filter(([key]) => !staffOnly.some((prefix) => key.startsWith(prefix)))
 			.filter(([key, calls]) => formal.test(key) && !(key in de) && calls.some((call) => memberFacing.some((pattern) => pattern.test(call.file))))
