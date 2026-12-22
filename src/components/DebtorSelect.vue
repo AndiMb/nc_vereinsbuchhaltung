@@ -46,8 +46,14 @@
 			</NcButton>
 		</div>
 		<address v-if="debtor" class="vbh-debtor-address">
-			{{ addressLines.join(' · ') }}
+			{{ addressLine(debtor) }}
 		</address>
+		<div v-if="!disabled && memberAddress" class="vbh-hint vbh-hint--warning vbh-debtor-moved">
+			<span>{{ t('In der Mitglieder-Akte steht eine andere Adresse:') }} {{ addressLine(memberAddress) }}<template v-if="memberAddress.country && memberAddress.country !== debtor.country"> · {{ memberAddress.country }}</template></span>
+			<NcButton variant="secondary" :disabled="adopting" @click="adoptMemberAddress">
+				{{ t('Adresse übernehmen') }}
+			</NcButton>
+		</div>
 		<DebtorDialog
 			:show="dialog.open"
 			:debtor="dialog.debtor"
@@ -68,6 +74,7 @@ import NcSelect from '@nextcloud/vue/components/NcSelect'
 import DebtorDialog from './DebtorDialog.vue'
 import api from '../api.js'
 import { useMembers } from '../composables/useMembers.js'
+import { addressLine, newerMemberAddress } from '../lib/debtorAddress.js'
 import { errMsg } from '../lib/format.js'
 
 /**
@@ -98,6 +105,7 @@ export default {
 			debtor: null,
 			query: '',
 			loading: false,
+			adopting: false,
 			dialog: { open: false, debtor: null, name: '' },
 		}
 	},
@@ -123,11 +131,8 @@ export default {
 			set(option) { this.choose(option) },
 		},
 
-		addressLines() {
-			const d = this.debtor
-			if (!d) { return [] }
-			return [d.street, [d.postalCode, d.city].filter(Boolean).join(' ')].filter(Boolean)
-		},
+		/** Die Adresse der Akte, wenn der Empfänger noch eine andere trägt, etwa nach einem Umzug (#458). */
+		memberAddress() { return newerMemberAddress(this.debtor, this.members || []) },
 	},
 
 	watch: {
@@ -139,6 +144,20 @@ export default {
 	},
 
 	methods: {
+		addressLine,
+
+		async adoptMemberAddress() {
+			this.adopting = true
+			try {
+				const { data } = await api.updateDebtor(this.debtor.id, this.memberAddress)
+				this.onSaved(data)
+			} catch (e) {
+				showError(errMsg(e, this.t('Die Adresse konnte nicht übernommen werden.')))
+			} finally {
+				this.adopting = false
+			}
+		},
+
 		async syncFromId(id) {
 			if (id === null || id === undefined) {
 				this.debtor = null
@@ -223,4 +242,6 @@ export default {
 .vbh-debtor-option-sub { font-size: 0.82em; opacity: 0.7; }
 
 .vbh-debtor-address { font-style: normal; font-size: 0.88em; opacity: 0.75; }
+
+.vbh-debtor-moved { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
 </style>

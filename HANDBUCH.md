@@ -4100,6 +4100,10 @@ Solange Pflichtangaben fehlen, lässt sich keine Rechnung festschreiben; die App
 
 Beim Schreiben wählen Sie den Empfänger aus den bereits angelegten Empfängern oder aus den **Mitgliedern** (die Adresse kommt aus der Mitgliederakte); mit **Neu** legen Sie einen Empfänger an, auch mit E-Mail-Adresse für den Versand und – für Behörden – der **Leitweg-ID**. Die Anschrift wird beim Festschreiben in die Rechnung übernommen: Spätere Änderungen am Empfänger ändern eine fertige Rechnung nie.
 
+**Empfänger ändern oder ergänzen:** Der Filter **Empfänger** im Reiter *Rechnungen* zeigt alle angelegten Empfänger mit Anschrift, E-Mail-Adresse und Kundennummer. Dort suchen Sie, legen neue an, ändern sie mit dem Stift oder löschen sie. Wer noch in einem Entwurf oder einem Plan steht oder als Spender eingetragen ist, lässt sich nicht löschen. Im Rechnungseditor öffnet der Stift neben dem Feld *Empfänger* dieselben Angaben.
+
+**Umgezogene Mitglieder:** Die Adresse aus der Mitgliederakte wird nur beim ersten Mal übernommen, damit eine abweichende Rechnungsanschrift erhalten bleibt. Steht in der Akte später eine andere, vollständige Adresse, weist der Rechnungseditor darauf hin; **Adresse übernehmen** trägt sie beim Empfänger ein.
+
 ### 15.3 Eine Rechnung schreiben
 
 **Rechnungen → Neue Rechnung.** Der Entwurf speichert sich kurz nach jeder Änderung selbst. In der Rechnungsliste sortiert ein Klick auf eine Spaltenüberschrift die Tabelle, ein zweiter Klick dreht die Reihenfolge um.

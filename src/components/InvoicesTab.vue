@@ -40,7 +40,7 @@
 						{{ t('Neuer Plan') }}
 					</NcButton>
 				</div>
-				<div v-else-if="canWrite" class="vbh-sectiontop-actions">
+				<div v-else-if="canWrite && showsInvoices" class="vbh-sectiontop-actions">
 					<NcButton variant="secondary" @click="showBatchImport = true">
 						<template #icon>
 							<NcIconSvgWrapper :path="mdiTableArrowUp" :size="20" />
@@ -60,7 +60,9 @@
 				@open="openById"
 				@changed="loadInvoices" />
 
-			<div v-if="filter !== 'plans'" class="vbh-filterbar">
+			<DebtorList v-if="filter === 'debtors'" :canWrite="canWrite" @changed="loadInvoices" />
+
+			<div v-if="showsInvoices" class="vbh-filterbar">
 				<input
 					v-model="search"
 					class="vbh-search vbh-inv-search"
@@ -81,7 +83,7 @@
 				</label>
 			</div>
 
-			<div v-if="filter !== 'plans'" class="vbh-sectionbody">
+			<div v-if="showsInvoices" class="vbh-sectionbody">
 				<p v-if="meta && meta.missingIssuerFields.length && canWrite" class="vbh-hint vbh-hint--warning">
 					{{ t('Für Rechnungen fehlen noch Angaben des Vereins (Anschrift, Steuernummer). Tragen Sie sie in den Nextcloud-Einstellungen unter „Vereinsbuchhaltung“ ein.') }}
 				</p>
@@ -223,6 +225,7 @@ import { defineAsyncComponent } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
+import DebtorList from './DebtorList.vue'
 import InvoiceBatchImportDialog from './InvoiceBatchImportDialog.vue'
 import InvoiceBatchPanel from './InvoiceBatchPanel.vue'
 import InvoiceDetail from './InvoiceDetail.vue'
@@ -244,7 +247,7 @@ const InvoiceEditor = defineAsyncComponent(() => import(/* webpackChunkName: "vb
  */
 export default {
 	name: 'InvoicesTab',
-	components: { NcButton, NcIconSvgWrapper, NcLoadingIcon, InvoiceBatchImportDialog, InvoiceBatchPanel, InvoiceEditor, InvoiceDetail, InvoicePlanList },
+	components: { DebtorList, NcButton, NcIconSvgWrapper, NcLoadingIcon, InvoiceBatchImportDialog, InvoiceBatchPanel, InvoiceEditor, InvoiceDetail, InvoicePlanList },
 	props: {
 		canWrite: { type: Boolean, default: false },
 		isAdmin: { type: Boolean, default: false },
@@ -303,8 +306,12 @@ export default {
 				{ id: 'paid', label: this.t('Bezahlt') },
 				{ id: 'cancelled', label: this.t('Storniert') },
 				{ id: 'plans', label: this.t('Wiederkehrend') },
+				{ id: 'debtors', label: this.tc('Mehrzahl', 'Empfänger') },
 			]
 		},
+
+		/** Pläne und Empfänger haben eigene Listen. */
+		showsInvoices() { return !['plans', 'debtors'].includes(this.filter) },
 
 		counts() {
 			const c = { all: this.invoices.length, draft: 0, open: 0, overdue: 0, dunning: 0, paid: 0, cancelled: 0 }
