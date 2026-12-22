@@ -11,6 +11,7 @@ use OCA\Vereinsbuchhaltung\Db\JournalLineMapper;
 use OCA\Vereinsbuchhaltung\Db\JournalMapper;
 use OCA\Vereinsbuchhaltung\Exception\ConflictException;
 use OCA\Vereinsbuchhaltung\Service\AccountStatementService;
+use OCA\Vereinsbuchhaltung\Service\BookingDate;
 use OCA\Vereinsbuchhaltung\Service\ClubCurrency;
 use OCA\Vereinsbuchhaltung\Service\CostCenter\AllocationRules;
 use OCA\Vereinsbuchhaltung\Service\CostCenter\LineAllocationWriter;
@@ -217,21 +218,7 @@ class JournalController extends Controller {
 
 	/** @return string|null Fehlermeldung oder null */
 	private function validateDate(string $date): ?string {
-		if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
-			return $this->l10n->t('Ungültiges Datum (erwartet wird JJJJ-MM-TT).');
-		}
-		[$y, $m, $d] = array_map('intval', explode('-', $date));
-		if (!checkdate($m, $d, $y)) {
-			return $this->l10n->t('Dieses Datum gibt es nicht.');
-		}
-		// Nicht nur Kosmetik: zu einem Datum weit außerhalb legt der
-		// PeriodService die fehlenden Geschäftsjahre an. Ein Zahlendreher
-		// (1025 statt 2025) erzeugte sonst reihenweise Zeiträume, bevor ihn
-		// jemand bemerkt.
-		if ($y < 2000 || $y > 2099) {
-			return $this->l10n->t('Das Buchungsdatum muss zwischen 2000 und 2099 liegen.');
-		}
-		return null;
+		return BookingDate::error($date, $this->l10n);
 	}
 
 	/**

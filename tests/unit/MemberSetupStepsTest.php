@@ -99,6 +99,38 @@ class MemberSetupStepsTest extends TestCase {
 		$this->assertStringContainsString('wie oft der Beitrag eingezogen wird', $steps[1]['text']);
 	}
 
+	/** Eine ausstehende Verknüpfung sagt nichts darüber, wem das Konto gehört: kein Passwort-Link. */
+	public function testKeinPasswortSchrittBeiAusstehenderVerknuepfung(): void {
+		$this->handover->method('isFreshManagedAccount')->willReturn(true);
+		$this->handover->method('usesAddress')->willReturn(true);
+		$this->handover->expects($this->never())->method('setPasswordUrl');
+		$this->linkConfirmation->method('issueLink')
+			->willReturn(['url' => 'https://cloud.example.org/link-account/tok', 'email' => 'anna@example.org', 'expiresAt' => '2026-12-01 10:00:00']);
+
+		$this->assertSame([], $this->steps()->forWelcome($this->member(false), $this->l));
+		$this->assertNotContains('Passwort festlegen', array_column($this->steps()->forMandateRequest($this->member(false), $this->l), 'button'));
+		$this->assertStringContainsString('noch nicht bestätigt', (string)$this->steps()->passwordNotice($this->member(false)));
+	}
+
+	/** Der Dienst bekommt die Adresse, an die die Mail geht, und die Verwaltung erfährt, warum der Link fehlt. */
+	public function testKeinPasswortSchrittWennDieAdressenAbweichen(): void {
+		$this->handover->method('isFreshManagedAccount')->willReturn(true);
+		$this->handover->method('usesAddress')->with('anna', 'anna@example.org')->willReturn(false);
+		$this->handover->expects($this->once())->method('setPasswordUrl')->with('anna', 'anna@example.org')->willReturn(null);
+
+		$this->assertSame([], $this->steps()->forWelcome($this->member(), $this->l));
+		$this->assertStringContainsString('andere oder keine E-Mail-Adresse', (string)$this->steps()->passwordNotice($this->member()));
+	}
+
+	public function testKeinHinweisWennDerPasswortLinkMitgehtOderKeinerNoetigIst(): void {
+		$this->assertNull($this->steps()->passwordNotice($this->member()), 'schon angemeldetes Konto');
+		$this->assertNull($this->steps()->passwordNotice($this->member(true, null)), 'kein Konto');
+
+		$this->handover->method('isFreshManagedAccount')->willReturn(true);
+		$this->handover->method('usesAddress')->willReturn(true);
+		$this->assertNull($this->steps()->passwordNotice($this->member()), 'Link geht mit');
+	}
+
 	/** Ohne Wahl beim Turnus kein Satz dazu („falls es eine Wahl gibt"). */
 	public function testMandatsSchrittOhneTurnuswahl(): void {
 		$this->directDebit([12]);

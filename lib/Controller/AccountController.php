@@ -8,6 +8,7 @@ use OCA\Vereinsbuchhaltung\AppInfo\Application;
 use OCA\Vereinsbuchhaltung\Exception\UserFacingException;
 use OCA\Vereinsbuchhaltung\Service\AccountService;
 use OCA\Vereinsbuchhaltung\Service\AuditService;
+use OCA\Vereinsbuchhaltung\Service\BookingDate;
 use OCA\Vereinsbuchhaltung\Service\ChartTemplates;
 use OCA\Vereinsbuchhaltung\Service\OpeningBalanceService;
 use OCP\AppFramework\Controller;
@@ -171,6 +172,11 @@ class AccountController extends Controller {
 	 */
 	#[NoAdminRequired]
 	public function setOpening(int $id, float $amount = 0, ?string $date = null): DataResponse {
+		// Vor dem Speichern: an der Schreibweise hängt die Sperre abgeschlossener Geschäftsjahre.
+		$dateError = $date !== null && $date !== '' ? BookingDate::error($date, $this->l10n) : null;
+		if ($dateError !== null) {
+			return new DataResponse(['message' => $dateError], Http::STATUS_BAD_REQUEST);
+		}
 		try {
 			$cents = (int)round($amount * 100);
 			$account = $this->service->setOpeningFields($id, $this->userId(), $cents, $date);

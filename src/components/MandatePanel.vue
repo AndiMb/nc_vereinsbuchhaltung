@@ -389,7 +389,7 @@
 
 <script>
 import { mdiDownload, mdiOpenInNew, mdiUpload } from '@mdi/js'
-import { showError, showSuccess } from '@nextcloud/dialogs'
+import { showError, showSuccess, showWarning } from '@nextcloud/dialogs'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
@@ -852,6 +852,8 @@ export default {
 			const ok = await this.run(async () => {
 				const { data } = await api.requestMandateByMail(this.member.id)
 				showSuccess(this.tRaw('Anfrage an {email} verschickt.', { email: data.mandateRequestSentTo }))
+				// Der Passwort-Link eines neuen Kontos geht nur an dessen eigene Adresse (MemberSetupSteps::passwordNotice).
+				if (data.notice) { showWarning(data.notice) }
 			}, this.t('Versand fehlgeschlagen'))
 			if (ok) { await this.afterChange() }
 		},

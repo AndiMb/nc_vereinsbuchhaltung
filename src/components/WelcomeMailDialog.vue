@@ -32,7 +32,7 @@
 </template>
 
 <script>
-import { showError, showSuccess } from '@nextcloud/dialogs'
+import { showError, showSuccess, showWarning } from '@nextcloud/dialogs'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcModal from '@nextcloud/vue/components/NcModal'
 import WelcomeMailFields from './WelcomeMailFields.vue'
@@ -87,11 +87,13 @@ export default {
 			this.sending = true
 			try {
 				// Unveränderte Texte gehen als null raus: dann gilt die Vorlage so, wie sie beim Versand in den Einstellungen steht.
-				await api.sendWelcomeMail(this.member.id, {
+				const { data } = await api.sendWelcomeMail(this.member.id, {
 					subject: this.subject.trim() === this.template.subject ? null : this.subject.trim(),
 					body: this.body.trim() === this.template.body ? null : this.body.trim(),
 				})
 				showSuccess(this.t('Willkommens-Mail gesendet.'))
+				// Der Passwort-Link eines neuen Kontos geht nur an dessen eigene Adresse (MemberSetupSteps::passwordNotice).
+				if (data.notice) { showWarning(data.notice) }
 				this.$emit('close')
 			} catch (e) {
 				showError(errMsg(e, this.t('Die Willkommens-Mail konnte nicht gesendet werden')))

@@ -50,17 +50,27 @@ class AccountHandoverService {
 			|| $this->subAdmin->isUserAccessible($actor, $target);
 	}
 
+	/** Steht diese Mailadresse im Nextcloud-Konto? Ohne Adresse im Konto: nein. */
+	public function usesAddress(string $uid, string $email): bool {
+		$accountEmail = mb_strtolower(trim((string)$this->userManager->get($uid)?->getEMailAddress()));
+		return $accountEmail !== '' && $accountEmail === mb_strtolower(trim($email));
+	}
+
 	/**
 	 * Link zum Festlegen des Passworts für ein neu angelegtes Konto – derselbe
 	 * Token und dieselbe Seite wie Nextclouds eigene Einladung (`lostpassword`,
 	 * an die Mailadresse des Kontos gebunden, 7 Tage gültig). Ein neuer Link
 	 * ersetzt einen älteren.
 	 *
-	 * @return string|null null, wenn das Konto nicht (mehr) als neu angelegt gilt
+	 * Wer den Link hat, übernimmt das Konto. Er geht deshalb wie bei Nextcloud
+	 * selbst nur an die Adresse des Kontos, nicht an irgendeine aus der Akte.
+	 *
+	 * @param string $recipient Adresse, an die der Link verschickt wird
+	 * @return string|null null, wenn das Konto nicht (mehr) als neu angelegt gilt oder eine andere Adresse hat
 	 */
-	public function setPasswordUrl(string $uid): ?string {
+	public function setPasswordUrl(string $uid, string $recipient): ?string {
 		$user = $this->userManager->get($uid);
-		if ($user === null || !$this->isFreshManagedAccount($uid)) {
+		if ($user === null || !$this->isFreshManagedAccount($uid) || !$this->usesAddress($uid, $recipient)) {
 			return null;
 		}
 		$token = $this->verificationToken->create($user, 'lostpassword', $user->getEMailAddress() ?? '');

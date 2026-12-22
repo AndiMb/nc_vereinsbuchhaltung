@@ -2666,8 +2666,10 @@ sich ein Datensatz in der Datenbank des Ziels nicht speichern, nennt die
 Meldung Tabelle und Datensatz. Am Ende steht ein Bericht: wie viele
 Datensätze und Dateien übernommen wurden, welche Dateien fehlen und welche
 Benutzer oder Gruppen aus den Rollen es auf dieser Nextcloud nicht gibt. Die
-Rollen und das Änderungsprotokoll kommen aus der Sicherung; **wer einspielt,
-bleibt in jedem Fall Verwalter**. Rollen für Konten, die es im Ziel nicht gibt,
+Rollen kommen aus der Sicherung; **wer einspielt,
+bleibt in jedem Fall Verwalter**. Das Änderungsprotokoll des Ziels bleibt
+dagegen stehen: Die Einträge der Sicherung kommen hinzu und tragen den Vermerk
+„aus einer Sicherung übernommen“; das Einspielen selbst steht als eigener Eintrag darüber. Rollen für Konten, die es im Ziel nicht gibt,
 vergeben Sie unter *Berechtigungen* neu oder legen die Konten mit demselben
 Namen an. Die IBANs der Mitglieder werden im Ziel mit dessen eigenem Schlüssel
 neu verschlüsselt – die `config.php` der alten Nextcloud braucht es dafür
@@ -2901,7 +2903,9 @@ hinterlegen und das Mandat zu erteilen (dort wählt es auch den Turnus, falls
 die Gruppe mehrere erlaubt). Sie stehen dort, wo im Text
 `{naechste_schritte}` steht; fehlt der Platzhalter, stehen sie am Ende, und
 gibt es keine Schritte, fällt er weg. Ihre Texte gibt die App vor, in der
-Sprache und Anrede des Mitglieds. Weil die Mail einen Passwort-Link
+Sprache und Anrede des Mitglieds. Der Passwort-Link geht nur mit, wenn die
+Verknüpfung gilt und die Mailadresse der Akte auch im Nextcloud-Konto steht;
+fehlt er deshalb, sagt es Ihnen die App nach dem Versand. Weil die Mail einen Passwort-Link
 tragen kann, fragt Nextcloud vor dem Versand wie in der Benutzerverwaltung
 nach Ihrem Passwort, wenn Sie es nicht gerade erst bestätigt haben.
 
@@ -3885,8 +3889,10 @@ schwärzt die App deshalb die Person und lässt die Zahlen stehen:
 
 - **Wann.** Ein Mitglied ist **anonymisierungsreif** zehn Jahre nach Ende des
   Kalenderjahres seiner letzten zugehörigen Buchung (bezahlte Forderung,
-  gebuchte Rücklastschrift): eine Buchung im Jahr 2026 macht es ab dem
-  1. Januar 2037 reif. Die Frist ist fest und keine Einstellung. Zusätzlich muss
+  ausgezahlte Auslage, gebuchte Rücklastschrift, Spende): eine Buchung im Jahr
+  2026 macht es ab dem 1. Januar 2037 reif. Eine Zuwendungsbestätigung zählt mit
+  dem Tag, an dem sie ausgestellt wurde. Spenden und Bestätigungen, die auf den
+  aus dem Mitglied angelegten Rechnungsempfänger lauten, zählen mit. Die Frist ist fest und keine Einstellung. Zusätzlich muss
   das Mitglied **ausgetreten** sein und darf **kein lebendes Mandat** mehr haben
   (Entwurf, aktiv oder ausgesetzt). Ohne jede Buchung läuft keine Frist.
 - **Wer entscheidet.** Die App schlägt vor: In der Aufgabenliste (13.9) erscheint
@@ -3906,7 +3912,8 @@ schwärzt die App deshalb die Person und lässt die Zahlen stehen:
   Forderungen steht danach „Anonymisiertes Mitglied". Ebenso geschwärzt wird
   ein aus dem Mitglied angelegter Rechnungsempfänger (Name, Anschrift,
   Mailadresse, Notiz); er verschwindet aus der Empfängerauswahl und lässt sich
-  nicht mehr bearbeiten, Kundennummer und Rechnungen bleiben.
+  nicht mehr bearbeiten, Kundennummer und Rechnungen bleiben. Die
+  Zuwendungsbestätigungen beider werden samt PDF gelöscht.
 - **Was bleibt.** Beträge, Daten, Zustände, Rückgabecodes und Mandatsreferenzen –
   das, was die Buchhaltung belegt. Die Akte ist danach schreibgeschützt und
   trägt den Vermerk der Anonymisierung.

@@ -39,9 +39,15 @@ class HandbookMarkdownRenderer {
 	private array $anchors = [];
 
 	public function render(string $md): string {
+		// Die Platzhalter für Code-Spans gehören dem Renderer; im Text haben sie nichts zu suchen.
+		$md = self::stripPlaceholders($md);
 		$lines = explode("\n", str_replace(["\r\n", "\r"], "\n", $md));
 		$this->anchors = $this->collectAnchors($lines);
 		return $this->blocks($lines);
+	}
+
+	private static function stripPlaceholders(string $text): string {
+		return str_replace([self::CODE_OPEN, self::CODE_CLOSE], '', $text);
 	}
 
 	/**
@@ -267,7 +273,7 @@ class HandbookMarkdownRenderer {
 
 		return (string)preg_replace_callback(
 			'/' . self::CODE_OPEN . '(\d+)' . self::CODE_CLOSE . '/u',
-			static fn (array $m): string => $codes[(int)$m[1]],
+			static fn (array $m): string => $codes[(int)$m[1]] ?? '',
 			$s,
 		);
 	}
@@ -281,7 +287,8 @@ class HandbookMarkdownRenderer {
 	 */
 	private function link(string $text, string $href): string {
 		if (str_starts_with($href, '#')) {
-			$fragment = rawurldecode(html_entity_decode(substr($href, 1), ENT_QUOTES, 'UTF-8'));
+			// Prozentkodiert kämen die Platzhalter erst hier wieder zum Vorschein.
+			$fragment = self::stripPlaceholders(rawurldecode(html_entity_decode(substr($href, 1), ENT_QUOTES, 'UTF-8')));
 			$target = $this->anchors[$fragment] ?? $fragment;
 			return '<a href="#' . htmlspecialchars($target, ENT_QUOTES, 'UTF-8') . '">' . $text . '</a>';
 		}

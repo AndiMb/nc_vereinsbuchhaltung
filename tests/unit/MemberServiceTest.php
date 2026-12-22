@@ -377,6 +377,40 @@ class MemberServiceTest extends TestCase {
 		$this->service()->update(5, ['memberType' => Member::TYPE_PERSON, 'lastName' => 'Brunner', 'email' => 'neu@example.org']);
 	}
 
+	/** Auch der Bestätigungslink der Kontoverknüpfung ging an die alte Adresse. */
+	public function testEmailWechselMachtDenOffenenBestaetigungslinkUngueltig(): void {
+		$this->mapper->method('update')->willReturnArgument(0);
+		$this->mapper->method('find')->willReturnCallback(fn (): Member => $this->withLinkToken());
+
+		$byMember = $this->service()->updateOwnContactData(5, ['email' => 'neu@example.org'])['member'];
+		$byStaff = $this->service()->update(5, ['memberType' => Member::TYPE_PERSON, 'lastName' => 'Brunner', 'email' => 'neu@example.org']);
+
+		foreach ([$byMember, $byStaff] as $member) {
+			$this->assertNull($member->getNcLinkTokenHash());
+			$this->assertNull($member->getNcLinkTokenExpiresAt());
+			$this->assertSame('katrin', $member->getNcUserId(), 'Die Verknüpfung bleibt ausstehend.');
+		}
+	}
+
+	public function testBestaetigteVerknuepfungUeberstehtDenEmailWechsel(): void {
+		$person = $this->fullPerson();
+		$person->setNcUserId('katrin');
+		$person->setNcLinkConfirmedAt('2026-01-01 10:00:00');
+		$this->mapper->method('find')->willReturn($person);
+		$this->mapper->method('update')->willReturnArgument(0);
+
+		$this->assertTrue($this->service()->updateOwnContactData(5, ['email' => 'neu@example.org'])['member']->isNcLinkConfirmed());
+	}
+
+	private function withLinkToken(): Member {
+		$person = $this->fullPerson();
+		$person->setNcUserId('katrin');
+		$person->setNcLinkConfirmedAt(null);
+		$person->setNcLinkTokenHash(hash('sha256', 'alt'));
+		$person->setNcLinkTokenExpiresAt('2099-01-01 10:00:00');
+		return $person;
+	}
+
 	/** Ohne neue Adresse bleiben die Links, wie sie sind. */
 	public function testAndereAenderungLaesstZustimmungslinksStehen(): void {
 		$this->mapper->method('find')->with(5)->willReturn($this->fullPerson());

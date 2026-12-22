@@ -24,6 +24,21 @@ sonst `CHANGELOG.en.md`. Für deutschsprachige Konten (`de`, `de_DE`) erzeugt
 
 ## [Unreleased]
 
+**Sicherheit:**
+- **Passwort-Link nur an die Adresse des Kontos:** Willkommens-Mail und Mandats-Anfrage schickten den Link zum Festlegen des Passworts eines neu angelegten Nextcloud-Kontos an die Mailadresse der Akte, auch wenn im Konto eine andere stand oder die Verknüpfung noch nicht bestätigt war. Wer diese Adresse las, konnte das Konto übernehmen. Der Link geht jetzt nur noch mit, wenn die Verknüpfung gilt und beide Adressen übereinstimmen; sonst sagt die App nach dem Versand, warum er fehlt.
+- **Eröffnungssaldo in abgeschlossenen Geschäftsjahren:** Über die Schnittstelle ließ sich mit einer abweichenden Schreibweise des Datums ein Eröffnungssaldo in ein abgeschlossenes Geschäftsjahr buchen. Es gilt jetzt nur noch JJJJ-MM-TT.
+- **Kontenliste lässt sich nicht mehr lahmlegen:** Bestimmte Sonderzeichen in der Beschreibung eines Kontos ließen die Kontenliste für alle mit einem Fehler abbrechen. Ein betroffenes Konto wird mit diesem Update wieder lesbar.
+- **Einspielen einer Sicherung ersetzt das Änderungsprotokoll nicht mehr:** Die vorhandenen Einträge bleiben stehen, die der Sicherung kommen gekennzeichnet hinzu, und das Einspielen selbst gelingt nur zusammen mit seinem Protokolleintrag. Lässt sich ein Eintrag des Änderungsprotokolls nicht schreiben, steht das jetzt im Nextcloud-Log.
+- **Lastschriftlauf: Einreichen und Verwerfen zugleich:** Zwei gleichzeitige Anfragen konnten beide durchgehen; die Forderungen eines eingereichten Laufs wurden dann wieder frei und ließen sich ein zweites Mal einziehen. Es gewinnt jetzt genau eine Anfrage.
+- **Ordner im Home anderer Nutzer (#307):** Die Prüfung für die Ordner der Mandats-Nachweise, Rechnungen und Kassenberichte ließ sich mit einer besonderen Anfrage umgehen.
+- **Auslagen: keine zweite Freigabe durch dieselbe Person:** Bestand die Benutzerkennung nur aus Ziffern, zählte eine wiederholte Freigabe als weitere.
+- **Mitglieder: Drosselung beim Ändern von Beitrag und Mandat:** Jede Änderung verschickt eine Mail; je Vorgang sind jetzt höchstens 20 je Stunde möglich.
+- **Bestätigungslink nach Adressänderung ungültig:** Ändert sich die Mailadresse eines Mitglieds, gilt ein noch offener Link zur Bestätigung der Kontoverknüpfung nicht mehr. Schicken Sie dem Mitglied einen neuen.
+- **Kurzbericht:** Die Bezeichnung des Geschäftsjahres wird in der Überschrift des Finanzplans jetzt maskiert.
+
+**Behoben:**
+- **Anonymisierung erfasst alle Zuwendungsbestätigungen:** Bestätigungen, die auf den aus dem Mitglied angelegten Rechnungsempfänger lauten, blieben mit Name und Anschrift stehen. Sie werden jetzt mit gelöscht. Dafür zählen Spenden und Bestätigungen bei der Zehnjahresfrist mit; ein Mitglied kann dadurch später anonymisierungsreif werden als bisher angezeigt.
+
 ## [0.61.0] – 2026-12-21
 
 **Neu:**

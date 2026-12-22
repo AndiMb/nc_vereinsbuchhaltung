@@ -141,7 +141,7 @@ class KurzberichtRenderer {
 
 	/** @param array<string, mixed> $soll aus LedgerAggregator::planActual() */
 	private function planSummarySection(array $soll, string $periodLabel): string {
-		$h = '<section><h2>' . $this->l10n->t('Finanzplan %s (Kurzfassung)', [$periodLabel]) . '</h2><table>';
+		$h = '<section><h2>' . PrintableReportPage::escape($this->l10n->t('Finanzplan %s (Kurzfassung)', [$periodLabel])) . '</h2><table>';
 		$h .= '<tr><th></th><th class="num">' . $this->l10n->t('Plan') . '</th><th class="num">' . $this->l10n->t('Ist (bisher)') . '</th></tr>';
 		$h .= '<tr><td>' . $this->l10n->t('Einnahmen') . '</td><td class="num">' . ReportFormat::cents($soll['planIncomeCents'], $this->currency->symbol())
 			. '</td><td class="num">' . ReportFormat::cents($soll['actualIncomeCents'], $this->currency->symbol()) . '</td></tr>';

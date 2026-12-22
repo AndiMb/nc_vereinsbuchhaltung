@@ -22,6 +22,21 @@ German-speaking accounts (`de`, `de_DE`), `npm run build` generates
 
 ## [Unreleased]
 
+**Security:**
+- **Password link only to the account's own address:** the welcome email and the mandate request sent the link for setting the password of a newly created Nextcloud account to the email address of the member record, even if the account had a different one or the link to the account had not been confirmed yet. Whoever read that mailbox could take over the account. The link is now only included if the link to the account is in effect and both addresses match; otherwise the app tells you after sending why it is missing.
+- **Opening balance in closed fiscal years:** through the API, a different notation of the date allowed an opening balance to be posted into a closed fiscal year. Only YYYY-MM-DD is accepted now.
+- **The account list can no longer be blocked:** certain special characters in an account's description made the account list fail for everyone. An affected account becomes readable again with this update.
+- **Restoring a backup no longer replaces the change log:** existing entries stay, those from the backup are added with a note, and the restore only succeeds together with its own log entry. If a change log entry cannot be written, the Nextcloud log now says so.
+- **Direct debit run: submitting and discarding at the same time:** two simultaneous requests could both succeed; the claims of a submitted run were then released and could be collected a second time. Exactly one request wins now.
+- **Folders in other users' home (#307):** the check for the folders of mandate proofs, invoices and cash reports could be bypassed with a special request.
+- **Expenses: no second approval by the same person:** if the user ID consisted of digits only, a repeated approval counted as another one.
+- **Members: rate limit for changing contribution and mandate:** every change sends an email; each action is now limited to 20 per hour.
+- **Confirmation link invalid after an address change:** if a member's email address changes, a still open link for confirming the account link is no longer valid. Send the member a new one.
+- **Short report:** the name of the fiscal year is now escaped in the heading of the budget.
+
+**Fixed:**
+- **Anonymization covers all donation receipts:** receipts in the name of the invoice recipient created from the member remained with name and address. They are now deleted as well. In return, donations and receipts count towards the ten-year period; a member may therefore become due for anonymization later than shown so far.
+
 ## [0.61.0] – 2026-12-21
 
 **New:**

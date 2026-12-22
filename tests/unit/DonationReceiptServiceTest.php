@@ -73,6 +73,8 @@ class DonationReceiptServiceTest extends TestCase {
 	private ?string $renderedFor = null;
 	/** @var list<array{0: string, 1: array<string, mixed>}> */
 	private array $audit = [];
+	/** @var list<string> Nummern der gelöschten Bestätigungen und ihrer Dateien */
+	private array $deleted = [];
 
 	private function service(array $config = self::COMPLETE, string $today = '2026-11-18 10:00:00', ?Member $member = null): DonationReceiptService {
 		$member ??= $this->member();
@@ -98,6 +100,15 @@ class DonationReceiptServiceTest extends TestCase {
 			return $r;
 		});
 		$storage->method('verify')->willReturn('ok');
+		$storage->method('deleteFiles')->willReturnCallback(function (array $gone): void {
+			foreach ($gone as $r) {
+				$this->deleted[] = 'Datei ' . $r->getNumber();
+			}
+		});
+		$receipts->method('delete')->willReturnCallback(function (DonationReceipt $r): DonationReceipt {
+			$this->deleted[] = $r->getNumber();
+			return $r;
+		});
 
 		$renderer = $this->createMock(DonationReceiptPdfRenderer::class);
 		$renderer->method('render')->willReturnCallback(function (array $receipt, array $club): string {
@@ -136,9 +147,14 @@ class DonationReceiptServiceTest extends TestCase {
 			static fn (Donation $d): bool => $d->donor() === [$kind, $id],
 		)));
 		$donations->method('findByJournal')->willReturnCallback(fn (int $id): ?Donation => $this->donations[$id] ?? null);
+		$donations->method('delete')->willReturnCallback(function (Donation $d): Donation {
+			unset($this->donations[$d->getJournalId()]);
+			return $d;
+		});
 		$lines = $this->createMock(JournalLineMapper::class);
 		$lines->method('findByJournals')->willReturnCallback(fn (array $ids): array => array_intersect_key($this->lines, array_flip($ids)));
 		$debtors = $this->createMock(DebtorMapper::class);
+		$debtors->method('findAllByMember')->willReturnCallback(fn (int $id): array => $this->debtor !== null && $this->debtor->getMemberId() === $id ? [$this->debtor] : []);
 		$debtors->method('find')->willReturnCallback(fn (): Debtor => $this->debtor ?? throw new \OCP\AppFramework\Db\DoesNotExistException('debtor'));
 
 		return new DonationReceiptService(
@@ -430,6 +446,25 @@ class DonationReceiptServiceTest extends TestCase {
 		$this->assertSame('ZB-2026-0002', $second->getNumber());
 		$this->assertTrue($first->isVoided());
 		$this->assertSame('Anschrift falsch', $first->getVoidReason());
+	}
+
+	/** Bestätigungen des aus dem Mitglied angelegten Rechnungsempfängers tragen denselben Namen (member_id = 0). */
+	public function testAnonymisierungLoeschtAuchBestaetigungenDesRechnungsempfaengers(): void {
+		$this->debtor = $this->sponsor();
+		$this->debtor->setMemberId(7);
+		$this->donation(60, '2025-04-01', 5000);
+		$this->donation(61, '2025-05-01', 7000, Donation::DONOR_DEBTOR, 3);
+		$this->donation(62, '2025-06-01', 9000, Donation::DONOR_DEBTOR, 4);
+		$service = $this->service();
+		$own = $service->issueSingle(60, 'kassier')->getNumber();
+		$asDebtor = $service->issueSingle(61, 'kassier')->getNumber();
+		$foreign = $service->issueSingle(62, 'kassier')->getNumber();
+
+		$service->deleteForMember(7);
+
+		$this->assertSame([62], array_keys($this->donations));
+		$this->assertEqualsCanonicalizing([$own, 'Datei ' . $own, $asDebtor, 'Datei ' . $asDebtor], $this->deleted);
+		$this->assertNotContains($foreign, $this->deleted);
 	}
 
 	public function testStornierenBrauchtEinenGrund(): void {

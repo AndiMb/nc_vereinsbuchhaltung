@@ -72,6 +72,34 @@ class DebitBatchMapper extends QBMapper {
 	}
 
 	/**
+	 * Setzt einen freigegebenen Lauf auf `$newStatus` – nur, wenn er es in der
+	 * Datenbank noch ist und noch denselben Termin hat. Von zwei gleichzeitigen
+	 * Anfragen (Einreichen und Verwerfen) gewinnt so genau eine; die Prüfung am
+	 * geladenen Objekt allein sähe bei beiden noch „freigegeben“. Als erste
+	 * Anweisung der Transaktion aufrufen: die Zeile bleibt bis zum Commit gesperrt.
+	 *
+	 * @return bool false, wenn eine andere Anfrage schneller war
+	 */
+	public function claimTransition(DebitBatch $batch, string $newStatus): bool {
+		return $this->updateReleased($batch, 'status', $newStatus);
+	}
+
+	/** Wie {@see claimTransition()}, verschiebt den Termin eines freigegebenen Laufs. */
+	public function claimDueDate(DebitBatch $batch, string $newDueDate): bool {
+		return $this->updateReleased($batch, 'due_date', $newDueDate);
+	}
+
+	private function updateReleased(DebitBatch $batch, string $column, string $value): bool {
+		$qb = $this->db->getQueryBuilder();
+		$qb->update($this->getTableName())
+			->set($column, $qb->createNamedParameter($value))
+			->where($qb->expr()->eq('id', $qb->createNamedParameter((int)$batch->getId(), IQueryBuilder::PARAM_INT)))
+			->andWhere($qb->expr()->eq('status', $qb->createNamedParameter(DebitBatch::STATUS_RELEASED)))
+			->andWhere($qb->expr()->eq('due_date', $qb->createNamedParameter($batch->getDueDate())));
+		return $qb->executeStatement() === 1;
+	}
+
+	/**
 	 * Beim Zurücksetzen (siehe {@see \OCA\Vereinsbuchhaltung\Service\ContributionResetService}):
 	 * die Läufe gehören zum Buchungsbestand – sie bündeln Forderungen, die es
 	 * danach nicht mehr gibt, und tragen den Gläubiger als Schnappschuss.

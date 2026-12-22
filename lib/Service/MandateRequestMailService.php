@@ -33,7 +33,7 @@ class MandateRequestMailService {
 	}
 
 	/**
-	 * @return array{email: string}
+	 * @return array{email: string, notice: ?string} `notice`: warum der Passwort-Link eines neuen Kontos fehlt
 	 * @throws DoesNotExistException wenn es das Mitglied nicht (mehr) gibt
 	 * @throws \InvalidArgumentException wenn das Mitglied sein Mandat nicht selbst einrichten kann
 	 * @throws UserFacingException wenn die Mail nicht zugestellt werden konnte
@@ -71,6 +71,6 @@ class MandateRequestMailService {
 			throw new UserFacingException($this->l10n->t('Die Mail mit der Mandats-Anfrage konnte nicht zugestellt werden.'));
 		}
 		$this->audit->log('Mandat per Mail angefragt', 'member', (int)$member->getId(), ['schritte' => count($steps)]);
-		return ['email' => $email];
+		return ['email' => $email, 'notice' => $this->setupSteps->passwordNotice($member)];
 	}
 }
