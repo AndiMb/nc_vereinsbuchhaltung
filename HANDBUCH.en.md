@@ -4024,6 +4024,10 @@ As long as mandatory details are missing, no invoice can be finalized; the app t
 
 When writing an invoice you choose the recipient from the recipients already created or from the **members** (the address comes from the member record); **New** creates a recipient, optionally with an email address for sending and – for authorities – the **Leitweg ID**. The address is copied into the invoice when it is finalized: later changes to the recipient never change a finished invoice.
 
+**Changing or completing recipients:** the **Recipients** filter in the *Invoices* tab shows all recipients with address, email address and customer number. There you can search, create new ones, change them with the pencil or delete them. A recipient that is still used in a draft or a plan, or is entered as a donor, cannot be deleted. In the invoice editor the pencil next to the *Recipient* field opens the same details.
+
+**Members who have moved:** the address from the member record is only copied the first time, so that a different billing address is kept. If the record later contains a different, complete address, the invoice editor points this out; **Adopt address** enters it for the recipient.
+
 ### 15.3 Writing an invoice
 
 **Invoices → New invoice.** The draft saves itself shortly after every change. In the invoice list, clicking a column heading sorts the table; a second click reverses the order.

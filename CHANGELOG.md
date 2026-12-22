@@ -24,6 +24,10 @@ sonst `CHANGELOG.en.md`. Für deutschsprachige Konten (`de`, `de_DE`) erzeugt
 
 ## [Unreleased]
 
+**Neu:**
+- **Rechnungen: Liste der Empfänger (#458):** Der Filter *Empfänger* im Reiter *Rechnungen* zeigt alle Rechnungsempfänger. Sie lassen sich dort suchen, anlegen, ändern und löschen; bisher ging das Ändern nur über den Stift im Rechnungseditor.
+- **Rechnungen: Hinweis auf eine geänderte Mitgliederadresse (#458):** Weicht die Adresse in der Mitglieder-Akte von der des Rechnungsempfängers ab, etwa nach einem Umzug, sagt es der Rechnungseditor und bietet *Adresse übernehmen* an.
+
 ## [0.61.1] – 2026-12-22
 
 **Sicherheit:**
