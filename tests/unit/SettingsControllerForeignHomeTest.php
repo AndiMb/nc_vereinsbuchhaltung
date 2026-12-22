@@ -307,6 +307,17 @@ class SettingsControllerForeignHomeTest extends TestCase {
 		$this->assertArrayNotHasKey('invoice_folder', $this->store);
 	}
 
+	/** `storage_user: null` heißt „nicht angegeben": es zählt der gespeicherte Nutzer, nicht keiner. */
+	public function testNullAlsBelegablageNutzerUmgehtDiePruefungNicht(): void {
+		$this->storeForeignStorage();
+		$before = $this->store;
+
+		foreach (['mandate_document_folder', 'invoice_folder', 'report_folder'] as $setting) {
+			$this->assertRejected($this->update(['storage_user' => null, $setting => 'Privat']));
+			$this->assertSame($before, $this->store, $setting);
+		}
+	}
+
 	public function testAbgelehnterOrdnerHinterlaesstNichtsHalbGespeichertes(): void {
 		$this->storeForeignStorage();
 

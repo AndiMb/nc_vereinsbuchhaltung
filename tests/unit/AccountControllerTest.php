@@ -52,6 +52,45 @@ class AccountControllerTest extends TestCase {
 		$this->assertSame([2, 3], $captured[2]['requiredDimensionIds']);
 	}
 
+	/**
+	 * „2026/02/15" speichert die Datenbank als 15.02.2026, die Sperre abgeschlossener
+	 * Geschäftsjahre vergleicht aber Zeichen: nur JJJJ-MM-TT darf durch.
+	 *
+	 * @return array<string, array{0: string}>
+	 */
+	public static function unzulaessigeDaten(): array {
+		return [
+			'Schrägstriche' => ['2026/02/15'],
+			'ohne Trenner' => ['20260215'],
+			'Zeilenumbruch am Ende' => ["2026-12-31\n"],
+			'mit Uhrzeit' => ['2026-02-15 10:00:00'],
+			'gibt es nicht' => ['2026-02-30'],
+			'außerhalb' => ['1025-02-15'],
+		];
+	}
+
+	#[\PHPUnit\Framework\Attributes\DataProvider('unzulaessigeDaten')]
+	public function testEroeffnungssaldoLehntAndereDatumsformenAb(string $date): void {
+		$controller = $this->controller();
+		$this->service->expects($this->never())->method('setOpeningFields');
+
+		$this->assertSame(Http::STATUS_BAD_REQUEST, $controller->setOpening(7, 10, $date)->getStatus());
+	}
+
+	public function testEroeffnungssaldoMitGueltigemOderOhneDatum(): void {
+		$controller = $this->controller();
+		$seen = [];
+		$this->service->method('setOpeningFields')->willReturnCallback(static function (int $id, string $userId, int $cents, ?string $date) use (&$seen): Account {
+			$seen[] = $date;
+			return new Account();
+		});
+
+		foreach (['2026-02-15', null, ''] as $date) {
+			$this->assertSame(Http::STATUS_OK, $controller->setOpening(7, 10, $date)->getStatus());
+		}
+		$this->assertSame(['2026-02-15', null, ''], $seen);
+	}
+
 	public function testUnbekannteDimensionIst400(): void {
 		$controller = $this->controller();
 		$this->service->method('update')->willThrowException(new \InvalidArgumentException('Dimension nicht gefunden'));

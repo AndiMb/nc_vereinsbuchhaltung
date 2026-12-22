@@ -167,6 +167,7 @@ class SelfController extends Controller {
 
 	/** Mandat erfassen + elektronisch erteilen in einem Schritt (Spec §3.4, Issue #75). */
 	#[NoAdminRequired]
+	#[UserRateLimit(limit: 20, period: 3600)] // jede Änderung verschickt eine Mail (#305)
 	public function grantMandate(string $iban, ?string $bic = null, ?string $accountHolder = null): DataResponse {
 		$memberId = $this->requireMemberId();
 		return $this->guarded(fn () => $this->selfServiceMandate->grant($memberId, $iban, $bic, $accountHolder), Http::STATUS_CREATED);
@@ -188,6 +189,7 @@ class SelfController extends Controller {
 
 	/** IBAN ändern (gleicher Kontoinhaber), kein Sperrfenster (Spec §3.4). */
 	#[NoAdminRequired]
+	#[UserRateLimit(limit: 20, period: 3600)] // jede Änderung verschickt eine Mail (#305)
 	public function changeMandateIban(string $iban, ?string $bic = null): DataResponse {
 		$memberId = $this->requireMemberId();
 		return $this->guarded(fn () => $this->selfServiceMandate->changeIban($memberId, $iban, $bic));
@@ -195,6 +197,7 @@ class SelfController extends Controller {
 
 	/** Kontoinhaberwechsel: erzwingt ein neues, elektronisch erteiltes Mandat (Spec §3.4). */
 	#[NoAdminRequired]
+	#[UserRateLimit(limit: 20, period: 3600)] // jede Änderung verschickt eine Mail (#305)
 	public function replaceMandate(string $iban, ?string $bic, string $accountHolder): DataResponse {
 		$memberId = $this->requireMemberId();
 		return $this->guarded(fn () => $this->selfServiceMandate->replaceForNewHolder($memberId, $iban, $bic, $accountHolder), Http::STATUS_CREATED);
@@ -202,6 +205,7 @@ class SelfController extends Controller {
 
 	/** Widerruf: terminal, „ein Recht" - keine Zweitfaktor-Bestätigung (Spec §3.4). */
 	#[NoAdminRequired]
+	#[UserRateLimit(limit: 20, period: 3600)] // jede Änderung verschickt eine Mail (#305)
 	public function revokeMandate(): DataResponse {
 		$memberId = $this->requireMemberId();
 		return $this->guarded(fn () => $this->selfServiceMandate->revoke($memberId));
@@ -331,6 +335,7 @@ class SelfController extends Controller {
 	 * nicht"), diese Methode kann es also technisch gar nicht anfordern.
 	 */
 	#[NoAdminRequired]
+	#[UserRateLimit(limit: 20, period: 3600)] // jede Änderung verschickt eine Mail (#305)
 	public function updateAssignment(int $id, ?float $monthlyAmount = null, ?int $intervalMonths = null, ?string $paymentMethod = null, ?float $annualAmount = null): DataResponse {
 		try {
 			$result = $this->contributions->apply(

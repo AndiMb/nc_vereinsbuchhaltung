@@ -399,13 +399,16 @@ test.describe('Einzug-Unterreiter auf dem Handy', () => {
 
 	test('der Hilfetext zu den Kreisen entfällt: auf dem Handy sind die Termine Zeilen mit Knopf', async ({ page, request }) => {
 		const { member } = await ensureMemberWithMandate(request, 'Zeitstrahl', 'Handyhilfe')
-		await createClaim(request, member.id, plusDays(10), { label: 'Beitrag Zeitstrahl Handy-Hilfetext' })
+		const dueDate = plusDays(planOffset(10))
+		await createClaim(request, member.id, dueDate, { label: 'Beitrag Zeitstrahl Handy-Hilfetext' })
 
 		await openApp(page, USERS.buchhalter)
 		await page.locator('.vbh-bottomnav').getByRole('button', { name: 'Beiträge' }).click()
 		await visibleSection(page).locator('.vbh-subtabs').getByRole('button', { name: 'Einzug', exact: true }).click()
 
 		const section = visibleSection(page)
+		// Ende Dezember liegt der Termin schon im nächsten Beitragsjahr, das laufende ist dann leer.
+		await showYearOf(page, dueDate)
 		await expect(section.locator('.vbh-tl-list')).toBeVisible()
 		await expect(section.locator('.vbh-tl-hint')).toHaveCount(0)
 	})

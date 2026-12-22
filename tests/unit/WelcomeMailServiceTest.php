@@ -244,6 +244,14 @@ class WelcomeMailServiceTest extends TestCase {
 		$this->service()->send(7);
 	}
 
+	public function testMeldetWennDerPasswortLinkFehlt(): void {
+		$this->members->method('find')->willReturn($this->member());
+		$this->setupSteps->method('forWelcome')->willReturn([]);
+		$this->setupSteps->method('passwordNotice')->willReturn('Der Link fehlt.');
+
+		$this->assertSame(['notice' => 'Der Link fehlt.'], $this->service()->send(7));
+	}
+
 	/** Unter dem Text des Vereins stehen die nächsten Schritte (MemberSetupSteps), hier der Passwort-Link. */
 	public function testHaengtDieNaechstenSchritteAn(): void {
 		$this->members->method('find')->willReturn($this->member());

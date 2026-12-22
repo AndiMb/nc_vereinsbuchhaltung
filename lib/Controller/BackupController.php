@@ -165,25 +165,8 @@ class BackupController extends Controller {
 		try {
 			$path = $this->backupFile();
 			$password = $this->password();
-			$info = $this->importService->inspect($path, $password);
-			$result = $this->importService->import($path, $password, $this->uid());
-			// Erst danach: das Änderungsprotokoll kommt selbst aus der Sicherung.
-			$this->audit->log('Sicherung eingespielt', 'backup', null, [
-				'verein' => $info['clubName'] ?? '',
-				'stand' => $info['createdAt'] ?? '',
-				'zeilen' => $result['rows'],
-				'dateien' => $result['files'],
-				'unbekannte_benutzer' => $result['unknownUsers'],
-				'unbekannte_gruppen' => $result['unknownGroups'],
-				// Von einer anderen Nextcloud: wer hier eine Rolle bekam, gehört ins Protokoll.
-				'herkunft' => $result['origin'],
-				'rollen_an_vorhandene' => array_map(
-					static fn (array $p): string => $p['type'] . ':' . $p['id'] . '=' . $p['role'],
-					$result['existingPrincipals'],
-				),
-				'verknuepfungen_zurueckgesetzt' => $result['memberLinksReset'],
-			]);
-			return new DataResponse($result);
+			// Den Protokolleintrag schreibt der Dienst selbst, in derselben Transaktion.
+			return new DataResponse($this->importService->import($path, $password, $this->uid()));
 		} catch (\Throwable $e) {
 			return $this->failed($e, $this->l10n->t('Das Einspielen ist fehlgeschlagen. Der Bestand wurde nicht verändert.'));
 		}

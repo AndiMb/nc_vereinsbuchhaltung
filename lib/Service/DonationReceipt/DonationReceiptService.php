@@ -293,16 +293,26 @@ class DonationReceiptService {
 
 	/**
 	 * Löscht die Bestätigungen eines Mitglieds samt PDF und seine
-	 * Spenderzuordnungen (Anonymisierung). Läuft in der Transaktion des
+	 * Spenderzuordnungen (Anonymisierung) – auch die, die auf einen aus dem
+	 * Mitglied angelegten Rechnungsempfänger lauten: sie tragen denselben Namen
+	 * und dieselbe Anschrift, aber `member_id` 0. Läuft in der Transaktion des
 	 * Aufrufers; die Dateien verschwinden erst nach dem Commit.
+	 *
+	 * Die Aufbewahrungsfrist prüft der Aufrufer: Spenden und Bestätigungen
+	 * zählen dort mit ({@see JournalMapper::lastMemberBookingDates()}).
 	 */
 	public function deleteForMember(int $memberId): void {
-		if ($this->donations !== null) {
-			foreach ($this->donations->findByDonor(Donation::DONOR_MEMBER, $memberId) as $donation) {
+		$donors = [[Donation::DONOR_MEMBER, $memberId]];
+		foreach ($this->debtors?->findAllByMember($memberId) ?? [] as $debtor) {
+			$donors[] = [Donation::DONOR_DEBTOR, (int)$debtor->getId()];
+		}
+		$receipts = [];
+		foreach ($donors as [$kind, $id]) {
+			foreach ($this->donations?->findByDonor($kind, $id) ?? [] as $donation) {
 				$this->donations->delete($donation);
 			}
+			$receipts = array_merge($receipts, $this->receiptsOf($kind, $id));
 		}
-		$receipts = $this->receipts->findByMember($memberId);
 		if ($receipts === []) {
 			return;
 		}

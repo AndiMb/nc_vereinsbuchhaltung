@@ -74,6 +74,8 @@ class DebitBatchServiceTest extends TestCase {
 
 	/** @var array<int, MandateAmendment[]> siehe amendmentMapper-Stub in setUp() */
 	private array $openAmendmentsByMandate = [];
+	/** false = eine andere Anfrage hat den Lauf seit dem Laden eingereicht, verworfen oder verschoben */
+	private bool $stillReleased = true;
 
 	protected function setUp(): void {
 		$this->batchMapper = $this->createMock(DebitBatchMapper::class);
@@ -110,6 +112,8 @@ class DebitBatchServiceTest extends TestCase {
 			return $b;
 		});
 		$this->batchMapper->method('update')->willReturnArgument(0);
+		$this->batchMapper->method('claimTransition')->willReturnCallback(fn (): bool => $this->stillReleased);
+		$this->batchMapper->method('claimDueDate')->willReturnCallback(fn (): bool => $this->stillReleased);
 		$this->itemMapper->method('insert')->willReturnCallback(static function (DebitItem $i): DebitItem {
 			if ($i->getId() === null) {
 				$i->setId(random_int(1000, 9999));
@@ -534,6 +538,41 @@ class DebitBatchServiceTest extends TestCase {
 
 		$this->expectException(\InvalidArgumentException::class);
 		$this->service()->discard(1, 'Versehen');
+	}
+
+	// --- Zwei Anfragen zugleich --------------------------------------------------------
+
+	/** Zwischen Laden und Schreiben hat eine zweite Anfrage den Lauf eingereicht: nichts mehr anfassen. */
+	public function testDiscardNachZwischenzeitlicherEinreichungGibtKeineForderungFrei(): void {
+		$this->stillReleased = false;
+		$this->batchMapper->method('find')->willReturn($this->releasedBatch());
+		$this->batchMapper->expects($this->never())->method('update');
+		$this->itemMapper->expects($this->never())->method('releaseClaimsOfBatch');
+		$this->audit->expects($this->never())->method('log');
+
+		$this->expectException(\InvalidArgumentException::class);
+		$this->service()->discard(1, 'Versehen');
+	}
+
+	public function testSubmitNachZwischenzeitlichemVerwerfenMarkiertKeinMandat(): void {
+		$this->stillReleased = false;
+		$this->batchMapper->method('find')->willReturn($this->releasedBatch());
+		$this->itemMapper->method('findByBatch')->willReturn([$this->debitItem(10, 1, 3)]);
+		$this->batchMapper->expects($this->never())->method('update');
+		$this->mandateService->expects($this->never())->method('markPresented');
+
+		$this->expectException(\InvalidArgumentException::class);
+		$this->service()->submit(1, true);
+	}
+
+	public function testRescheduleNachZwischenzeitlicherEinreichungSchreibtNichts(): void {
+		$this->stillReleased = false;
+		$this->batchMapper->method('find')->willReturn($this->releasedBatch(1, '2026-10-01'));
+		$this->batchMapper->expects($this->never())->method('update');
+		$this->audit->expects($this->never())->method('log');
+
+		$this->expectException(\InvalidArgumentException::class);
+		$this->service()->rescheduleDueDate(1, '2026-10-08');
 	}
 
 	// --- Terminverschiebung ----------------------------------------------------------

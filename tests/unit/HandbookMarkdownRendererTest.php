@@ -30,6 +30,16 @@ class HandbookMarkdownRendererTest extends TestCase {
 		$this->assertStringNotContainsString('|---', $html);
 	}
 
+	/**
+	 * Die internen Platzhalter für Code-Spans kommen im Text nicht an: sonst zeigte
+	 * einer davon auf einen Code-Span, den es nicht gibt, und die Kontenliste brach ab.
+	 */
+	public function testPlatzhalterzeichenImTextBrechenDieUmwandlungNichtAb(): void {
+		$this->assertSame('<p>vor 7 nach</p>', $this->renderer->render("vor \u{E000}7\u{E001} nach"));
+		$this->assertSame('<p><a href="#7">x</a></p>', $this->renderer->render('[x](#%EE%80%807%EE%80%81)'));
+		$this->assertSame('<p><code>a</code> <a href="#0">x</a></p>', $this->renderer->render('`a` [x](#%EE%80%800%EE%80%81)'));
+	}
+
 	public function testMaskierterSenkrechterStrichBleibtInDerZelle(): void {
 		$html = $this->renderer->render("| A | B |\n|---|---|\n| x \\| y | z |");
 

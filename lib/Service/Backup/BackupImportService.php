@@ -115,11 +115,12 @@ class BackupImportService {
 
 			$files = $this->storeFiles($zip);
 			try {
-				$db = $this->tx->run(function () use ($zip, $manifest, $importerUid): array {
+				$db = $this->tx->run(function () use ($zip, $manifest, $importerUid, $files): array {
 					$db = $this->fillTables($zip, $manifest, $importerUid);
 					// Die Einstellungen liegen in derselben Datenbank und rollen mit zurück.
 					$settings = json_decode((string)$zip->getFromName('config.json'), true);
 					$this->config->replace(is_array($settings) ? $settings : []);
+					$this->recordImport($manifest, $db, $files['stored'], $importerUid);
 					return $db;
 				});
 			} catch (\Throwable $e) {
@@ -230,14 +231,93 @@ class BackupImportService {
 	}
 
 	/**
-	 * Läuft in der Transaktion: leert alle Tabellen und füllt sie aus der Sicherung.
+	 * Hält das Einspielen im Änderungsprotokoll fest. Bewusst nicht über den
+	 * AuditService: der schreibt erst nach dem Commit und lässt die Aktion auch
+	 * ohne Eintrag gelten. Hier gehört der Eintrag zur Transaktion – lässt er
+	 * sich nicht schreiben, wird nichts eingespielt.
+	 *
+	 * @param array<string, mixed> $manifest
+	 * @param array{rows: int, unknownUsers: list<string>, unknownGroups: list<string>, origin: string, existingPrincipals: list<array{type: string, id: string, role: string}>, memberLinksReset: int} $db
+	 */
+	private function recordImport(array $manifest, array $db, int $files, string $importerUid): void {
+		$this->tables->insert(BackupSchema::AUDIT_TABLE, [[
+			BackupSchema::PK => $this->tables->maxId(BackupSchema::AUDIT_TABLE) + 1,
+			'ts' => (new \DateTime())->format('Y-m-d H:i:s'), // UTC-Zeitstempel (#263)
+			'user_id' => $importerUid,
+			'action' => 'Sicherung eingespielt',
+			'object_type' => 'backup',
+			'object_id' => null,
+			'details' => json_encode([
+				'verein' => is_string($manifest['clubName'] ?? null) ? $manifest['clubName'] : '',
+				'stand' => is_string($manifest['createdAt'] ?? null) ? $manifest['createdAt'] : '',
+				'zeilen' => $db['rows'],
+				'dateien' => $files,
+				'unbekannte_benutzer' => $db['unknownUsers'],
+				'unbekannte_gruppen' => $db['unknownGroups'],
+				// Von einer anderen Nextcloud: wer hier eine Rolle bekam, gehört ins Protokoll.
+				'herkunft' => $db['origin'],
+				'rollen_an_vorhandene' => array_map(
+					static fn (array $p): string => $p['type'] . ':' . $p['id'] . '=' . $p['role'],
+					$db['existingPrincipals'],
+				),
+				'verknuepfungen_zurueckgesetzt' => $db['memberLinksReset'],
+			], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
+		]]);
+		$this->tables->syncSequence(BackupSchema::AUDIT_TABLE);
+	}
+
+	/**
+	 * Die Einträge der Sicherung für das Änderungsprotokoll: mit neuen Kennungen
+	 * hinter den vorhandenen und als übernommen gekennzeichnet. Das Protokoll
+	 * des Ziels bleibt stehen – sonst ließe es sich mit einer selbst gebauten
+	 * Sicherung austauschen. Einträge, die das Ziel schon hat (Leeren und
+	 * Wiedereinspielen derselben Buchhaltung), kommen nicht doppelt.
+	 *
+	 * @param iterable<array<string, mixed>> $rows
+	 * @param int $read zählt die gelesenen Zeilen, auch die übersprungenen
+	 * @return \Generator<int, array<string, mixed>>
+	 */
+	private function auditRows(iterable $rows, int &$read): \Generator {
+		$known = [];
+		foreach ($this->tables->rows(BackupSchema::AUDIT_TABLE) as $row) {
+			$known[$this->auditKey($row)] = true;
+		}
+		$next = $this->tables->maxId(BackupSchema::AUDIT_TABLE) + 1;
+		foreach ($rows as $row) {
+			$read++;
+			$details = is_string($row['details'] ?? null) ? $row['details'] : '';
+			$decoded = $details !== '' ? json_decode($details, true) : [];
+			$marked = $row;
+			$marked['details'] = json_encode(
+				(is_array($decoded) ? $decoded : ['text' => $details]) + ['aus_sicherung' => true],
+				JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR,
+			);
+			if (isset($known[$this->auditKey($row)]) || isset($known[$this->auditKey($marked)])) {
+				continue;
+			}
+			$marked[BackupSchema::PK] = $next++;
+			yield $marked;
+		}
+	}
+
+	/** @param array<string, mixed> $row */
+	private function auditKey(array $row): string {
+		return hash('sha256', (string)json_encode(array_map(
+			static fn (string $column): string => is_scalar($row[$column] ?? null) ? (string)$row[$column] : '',
+			['ts', 'user_id', 'action', 'object_type', 'object_id', 'details'],
+		), JSON_INVALID_UTF8_SUBSTITUTE));
+	}
+
+	/**
+	 * Läuft in der Transaktion: leert alle Tabellen bis auf das
+	 * Änderungsprotokoll und füllt sie aus der Sicherung.
 	 *
 	 * @param array<string, mixed> $manifest
 	 * @return array{rows: int, unknownUsers: list<string>, unknownGroups: list<string>, origin: string, existingPrincipals: list<array{type: string, id: string, role: string}>, memberLinksReset: int}
 	 */
 	private function fillTables(\ZipArchive $zip, array $manifest, string $importerUid): array {
 		foreach (array_merge(array_keys(BackupSchema::tables()), BackupSchema::excludedTables()) as $table) {
-			if ($this->tables->exists($table)) {
+			if ($table !== BackupSchema::AUDIT_TABLE && $this->tables->exists($table)) {
 				$this->tables->truncate($table);
 			}
 		}
@@ -246,7 +326,13 @@ class BackupImportService {
 		$seen->origin = $this->instance->origin($manifest['sourceInstance'] ?? null);
 		$rows = 0;
 		foreach (BackupSchema::tables() as $table => $def) {
-			$count = $this->tables->insert($table, $this->rows($zip, $table, $def, $importerUid, $seen));
+			$source = $this->rows($zip, $table, $def, $importerUid, $seen);
+			if ($table === BackupSchema::AUDIT_TABLE) {
+				$count = 0;
+				$this->tables->insert($table, $this->auditRows($source, $count));
+			} else {
+				$count = $this->tables->insert($table, $source);
+			}
 			if ($count !== $manifest['tables'][$table]['rows']) {
 				throw $this->damaged($table);
 			}
@@ -273,7 +359,8 @@ class BackupImportService {
 			]]);
 		}
 
-		foreach (array_keys(BackupSchema::tables()) as $table) {
+		// Das Protokoll bekommt noch den Eintrag über das Einspielen, siehe recordImport().
+		foreach (array_diff(array_keys(BackupSchema::tables()), [BackupSchema::AUDIT_TABLE]) as $table) {
 			$this->tables->syncSequence($table);
 		}
 
@@ -329,7 +416,8 @@ class BackupImportService {
 				} catch (\JsonException) {
 					throw $this->damaged($table);
 				}
-				if (!is_array($row) || !is_int($row[BackupSchema::PK] ?? null)) {
+				$id = is_array($row) ? ($row[BackupSchema::PK] ?? null) : null;
+				if (!is_array($row) || !is_int($id) || $id < 1 || $id > BackupSchema::MAX_ID) {
 					throw $this->damaged($table);
 				}
 

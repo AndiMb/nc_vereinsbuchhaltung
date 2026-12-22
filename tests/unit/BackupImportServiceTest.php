@@ -61,17 +61,83 @@ class BackupImportServiceTest extends TestCase {
 
 		$result = $target['import']->import($path, self::PASSWORD, 'alice');
 
-		$changed = ['vbh_mandates', 'vbh_rules', 'vbh_attachments', 'vbh_invoice_documents', 'vbh_reimbursement_files'];
+		$changed = ['vbh_mandates', 'vbh_rules', 'vbh_attachments', 'vbh_invoice_documents', 'vbh_reimbursement_files', 'vbh_audit_log'];
 		$rows = 0;
 		foreach (array_keys(BackupSchema::tables()) as $table) {
 			$rows += count($source['tables']->all($table));
 			if (!in_array($table, $changed, true)) {
 				$this->assertSame($source['tables']->all($table), $target['tables']->all($table), $table);
 			}
-			$this->assertSame(array_column($source['tables']->all($table), 'id'), array_column($target['tables']->all($table), 'id'), $table);
+			if ($table !== 'vbh_audit_log') {
+				$this->assertSame(array_column($source['tables']->all($table), 'id'), array_column($target['tables']->all($table), 'id'), $table);
+			}
 		}
 		$this->assertSame($rows, $result['rows']);
 		$this->assertSame(count(BackupSchema::tables()), $result['tables']);
+	}
+
+	private const LOCAL_ENTRY = ['id' => 5, 'user_id' => 'mallory', 'action' => 'Bestand vollständig geleert', 'object_type' => 'backup', 'object_id' => null, 'details' => null, 'ts' => '2026-11-01 10:00:00'];
+
+	/** Das Protokoll des Ziels lässt sich durch eine Sicherung nicht ersetzen. */
+	public function testProtokollDesZielsBleibtUndDasDerSicherungKommtGekennzeichnetDazu(): void {
+		[, $target, $path] = $this->exported();
+		$target['tables']->data['vbh_audit_log'] = [5 => self::LOCAL_ENTRY];
+
+		$target['import']->import($path, self::PASSWORD, 'importer');
+
+		$log = $target['tables']->all('vbh_audit_log');
+		$this->assertSame([5, 6, 7], array_column($log, 'id'));
+		$this->assertSame(self::LOCAL_ENTRY, $log[0]);
+		$this->assertSame(['Konto angelegt', 'alice'], [$log[1]['action'], $log[1]['user_id']]);
+		$this->assertSame(['aus_sicherung' => true], json_decode($log[1]['details'], true));
+	}
+
+	/** Teil des Einspielens selbst, nicht erst danach: ohne diesen Eintrag gibt es kein Einspielen. */
+	public function testDasEinspielenStehtImProtokoll(): void {
+		[, $target, $path] = $this->exported();
+
+		$result = $target['import']->import($path, self::PASSWORD, 'importer');
+
+		$log = $target['tables']->all('vbh_audit_log');
+		$entry = end($log);
+		$this->assertSame(['Sicherung eingespielt', 'importer', 'backup'], [$entry['action'], $entry['user_id'], $entry['object_type']]);
+		$details = json_decode($entry['details'], true);
+		$this->assertSame('SC Muster e.V.', $details['verein']);
+		$this->assertSame($result['rows'], $details['zeilen']);
+		$this->assertSame($result['files'], $details['dateien']);
+		$this->assertSame($result['unknownUsers'], $details['unbekannte_benutzer']);
+		$this->assertSame('foreign', $details['herkunft']);
+		$this->assertSame(['user:alice=verwalter', 'group:vorstand=revisor'], $details['rollen_an_vorhandene']);
+		$this->assertSame('vbh_audit_log', end($target['tables']->synced), 'Die Sequenz zählt den Eintrag mit.');
+		$this->assertStringNotContainsString(self::PASSWORD, $entry['details']);
+	}
+
+	/** Leeren und dieselbe Sicherung wieder einspielen verdoppelt das Protokoll nicht. */
+	public function testSchonVorhandeneProtokolleintraegeKommenNichtDoppelt(): void {
+		[, $target, $path] = $this->exported();
+		$target['import']->import($path, self::PASSWORD, 'importer');
+		$target['wipe']->wipe();
+		$target['import']->import($path, self::PASSWORD, 'importer');
+
+		$actions = array_count_values(array_column($target['tables']->all('vbh_audit_log'), 'action'));
+		$this->assertSame(['Konto angelegt' => 1, 'Sicherung eingespielt' => 2], $actions);
+	}
+
+	/** Eine Kennung am Ende des Zahlenbereichs ließe danach keinen neuen Eintrag mehr zu. */
+	public function testKennungAusserhalbDesZulaessigenBereichsWirdAbgelehnt(): void {
+		[, $target, $original] = $this->exported(false);
+		foreach ([['vbh_audit_log', PHP_INT_MAX], ['vbh_accounts', BackupSchema::MAX_ID + 1], ['vbh_accounts', 0]] as [$table, $id]) {
+			$path = $this->tamper($original, function (\ZipArchive $zip) use ($table, $id): void {
+				$rows = $this->jsonl($zip, $table);
+				$rows[0]['id'] = $id;
+				$raw = implode('', array_map(static fn (array $r): string => json_encode($r) . "\n", $rows));
+				$manifest = json_decode((string)$zip->getFromName('manifest.json'), true);
+				$manifest['tables'][$table]['sha256'] = hash('sha256', $raw);
+				$zip->addFromString('tables/' . $table . '.jsonl', $raw);
+				$zip->addFromString('manifest.json', (string)json_encode($manifest));
+			});
+			$this->assertImportFails($target, $path, 'Die Sicherung ist beschädigt (Tabelle ' . $table . ').');
+		}
 	}
 
 	/** Review Focus 1: Die Zielinstanz hat einen anderen Schlüssel – IBANs müssen dort lesbar sein. */

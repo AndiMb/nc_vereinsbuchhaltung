@@ -4,15 +4,17 @@ declare(strict_types=1);
 
 namespace OCA\Vereinsbuchhaltung\Service;
 
+use OCA\Vereinsbuchhaltung\AppInfo\Application;
 use OCA\Vereinsbuchhaltung\Db\AuditEntry;
 use OCA\Vereinsbuchhaltung\Db\AuditEntryMapper;
 use OCA\Vereinsbuchhaltung\Db\TransactionRunner;
 use OCP\IUserSession;
+use Psr\Log\LoggerInterface;
 
 /**
  * Änderungsprotokoll: hält fest, wer wann was geändert hat.
- * Protokollieren darf die eigentliche Aktion niemals scheitern lassen,
- * daher werden Fehler hier bewusst verschluckt.
+ * Protokollieren darf die eigentliche Aktion niemals scheitern lassen; ein
+ * fehlgeschlagener Eintrag steht stattdessen im Nextcloud-Log.
  */
 class AuditService {
 
@@ -20,6 +22,7 @@ class AuditService {
 		private AuditEntryMapper $mapper,
 		private IUserSession $userSession,
 		private TransactionRunner $transaction,
+		private LoggerInterface $logger,
 	) {
 	}
 
@@ -53,8 +56,18 @@ class AuditService {
 				$entry->setObjectId($objectId);
 				$entry->setDetails($details !== [] ? json_encode($details, JSON_UNESCAPED_UNICODE) : null);
 				$this->mapper->insert($entry);
-			} catch (\Throwable) {
-				// Protokoll darf die Aktion nicht blockieren.
+			} catch (\Throwable $e) {
+				// Das Protokoll darf die Aktion nicht blockieren, aber eine Lücke
+				// darf auch nicht unbemerkt bleiben. Ohne $details: sie können
+				// Personendaten enthalten.
+				$this->logger->error('Eintrag im Änderungsprotokoll fehlgeschlagen', [
+					'app' => Application::APP_ID,
+					'exception' => $e,
+					'action' => $action,
+					'user' => $uid,
+					'objectType' => $objectType,
+					'objectId' => $objectId,
+				]);
 			}
 		});
 	}

@@ -63,7 +63,7 @@ class WelcomeMailController extends Controller {
 	#[PasswordConfirmationRequired]
 	public function send(int $id, ?string $subject = null, ?string $body = null): DataResponse {
 		try {
-			$this->service->send($id, $subject, $body);
+			$sent = $this->service->send($id, $subject, $body);
 		} catch (DoesNotExistException) {
 			return new DataResponse(['message' => $this->l10n->t('Mitglied nicht gefunden')], Http::STATUS_NOT_FOUND);
 		} catch (\InvalidArgumentException $e) {
@@ -71,6 +71,6 @@ class WelcomeMailController extends Controller {
 		} catch (\RuntimeException $e) {
 			return $this->internalError($e, Http::STATUS_BAD_GATEWAY, $this->l10n->t('E-Mail konnte nicht versendet werden.'));
 		}
-		return new DataResponse(['sent' => true]);
+		return new DataResponse(['sent' => true] + $sent);
 	}
 }

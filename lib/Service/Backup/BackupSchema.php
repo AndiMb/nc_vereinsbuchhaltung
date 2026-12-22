@@ -113,6 +113,16 @@ final class BackupSchema {
 		];
 	}
 
+	/** Das Änderungsprotokoll: eine Sicherung ergänzt es im Ziel, statt es zu ersetzen. */
+	public const AUDIT_TABLE = 'vbh_audit_log';
+
+	/**
+	 * Größte Kennung, die eine Sicherung mitbringen darf. Kein Verein kommt
+	 * dorthin; eine Kennung am Ende des Zahlenbereichs ließe der Datenbank
+	 * keine Nummer mehr für neue Einträge.
+	 */
+	public const MAX_ID = 1_000_000_000_000;
+
 	/**
 	 * Tabellen, die nicht in die Sicherung gehören und im Ziel leer sind.
 	 *

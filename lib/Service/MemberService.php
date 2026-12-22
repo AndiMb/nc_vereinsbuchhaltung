@@ -79,19 +79,24 @@ class MemberService {
 		$oldEmail = $member->getEmail();
 		$this->applyStammdaten($member, $data);
 		if ($member->getEmail() !== $oldEmail) {
-			$this->invalidateConsentLinks($member);
+			$this->invalidateMailedLinks($member);
 		}
 		return $this->mapper->update($member);
 	}
 
 	/**
 	 * Ändert sich die Mailadresse, werden die noch offenen Zustimmungslinks
-	 * der Mandate ungültig. Sie gingen an die ALTE Adresse; wer dort mitliest,
-	 * könnte sonst im Namen des Mitglieds ein Mandat erteilen. Ein neuer Link
-	 * lässt sich jederzeit verschicken. Vor dem Speichern: scheitert es,
-	 * fehlt höchstens ein Link, der sich neu anfordern lässt.
+	 * der Mandate und der offene Bestätigungslink der Kontoverknüpfung ungültig.
+	 * Sie gingen an die ALTE Adresse; wer dort mitliest, könnte sonst im Namen
+	 * des Mitglieds ein Mandat erteilen oder sein Konto mit der Akte verbinden.
+	 * Ein neuer Link lässt sich jederzeit verschicken. Vor dem Speichern:
+	 * scheitert es, fehlt höchstens ein Link, der sich neu anfordern lässt.
 	 */
-	private function invalidateConsentLinks(Member $member): void {
+	private function invalidateMailedLinks(Member $member): void {
+		if (!$member->isNcLinkConfirmed() && $member->getNcLinkTokenHash() !== null) {
+			MemberLinkConfirmationService::reset($member);
+			$this->audit->log('Bestätigungslink nach Adressänderung ungültig', 'member', (int)$member->getId());
+		}
 		$deleted = $this->mandateService->invalidateActivationLinksOfMember((int)$member->getId());
 		if ($deleted > 0) {
 			$this->audit->log('Zustimmungslinks nach Adressänderung ungültig', 'member', (int)$member->getId(), ['links' => $deleted]);
@@ -153,7 +158,7 @@ class MemberService {
 		$emailChanged = $member->getEmail() !== $oldEmail;
 		if ($changed) {
 			if ($emailChanged) {
-				$this->invalidateConsentLinks($member);
+				$this->invalidateMailedLinks($member);
 			}
 			$member = $this->mapper->update($member);
 		}

@@ -19,11 +19,15 @@ class JournalMapper extends QBMapper {
 
 	/**
 	 * Datum der letzten Buchung, die zu einem Mitglied gehört – je Mitglied in
-	 * drei Sammelabfragen statt mehrerer Abfragen je Forderung, Auslage und
+	 * wenigen Sammelabfragen statt mehrerer Abfragen je Forderung, Auslage und
 	 * Lastschriftposten (Anonymisierungsfrist, siehe
 	 * {@see \OCA\Vereinsbuchhaltung\Service\AnonymizationCandidateService}).
-	 * Zugehörig sind: die Zahlung einer Forderung, die Auszahlung einer Auslage
-	 * und die Buchung einer Rücklastschrift auf einem seiner Mandate.
+	 * Zugehörig sind: die Zahlung einer Forderung, die Auszahlung einer Auslage,
+	 * die Buchung einer Rücklastschrift auf einem seiner Mandate und eine Spende
+	 * – auch eine, die auf einen aus dem Mitglied angelegten Rechnungsempfänger
+	 * lautet. Eine Zuwendungsbestätigung zählt mit dem Tag ihrer Ausstellung: ihr
+	 * Doppel ist ab dann zehn Jahre aufzubewahren (§ 50 Abs. 7 EStDV), und die
+	 * Anonymisierung löscht es.
 	 *
 	 * @param list<int> $memberIds
 	 * @return array<int,string> Mitglieds-ID => Datum (Y-m-d); ohne Buchung fehlt das Mitglied
@@ -62,11 +66,46 @@ class JournalMapper extends QBMapper {
 				->groupBy('m.member_id');
 			$queries[] = $qb;
 
+			$qb = $this->db->getQueryBuilder();
+			$qb->select('dn.member_id')->selectAlias($qb->func()->max('j.date'), 'last_date')
+				->from('vbh_donations', 'dn')
+				->innerJoin('dn', $this->getTableName(), 'j', $qb->expr()->eq('j.id', 'dn.journal_id'))
+				->where($qb->expr()->in('dn.member_id', $qb->createNamedParameter($chunk, IQueryBuilder::PARAM_INT_ARRAY)))
+				->andWhere($qb->expr()->eq('j.user_id', $qb->createNamedParameter($userId)))
+				->groupBy('dn.member_id');
+			$queries[] = $qb;
+
+			$qb = $this->db->getQueryBuilder();
+			$qb->select('de.member_id')->selectAlias($qb->func()->max('j.date'), 'last_date')
+				->from('vbh_debtors', 'de')
+				->innerJoin('de', 'vbh_donations', 'dn', $qb->expr()->eq('dn.debtor_id', 'de.id'))
+				->innerJoin('dn', $this->getTableName(), 'j', $qb->expr()->eq('j.id', 'dn.journal_id'))
+				->where($qb->expr()->in('de.member_id', $qb->createNamedParameter($chunk, IQueryBuilder::PARAM_INT_ARRAY)))
+				->andWhere($qb->expr()->eq('j.user_id', $qb->createNamedParameter($userId)))
+				->groupBy('de.member_id');
+			$queries[] = $qb;
+
+			$qb = $this->db->getQueryBuilder();
+			$qb->select('dr.member_id')->selectAlias($qb->func()->max('dr.issued_at'), 'last_date')
+				->from('vbh_donation_receipts', 'dr')
+				->where($qb->expr()->in('dr.member_id', $qb->createNamedParameter($chunk, IQueryBuilder::PARAM_INT_ARRAY)))
+				->groupBy('dr.member_id');
+			$queries[] = $qb;
+
+			$qb = $this->db->getQueryBuilder();
+			$qb->select('de.member_id')->selectAlias($qb->func()->max('dr.issued_at'), 'last_date')
+				->from('vbh_debtors', 'de')
+				->innerJoin('de', 'vbh_donation_receipts', 'dr', $qb->expr()->eq('dr.debtor_id', 'de.id'))
+				->where($qb->expr()->in('de.member_id', $qb->createNamedParameter($chunk, IQueryBuilder::PARAM_INT_ARRAY)))
+				->groupBy('de.member_id');
+			$queries[] = $qb;
+
 			foreach ($queries as $query) {
 				$result = $query->executeQuery();
 				while ($row = $result->fetch()) {
 					$memberId = (int)$row['member_id'];
-					$date = (string)$row['last_date'];
+					// Der Ausstellungstag trägt eine Uhrzeit.
+					$date = substr((string)$row['last_date'], 0, 10);
 					if ($date !== '' && (!isset($latest[$memberId]) || $date > $latest[$memberId])) {
 						$latest[$memberId] = $date;
 					}

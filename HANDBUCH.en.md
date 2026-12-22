@@ -2590,9 +2590,11 @@ very large backup), the server may keep working: reload the page after a few
 minutes and check the data set before trying again. If a record cannot be
 stored in the target's database, the message names the table and the record. At the end there is a
 report: how many records and files were imported, which files are missing and
-which users or groups from the roles do not exist on this Nextcloud. Roles and
-the change log come from the backup; **whoever restores remains administrator
-in any case**. Assign roles for accounts that do not exist in the target again
+which users or groups from the roles do not exist on this Nextcloud. Roles
+come from the backup; **whoever restores remains administrator
+in any case**. The target's change log stays: the entries from the backup are
+added with the note "taken over from a backup", and the restore itself is
+recorded as an entry of its own above them. Assign roles for accounts that do not exist in the target again
 under *Permissions*, or create the accounts with the same name. Members' IBANs
 are re-encrypted in the target with its own key – the old Nextcloud's
 `config.php` is not needed for that.
@@ -2821,7 +2823,10 @@ the mandate under "My area" (*Mein Bereich*; that is also where they choose
 the interval if the group allows several). They appear where the text says
 `{naechste_schritte}`; without the placeholder they come at the end, and if
 there are no steps, it disappears. The app provides their wording, in the
-member's language and form of address. Because the email can carry a
+member's language and form of address. The password link is only included if the
+link to the account is in effect and the email address of the record is also the
+one in the Nextcloud account; if it is missing for that reason, the app tells
+you after sending. Because the email can carry a
 password link, Nextcloud asks for your password before sending, as in the user
 management, unless you have just confirmed it.
 
@@ -3813,8 +3818,11 @@ may not delete – commercial law requires that. Instead of deleting, the app
 therefore blacks out the person and leaves the figures:
 
 - **When.** A member is **due for anonymization** ten years after the end of the
-  calendar year of their last related posting (paid claim, posted returned
-  debit): a posting in 2026 makes them due from 1 January 2037. The period is
+  calendar year of their last related posting (paid claim, paid-out expense,
+  posted returned debit, donation): a posting in 2026 makes them due from
+  1 January 2037. A donation receipt counts with the day it was issued.
+  Donations and receipts in the name of the invoice recipient created from the
+  member count as well. The period is
   fixed and not a setting. In addition the member must have **left** and may have
   **no live mandate** any more (draft, active or suspended). Without any posting
   no period runs.
@@ -3835,7 +3843,8 @@ therefore blacks out the person and leaves the figures:
   Mitglied" ("anonymized member"). An invoice recipient created from the member
   is blacked out as well (name, address, email, note); it disappears from the
   recipient selection and can no longer be edited, while the customer number
-  and the invoices stay.
+  and the invoices stay. The donation receipts of both are deleted together with
+  their PDFs.
 - **What stays.** Amounts, dates, states, return codes and mandate references –
   what the books document. The record is read-only afterwards and carries the
   anonymization note.

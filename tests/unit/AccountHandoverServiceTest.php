@@ -91,13 +91,34 @@ class AccountHandoverServiceTest extends TestCase {
 			->with($this->accounts['anna'], 'lostpassword', 'anna@example.org')
 			->willReturn('tok123');
 
-		$this->assertSame('https://cloud.example.org/core.lost.resetform/tok123/anna', $this->service()->setPasswordUrl('anna'));
+		$this->assertSame('https://cloud.example.org/core.lost.resetform/tok123/anna', $this->service()->setPasswordUrl('anna', ' Anna@Example.org '));
+	}
+
+	/**
+	 * Der Link übernimmt das Konto: er geht nur an die Adresse, die im Konto selbst steht.
+	 *
+	 * @return array<string, array{0: ?string, 1: string}>
+	 */
+	public static function fremdeAdressen(): array {
+		return [
+			'andere Adresse' => ['anna@example.org', 'mallory@example.org'],
+			'Konto ohne Adresse' => [null, 'mallory@example.org'],
+			'beide leer' => [null, ''],
+		];
+	}
+
+	#[\PHPUnit\Framework\Attributes\DataProvider('fremdeAdressen')]
+	public function testKeinPasswortLinkAnEineAdresseDieNichtImKontoSteht(?string $accountEmail, string $recipient): void {
+		$this->account('anna', 0, $accountEmail);
+		$this->tokens->expects($this->never())->method('create');
+
+		$this->assertNull($this->service()->setPasswordUrl('anna', $recipient));
 	}
 
 	public function testKeinPasswortLinkFuerEinAngemeldetesKonto(): void {
 		$this->account('anna', 1700000000, 'anna@example.org');
 		$this->tokens->expects($this->never())->method('create');
 
-		$this->assertNull($this->service()->setPasswordUrl('anna'));
+		$this->assertNull($this->service()->setPasswordUrl('anna', 'anna@example.org'));
 	}
 }

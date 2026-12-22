@@ -541,7 +541,16 @@ class SelfControllerTest extends TestCase {
 
 	/** #305: Endpunkte, die Mails verschicken, sind je Nutzer gedrosselt. */
 	public function testMailVerschickendeEndpunkteHabenUserRateLimit(): void {
-		foreach (['updateMe' => 20, 'requestMandateActivationLink' => 5] as $method => $limit) {
+		$limits = [
+			'updateMe' => 20,
+			'updateAssignment' => 20,
+			'requestMandateActivationLink' => 5,
+			'grantMandate' => 20,
+			'changeMandateIban' => 20,
+			'replaceMandate' => 20,
+			'revokeMandate' => 20,
+		];
+		foreach ($limits as $method => $limit) {
 			$attributes = (new \ReflectionMethod(SelfController::class, $method))->getAttributes(UserRateLimit::class);
 			$this->assertCount(1, $attributes, $method);
 			$instance = $attributes[0]->newInstance();

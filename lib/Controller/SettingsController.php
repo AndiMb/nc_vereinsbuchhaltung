@@ -123,7 +123,8 @@ class SettingsController extends Controller {
 	 * @param array<string, mixed> $params
 	 */
 	private function folderSettingsError(array $params): ?string {
-		$storageUser = array_key_exists('storage_user', $params) ? trim((string)$params['storage_user']) : null;
+		// null heißt wie beim Speichern der Belegablage „nicht angegeben", nicht „kein Nutzer".
+		$storageUser = isset($params['storage_user']) ? trim((string)$params['storage_user']) : null;
 		if (array_key_exists(MandateDocumentService::SETTING_FOLDER, $params)) {
 			$stored = $this->config->getValueString(Application::APP_ID, MandateDocumentService::SETTING_FOLDER, MandateDocumentService::DEFAULT_FOLDER);
 			$requested = trim(str_replace('\\', '/', (string)$params[MandateDocumentService::SETTING_FOLDER]), '/');

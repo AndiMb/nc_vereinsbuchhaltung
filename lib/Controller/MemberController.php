@@ -260,7 +260,7 @@ class MemberController extends Controller {
 	public function requestMandate(int $id): DataResponse {
 		try {
 			$sent = $this->mandateRequest->send($id);
-			return new DataResponse($this->decorate($this->service->find($id)) + ['mandateRequestSentTo' => $sent['email']]);
+			return new DataResponse($this->decorate($this->service->find($id)) + ['mandateRequestSentTo' => $sent['email'], 'notice' => $sent['notice']]);
 		} catch (\InvalidArgumentException|UserFacingException $e) {
 			return new DataResponse(['message' => $e->getMessage()], Http::STATUS_BAD_REQUEST);
 		} catch (DoesNotExistException) {

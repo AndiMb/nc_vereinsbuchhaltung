@@ -110,10 +110,35 @@ class MemberSetupSteps {
 		}
 	}
 
-	/** @return list<array{text: string, button: string, url: string}> */
-	private function passwordStep(Member $member, IL10N $l): array {
+	/**
+	 * Warum die Mail den Link zum Festlegen des Passworts nicht enthält, obwohl
+	 * das Konto neu ist und ihn bräuchte – für die Person, die sie verschickt.
+	 *
+	 * @return string|null null, wenn der Link mitgeht oder nicht gebraucht wird
+	 */
+	public function passwordNotice(Member $member): ?string {
 		$uid = (string)$member->getNcUserId();
-		$url = $uid !== '' ? $this->accountHandover->setPasswordUrl($uid) : null;
+		if ($uid === '' || !$this->accountHandover->isFreshManagedAccount($uid)) {
+			return null;
+		}
+		if (!$member->isNcLinkConfirmed()) {
+			return $this->l10n->t('Die Mail enthält keinen Link zum Festlegen des Passworts: Die Verknüpfung mit dem Nextcloud-Konto „%s" ist noch nicht bestätigt.', [$uid]);
+		}
+		if (!$this->accountHandover->usesAddress($uid, (string)$member->getEmail())) {
+			return $this->l10n->t('Die Mail enthält keinen Link zum Festlegen des Passworts: Im Nextcloud-Konto „%s" steht eine andere oder keine E-Mail-Adresse als in der Akte. Gleichen Sie die Adressen an und senden Sie die Mail erneut.', [$uid]);
+		}
+		return null;
+	}
+
+	/**
+	 * Nur für eine bestätigte Verknüpfung und nur an die Adresse des Kontos:
+	 * der Link übernimmt das Konto, siehe {@see AccountHandoverService::setPasswordUrl()}.
+	 *
+	 * @return list<array{text: string, button: string, url: string}>
+	 */
+	private function passwordStep(Member $member, IL10N $l): array {
+		$uid = (string)$member->confirmedNcUserId();
+		$url = $uid !== '' ? $this->accountHandover->setPasswordUrl($uid, (string)$member->getEmail()) : null;
 		if ($url === null) {
 			return [];
 		}

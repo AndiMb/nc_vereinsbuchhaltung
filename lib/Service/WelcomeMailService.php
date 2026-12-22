@@ -99,11 +99,12 @@ class WelcomeMailService {
 	 *
 	 * @param string|null $subject Betreff für diese eine Mail, ohne Angabe der aus der Vorlage
 	 * @param string|null $body Text für diese eine Mail, ohne Angabe der aus der Vorlage
+	 * @return array{notice: ?string} warum der Passwort-Link eines neuen Kontos fehlt ({@see MemberSetupSteps::passwordNotice()})
 	 * @throws DoesNotExistException wenn es das Mitglied nicht (mehr) gibt
 	 * @throws \InvalidArgumentException wenn das Mitglied keine Mailadresse hat oder Betreff/Text fehlen
 	 * @throws \RuntimeException wenn der Mailversand scheitert
 	 */
-	public function send(int $memberId, ?string $subject = null, ?string $body = null): void {
+	public function send(int $memberId, ?string $subject = null, ?string $body = null): array {
 		$member = $this->memberMapper->find($memberId);
 		$email = trim((string)$member->getEmail());
 		if ($email === '' || $member->isRedacted()) {
@@ -147,6 +148,7 @@ class WelcomeMailService {
 		}
 
 		$this->audit->log('Willkommens-Mail versendet', 'member', (int)$member->getId(), ['subject' => $subject, 'schritte' => count($steps)]);
+		return ['notice' => $this->setupSteps->passwordNotice($member)];
 	}
 
 	/** Ein Text als Absätze (getrennt durch Leerzeilen), Zeilenumbrüche bleiben. */

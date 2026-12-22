@@ -452,6 +452,9 @@ class DebitBatchService {
 		}
 
 		return $this->transaction->run(function () use ($batch, $nonCollectible): DebitBatch {
+			if (!$this->batchMapper->claimTransition($batch, DebitBatch::STATUS_SUBMITTED)) {
+				throw $this->changedMeanwhile();
+			}
 			$items = $this->itemMapper->findByBatch((int)$batch->getId());
 
 			$mandateIds = [];
@@ -510,6 +513,9 @@ class DebitBatchService {
 		$this->stateMachine->assertCanDiscard($batch);
 
 		return $this->transaction->run(function () use ($batch, $reason): DebitBatch {
+			if (!$this->batchMapper->claimTransition($batch, DebitBatch::STATUS_DISCARDED)) {
+				throw $this->changedMeanwhile();
+			}
 			$itemCount = count($this->itemMapper->findByBatch((int)$batch->getId()));
 
 			$batch->setStatus(DebitBatch::STATUS_DISCARDED);
@@ -543,8 +549,10 @@ class DebitBatchService {
 		$this->stateMachine->assertCanReschedule($batch, $newDueDate);
 
 		$oldDueDate = $batch->getDueDate();
+		if (!$this->batchMapper->claimDueDate($batch, $newDueDate)) {
+			throw $this->changedMeanwhile();
+		}
 		$batch->setDueDate($newDueDate);
-		$batch = $this->batchMapper->update($batch);
 
 		$this->audit->log('Lastschriftlauf terminlich verschoben', 'debit_batch', $batch->getId(), [
 			'alter_termin' => $oldDueDate,
@@ -556,6 +564,10 @@ class DebitBatchService {
 	}
 
 	// --- Hilfsmethoden -----------------------------------------------------------
+
+	private function changedMeanwhile(): \InvalidArgumentException {
+		return new \InvalidArgumentException($this->l10n->t('Der Lauf wurde inzwischen eingereicht, verworfen oder verschoben. Bitte laden Sie die Ansicht neu.'));
+	}
 
 	private function creditorOf(DebitBatch $batch): SepaCreditor {
 		return new SepaCreditor(

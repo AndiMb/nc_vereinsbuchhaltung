@@ -79,7 +79,8 @@ class ReimbursementEventMapper extends QBMapper {
 			}
 			$result->closeCursor();
 		}
-		return array_map(static fn (array $uids): array => array_keys($uids), $found);
+		// strval: PHP macht aus einer Kennung nur aus Ziffern als Schlüssel eine Zahl.
+		return array_map(static fn (array $uids): array => array_map('strval', array_keys($uids)), $found);
 	}
 
 	public function update(\OCP\AppFramework\Db\Entity $entity): \OCP\AppFramework\Db\Entity {

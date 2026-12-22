@@ -151,7 +151,7 @@
 				</p>
 				<template v-else>
 					<p class="vbh-hint">
-						{{ t('Beim Einspielen werden Rollen und Änderungsprotokoll dieser Buchhaltung durch die der Sicherung ersetzt. Sie selbst bleiben Verwalter.') }}
+						{{ t('Beim Einspielen werden die Rollen dieser Buchhaltung durch die der Sicherung ersetzt. Sie selbst bleiben Verwalter. Das Änderungsprotokoll bleibt stehen; die Einträge der Sicherung kommen gekennzeichnet hinzu.') }}
 					</p>
 					<!-- Fremd oder unbekannt: gleichnamige Konten können anderen Menschen gehören. -->
 					<p v-if="inspection.origin === 'foreign'" class="vbh-hint vbh-hint--warning" data-test="backup-foreign">

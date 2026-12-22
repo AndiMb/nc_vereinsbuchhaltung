@@ -542,7 +542,8 @@ export default {
 						// wenn eines davon scheitert: sie trägt womöglich den Passwort-Link des neuen Kontos.
 						if (payload.welcomeMail) {
 							try {
-								await api.sendWelcomeMail(member.id, payload.welcomeMail)
+								const { data } = await api.sendWelcomeMail(member.id, payload.welcomeMail)
+								if (data.notice) { problems.push(data.notice) }
 							} catch (e) {
 								problems.push(this.errMsg(e, this.t('Die Willkommens-Mail konnte nicht gesendet werden')))
 							}

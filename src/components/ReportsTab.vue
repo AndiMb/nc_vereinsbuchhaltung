@@ -1618,6 +1618,8 @@ export default {
 			if (!a.details) { return '' }
 			const d = a.details
 			const parts = []
+			// Kam mit einer eingespielten Sicherung (BackupImportService): nicht hier entstanden.
+			if (d.aus_sicherung) { parts.push(this.t('aus einer Sicherung übernommen')) }
 			if (d.entryNo !== null && d.entryNo !== undefined) { parts.push('#' + d.entryNo) }
 			if (d.date) { parts.push(this.formatDate(d.date)) }
 			if (d.konto) { parts.push(d.konto) }
