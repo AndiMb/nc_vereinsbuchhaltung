@@ -238,7 +238,7 @@ test.describe('Einstellungen Beiträge & SEPA', () => {
 		const returns = card(page, 'Rücklastschriften und Mahnwesen')
 
 		await returns.getByLabel('Konto für Rücklastschriftgebühren').selectOption({ label: '6998 · E2E Rücklastschriftgebühren' })
-		await returns.getByLabel('Standard-Erlöskonto').selectOption({ label: '4998 · E2E Beitragserlöse' })
+		await returns.getByLabel('Standard-Erlöskonto für Beitragsforderungen').selectOption({ label: '4998 · E2E Beitragserlöse' })
 		await setSwitch(returns, /Rücklastschriftgebühren an das Mitglied weiterbelasten/, true)
 		await returns.getByLabel('Mahnabstand').fill('21')
 		await returns.getByRole('button', { name: 'Speichern' }).click()
@@ -248,7 +248,7 @@ test.describe('Einstellungen Beiträge & SEPA', () => {
 		const reloaded = card(page, 'Rücklastschriften und Mahnwesen')
 		await expect(reloaded).toBeVisible()
 		await expect(reloaded.getByLabel('Konto für Rücklastschriftgebühren')).toHaveValue(String(feeAccount.id))
-		await expect(reloaded.getByLabel('Standard-Erlöskonto')).toHaveValue(String(revenueAccount.id))
+		await expect(reloaded.getByLabel('Standard-Erlöskonto für Beitragsforderungen')).toHaveValue(String(revenueAccount.id))
 		await expect(reloaded.getByRole('switch', { name: /weiterbelasten/ })).toBeChecked()
 		await expect(reloaded.getByLabel('Mahnabstand')).toHaveValue('21')
 
