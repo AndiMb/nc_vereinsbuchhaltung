@@ -1,7 +1,6 @@
 # Auslagenerstattung – Design
 
-Stand: 2026-11-01. Ergebnis der Klärungsrunden (Grilling) vom 2026-10-31/11-01.
-Status: **umgesetzt in Version 0.49.0**. Die Abschnittsnummern bleiben stabil, weil der Code auf sie verweist.
+**Stand:** umgesetzt seit v0.49.0, erweitert um Reisekosten (#353). Die Abschnittsnummern bleiben stabil, weil der Code auf sie verweist.
 
 ## 1. Ziel
 
@@ -55,7 +54,7 @@ Muster `SelfServiceMandateService`). Staff-Endpunkte tragen `#[RequiresRole]`.
 
 ## 4. Antrag und Ablauf
 
-Felder (nach dem Papierformular des Vereins, Nachtrag Migration 171):
+Felder:
 
 - Betrag, Rechnungsdatum (`expense_date`, nicht in der Zukunft), Zweck /
   Vereinsbezug, optional Rechnungsnummer und Lieferant / Shop. **Ein Antrag =
@@ -73,11 +72,14 @@ Felder (nach dem Papierformular des Vereins, Nachtrag Migration 171):
   bezahlt, nicht anderweitig erstattet“. Der bestätigte Wortlaut steht im
   `data` des Ereignisses `submitted` und liegt damit in der Hash-Kette.
 
-Nicht übernommen aus dem Papierformular: „Funktion im Verein“ und die
-Unterschriftenfelder („sachlich richtig“ / „rechnerisch richtig“) – die
-Freigaben mit Person und Zeitpunkt in der Historie ersetzen sie; ein
-druckbares Dokument gibt es nicht. Keine Kontierung durch das Mitglied.
+Unterschriftenfelder und ein druckbares Dokument gibt es nicht; die Freigaben mit
+Person und Zeitpunkt in der Historie ersetzen sie. Das Mitglied kontiert nicht.
 Beliebig viele offene Anträge pro Mitglied.
+
+**Reisekosten (#353):** Ein Antrag der Art `travel` trägt statt der Rechnung Ziel,
+Zeitraum und Positionen als JSON (`TravelDetails`). Erstattet werden tatsächliche
+Kosten, Pauschalen und Kilometersätze gibt es noch nicht. Danach ist er ein
+gewöhnlicher Antrag.
 
 Status (englisch in DB und Code):
 
@@ -93,6 +95,8 @@ submitted ─► partially_approved ─► approved ─► paid
   Antrag (kein Doppelzählen, kein Überfahren der Schwelle durch Parallelität).
 - Bei der Freigabe, die N erreicht: Status `approved` und offener Posten
   entstehen in derselben Transaktion.
+- Korrigiert ein Verwalter den Betrag (`amount_corrected`, mit Begründung),
+  verfallen die bisherigen Freigaben.
 - Nach `rejected`/`withdrawn`/`paid` ist der Antrag endgültig; neuer Bedarf =
   neuer Antrag.
 
@@ -106,8 +110,9 @@ created_at, comment, data (JSON), prev_hash, hash`
 
 `hash = SHA-256(kanonisches JSON aus reimbursement_id, seq, action, actor_uid,
 created_at, comment, data, prev_hash)`. Aktionen: `submitted`, `approved`,
-`rejected`, `withdrawn`, `paid`, `receipt_added`, `receipt_removed`,
-`duplicate_hint`. `approved` hält die Zählung fest („2 von 3“). Zusätzlich
+`rejected`, `withdrawn`, `transferred`, `transfer_revoked`, `paid`,
+`payment_reverted`, `receipt_added`, `receipt_removed`, `duplicate_hint`,
+`amount_corrected`. `approved` hält die Zählung fest („2 von 3“). Zusätzlich
 schreibt der bestehende Audit-Log. Eine Prüfroutine gibt es in v1 nicht.
 
 Sichtbarkeit: Mitglieder sehen Status mit Fortschritt („1 von 2 Freigaben“),
@@ -189,12 +194,11 @@ Teilfreigaben lösen keine Mail aus.
 
 ## 10. Oberfläche
 
-- **Mitglieder:** Der Tab `self` heißt künftig **„Mein Bereich“** mit den
-  Unterreitern **„Beitrag“** (bisheriger Inhalt, nur mit
+- **Mitglieder:** Der Tab `self` heißt **„Mein Bereich“** mit den
+  Unterreitern **„Beitrag“** (nur mit
   `self_service_enabled`) und **„Auslagen“** (nur mit
   `reimbursement_enabled`). Ist nur einer aktiv, entfällt die Unterreiter-
-  Leiste. Routen: `/self` bleibt, neu `/self/reimbursements`. Handbuch, Hilfe,
-  Übersetzungen auf den neuen Namen ziehen.
+  Leiste. Routen: `/self` und `/self/reimbursements`.
 - **Verwaltung:** *Buchungen → Auslagen* (neben Offene Posten/Regeln): alle
   Anträge, Freigabe-Warteschlange, Auszahlung, Historie. Revisoren lesend.
   Eigene Anträge erscheinen mit Hinweis „nicht selbst freigebbar“.
@@ -209,18 +213,3 @@ Teilfreigaben lösen keine Mail aus.
   pseudonymisiert.
 - **Benennung:** DB, Code, Status, Ereignisarten englisch (`reimbursement`),
   Oberfläche deutsch.
-- **Dokumentation/Qualität:** Handbuch (DE/EN), Changelog, Versionssprung,
-  PHPUnit für Statusmaschine/Rechte/Hash-Kette/Parallelität, Vitest für UI,
-  Playwright-Pfad Einreichen → 2× Freigabe → Auszahlung.
-
-## 12. Umsetzungsreihenfolge (Vorschlag)
-
-1. Migration + Entities/Mapper + `ReimbursementService` (Statusmaschine,
-   Events/Hash-Kette, Rechte) mit Tests.
-2. Admin-Einstellungen (Schalter, N, Validierung).
-3. Ablage (Upload, Posteingang-Ausblendung, Übernahme bei Auszahlung).
-4. Offener Posten (Typ, Abgrenzung zu Forderungen) + Auszahlungsbuchung.
-5. Mails.
-6. UI Mitglieder („Mein Bereich → Auslagen“) und Verwaltung
-   („Buchungen → Auslagen“).
-7. Anonymisierung, Handbuch, Changelog, E2E.
