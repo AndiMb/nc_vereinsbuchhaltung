@@ -25,6 +25,14 @@ import { compareVersions, isNewerVersion } from '../lib/version.js'
 export function buildWhatsNewEntries() {
 	return [
 		{
+			version: '0.63.0',
+			roles: ['verwalter', 'buchhalter'],
+			items: [
+				t('Neu: Die App holt Rechnungen auf Wunsch aus einem E-Mail-Postfach (IMAP) in den Eingangskorb und benachrichtigt Sie; gebucht wird weiterhin von Hand. Einzurichten in den Nextcloud-Einstellungen unter Vereinsbuchhaltung → Belege.'),
+				t('Belegvorschläge: Braucht ein PDF zum Lesen zu viel Zeit oder Speicher, bricht die App das Lesen ab; der Beleg wird dann nur über seinen Dateinamen vorgeschlagen.'),
+			],
+		},
+		{
 			version: '0.62.0',
 			roles: ['verwalter', 'buchhalter'],
 			items: [

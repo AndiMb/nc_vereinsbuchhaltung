@@ -22,6 +22,8 @@ German-speaking accounts (`de`, `de_DE`), `npm run build` generates
 
 ## [Unreleased]
 
+## [0.63.0] – 2026-12-23
+
 **New:**
 - **Invoice inbox by email (#402):** if you wish, the app fetches invoices from a mailbox (IMAP) by itself. Attached PDFs and images arrive in the watch folder every 15 minutes and appear in the inbox there, with prefilled postings and receipt suggestions like any other file; a person always does the posting. Bookkeepers and administrators get a push notification or an email, depending on their personal settings. If you wish, only certain senders count. At most about 200 receipts or 500 MB arrive per day, the rest waits in the mailbox. Set it up under *Nextcloud settings → Vereinsbuchhaltung → Receipts* (manual, chapter 2.4).
 
