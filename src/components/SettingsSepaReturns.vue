@@ -25,8 +25,21 @@
 					</option>
 				</select>
 			</label>
+			<label class="vbh-grow">{{ t('Standard-Erlöskonto für Spenden (Ertrag)') }}
+				<select v-model="draft.donationDefaultAccountId">
+					<option :value="null">
+						{{ t('– Konto wählen –') }}
+					</option>
+					<option v-for="a in donationAccounts" :key="a.id" :value="a.id">
+						{{ a.label }}{{ a.unsuitable ? t(' (nicht geeignet)') : '' }}
+					</option>
+				</select>
+			</label>
 		</div>
-		<p v-if="feeAccountMissing || revenueAccountMissing" class="vbh-hint vbh-hint--warning">
+		<p class="vbh-hint">
+			{{ t('Das Konto für Spenden gilt für per Lastschrift eingezogene Spenden. Eine Spendengruppe kann ein eigenes Konto haben.') }}
+		</p>
+		<p v-if="feeAccountMissing || revenueAccountMissing || donationAccountMissing" class="vbh-hint vbh-hint--warning">
 			{{ t('Ein gespeichertes Konto gibt es nicht mehr. Bitte wählen Sie ein neues Konto und speichern Sie.') }}
 		</p>
 		<SettingsToggle v-model="draft.returnFeeRechargeEnabled" :label="t('Rücklastschriftgebühren an das Mitglied weiterbelasten')">
@@ -65,7 +78,8 @@ import { accountMissing, accountOptions, DAYS_MAX, DAYS_MIN, daysError } from '.
 /**
  * Rücklastschriften und Mahnwesen in den Einstellungen (Spec §3.6/§3.10/§4,
  * Issue #101): Konto für Rücklastschriftgebühren, Gebühren-Weiterbelastung
- * (Opt-in), Standard-Erlöskonto für Beitragsforderungen und Mahnabstand.
+ * (Opt-in), Standard-Erlöskonten für Beitragsforderungen und Spenden (#406)
+ * und Mahnabstand.
  * Die Kontoart prüft der Server (SepaSettingsAccountValidator): das
  * Gebührenkonto ist ein Aufwandskonto, das Erlöskonto ein Ertragskonto - die
  * Auswahl bietet deshalb nur passende Konten an.
@@ -88,6 +102,7 @@ export default {
 				returnFeeAccountId: this.settings.returnFeeAccountId,
 				returnFeeRechargeEnabled: this.settings.returnFeeRechargeEnabled,
 				contributionDefaultAccountId: this.settings.contributionDefaultAccountId,
+				donationDefaultAccountId: this.settings.donationDefaultAccountId,
 				dunningIntervalDays: this.settings.dunningIntervalDays,
 			},
 		}
@@ -96,8 +111,10 @@ export default {
 	computed: {
 		feeAccounts() { return accountOptions(this.accounts.accounts, 'expense', this.draft.returnFeeAccountId) },
 		revenueAccounts() { return accountOptions(this.accounts.accounts, 'income', this.draft.contributionDefaultAccountId) },
+		donationAccounts() { return accountOptions(this.accounts.accounts, 'income', this.draft.donationDefaultAccountId) },
 		feeAccountMissing() { return accountMissing(this.accounts.accounts, this.draft.returnFeeAccountId) },
 		revenueAccountMissing() { return accountMissing(this.accounts.accounts, this.draft.contributionDefaultAccountId) },
+		donationAccountMissing() { return accountMissing(this.accounts.accounts, this.draft.donationDefaultAccountId) },
 	},
 
 	methods: {

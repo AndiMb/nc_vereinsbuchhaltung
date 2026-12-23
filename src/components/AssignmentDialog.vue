@@ -52,7 +52,7 @@
 						<option :value="null">
 							{{ t('– Gruppe wählen –') }}
 						</option>
-						<option v-for="g in groups" :key="g.id" :value="g.id">
+						<option v-for="g in feeGroups" :key="g.id" :value="g.id">
 							{{ g.name }}
 						</option>
 					</select>
@@ -174,7 +174,7 @@ export default {
 
 	computed: {
 		memberOptions() {
-			return this.members.map((m) => ({ id: m.id, label: m.displayName || `#${m.id}` }))
+			return this.members.filter((m) => !m.donorOnly).map((m) => ({ id: m.id, label: m.displayName || `#${m.id}` }))
 		},
 
 		memberOption: {

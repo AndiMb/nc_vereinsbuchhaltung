@@ -161,6 +161,8 @@ class AssignmentMapper extends QBMapper {
 				$qb->expr()->isNull('valid_to'),
 				$qb->expr()->gte('valid_to', $qb->createNamedParameter($date)),
 			))
+			// Spenden (#406) richten sich nach ihrem Beginn, nicht nach dem Terminplan.
+			->andWhere($qb->expr()->isNull('interval_amount_cents'))
 			->groupBy('interval_months');
 		$res = $qb->executeQuery();
 		$counts = [];

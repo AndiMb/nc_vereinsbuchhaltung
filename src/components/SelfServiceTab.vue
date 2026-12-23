@@ -95,9 +95,9 @@
 				</div>
 			</div>
 
-			<div v-if="assignments.length" class="vbh-card">
+			<div v-if="feeAssignments.length" class="vbh-card">
 				<h4>{{ t('Mein Beitrag') }}</h4>
-				<div v-for="a in assignments" :key="a.id" class="vbh-selfservice-assignment">
+				<div v-for="a in feeAssignments" :key="a.id" class="vbh-selfservice-assignment">
 					<h5>{{ a.groupName || t('Beitrag') }}</h5>
 					<p v-if="isAnnual(a) && a.effectiveMinAnnualAmount !== null" class="vbh-hint">
 						{{ t('Untergrenze: {amount} im Jahr', { amount: formatMoney(a.effectiveMinAnnualAmount) }) }}
@@ -142,6 +142,23 @@
 						</NcButton>
 					</div>
 				</div>
+			</div>
+
+			<!-- Regelmäßige Spenden (#406) ändert oder beendet nur der Verein. -->
+			<div v-if="donationAssignments.length" class="vbh-card" data-testid="self-donations">
+				<h4>{{ t('Meine regelmäßigen Spenden') }}</h4>
+				<ul class="vbh-selfservice-donations">
+					<li v-for="a in donationAssignments" :key="a.id">
+						<strong>{{ formatMoney(a.intervalAmount) }}</strong> {{ intervalLabel(a.intervalMonths) }},
+						{{ a.validFrom > today() ? t('ab {datum}', { datum: formatDate(a.validFrom) }) : t('seit {datum}', { datum: formatDate(a.validFrom) }) }}<template v-if="a.validTo">
+							{{ t('bis {datum}', { datum: formatDate(a.validTo) }) }}
+						</template>
+						({{ a.paymentMethod === 'ueberweisung' ? t('Überweisung') : t('Lastschrift') }})
+					</li>
+				</ul>
+				<p class="vbh-hint">
+					{{ t('Möchten Sie Ihre Spende ändern oder beenden, wenden Sie sich an Ihren Verein.') }}
+				</p>
 			</div>
 
 			<div class="vbh-card">
@@ -347,12 +364,14 @@ import SelfServiceMandateAccountDialog from './SelfServiceMandateAccountDialog.v
 import SelfServiceMandateGrantDialog from './SelfServiceMandateGrantDialog.vue'
 import SelfServiceMandateRevokeDialog from './SelfServiceMandateRevokeDialog.vue'
 import api from '../api.js'
-import { amountFieldLabel, amountPayload, assignmentAmount } from '../lib/amountBasis.js'
+import { amountFieldLabel, amountPayload, assignmentAmount, isDonationAssignment } from '../lib/amountBasis.js'
 import { currencySymbol, isEuro } from '../lib/clubCurrency.js'
+import { clubToday } from '../lib/clubTime.js'
 import { countryName } from '../lib/countries.js'
 import { defaultCountry } from '../lib/countryDefault.js'
 import { errMsg, formatDate, formatMoney } from '../lib/format.js'
 import { intervalLabel } from '../lib/frequency.js'
+import { isLiveAssignment } from '../lib/memberRow.js'
 import { isAnnual } from '../lib/prorata.js'
 import { returnedDebitRows } from '../lib/selfReturnedDebits.js'
 
@@ -428,6 +447,10 @@ export default {
 	},
 
 	computed: {
+		feeAssignments() { return this.assignments.filter((a) => !isDonationAssignment(a)) },
+		/** Zurückgenommene und beendete Spenden fehlen. */
+		donationAssignments() { return this.assignments.filter((a) => isDonationAssignment(a) && isLiveAssignment(a)) },
+
 		addressLine() {
 			const m = this.member
 			if (!m) { return '' }
@@ -521,6 +544,7 @@ export default {
 	},
 
 	methods: {
+		today: () => clubToday(),
 		donationReceiptPdfUrl(id) {
 			return api.selfDonationReceiptPdfUrl(id)
 		},
@@ -806,6 +830,12 @@ export default {
 	margin-top: 24px;
 	padding-top: 16px;
 	border-top: 1px solid var(--color-border);
+}
+
+.vbh-selfservice-donations {
+	margin: 0 0 8px;
+	padding-inline-start: 20px;
+	list-style: disc;
 }
 
 .vbh-selfservice-assignment {

@@ -18,6 +18,8 @@ use OCA\Vereinsbuchhaltung\Service\ContributionGroupService;
 use OCA\Vereinsbuchhaltung\Service\CostCenter\CostCenterDefaults;
 use OCA\Vereinsbuchhaltung\Service\CostCenter\DimensionDefaults;
 use OCA\Vereinsbuchhaltung\Service\CostCenter\DimensionService;
+use OCA\Vereinsbuchhaltung\Service\PreNotificationTemplate;
+use OCA\Vereinsbuchhaltung\Tests\Unit\Support\AppConfigStub;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IDBConnection;
 use OCP\IL10N;
@@ -579,5 +581,51 @@ class ContributionGroupServiceTest extends TestCase {
 		));
 
 		$this->service()->applyMinAmountIncrease(1, 7000, 'kassenwart', true);
+	}
+
+	// --- Spendengruppen (#406) und eigene Vorabinfo (#405) ---
+
+	private function serviceWithTemplate(): ContributionGroupService {
+		$l10n = $this->createMock(IL10N::class);
+		$l10n->method('t')->willReturnCallback(static fn (string $text, array $p = []): string => vsprintf($text, $p));
+		$this->mapper->method('insert')->willReturnArgument(0);
+		$this->mapper->method('update')->willReturnArgument(0);
+		return new ContributionGroupService($this->mapper, $this->assignmentMapper, $this->memberMapper, $this->assignmentService, $this->createMock(ITimeFactory::class), $l10n, $this->runner, preNotification: new PreNotificationTemplate(AppConfigStub::create($this), $l10n));
+	}
+
+	public function testSpendengruppeHatKeineUntergrenze(): void {
+		$group = $this->serviceWithTemplate()->create('Spende', 500, 800, [1, 12], 12, true, extras: ['claimType' => 'spende', 'accountId' => 42]);
+
+		$this->assertTrue($group->isDonation());
+		$this->assertSame(ContributionGroup::BASIS_INTERVAL, $group->basis());
+		$this->assertSame([0, 0, 42], [$group->getMinMonthlyAmountCents(), $group->getDefaultMonthlyAmountCents(), $group->getAccountId()]);
+		$this->assertSame('spende', $group->jsonSerialize()['claimType']);
+	}
+
+	public function testBeitragsgruppeTraegtKeinErloeskonto(): void {
+		$this->assertNull($this->serviceWithTemplate()->create('Basis', 500, 800, [12], 12, true, extras: ['accountId' => 42])->getAccountId());
+	}
+
+	public function testUnbekannteArtWirdAbgelehnt(): void {
+		$this->expectException(\InvalidArgumentException::class);
+		$this->serviceWithTemplate()->create('X', 0, 0, [12], 12, true, extras: ['claimType' => 'rechnung']);
+	}
+
+	/** Aus Beiträgen werden keine Spenden: mit Zuweisungen steht die Art fest. */
+	public function testArtStehtMitZuweisungenFest(): void {
+		$this->mapper->method('find')->willReturn($this->group());
+		$this->assignmentMapper->method('findByGroup')->willReturn([new Assignment()]);
+
+		$this->expectException(\InvalidArgumentException::class);
+		$this->serviceWithTemplate()->update(1, 'Basis', 500, 800, [12], 12, true, extras: ['claimType' => 'spende']);
+	}
+
+	public function testEigeneVorabinfoWirdGeprueftUndGespeichert(): void {
+		$service = $this->serviceWithTemplate();
+		$group = $service->create('Jugend', 500, 800, [12], 12, true, extras: ['prenotification' => ['address' => 'du', 'subject' => 'Einzug', 'body' => 'Hallo {positionen}']]);
+		$this->assertSame(['address' => 'du', 'subject' => 'Einzug', 'body' => 'Hallo {positionen}'], $group->jsonSerialize()['prenotification']);
+
+		$this->expectException(\InvalidArgumentException::class);
+		$service->create('Jugend 2', 500, 800, [12], 12, true, extras: ['prenotification' => ['subject' => 'Einzug', 'body' => 'ohne Beträge']]);
 	}
 }

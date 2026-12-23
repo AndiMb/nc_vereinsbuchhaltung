@@ -206,6 +206,8 @@ return [
 		['name' => 'member#requestMandate', 'url' => '/api/members/{id}/mandate-request', 'verb' => 'POST'],
 		// Willkommens-Mail an die Mailadresse der Akte, unabhängig vom Nextcloud-Konto: Vorlage in den
 		// Einstellungen, beim Aufnehmen für den einzelnen Fall überschreibbar.
+		['name' => 'preNotification#settings', 'url' => '/api/prenotification/template', 'verb' => 'GET'],
+		['name' => 'preNotification#save', 'url' => '/api/prenotification/template', 'verb' => 'PUT'],
 		['name' => 'welcomeMail#template', 'url' => '/api/welcome-mail/template', 'verb' => 'GET'],
 		['name' => 'welcomeMail#saveTemplate', 'url' => '/api/welcome-mail/template', 'verb' => 'PUT'],
 		['name' => 'welcomeMail#send', 'url' => '/api/members/{id}/welcome-mail', 'verb' => 'POST'],
@@ -381,6 +383,7 @@ return [
 		['name' => 'claim#overview', 'url' => '/api/claims/overview', 'verb' => 'GET'],
 		['name' => 'claim#create', 'url' => '/api/claims', 'verb' => 'POST'],
 		['name' => 'claim#settle', 'url' => '/api/claims/{id}/settle', 'verb' => 'POST'],
+		['name' => 'claim#markPrenotified', 'url' => '/api/claims/{id}/prenotified', 'verb' => 'POST'],
 		['name' => 'claim#cancel', 'url' => '/api/claims/{id}/cancel', 'verb' => 'POST'],
 		['name' => 'claim#defer', 'url' => '/api/claims/{id}/defer', 'verb' => 'POST'],
 		['name' => 'claim#undefer', 'url' => '/api/claims/{id}/undefer', 'verb' => 'POST'],
@@ -456,6 +459,11 @@ return [
 		['name' => 'donationReceipt#member', 'url' => '/api/donation-receipts/member/{memberId}', 'verb' => 'GET'],
 		['name' => 'donationReceipt#issue', 'url' => '/api/donation-receipts', 'verb' => 'POST'],
 		['name' => 'donationReceipt#issueSingle', 'url' => '/api/donation-receipts/single', 'verb' => 'POST'],
+		['name' => 'donationPlan#index', 'url' => '/api/donation-plans', 'verb' => 'GET'],
+		['name' => 'donationPlan#create', 'url' => '/api/donation-plans', 'verb' => 'POST'],
+		['name' => 'donationPlan#preview', 'url' => '/api/donation-plans/preview', 'verb' => 'POST'],
+		['name' => 'donationPlan#update', 'url' => '/api/donation-plans/{id}', 'verb' => 'PUT'],
+		['name' => 'donationPlan#end', 'url' => '/api/donation-plans/{id}/end', 'verb' => 'POST'],
 		['name' => 'donationReceipt#donations', 'url' => '/api/donations', 'verb' => 'GET'],
 		['name' => 'donationReceipt#assignDonation', 'url' => '/api/donations/{journalId}', 'verb' => 'PUT'],
 		['name' => 'donationReceipt#unassignDonation', 'url' => '/api/donations/{journalId}', 'verb' => 'DELETE'],

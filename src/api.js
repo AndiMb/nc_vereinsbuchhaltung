@@ -318,6 +318,17 @@ export default {
 	mandateDocumentUrl: (id) => generateUrl(base + `/mandates/${id}/document`),
 	mandateFormUrl: (id) => generateUrl(base + `/mandates/${id}/form`),
 
+	// Vorlage der Vorabinfo vor dem Lastschrifteinzug (#405)
+	preNotificationTemplate: () => axios.get(url('/prenotification/template')),
+	savePreNotificationTemplate: (data) => axios.put(url('/prenotification/template'), data),
+
+	// Regelmäßige Spenden (#406)
+	listDonationPlans: () => axios.get(url('/donation-plans')),
+	createDonationPlan: (data) => axios.post(url('/donation-plans'), data),
+	previewDonationPlan: (data) => axios.post(url('/donation-plans/preview'), data),
+	updateDonationPlan: (id, data) => axios.put(url(`/donation-plans/${id}`), data),
+	endDonationPlan: (id, validTo) => axios.post(url(`/donation-plans/${id}/end`), { validTo }),
+
 	// Beitragsgruppen (Issue #68)
 	listContributionGroups: () => axios.get(url('/contribution-groups')),
 	createContributionGroup: (data) => axios.post(url('/contribution-groups'), data),
@@ -341,6 +352,8 @@ export default {
 	listClaims: () => axios.get(url('/claims')),
 	createClaim: (data) => axios.post(url('/claims'), data),
 	settleClaim: (id, settlementType, note) => axios.post(url(`/claims/${id}/settle`), { settlementType, note: note || undefined }),
+	// Vermerk „Der Verein hat selbst über den Einzug informiert“ (#405)
+	markClaimPrenotified: (id) => axios.post(url(`/claims/${id}/prenotified`)),
 	cancelClaim: (id, reason) => axios.post(url(`/claims/${id}/cancel`), { reason }),
 	deferClaim: (id, deferredUntil, reason) => axios.post(url(`/claims/${id}/defer`), { deferredUntil, reason }),
 	undeferClaim: (id) => axios.post(url(`/claims/${id}/undefer`)),
@@ -488,7 +501,8 @@ export default {
 	memberDonationReceipts: (memberId) => axios.get(url(`/donation-receipts/member/${memberId}`)),
 	issueDonationReceipt: (memberId, year) => axios.post(url('/donation-receipts'), { memberId, year }),
 	issueDebtorDonationReceipt: (debtorId, year) => axios.post(url('/donation-receipts'), { debtorId, year }),
-	issueSingleDonationReceipt: (journalId) => axios.post(url('/donation-receipts/single'), { journalId }),
+	// `openItemId` bei einer eingezogenen Spende (#406), sonst 0
+	issueSingleDonationReceipt: (journalId, openItemId = 0) => axios.post(url('/donation-receipts/single'), { journalId, openItemId }),
 	donations: (year) => axios.get(url('/donations'), { params: { year } }),
 	assignDonation: (journalId, { memberId = 0, debtorId = 0, waiver = false }) => axios.put(url(`/donations/${journalId}`), { memberId, debtorId, waiver }),
 	unassignDonation: (journalId) => axios.delete(url(`/donations/${journalId}`)),

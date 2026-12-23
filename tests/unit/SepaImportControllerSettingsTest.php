@@ -99,7 +99,7 @@ class SepaImportControllerSettingsTest extends TestCase {
 		$response = $this->controller($settings)->updateSettings(self::FEE_ACCOUNT, '1', self::REVENUE_ACCOUNT);
 
 		$this->assertSame(Http::STATUS_OK, $response->getStatus());
-		$this->assertSame(['returnFeeAccountId' => self::FEE_ACCOUNT, 'returnFeeRechargeEnabled' => true, 'contributionDefaultAccountId' => self::REVENUE_ACCOUNT], $response->getData());
+		$this->assertSame(['returnFeeAccountId' => self::FEE_ACCOUNT, 'returnFeeRechargeEnabled' => true, 'contributionDefaultAccountId' => self::REVENUE_ACCOUNT, 'donationDefaultAccountId' => null], $response->getData());
 	}
 
 	public function testErtragskontoAlsGebuehrenkontoWirdAbgelehntUndNichtsWirdGeschrieben(): void {

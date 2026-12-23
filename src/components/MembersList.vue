@@ -8,6 +8,9 @@
 			<NcCheckboxRadioSwitch v-model="onlyProblems">
 				{{ t('nur Auffälligkeiten') }}
 			</NcCheckboxRadioSwitch>
+			<NcCheckboxRadioSwitch v-if="donorCount > 0" v-model="withDonors">
+				{{ t('auch externe Spender ({anzahl})', { anzahl: donorCount }) }}
+			</NcCheckboxRadioSwitch>
 			<!-- Für Sammelmails: die Adressen der gerade gezeigten Mitglieder, also auch nur die Treffer der Suche. -->
 			<NcButton
 				variant="secondary"
@@ -75,6 +78,7 @@
 									{{ row.displayName }}
 								</button>
 								<span v-if="row.member.memberNumber" class="vbh-hint">#{{ row.member.memberNumber }}</span>
+								<span v-if="row.member.donorOnly" class="vbh-pill vbh-pill--quiet">{{ t('Spender') }}</span>
 								<span v-if="!row.member.active" class="vbh-pill vbh-pill--muted">{{ t('ausgetreten') }}</span>
 								<span v-if="!row.email" class="vbh-pill vbh-pill--quiet" :title="t('keine E-Mail – keine Vorankündigung möglich')">
 									<NcIconSvgWrapper :path="mdiEmailOffOutline" :size="14" inline />
@@ -137,7 +141,7 @@
 		<AssignmentChangeDialog
 			:show="changeDialogOpen"
 			:assignment="changeAssignment"
-			:groups="groups"
+			:groups="feeGroups"
 			:memberName="changeMemberName"
 			:mode="changeMode"
 			@close="changeDialogOpen = false"
@@ -156,6 +160,7 @@
 			:saving="saving"
 			:member="editingMember"
 			:section="akteSection"
+			:donorPreset="donorPreset"
 			@update:show="memberDialogOpen = $event"
 			@close="memberDialogOpen = false"
 			@save="saveMember"
@@ -240,7 +245,7 @@ export default {
 		isMobile: { type: Boolean, default: false },
 	},
 
-	emits: ['manage-assignments'],
+	emits: ['manage-assignments', 'donor-created'],
 
 	setup() {
 		const mandates = useMandates()
@@ -272,10 +277,14 @@ export default {
 			saving: false,
 			search: '',
 			onlyProblems: false,
+			/** Externe Spender (#406) sind keine Mitglieder; ihre Akte öffnet sonst der Unterreiter „Spenden“. */
+			withDonors: false,
 			memberDialogOpen: false,
 			editingMember: null,
 			/** Abschnitt, zu dem die Akte beim Öffnen scrollt ('mandate' oder leer). */
 			akteSection: '',
+			/** Aufnahme als externer Spender (#406), aus dem Unterreiter „Spenden“. */
+			donorPreset: false,
 			importDialogOpen: false,
 			changeDialogOpen: false,
 			changeAssignment: null,
@@ -302,9 +311,12 @@ export default {
 				nextDueDates: nextDueDates(this.claimOverview.claims),
 			}
 			return this.members
+				.filter((member) => this.withDonors || !member.donorOnly)
 				.map((member) => buildMemberRow(member, sources))
 				.sort((a, b) => deCollator.compare(a.displayName, b.displayName))
 		},
+
+		donorCount() { return this.members.filter((m) => m.donorOnly).length },
 
 		filteredRows() {
 			const suche = this.search.trim().toLowerCase()
@@ -384,7 +396,7 @@ export default {
 
 		formatMoney,
 		/** Von der Kopfzeile in ContributionsTab.vue per $refs aufgerufen. */
-		openMemberDialog() { this.editingMember = null; this.akteSection = ''; this.memberDialogOpen = true },
+		openMemberDialog({ donorOnly = false } = {}) { this.donorPreset = donorOnly; this.editingMember = null; this.akteSection = ''; this.memberDialogOpen = true },
 		openImportDialog() { this.importDialogOpen = true },
 
 		/**
@@ -552,6 +564,11 @@ export default {
 				}
 				this.memberDialogOpen = false
 				await this.reload()
+				if (!this.editingMember && payload.stammdaten.donorOnly) {
+					showSuccess(this.t('Spender aufgenommen.'))
+					this.$emit('donor-created')
+					return
+				}
 				showSuccess(this.editingMember ? this.t('Mitglied gespeichert.') : this.t('Mitglied aufgenommen.'))
 			} catch (e) {
 				await this.reload()

@@ -440,6 +440,8 @@ class ResetServiceTest extends TestCase {
 			'UPDATE vbh_mandate_amendments SET status=open, debit_item_id=NULL',
 			// Beitragsgruppen bleiben, aber ihre Vorgabe-Kostenstelle (Issue #333) zeigt auf Gelöschtes.
 			'UPDATE vbh_contribution_groups SET booking_cc_id=NULL',
+			// Ebenso ihr eigenes Erlöskonto (#406).
+			'UPDATE vbh_contribution_groups SET account_id=NULL',
 		], $updates);
 		$this->assertNotContains('vbh_mandates', $this->deleted());
 		$this->assertNotContains('vbh_mandate_amendments', $this->deleted());

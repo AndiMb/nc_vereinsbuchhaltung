@@ -84,7 +84,7 @@ opens the matching chapter of this handbook. The sections come in this order:
 |---|---|
 | Basics | Club with club name, club currency, corporate design and club details (2.5, 2.6) · Permissions (2.1) · Receipts (2.4) · Automatically import bank statements (3.3) · Fiscal year (8.1) |
 | Lists and reports | Display – amounts in the posting lists neutral or with sign and color, the same for all users; notices about new versions (12.0) · Status in the structured report (7.5) |
-| Modules | Fees & SEPA (13.1) · Mandate legal text (13.2) · Welcome email (13.2) · Donation receipts (13.12) · Invoices (15.1) · Expense reimbursement (4.6) · Cost centres (5.8) |
+| Modules | Fees & SEPA (13.1) · Mandate legal text (13.2) · Welcome email (13.2) · Collection pre-notification (13.5) · Donation receipts (13.12) · Invoices (15.1) · Expense reimbursement (4.6) · Cost centres (5.8) |
 | Data and backup | Data import from "zero Buchhaltung" (3.1) · Backup and migration (12.3) · Reset with *Delete all data* (12.1) |
 
 **Modules that are switched off** only show their switch and a note; their
@@ -2729,13 +2729,14 @@ only:
 | *… → Contribution year and collection cycle* (*Beitragsjahr und Einzugszyklus*) | **Contribution year begins in** (month, default January – independent of the fiscal year; determines the contribution periods and the contribution confirmation, 13.12) and the three **deadlines before the collection** – **warning window** (default 21 days), **pre-notification lead time** (default 14) and **release lead time** (default 5; all 13.5). An example line converts them to a collection date, and a note appears for an unusual order |
 | *… → Storage of the collection file (XML)* (*Ablage der Einzugsdatei*) | an additional copy of the pain.008 file in a Nextcloud folder (13.5), off by default |
 | *… → Mandates* (*Mandate*) | **Mandate reference prefix**, **Expiry warning** (days before expiry, default 180), **Proof folder** and **Point out mandates without proof** (13.2, 13.9) |
-| *… → Returned debits and dunning* (*Rücklastschriften und Mahnwesen*) | **Account for return fees (expense)**, **Default revenue account for contribution claims (income)**, **Pass return fees on to the member** (off by default) and **Dunning interval (days)** (13.7, 13.8, 13.10) |
+| *… → Returned debits and dunning* (*Rücklastschriften und Mahnwesen*) | **Account for return fees (expense)**, **Default revenue account for contribution claims (income)**, **Default revenue account for donations (income)**, **Pass return fees on to the member** (off by default) and **Dunning interval (days)** (13.7, 13.8, 13.10) |
 | *Mandate legal text* (*Mandats-Rechtstext*, a section of its own directly below) | the text on the mandate form and the consent page (13.2) |
 | *Welcome email* (*Willkommens-Mail*, a section of its own directly below) | subject and text of the email to newly admitted members (13.2) |
+| *Collection pre-notification* (*Vorabinfo zum Einzug*, a section of its own directly below) | form of address, subject and text of the collection notice, change deadline, one email for several members with the same account (13.5) |
 
 If the "Contributions" tab is switched off, the section only shows the
 *Contributions module* card; *Direct debit: creditor ID and account*, all
-other cards and the two sections below appear as soon as it is on. The
+other cards and the three sections below appear as soon as it is on. The
 switches of the *Contributions module* card take effect immediately and save
 only themselves; creditor ID and account are saved by the button of their card.
 
@@ -3004,6 +3005,9 @@ only be **deleted** as long as nothing is attached to them: no mandate (not
 even a draft or an ended one – they are kept as proof), no assignment and no
 claim. Otherwise the record names the reason instead of the button. For
 data-protection cases there is anonymization instead of deletion (13.13).
+When a member leaves, all their assignments end, including their recurring
+donations (13.4). If they want to go on donating, create a new donation
+afterwards.
 
 ### 13.3 Adding many members at once
 
@@ -3193,6 +3197,42 @@ with the member preselected). With several assignments the entry leads to the
 *problems only* shows members without an email address and those whose direct-debit
 assignment has no mandate.
 
+#### Recurring donations by direct debit
+
+Under **"Contributions" → Donations** (*Spenden*) you create donations that are
+collected repeatedly like a contribution, with the same mandate. **"+ Donation"**
+(*+ Spende*) asks for the person, the **amount per collection**, the interval
+(monthly, quarterly or yearly), the **first collection** and, if you like, the
+last day. One person can have several donations side by side.
+
+- **Together with the contribution:** the interval of a donation counts from its
+  first collection, not from the schedule. If it falls on the collection date of
+  the contribution, both go into the same run and into one pre-notification. The
+  button **"With the contribution on …"** fills in that day. If you move the
+  contribution's date later, the date of the donation stays as it is.
+- **The amount** applies per collection and is never calculated pro rata. There
+  is no lower limit.
+- **Change or end** a donation in the menu (⋯) of its row. What has already been
+  announced stays as announced. A donation that has not started yet is
+  withdrawn.
+- **The account** comes from the donation group, otherwise the *default revenue
+  account for donations* (13.1) applies. The group "Spende" is created with the
+  first donation; create further ones, for example for a building project with
+  its own account, under *Contribution groups* with the type *Donation*.
+- **Donations are not dunned.** If a direct debit is returned, the claim is shown
+  as an exception. The member gets neither a payment request nor a bank fee
+  passed on.
+
+**External donors** are people or organisations who donate without being a
+member. **"+ External donor"** (*+ Externer Spender*) admits them with address and
+mandate. They do not count as members and have no contribution and no Nextcloud
+account. The member list shows them only with the tick **"include external
+donors"**. If someone becomes a member later, switch off *Not a member, donor
+only* in the record; the other way round works once the contribution has ended.
+
+Create a **one-off donation** as a single claim of the type *Donation* (13.8).
+Section 13.12 explains how donations get into the donation receipt.
+
 ### 13.5 Collection: date, release and submission
 
 In the **"Contributions" → Collection** tab, the **"Timeline & runs"**
@@ -3240,13 +3280,42 @@ lead times:
 
 The app sends the pre-notification only to members **with an email
 address**; you have to give everyone else the pre-notification yourself, the
-task list tracks them. Members paying by bank transfer get claims, but never
+task list tracks them. Once you have done so, record it on the claim with
+**"Informed by the club"** (*Vom Verein informiert*, 13.8); the exception then
+disappears. Members paying by bank transfer get claims, but never
 collection items, pre-notification or exceptions. You set the lead times:
 *early-warning window*, *pre-notification lead time* and *release lead time*
 are found together in the Nextcloud settings under *Fees & SEPA* →
 "Contribution year and collection cycle" (*Beitragsjahr und
 Einzugszyklus*). SEPA requires the pre-notification at least 14 days before the
 collection unless the mandate agrees a shorter period.
+
+**Adapting the text of the pre-notification.** Under *Nextcloud settings →
+Vereinsbuchhaltung → Collection pre-notification*, administrators set the form of
+address, the subject and the text. Without your own text, the app's default text
+applies, in German either formal or informal. Your own text is sent exactly as
+you write it. The app fills in these placeholders:
+
+| Placeholder | Replaced by |
+|---|---|
+| `{name}`, `{vorname}` | the member's name and first name |
+| `{verein}` | name of the club |
+| `{positionen}` | the list of amounts with description and date; **required** |
+| `{summe}` | total of all amounts |
+| `{faelligkeit}` | earliest collection date |
+| `{mandatsreferenz}`, `{glaeubiger_id}` | mandate reference and creditor ID; if the text leaves them out, the app adds them below the list |
+| `{iban}` | the masked IBAN |
+| `{aenderungsfrist}` | the day by which changes should be reported: collection date minus the *change deadline* (default 5 days) |
+
+A **contribution group** can have its own text: *Contribution groups → Edit → Own
+pre-notification for this group*. If one email contains claims from groups with
+different texts of their own, the general text applies.
+
+**One email for several members with the same account** is a switch in the same
+section, off by default. If IBAN, account holder and email address match, for
+example in a family, one joint email is sent. It lists the amounts per member
+with the respective mandate reference. The collection itself stays separate for
+each claim.
 
 Release and submission are two steps for the chosen date:
 
@@ -3359,7 +3428,7 @@ claim becomes open again.
 In the **"Contributions" → Collection** tab, the **"Claims"** segment
 (*Forderungen*) – next to "Timeline & runs" (*Zeitstrahl & Läufe*) – shows
 all claims against members: description, type (either "contribution"
-(*Beitrag*) or "fee" (*Gebühr*)), due date, amount, **state**, **dunning
+(*Beitrag*), "fee" (*Gebühr*) or "donation" (*Spende*)), due date, amount, **state**, **dunning
 status** and possible **exceptions**. The general open items without a
 member (invoices and the like) still appear under *Bookings → Open items*.
 Everyone from auditor up may read it; marking as paid, deferring, waiving
@@ -3430,7 +3499,15 @@ does not stop a collection that is already in a file or at the bank – the
 app warns you then. **"+ Single claim"** creates a manual claim (free
 amount, own collection date, also without a mandate), the same input as in
 the *Contribution groups* tab. You can pick **several members at once**: each
-gets its own claim with the same details.
+gets its own claim with the same details. With the type *Donation* you collect a
+one-off donation, also from external donors (13.4).
+
+**"Informed by the club"** (*Vom Verein informiert*) records on an open
+direct-debit claim that the club has announced the collection itself, for example
+by letter or circular with amount, date, mandate reference and creditor ID. The
+app then no longer sends a pre-notification, and the exception about the missing
+one disappears. From then on, amount and interval are locked as after an email.
+The details show who recorded it and when.
 
 ### 13.9 Tasks and notices in the header
 
@@ -3527,7 +3604,8 @@ der Buchung*):
   revenue account** ("4000 Membership fees · 80 items" (*4000
   Mitgliedsbeiträge · 80 Posten*)). The claims contained are settled as paid
   and linked to the posting. The revenue account comes from the claim,
-  otherwise the **default revenue account** (*Standard-Erlöskonto*) applies
+  otherwise the **default revenue account** (*Standard-Erlöskonto*) applies,
+  for donations the separate *default revenue account for donations*
   (Nextcloud settings → Vereinsbuchhaltung → Fees & SEPA).
 - **Returned direct debit:** two counter-account lines in debit – the
   **revenue back** (*Erlös zurück*) to the claim's revenue account and the
@@ -3618,6 +3696,9 @@ content without a sub-tab bar.
 | **My contribution** (*Mein Beitrag*) | raise the monthly fee or lower it down to the minimum, change the interval (only the allowed ones). The **"Preview"** (*Vorschau*) states "takes effect from … · first collection on … · amount …"; only then can they save. If the additional toggle is set (above), also: **switch the payment method from direct debit to bank transfer** (*Transfer it myself from now on instead of direct debit*) – the mandate stays in place and is simply no longer used; the member transfers open and future fees themselves | change the contribution group, skip a month, declare leaving, change their own minimum or see its reason; switch the payment method back to direct debit – the board does that via *Change fee* (13.4) |
 | **My SEPA direct-debit mandate** (*Mein SEPA-Lastschriftmandat*) | record a mandate and grant it electronically (**"Mandat jetzt erteilen"**), confirm (**"Jetzt bestätigen"**) or discard an electronic draft you created, **change the bank details**, **change the account holder**, **revoke** the mandate | activate or suspend a mandate – that stays with the board |
 
+If the member has recurring donations (13.4), the area shows them with amount,
+interval and duration. Only the club can change them.
+
 The IBAN is always shown to the member masked. **Changing the bank details**
 involves the same distinction as in the record (13.2): if only the IBAN changed
 (same account, same person), the mandate stays; if the account holder changes, a
@@ -3645,7 +3726,8 @@ The **payment method** has none either: if a member switches to bank transfer
 after the pre-notification, the announced collection is dropped, the claim stays
 open, and the next daily run sends the payment request with GiroCode (13.8). If
 the claim is already in a released run, that collection still goes ahead.
-The **IBAN** has no lock window: the pre-notification doesn't name an IBAN, and
+The **IBAN** has no lock window: the pre-notification doesn't name it, or only
+masked (placeholder `{iban}`), and
 the run only freezes it at release – so it can be changed until then.
 
 **Revocation.** The dialog shows the same things as in the record: the
@@ -3759,6 +3841,13 @@ tick **"Waiver of expense reimbursement"** marks a donation made by waiving
 reimbursement. Amount and date always come from the booking; if it changes, the
 new state applies. Once a donation is confirmed, its donor can only be changed
 after voiding the receipt; a recipient recorded as a donor cannot be deleted.
+
+**Donations collected by direct debit** (13.4, 13.8) appear here by themselves as
+soon as the collection is posted in the bank reconciliation, one row per
+donation. The donor is already set, whether member or external donor. What
+counts is the claim's type *Donation*, not the account. If the direct
+debit is returned, the donation no longer counts. A donation that you only mark
+as paid by hand has no booking and is therefore not confirmed.
 
 **Single receipt.** **"Issue single receipt"** immediately issues the receipt
 for one donation following the single template (at the earliest from the day it

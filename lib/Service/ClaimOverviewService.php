@@ -109,6 +109,7 @@ class ClaimOverviewService {
 			$row['state'] = $state;
 			$row['settlementType'] = $state === ClaimStateResolver::STATE_SETTLED ? $claim->getStatus() : null;
 			$row['settledByName'] = $this->userName($claim->getSettledBy(), $userNames);
+			$row['prenotifiedByName'] = $this->userName($claim->getPrenotifiedBy(), $userNames);
 			$row['deferredByName'] = $this->userName($claim->getDeferredBy(), $userNames);
 			// „Gestundet" heißt: die Stundung läuft noch – eine abgelaufene bleibt Historie.
 			$row['deferred'] = $isOpen && $claim->getDeferredUntil() !== null && $claim->getDeferredUntil() >= $today;
@@ -118,6 +119,8 @@ class ClaimOverviewService {
 				'dueDate' => $debit['batch']->getDueDate(),
 			];
 			$row['returned'] = $returned === null ? null : $this->returnedInfo($returned, $withReturnCodes);
+			// Kündigt die App diesen Einzug an? Nur dann ist „Vom Verein informiert“ (#405) ein Thema.
+			$row['directDebit'] = in_array($state, [ClaimStateResolver::STATE_OPEN, ClaimStateResolver::STATE_IN_DEBIT], true) && $this->eligibility->isEligible($claim);
 			$row['dunning'] = DunningStatusResolver::resolve(
 				$claim,
 				$noticesByItem[$id] ?? [],
@@ -253,7 +256,7 @@ class ClaimOverviewService {
 	 * @param list<DunningNotice> $notices
 	 */
 	private function paymentRequestDueOn(OpenItem $claim, bool $inLiveBatch, array $notices, int $leadDays): ?string {
-		if ($notices !== [] || $inLiveBatch || $claim->getDueDate() === null) {
+		if ($notices !== [] || $inLiveBatch || $claim->getDueDate() === null || $claim->isDonation()) {
 			return null;
 		}
 		if (ClaimStateResolver::resolveForItem($claim) !== ClaimStateResolver::STATE_OPEN || $this->eligibility->isEligible($claim)) {

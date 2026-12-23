@@ -36,6 +36,7 @@ export function settingsSections() {
 		{ id: 'beitraege-sepa', group: 'modules', name: t('Beiträge & SEPA'), help: 'section-13-1' },
 		{ id: 'mandats-rechtstext', group: 'modules', name: t('Mandats-Rechtstext'), help: 'section-13-2' },
 		{ id: 'willkommens-mail', group: 'modules', name: t('Willkommens-Mail'), help: 'section-13-2' },
+		{ id: 'vorabinfo', group: 'modules', name: t('Vorabinfo zum Einzug'), help: 'section-13-5' },
 		{ id: 'zuwendungen', group: 'modules', name: t('Zuwendungsbestätigungen'), help: 'section-13-12' },
 		{ id: 'rechnungen', group: 'modules', name: t('Rechnungen'), help: 'section-15-1' },
 		{ id: 'auslagen', group: 'modules', name: t('Auslagenerstattung'), help: 'section-4-6' },

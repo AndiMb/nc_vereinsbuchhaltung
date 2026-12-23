@@ -207,31 +207,19 @@ class DonationReceiptService {
 
 	/**
 	 * Bestätigung über eine einzelne Geldspende – sofort, nicht erst nach
-	 * Ablauf des Jahres.
+	 * Ablauf des Jahres. Eine Spende ist eine Buchung mit zugeordnetem Spender
+	 * oder eine eingezogene Spenden-Forderung (`$openItemId`, #406).
 	 *
 	 * @throws DoesNotExistException wenn es den Spender nicht mehr gibt
 	 * @throws \InvalidArgumentException wenn sich keine Bestätigung ausstellen lässt
 	 */
-	public function issueSingle(int $journalId, string $actor): DonationReceipt {
+	public function issueSingle(int $journalId, string $actor, int $openItemId = 0): DonationReceipt {
 		$today = $this->assertIssuable();
-		$donations = $this->donations;
-		$ledger = $this->ledger;
-		if ($donations === null || $ledger === null) {
-			throw new \InvalidArgumentException($this->l10n->t('Dieser Buchung ist kein Spender zugeordnet.'));
-		}
-		return $this->transaction->run(function () use ($donations, $ledger, $journalId, $actor, $today): DonationReceipt {
-			$donation = $donations->findByJournal($journalId);
-			if ($donation === null) {
-				throw new \InvalidArgumentException($this->l10n->t('Dieser Buchung ist kein Spender zugeordnet.'));
-			}
-			$entry = $ledger->entryFor($donation);
-			if ($entry === null) {
-				throw new \InvalidArgumentException($this->l10n->t('Die Buchung enthält keine Spende auf einem Spendenkonto.'));
-			}
+		return $this->transaction->run(function () use ($journalId, $openItemId, $actor, $today): DonationReceipt {
+			[$kind, $id, $entry] = $openItemId > 0 ? $this->claimedDonation($openItemId) : $this->assignedDonation($journalId);
 			if ($entry['date'] > $today) {
 				throw new \InvalidArgumentException($this->l10n->t('Eine Spende lässt sich erst ab dem Tag der Gutschrift bestätigen.'));
 			}
-			[$kind, $id] = $donation->donor();
 			$donor = $this->donor($kind, $id);
 			$key = DonationReceipt::itemKey($entry);
 			foreach ($this->receiptsOf($kind, $id) as $existing) {
@@ -247,6 +235,38 @@ class DonationReceiptService {
 			$year = (int)substr($entry['date'], 0, 4);
 			return $this->create($kind, $id, $donor, DonationReceipt::TYPE_SINGLE, $year, $entry['date'], $entry['date'], [$entry], $today, $actor);
 		});
+	}
+
+	/**
+	 * @return array{0: string, 1: int, 2: array<string, mixed>} [Art des Spenders, ID, Eintrag]
+	 * @throws \InvalidArgumentException
+	 */
+	private function assignedDonation(int $journalId): array {
+		$donation = $this->donations?->findByJournal($journalId);
+		if ($donation === null || $this->ledger === null) {
+			throw new \InvalidArgumentException($this->l10n->t('Dieser Buchung ist kein Spender zugeordnet.'));
+		}
+		$entry = $this->ledger->entryFor($donation);
+		if ($entry === null) {
+			throw new \InvalidArgumentException($this->l10n->t('Die Buchung enthält keine Spende auf einem Spendenkonto.'));
+		}
+		[$kind, $id] = $donation->donor();
+		return [$kind, $id, $entry];
+	}
+
+	/**
+	 * @return array{0: string, 1: int, 2: array<string, mixed>} [Art des Spenders, ID, Eintrag]
+	 * @throws DoesNotExistException
+	 * @throws \InvalidArgumentException
+	 */
+	private function claimedDonation(int $openItemId): array {
+		$memberId = (int)$this->openItems->find($openItemId)->getMemberId();
+		foreach ($this->ledger?->claimsOf($memberId) ?? [] as $entry) {
+			if ($entry['openItemId'] === $openItemId) {
+				return [Donation::DONOR_MEMBER, $memberId, $entry];
+			}
+		}
+		throw new \InvalidArgumentException($this->l10n->t('Diese Spende ist noch nicht eingegangen und verbucht.'));
 	}
 
 	/**
@@ -327,7 +347,8 @@ class DonationReceiptService {
 
 	/**
 	 * Alle Zuwendungen eines Zuwendenden mit dem Tag der Zahlung, ältere zuerst:
-	 * gezahlte Beiträge (nur Mitglieder, nur wenn abziehbar) und zugeordnete Spenden.
+	 * gezahlte Beiträge (nur Mitglieder, nur wenn abziehbar), eingezogene Spenden-
+	 * Forderungen (#406) und zugeordnete Spenden.
 	 *
 	 * @return list<array<string, mixed>>
 	 */
@@ -337,6 +358,9 @@ class DonationReceiptService {
 			foreach ($this->payments($id) as $payment) {
 				$out[] = $payment + ['type' => 'beitrag', 'waiver' => false];
 			}
+		}
+		foreach ($kind === Donation::DONOR_MEMBER ? ($this->ledger?->claimsOf($id) ?? []) : [] as $donation) {
+			$out[] = $donation;
 		}
 		foreach ($this->ledger?->forDonor($kind, $id) ?? [] as $donation) {
 			$out[] = $donation;

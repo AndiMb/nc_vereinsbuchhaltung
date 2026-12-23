@@ -59,6 +59,8 @@ use OCP\AppFramework\Db\Entity;
  * @method void setPeriodEnd(?string $periodEnd)
  * @method string|null getPrenotifiedAt()
  * @method void setPrenotifiedAt(?string $prenotifiedAt)
+ * @method string|null getPrenotifiedBy()
+ * @method void setPrenotifiedBy(?string $prenotifiedBy)
  * @method string|null getDeferredUntil()
  * @method void setDeferredUntil(?string $deferredUntil)
  * @method string|null getDeferredReason()
@@ -104,6 +106,8 @@ class OpenItem extends Entity implements \JsonSerializable {
 	protected $periodStart;
 	protected $periodEnd;
 	protected $prenotifiedAt;
+	// Wer vermerkt hat, dass der Verein das Mitglied selbst informiert hat (#405); leer bei einer Mail der App.
+	protected $prenotifiedBy;
 	protected $deferredUntil;
 	protected $deferredReason;
 	protected $deferredBy;
@@ -133,7 +137,9 @@ class OpenItem extends Entity implements \JsonSerializable {
 	/** Claim-Typ (Spec §2.2 „Forderung"): Beitrag vs. sonstige Gebühr. */
 	public const TYPE_CONTRIBUTION = 'beitrag';
 	public const TYPE_FEE = 'gebuehr';
-	public const TYPES = [self::TYPE_CONTRIBUTION, self::TYPE_FEE];
+	/** Regelmäßige oder einzelne Spende (#406): freiwillig, daher ohne Mahnwesen. */
+	public const TYPE_DONATION = 'spende';
+	public const TYPES = [self::TYPE_CONTRIBUTION, self::TYPE_FEE, self::TYPE_DONATION];
 
 	public function __construct() {
 		// Pflichtspalte ohne Datenbank-Vorgabe: auch der Vorgabewert muss im INSERT stehen
@@ -189,6 +195,10 @@ class OpenItem extends Entity implements \JsonSerializable {
 		return $this->invoiceId !== null;
 	}
 
+	public function isDonation(): bool {
+		return $this->type === self::TYPE_DONATION;
+	}
+
 	/** Noch nicht ausgeglichener Betrag in Cent (nie negativ). */
 	public function remainingCents(): int {
 		return max(0, $this->amountCents - $this->settledCents);
@@ -214,6 +224,7 @@ class OpenItem extends Entity implements \JsonSerializable {
 			'periodStart' => $this->periodStart,
 			'periodEnd' => $this->periodEnd,
 			'prenotifiedAt' => $this->prenotifiedAt,
+			'prenotifiedBy' => $this->prenotifiedBy,
 			'deferredUntil' => $this->deferredUntil,
 			'deferredReason' => $this->deferredReason,
 			'deferredBy' => $this->deferredBy,

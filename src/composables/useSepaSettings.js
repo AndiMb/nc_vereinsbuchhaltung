@@ -40,6 +40,7 @@ const state = reactive({
 	returnFeeAccountId: null,
 	returnFeeRechargeEnabled: false,
 	contributionDefaultAccountId: null,
+	donationDefaultAccountId: null,
 })
 
 function applySettings(data) {
@@ -61,6 +62,7 @@ function applySepaImportSettings(data) {
 	state.returnFeeAccountId = data.returnFeeAccountId ?? null
 	state.returnFeeRechargeEnabled = !!data.returnFeeRechargeEnabled
 	state.contributionDefaultAccountId = data.contributionDefaultAccountId ?? null
+	state.donationDefaultAccountId = data.donationDefaultAccountId ?? null
 }
 
 /** Liest alle Einstellungen neu vom Server; `loadFailed` zeigt, ob das misslang. */
@@ -123,11 +125,12 @@ async function saveMandateSettings({ mandateReferencePrefix, mandateDocumentFold
  * dann der Mahnabstand. Eine Auswahl „kein Konto" geht als 0 hinaus - der
  * Server liest „nicht gesendet" als „nicht anfassen".
  */
-async function saveReturnSettings({ returnFeeAccountId, returnFeeRechargeEnabled, contributionDefaultAccountId, dunningIntervalDays }) {
+async function saveReturnSettings({ returnFeeAccountId, returnFeeRechargeEnabled, contributionDefaultAccountId, donationDefaultAccountId, dunningIntervalDays }) {
 	const sepaImport = await api.saveSepaImportSettings({
 		returnFeeAccountId: returnFeeAccountId ?? 0,
 		returnFeeRechargeEnabled: returnFeeRechargeEnabled ? '1' : '0',
 		contributionDefaultAccountId: contributionDefaultAccountId ?? 0,
+		donationDefaultAccountId: donationDefaultAccountId ?? 0,
 	})
 	applySepaImportSettings(sepaImport.data)
 	const settings = await api.saveSettings({ dunning_interval_days: dunningIntervalDays })

@@ -40,6 +40,16 @@ use OCP\AppFramework\Db\Entity;
  * @method void setAmountBasis(string $amountBasis)
  * @method bool|null getProrate()
  * @method void setProrate(bool $prorate)
+ * @method string|null getClaimType()
+ * @method void setClaimType(?string $claimType)
+ * @method int|null getAccountId()
+ * @method void setAccountId(?int $accountId)
+ * @method string|null getPrenotifyAddress()
+ * @method void setPrenotifyAddress(?string $prenotifyAddress)
+ * @method string|null getPrenotifySubject()
+ * @method void setPrenotifySubject(?string $prenotifySubject)
+ * @method string|null getPrenotifyBody()
+ * @method void setPrenotifyBody(?string $prenotifyBody)
  * @method int|null getMinAnnualAmountCents()
  * @method void setMinAnnualAmountCents(?int $minAnnualAmountCents)
  * @method int|null getDefaultAnnualAmountCents()
@@ -76,9 +86,19 @@ class ContributionGroup extends Entity implements \JsonSerializable {
 	protected $prorate;
 	protected $minAnnualAmountCents;
 	protected $defaultAnnualAmountCents;
+	// Forderungstyp der Gruppe (#406): leer oder 'beitrag', sonst 'spende'.
+	protected $claimType;
+	// Erlöskonto der Spendengruppe; leer = Standardkonto für Spenden.
+	protected $accountId;
+	// Abweichende Vorabinfo (#405), leer = allgemeine Vorlage (PreNotificationTemplate).
+	protected $prenotifyAddress;
+	protected $prenotifySubject;
+	protected $prenotifyBody;
 
 	public const BASIS_MONTH = 'month';
 	public const BASIS_YEAR = 'year';
+	/** Betrag je Einzug – nur bei Spendengruppen (#406), nie anteilig. */
+	public const BASIS_INTERVAL = 'interval';
 	public const AMOUNT_BASES = [self::BASIS_MONTH, self::BASIS_YEAR];
 
 	/** Erlaubte Turnuswerte – Teiler von 12 (siehe PeriodRule::LENGTHS). */
@@ -101,6 +121,20 @@ class ContributionGroup extends Entity implements \JsonSerializable {
 		$this->addType('prorate', 'boolean');
 		$this->addType('minAnnualAmountCents', 'integer');
 		$this->addType('defaultAnnualAmountCents', 'integer');
+		$this->addType('accountId', 'integer');
+	}
+
+	/** Spendengruppe (#406): freiwillige Beträge je Einzug, ohne Untergrenze und ohne Anteilsrechnung. */
+	public function isDonation(): bool {
+		return $this->claimType === OpenItem::TYPE_DONATION;
+	}
+
+	/** Betragsangabe der Gruppe, siehe {@see Assignment::amountBasis()}. */
+	public function basis(): string {
+		if ($this->isDonation()) {
+			return self::BASIS_INTERVAL;
+		}
+		return $this->isAnnual() ? self::BASIS_YEAR : self::BASIS_MONTH;
 	}
 
 	/** Gibt die Gruppe ihre Beträge pro Jahr an (Issue #270)? Ohne Angabe: pro Monat. */
@@ -172,7 +206,14 @@ class ContributionGroup extends Entity implements \JsonSerializable {
 			'createdAt' => $this->createdAt,
 			'bookingCostCenterId' => $this->getBookingCostCenterId(),
 			'defaults' => $this->defaultsList,
-			'amountBasis' => $this->isAnnual() ? self::BASIS_YEAR : self::BASIS_MONTH,
+			'claimType' => $this->isDonation() ? OpenItem::TYPE_DONATION : OpenItem::TYPE_CONTRIBUTION,
+			'accountId' => $this->accountId,
+			'prenotification' => [
+				'address' => (string)$this->prenotifyAddress,
+				'subject' => (string)$this->prenotifySubject,
+				'body' => (string)$this->prenotifyBody,
+			],
+			'amountBasis' => $this->basis(),
 			'prorate' => $this->prorates(),
 			'minAnnualAmountCents' => $this->isAnnual() ? (int)$this->minAnnualAmountCents : null,
 			'minAnnualAmount' => $this->isAnnual() ? (int)$this->minAnnualAmountCents / 100 : null,

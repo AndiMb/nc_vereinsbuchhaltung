@@ -689,4 +689,58 @@ class ClaimGenerationServiceTest extends TestCase {
 
 		$this->assertSame(0, $this->service('2026-11-26')->refreshUnlockedClaims($assignment));
 	}
+
+	// --- Regelmäßige Spenden (#406) ---
+
+	private function donation(string $validFrom, int $intervalMonths, int $cents): Assignment {
+		$a = $this->assignment(1, 7, $intervalMonths, 0, validFrom: $validFrom);
+		$a->setIntervalAmountCents($cents);
+		return $a;
+	}
+
+	private function donationGroup(?int $accountId = null): ContributionGroup {
+		$g = $this->group();
+		$g->setName('Spende');
+		$g->setClaimType(OpenItem::TYPE_DONATION);
+		$g->setAccountId($accountId);
+		return $g;
+	}
+
+	/** Ein Beginn im Dezember ist kein angebrochenes Jahr: voller Betrag, nächster Einzug ein Jahr später. */
+	public function testSpendeWirdNieAnteiligBerechnet(): void {
+		$this->assignments->method('findActiveOrStartingBy')->willReturn([$this->donation('2026-12-01', 12, 5000)]);
+		$this->groups->method('find')->willReturn($this->donationGroup(77));
+		$this->setMandateActive(true);
+
+		$this->service('2026-11-10')->generateDue();
+		$this->service('2027-01-10')->generateDue();
+
+		$this->assertCount(1, $this->store, 'im neuen Kalenderjahr entsteht keine zweite Spende');
+		$item = $this->store[0];
+		$this->assertSame(OpenItem::TYPE_DONATION, $item->getType());
+		$this->assertSame(5000, $item->getAmountCents());
+		$this->assertSame(77, $item->getAccountId());
+		$this->assertSame(['2026-12-01', '2027-11-30', '2026-12-01'], [$item->getPeriodStart(), $item->getPeriodEnd(), $item->getDueDate()]);
+	}
+
+	public function testBetragJeEinzugBleibtAufDenCent(): void {
+		$this->assignments->method('findActiveOrStartingBy')->willReturn([$this->donation('2027-01-01', 3, 2500)]);
+		$this->groups->method('find')->willReturn($this->donationGroup());
+		$this->setMandateActive(true);
+
+		$this->service('2026-12-14')->generateDue();
+
+		$this->assertSame(2500, $this->store[0]->getAmountCents());
+		$this->assertNull($this->store[0]->getAccountId(), 'ohne eigenes Konto gilt das Standardkonto für Spenden');
+	}
+
+	/** Zu knapp für die Vorabinfo: eine Jahresspende rückt um einen Monat, nicht um ein Jahr. */
+	public function testKnapperBeginnVerschiebtUmEinenMonat(): void {
+		$this->setMandateActive(true);
+
+		$this->assertSame(
+			['dueDate' => '2027-01-05', 'scheduledDueDate' => '2026-12-05'],
+			$this->service('2026-12-01')->firstClaimDueDate($this->donation('2026-12-05', 12, 5000)),
+		);
+	}
 }

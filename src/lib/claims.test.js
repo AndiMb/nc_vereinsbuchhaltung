@@ -187,7 +187,7 @@ describe('Mahnstand in Klartext', () => {
 
 describe('Aktionen', () => {
 	it('lässt bei einer offenen Forderung alles zu', () => {
-		expect(claimActions(claim())).toEqual({ settle: true, waive: true, defer: true, undefer: false, cancel: true, cancelBlock: null })
+		expect(claimActions(claim())).toEqual({ settle: true, waive: true, defer: true, undefer: false, cancel: true, markPrenotified: false, cancelBlock: null })
 	})
 
 	it('bietet bei einer laufenden Stundung das Aufheben statt einer zweiten Stundung', () => {
@@ -206,6 +206,12 @@ describe('Aktionen', () => {
 
 		const released = claimActions(claim({ state: 'im_einzug', debit: { batchId: 1, status: 'freigegeben', dueDate: '2026-11-01' } }))
 		expect(released.cancelBlock).toBe('released')
+	})
+
+	it('bietet „Vom Verein informiert“ nur vor einem noch nicht angekündigten Einzug an (#405)', () => {
+		expect(claimActions(claim({ directDebit: true, prenotifiedAt: null })).markPrenotified).toBe(true)
+		expect(claimActions(claim({ directDebit: true, prenotifiedAt: '2026-10-01T08:00:00+00:00' })).markPrenotified).toBe(false)
+		expect(claimActions(claim({ directDebit: false, prenotifiedAt: null })).markPrenotified).toBe(false)
 	})
 
 	it('trennt in den Sperrtexten Storno scharf vom Erlass', () => {
@@ -300,6 +306,7 @@ describe('Anzeigeregeln der Liste', () => {
 	it('das Art-Etikett steht nur bei Abweichung vom Normalfall (Beitrag)', () => {
 		expect(claimTypeTag('beitrag')).toBe('')
 		expect(claimTypeTag('gebuehr')).toBe('Gebühr')
+		expect(claimTypeTag('spende')).toBe('Spende')
 		expect(claimTypeTag(undefined)).toBe('')
 	})
 

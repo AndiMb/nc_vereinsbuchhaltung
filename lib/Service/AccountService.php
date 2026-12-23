@@ -8,6 +8,7 @@ use OCA\Vereinsbuchhaltung\Db\Account;
 use OCA\Vereinsbuchhaltung\Db\AccountMapper;
 use OCA\Vereinsbuchhaltung\Db\AccountRequiredDimensionMapper;
 use OCA\Vereinsbuchhaltung\Db\BudgetMapper;
+use OCA\Vereinsbuchhaltung\Db\ContributionGroupMapper;
 use OCA\Vereinsbuchhaltung\Db\JournalLineMapper;
 use OCA\Vereinsbuchhaltung\Db\RuleMapper;
 use OCA\Vereinsbuchhaltung\Db\TransactionRunner;
@@ -60,6 +61,8 @@ class AccountService {
 		// Pflicht je Dimension (#354); ohne beide gilt nur das Kennzeichen am Konto.
 		private ?AccountRequiredDimensionMapper $requiredDimensions = null,
 		private ?DimensionService $dimensions = null,
+		// Erlöskonto der Spendengruppen (#406).
+		private ?ContributionGroupMapper $contributionGroups = null,
 	) {
 	}
 
@@ -485,6 +488,7 @@ class AccountService {
 			$this->ruleMapper->deleteByAccount($userId, $id);
 			$this->budgetMapper->deleteByAccount($userId, $id);
 			$this->requiredDimensions?->deleteByAccount($userId, $id);
+			$this->contributionGroups?->clearAccount($id);
 			$this->mapper->delete($account);
 
 			// Die App-Config läuft über einen eigenen Cache an der Transaktion

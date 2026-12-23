@@ -24,19 +24,19 @@ export const NEXT_ESCALATION = 3
 const UNSETTLED_STATES = ['offen', 'im_einzug', 'zurueckgegeben']
 
 export function claimTypeLabel(type) {
-	return type === 'gebuehr' ? t('Gebühr') : t('Beitrag')
+	return { gebuehr: t('Gebühr'), spende: t('Spende') }[type] ?? t('Beitrag')
 }
 
 /**
  * Das Etikett für die Art einer Forderung – nur, wenn sie vom Normalfall abweicht.
  * Fast jede Forderung ist ein Beitrag; ein „Beitrag"-Etikett an jeder Zeile sagt
- * nichts. Auffallen soll die Ausnahme (Gebühr), deshalb leer für den Normalfall.
+ * nichts. Auffallen soll die Ausnahme (Gebühr, Spende), deshalb leer für den Normalfall.
  *
- * @param {string} type Art der Forderung (`beitrag`, `gebuehr`)
+ * @param {string} type Art der Forderung (`beitrag`, `gebuehr`, `spende`)
  * @return {string} Etikett oder leer
  */
 export function claimTypeTag(type) {
-	return type === 'gebuehr' ? claimTypeLabel(type) : ''
+	return type === 'gebuehr' || type === 'spende' ? claimTypeLabel(type) : ''
 }
 
 /**
@@ -268,6 +268,8 @@ export function claimActions(claim) {
 		defer: open && !claim.deferred,
 		undefer: open && claim.deferred === true,
 		cancel: open && live === null,
+		// „Vom Verein informiert“ (#405): nur vor dem Einzug, solange noch keine Vorabinfo vermerkt ist.
+		markPrenotified: open && !claim.prenotifiedAt && claim.directDebit === true,
 		cancelBlock: open && live !== null ? (live.status === 'eingereicht' ? 'submitted' : 'released') : null,
 	}
 }

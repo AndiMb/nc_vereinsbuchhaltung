@@ -36,6 +36,7 @@ class SepaImportSettingsService {
 	private const SETTING_RETURN_FEE_ACCOUNT = 'sepa_return_fee_account_id';
 	private const SETTING_RETURN_FEE_RECHARGE_ENABLED = 'sepa_return_fee_recharge_enabled';
 	private const SETTING_CONTRIBUTION_DEFAULT_ACCOUNT = 'sepa_contribution_default_account_id';
+	private const SETTING_DONATION_DEFAULT_ACCOUNT = 'sepa_donation_default_account_id';
 
 	public function __construct(
 		private IAppConfig $config,
@@ -75,8 +76,21 @@ class SepaImportSettingsService {
 		$this->config->setValueString(Application::APP_ID, self::SETTING_CONTRIBUTION_DEFAULT_ACCOUNT, (string)$accountId);
 	}
 
+	/** Erlöskonto für Spenden ohne eigenes Konto (#406). */
+	public function donationDefaultAccountId(): ?int {
+		return (int)$this->config->getValueString(Application::APP_ID, self::SETTING_DONATION_DEFAULT_ACCOUNT, '0') ?: null;
+	}
+
+	public function setDonationDefaultAccountId(?int $accountId): void {
+		if ($accountId === null) {
+			$this->config->deleteKey(Application::APP_ID, self::SETTING_DONATION_DEFAULT_ACCOUNT);
+			return;
+		}
+		$this->config->setValueString(Application::APP_ID, self::SETTING_DONATION_DEFAULT_ACCOUNT, (string)$accountId);
+	}
+
 	/**
-	 * Räumt beide Konten-Einstellungen ab, die auf $accountId zeigen – das
+	 * Räumt die Konten-Einstellungen ab, die auf $accountId zeigen – das
 	 * Gegenstück zu {@see \OCA\Vereinsbuchhaltung\Service\SepaDebtorAccountService::forgetIfSetTo()}
 	 * (Issue #101): verschwindet das Konto, soll keine ID stehen bleiben, die
 	 * erst bei der nächsten Rücklastschrift-Verbuchung ins Leere läuft.
@@ -88,11 +102,15 @@ class SepaImportSettingsService {
 		if ($this->contributionDefaultAccountId() === $accountId) {
 			$this->setContributionDefaultAccountId(null);
 		}
+		if ($this->donationDefaultAccountId() === $accountId) {
+			$this->setDonationDefaultAccountId(null);
+		}
 	}
 
-	/** Beim Zurücksetzen des Buchungsbestands: beide Konten-Einstellungen leeren, der Bestand ist weg. */
+	/** Beim Zurücksetzen des Buchungsbestands: alle Konten-Einstellungen leeren, der Bestand ist weg. */
 	public function forgetAccounts(): void {
 		$this->setReturnFeeAccountId(null);
 		$this->setContributionDefaultAccountId(null);
+		$this->setDonationDefaultAccountId(null);
 	}
 }

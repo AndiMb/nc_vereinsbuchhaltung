@@ -100,7 +100,7 @@
 					</NcButton>
 				</div>
 				<p v-else-if="settingsLoaded" class="vbh-hint vbh-hint--info" data-testid="settings-module-off-beitraege">
-					{{ t('Das Beitragsmodul ist ausgeschaltet. Gläubiger-ID und Konto, Beitragsjahr und Fristen, Mandate, Rücklastschriften, Mandats-Rechtstext und Willkommens-Mail erscheinen hier, sobald Sie den Reiter „Beiträge“ einschalten.') }}
+					{{ t('Das Beitragsmodul ist ausgeschaltet. Gläubiger-ID und Konto, Beitragsjahr und Fristen, Mandate, Rücklastschriften, Mandats-Rechtstext, Willkommens-Mail und Vorabinfo erscheinen hier, sobald Sie den Reiter „Beiträge“ einschalten.') }}
 				</p>
 			</NcSettingsSection>
 		</div>
@@ -119,6 +119,12 @@
 		<div id="settings-section_willkommens-mail">
 			<NcSettingsSection v-if="membershipEnabled" :name="sec['willkommens-mail'].name" :docUrl="helpUrl('willkommens-mail')">
 				<SettingsWelcomeMail />
+			</NcSettingsSection>
+		</div>
+
+		<div id="settings-section_vorabinfo">
+			<NcSettingsSection v-if="membershipEnabled" :name="sec.vorabinfo.name" :docUrl="helpUrl('vorabinfo')">
+				<SettingsPreNotification />
 			</NcSettingsSection>
 		</div>
 
@@ -216,6 +222,7 @@ import SettingsInvoices from './components/SettingsInvoices.vue'
 import SettingsMandateLegalText from './components/SettingsMandateLegalText.vue'
 import SettingsPeriods from './components/SettingsPeriods.vue'
 import SettingsPermissions from './components/SettingsPermissions.vue'
+import SettingsPreNotification from './components/SettingsPreNotification.vue'
 import SettingsReimbursements from './components/SettingsReimbursements.vue'
 import SettingsSepaBasics from './components/SettingsSepaBasics.vue'
 import SettingsSepaModule from './components/SettingsSepaModule.vue'
@@ -274,6 +281,7 @@ export default {
 		SettingsStatementWatch,
 		SettingsToc,
 		SettingsUpdateHints,
+		SettingsPreNotification,
 		SettingsWelcomeMail,
 		SettingsXbucImport,
 	},
@@ -345,8 +353,8 @@ export default {
 		toc() {
 			const off = new Set(Object.keys(this.modules).filter((id) => !this.modules[id]))
 			if (!this.membershipEnabled) { off.add('beitraege-sepa') }
-			// Ohne Beitragsmodul sind Rechtstext und Willkommens-Mail ausgeblendet.
-			const hidden = new Set(this.membershipEnabled ? [] : ['mandats-rechtstext', 'willkommens-mail'])
+			// Ohne Beitragsmodul sind Rechtstext und Mailvorlagen ausgeblendet.
+			const hidden = new Set(this.membershipEnabled ? [] : ['mandats-rechtstext', 'willkommens-mail', 'vorabinfo'])
 			return tocGroups(this.sections, this.settingsLoaded ? { off, hidden } : {})
 		},
 	},

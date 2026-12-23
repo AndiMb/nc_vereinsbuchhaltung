@@ -15,8 +15,33 @@
 					<input ref="nameInput" v-model="form.name" :placeholder="t('z.B. Basisbeitrag')">
 				</label>
 			</div>
-			<!-- Betragsangabe (Issue #270): pro Monat (Monatsbeitrag × Turnus) oder pro Jahr (Jahresbeitrag exakt) -->
 			<div class="vbh-form">
+				<label>{{ t('Art') }}
+					<select v-model="form.claimType" :disabled="basisLocked">
+						<option value="beitrag">
+							{{ t('Beitrag') }}
+						</option>
+						<option value="spende">
+							{{ t('Spende') }}
+						</option>
+					</select>
+				</label>
+				<label v-if="donation" class="vbh-grow">{{ t('Erlöskonto (Ertrag)') }}
+					<select v-model="form.accountId">
+						<option :value="null">
+							{{ t('– Standardkonto für Spenden –') }}
+						</option>
+						<option v-for="a in revenueAccounts" :key="a.id" :value="a.id">
+							{{ a.label }}{{ a.unsuitable ? t(' (nicht geeignet)') : '' }}
+						</option>
+					</select>
+				</label>
+			</div>
+			<p v-if="donation" class="vbh-hint">
+				{{ t('Für regelmäßige Spenden per Lastschrift. Der Betrag steht an der einzelnen Spende (Unterreiter „Spenden“); eine Untergrenze und anteilige Beträge gibt es nicht.') }}
+			</p>
+			<!-- Betragsangabe (Issue #270): pro Monat (Monatsbeitrag × Turnus) oder pro Jahr (Jahresbeitrag exakt) -->
+			<div v-if="!donation" class="vbh-form">
 				<label>{{ t('Beträge gelten') }}
 					<select v-model="form.amountBasis" :disabled="basisLocked">
 						<option value="month">
@@ -35,7 +60,7 @@
 				</label>
 			</div>
 			<p v-if="basisLocked" class="vbh-hint">
-				{{ t('Die Betragsangabe lässt sich nicht mehr ändern, weil die Gruppe schon Zuweisungen hat.') }}
+				{{ t('Art und Betragsangabe lassen sich nicht mehr ändern, weil die Gruppe schon Zuweisungen hat.') }}
 			</p>
 			<template v-if="annual">
 				<p class="vbh-hint">
@@ -50,7 +75,7 @@
 						: t('Bei Ein- oder Austritt im laufenden Jahr wird der volle Jahresbeitrag fällig.') }}
 				</p>
 			</template>
-			<p v-if="groupEditId" class="vbh-hint">
+			<p v-if="groupEditId && !donation" class="vbh-hint">
 				{{ t('Eine Erhöhung der Untergrenze läuft über die eigene Funktion „Untergrenze anheben" in der Gruppenliste – hier lässt sie sich nur absenken.') }}
 			</p>
 			<div v-if="!annual" class="vbh-form">
@@ -96,6 +121,21 @@
 			<p v-if="costCentersEnabled" class="vbh-hint">
 				{{ contributionDefaultHint(defaultDimension, dimensions) }}
 			</p>
+			<!-- Abweichende Vorabinfo (#405), sonst gilt die Vorlage aus den Einstellungen -->
+			<NcCheckboxRadioSwitch
+				v-if="template"
+				:modelValue="ownMail"
+				type="switch"
+				@update:modelValue="setOwnMail">
+				{{ t('Eigene Vorabinfo zum Einzug für diese Gruppe') }}
+			</NcCheckboxRadioSwitch>
+			<PreNotificationFields
+				v-if="template && ownMail"
+				v-model:address="form.prenotification.address"
+				v-model:subject="form.prenotification.subject"
+				v-model:body="form.prenotification.body"
+				:placeholders="template.placeholders"
+				inherited />
 			<div class="vbh-modal-actions">
 				<NcButton variant="tertiary" @click="$emit('close')">
 					{{ t('Abbrechen') }}
@@ -115,18 +155,23 @@ import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwit
 import NcModal from '@nextcloud/vue/components/NcModal'
 import AmountInput from './AmountInput.vue'
 import DefaultValueSelects from './DefaultValueSelects.vue'
+import PreNotificationFields from './PreNotificationFields.vue'
+import api from '../api.js'
+import { useAccounts } from '../composables/useAccounts.js'
 import { useBookingCostCenters } from '../composables/useBookingCostCenters.js'
 import { useDimensions } from '../composables/useDimensions.js'
 import { currencySymbol } from '../lib/clubCurrency.js'
 import { contributionDefaultHint } from '../lib/dimensionInput.js'
 import { intervalLabel } from '../lib/frequency.js'
 import { focusOnOpen } from '../lib/modalFocus.js'
+import { hasOwnPreNotification, ownText } from '../lib/preNotification.js'
+import { accountOptions } from '../lib/sepaSettings.js'
 
 const INTERVAL_OPTIONS = [1, 2, 3, 4, 6, 12]
 
 function emptyForm() {
 	// minAmount/defaultAmount stehen in der Betragsangabe der Gruppe: Monats- oder Jahresbeträge (Issue #270).
-	return { name: '', amountBasis: 'month', prorate: true, minAmount: '', defaultAmount: '', allowedIntervals: [1, 12], defaultInterval: 12, isActive: true, defaults: [] }
+	return { name: '', claimType: 'beitrag', accountId: null, prenotification: { address: '', subject: '', body: '' }, amountBasis: 'month', prorate: true, minAmount: '', defaultAmount: '', allowedIntervals: [1, 12], defaultInterval: 12, isActive: true, defaults: [] }
 }
 
 /**
@@ -137,7 +182,7 @@ function emptyForm() {
  */
 export default {
 	name: 'ContributionGroupDialog',
-	components: { NcModal, NcButton, NcCheckboxRadioSwitch, AmountInput, DefaultValueSelects },
+	components: { NcModal, NcButton, NcCheckboxRadioSwitch, AmountInput, DefaultValueSelects, PreNotificationFields },
 	props: {
 		show: { type: Boolean, default: false },
 		groupEditId: { type: [Number, String], default: null },
@@ -151,6 +196,7 @@ export default {
 	setup() {
 		const costCenters = useBookingCostCenters()
 		return {
+			accounts: useAccounts().state,
 			costCentersEnabled: toRef(costCenters.state, 'enabled'),
 			// Vorgaben je Dimension (Issue #354)
 			costCentersState: costCenters.state,
@@ -161,20 +207,33 @@ export default {
 	},
 
 	data() {
-		return { form: emptyForm(), intervalOptions: INTERVAL_OPTIONS }
+		return {
+			form: emptyForm(),
+			intervalOptions: INTERVAL_OPTIONS,
+			/** Allgemeine Vorlage der Vorabinfo: Platzhalter und Vorbelegung; ohne sie fehlt der Abschnitt. */
+			template: null,
+			ownMail: false,
+		}
 	},
 
 	computed: {
 		/** Beträge pro Jahr (Issue #270): nur der jährliche Turnus, dafür der Schalter „anteilig“. */
 		annual() {
-			return this.form.amountBasis === 'year'
+			return !this.donation && this.form.amountBasis === 'year'
 		},
+
+		donation() { return this.form.claimType === 'spende' },
+
+		revenueAccounts() { return accountOptions(this.accounts.accounts, 'income', this.form.accountId) },
 	},
 
 	watch: {
 		show(open) {
 			if (open) {
 				this.form = { ...emptyForm(), ...this.initialForm }
+				this.form.prenotification = { ...this.form.prenotification }
+				this.ownMail = hasOwnPreNotification(this.form.prenotification)
+				this.loadTemplate()
 				focusOnOpen(this, () => this.$refs.nameInput)
 			}
 		},
@@ -197,14 +256,53 @@ export default {
 			this.form.allowedIntervals = allowed ? [...without, months].sort((a, b) => a - b) : without
 		},
 
+		async loadTemplate() {
+			try {
+				const { data } = await api.preNotificationTemplate()
+				this.template = data
+				if (this.ownMail) { this.fillText() }
+			} catch {
+				// Ohne Vorlage bleibt der Abschnitt weg; save() lässt die gespeicherte Vorabinfo dann unverändert.
+				this.template = null
+			}
+		},
+
+		/** Eingeschaltet beginnt der Text mit dem, was bisher gilt. */
+		setOwnMail(own) {
+			this.ownMail = own
+			if (own) { this.fillText() }
+		},
+
+		fillText() {
+			const mail = this.form.prenotification
+			if (mail.subject !== '' || mail.body !== '') { return }
+			mail.subject = this.template.subject || this.template.defaults.subject
+			mail.body = this.template.body || this.template.defaults.body
+		},
+
+		/** Unverändert übernommener Text wird nicht gespeichert: dann gilt weiter die allgemeine Vorlage. */
+		preNotificationPayload() {
+			if (!this.ownMail) { return { address: '', subject: '', body: '' } }
+			const { address, subject, body } = this.form.prenotification
+			if (subject.trim() === this.template.subject && body.trim() === this.template.body) { return { address, subject: '', body: '' } }
+			return { address, ...ownText({ subject, body }, this.template) }
+		},
+
 		save() {
 			// Die Vorgaben gehen nur bei eingeschaltetem Modul mit: fehlt
 			// das Feld, lässt der Server den gespeicherten Wert stehen.
-			const { defaults, minAmount, defaultAmount, ...fields } = this.form
+			const { defaults, minAmount, defaultAmount, amountBasis, ...common } = this.form
+			delete common.prenotification
+			// Eine Spendengruppe hat keine Betragsangabe; der Server setzt sie selbst.
+			const fields = {
+				...common,
+				...(this.donation ? {} : { amountBasis }),
+				...(this.template ? { prenotification: this.preNotificationPayload() } : {}),
+			}
 			// Die Beträge gehen unter dem Namen ihrer Betragsangabe raus; ein Jahresbetrag wird nur jährlich eingezogen.
 			const rest = this.annual
 				? { ...fields, minAnnualAmount: minAmount, defaultAnnualAmount: defaultAmount, allowedIntervals: [12], defaultInterval: 12 }
-				: { ...fields, minMonthlyAmount: minAmount, defaultMonthlyAmount: defaultAmount }
+				: { ...fields, minMonthlyAmount: this.donation ? 0 : minAmount, defaultMonthlyAmount: this.donation ? 0 : defaultAmount }
 			this.$emit('save', this.costCentersEnabled ? { ...rest, defaults } : rest)
 		},
 	},

@@ -334,7 +334,7 @@ class MemberService {
 		$result = [];
 		foreach ($members as $member) {
 			$email = (string)$member->getEmail();
-			if ((string)$member->getNcUserId() !== '' || $email === '' || $member->isRedacted()) {
+			if ((string)$member->getNcUserId() !== '' || $email === '' || $member->isRedacted() || $member->isDonorOnly()) {
 				continue;
 			}
 			$key = mb_strtolower($email);
@@ -369,6 +369,9 @@ class MemberService {
 		$member = $this->mapper->find($id);
 		if ($member->isRedacted()) {
 			throw new \InvalidArgumentException($this->l10n->t('Ein anonymisiertes Mitglied lässt sich nicht verknüpfen.'));
+		}
+		if ($member->isDonorOnly()) {
+			throw new \InvalidArgumentException($this->l10n->t('Externe Spender lassen sich nicht mit einem Nextcloud-Konto verknüpfen.'));
 		}
 		if (!$freshAccount && trim((string)$member->getEmail()) === '') {
 			throw new \InvalidArgumentException($this->l10n->t('Für dieses Mitglied ist keine Mailadresse hinterlegt. Der Bestätigungslink geht an diese Adresse – bitte zuerst eine hinterlegen.'));
@@ -546,6 +549,31 @@ class MemberService {
 			$this->l10n->t('Ungültiges Beitrittsdatum (erwartet JJJJ-MM-TT).'),
 		));
 		$member->setInternalNote($this->nullIfEmpty($data['internalNote'] ?? null));
+		if (($data['donorOnly'] ?? null) !== null) {
+			$this->applyDonorOnly($member, (bool)$data['donorOnly']);
+		}
+	}
+
+	/**
+	 * Mitglied oder externer Spender (#406). Zum Spender wird nur, wer weder ein
+	 * verknüpftes Konto (der Self-Service ist für Mitglieder) noch eine
+	 * laufende Beitragszuweisung hat.
+	 *
+	 * @throws \InvalidArgumentException
+	 */
+	private function applyDonorOnly(Member $member, bool $donorOnly): void {
+		if ($donorOnly && !$member->isDonorOnly() && $member->getId() !== null) {
+			if ((string)$member->getNcUserId() !== '') {
+				throw new \InvalidArgumentException($this->l10n->t('Bitte zuerst die Verknüpfung mit dem Nextcloud-Konto lösen: Externe Spender haben keinen Self-Service.'));
+			}
+			$today = $this->clock->today();
+			foreach ($this->assignmentMapper->findByMember((int)$member->getId()) as $assignment) {
+				if (!$assignment->isDonation() && ($assignment->getValidTo() === null || $assignment->getValidTo() >= $today)) {
+					throw new \InvalidArgumentException($this->l10n->t('Bitte zuerst die laufende Beitragszuweisung beenden: Externe Spender zahlen keinen Beitrag.'));
+				}
+			}
+		}
+		$member->setDonorOnly($donorOnly ? 1 : 0);
 	}
 
 	private function nullIfEmpty(mixed $value): ?string {

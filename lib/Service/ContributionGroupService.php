@@ -10,8 +10,10 @@ use OCA\Vereinsbuchhaltung\Db\ContributionGroup;
 use OCA\Vereinsbuchhaltung\Db\ContributionGroupMapper;
 use OCA\Vereinsbuchhaltung\Db\DimensionDefaultMapper;
 use OCA\Vereinsbuchhaltung\Db\MemberMapper;
+use OCA\Vereinsbuchhaltung\Db\OpenItem;
 use OCA\Vereinsbuchhaltung\Db\TransactionRunner;
 use OCA\Vereinsbuchhaltung\Service\CostCenter\DimensionDefaults;
+use OCA\Vereinsbuchhaltung\Service\Sepa\SepaSettingsAccountValidator;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IL10N;
@@ -43,6 +45,9 @@ class ContributionGroupService {
 		// Vorgaben je Dimension der Gruppe (Issue #333, #354).
 		private ?DimensionDefaults $dimensionDefaults = null,
 		private ?DimensionDefaultMapper $links = null,
+		// Abweichende Vorabinfo (#405) und Erlöskonto von Spendengruppen (#406).
+		private ?PreNotificationTemplate $preNotification = null,
+		private ?SepaSettingsAccountValidator $accountValidator = null,
 	) {
 		$this->clock = $clock ?? new ClubClock($this->time);
 	}
@@ -61,10 +66,12 @@ class ContributionGroupService {
 	 * (Issue #270): Monatsbeträge bei `month`, Jahresbeträge bei `year`.
 	 *
 	 * @param int[] $allowedIntervals
+	 * @param array<string, mixed> $extras siehe {@see applyExtras()}
 	 * @throws \InvalidArgumentException bei ungültigen Werten
 	 */
-	public function create(string $name, int $minAmountCents, int $defaultAmountCents, array $allowedIntervals, int $defaultInterval, bool $isActive, int|false|null $bookingCostCenterId = false, string $amountBasis = ContributionGroup::BASIS_MONTH, bool $prorate = true, ?array $defaults = null): ContributionGroup {
+	public function create(string $name, int $minAmountCents, int $defaultAmountCents, array $allowedIntervals, int $defaultInterval, bool $isActive, int|false|null $bookingCostCenterId = false, string $amountBasis = ContributionGroup::BASIS_MONTH, bool $prorate = true, ?array $defaults = null, array $extras = []): ContributionGroup {
 		$group = new ContributionGroup();
+		$this->applyExtras($group, $extras);
 		$this->applyFields($group, $name, $minAmountCents, $defaultAmountCents, $allowedIntervals, $defaultInterval, $isActive, $amountBasis, $prorate);
 		$this->applyCostCenter($group, $bookingCostCenterId, $defaults);
 		$group->setCreatedAt($this->now());
@@ -81,20 +88,23 @@ class ContributionGroupService {
 	 * Eine Absenkung ist hier weiterhin erlaubt.
 	 *
 	 * @param int[] $allowedIntervals
+	 * @param array<string, mixed> $extras siehe {@see applyExtras()}
 	 * @throws \InvalidArgumentException bei ungültigen Werten oder einer
 	 *                                   versuchten Erhöhung der Untergrenze
 	 * @throws DoesNotExistException wenn es die Gruppe nicht gibt
 	 */
-	public function update(int $id, string $name, int $minAmountCents, int $defaultAmountCents, array $allowedIntervals, int $defaultInterval, bool $isActive, int|false|null $bookingCostCenterId = false, string $amountBasis = ContributionGroup::BASIS_MONTH, bool $prorate = true, ?array $defaults = null): ContributionGroup {
+	public function update(int $id, string $name, int $minAmountCents, int $defaultAmountCents, array $allowedIntervals, int $defaultInterval, bool $isActive, int|false|null $bookingCostCenterId = false, string $amountBasis = ContributionGroup::BASIS_MONTH, bool $prorate = true, ?array $defaults = null, array $extras = []): ContributionGroup {
 		$group = $this->mapper->find($id);
-		$basisChanges = ($amountBasis === ContributionGroup::BASIS_YEAR) !== $group->isAnnual();
+		$basisBefore = $group->basis();
+		$this->applyExtras($group, $extras);
+		$basisChanges = ($group->isDonation() ? ContributionGroup::BASIS_INTERVAL : $amountBasis) !== $basisBefore;
 		if ($basisChanges) {
 			// Bestehende Beträge müssten umgerechnet werden – das brächte genau die Rundungsfehler zurück,
 			// die der Jahresbetrag vermeidet (Issue #270). Ohne Zuweisungen gibt es nichts umzurechnen.
 			if ($this->assignmentMapper->findByGroup($id) !== []) {
-				throw new \InvalidArgumentException($this->l10n->t('Die Betragsangabe (pro Monat oder pro Jahr) lässt sich nicht mehr ändern, sobald die Beitragsgruppe Zuweisungen hat.'));
+				throw new \InvalidArgumentException($this->l10n->t('Art und Betragsangabe (pro Monat oder pro Jahr) lassen sich nicht mehr ändern, sobald die Beitragsgruppe Zuweisungen hat.'));
 			}
-		} elseif ($minAmountCents > $group->minAmountCents()) {
+		} elseif (!$group->isDonation() && $minAmountCents > $group->minAmountCents()) {
 			throw new \InvalidArgumentException($this->l10n->t('Eine Erhöhung der Untergrenze läuft über die eigene Vorschau-Funktion, nicht über das normale Speichern.'));
 		}
 		$this->applyFields($group, $name, $minAmountCents, $defaultAmountCents, $allowedIntervals, $defaultInterval, $isActive, $amountBasis, $prorate);
@@ -107,6 +117,48 @@ class ContributionGroupService {
 			}
 			return $saved;
 		});
+	}
+
+	/** Legt eine Spendengruppe mit allen Turnussen an, für die erste regelmäßige Spende (#406). */
+	public function createDonationGroup(string $name): ContributionGroup {
+		return $this->create($name, 0, 0, ContributionGroup::VALID_INTERVALS, 12, true, extras: ['claimType' => OpenItem::TYPE_DONATION]);
+	}
+
+	/**
+	 * Angaben, die nicht jede Gruppe braucht. Ein fehlender Schlüssel lässt den
+	 * gespeicherten Wert stehen.
+	 *
+	 * - `claimType`: `beitrag` oder `spende` (#406)
+	 * - `accountId`: Erlöskonto einer Spendengruppe, null/0 = Standardkonto für Spenden
+	 * - `prenotification`: `{address, subject, body}`, abweichende Vorabinfo (#405)
+	 *
+	 * @param array<string, mixed> $extras
+	 * @throws \InvalidArgumentException
+	 */
+	private function applyExtras(ContributionGroup $group, array $extras): void {
+		if (array_key_exists('claimType', $extras)) {
+			if (!in_array($extras['claimType'], [OpenItem::TYPE_CONTRIBUTION, OpenItem::TYPE_DONATION], true)) {
+				throw new \InvalidArgumentException($this->l10n->t('Unbekannter Forderungstyp.'));
+			}
+			$group->setClaimType($extras['claimType']);
+		}
+		if (array_key_exists('accountId', $extras)) {
+			$accountId = $group->isDonation() ? ((int)$extras['accountId'] ?: null) : null;
+			if ($accountId !== null && $accountId !== $group->getAccountId()) {
+				$error = $this->accountValidator?->donationRevenueAccountError($accountId);
+				if ($error !== null) {
+					throw new \InvalidArgumentException($error);
+				}
+			}
+			$group->setAccountId($accountId);
+		}
+		if (is_array($extras['prenotification'] ?? null) && $this->preNotification !== null) {
+			$template = $extras['prenotification'];
+			[$address, $subject, $body] = $this->preNotification->validated((string)($template['address'] ?? ''), (string)($template['subject'] ?? ''), (string)($template['body'] ?? ''));
+			$group->setPrenotifyAddress($address !== '' ? $address : null);
+			$group->setPrenotifySubject($subject !== '' ? $subject : null);
+			$group->setPrenotifyBody($body !== '' ? $body : null);
+		}
 	}
 
 	/** @throws \InvalidArgumentException wenn noch Zuweisungen an dieser Gruppe hängen */
@@ -140,6 +192,9 @@ class ContributionGroupService {
 	 */
 	public function previewMinAmountIncrease(int $id, int $newMinAmountCents, bool $annual = false): array {
 		$group = $this->mapper->find($id);
+		if ($group->isDonation()) {
+			throw new \InvalidArgumentException($this->l10n->t('Spenden haben keine Untergrenze.'));
+		}
 		if ($annual !== $group->isAnnual()) {
 			// Ein Monatswert, als Jahreswert gelesen (oder umgekehrt), läge um den Faktor 12 daneben.
 			throw new \InvalidArgumentException($this->l10n->t('Die Betragsangabe passt nicht zur Beitragsgruppe. Bitte die Seite neu laden.'));
@@ -237,7 +292,10 @@ class ContributionGroupService {
 		if ($name === '') {
 			throw new \InvalidArgumentException($this->l10n->t('Name ist Pflicht.'));
 		}
-		if (!in_array($amountBasis, ContributionGroup::AMOUNT_BASES, true)) {
+		if ($group->isDonation()) {
+			// Eine Spende hat ihren Betrag an der Zuweisung; Untergrenze, Standardbeitrag und Anteilsrechnung gibt es nicht.
+			[$amountBasis, $prorate, $minAmountCents, $defaultAmountCents] = [ContributionGroup::BASIS_INTERVAL, false, 0, 0];
+		} elseif (!in_array($amountBasis, ContributionGroup::AMOUNT_BASES, true)) {
 			throw new \InvalidArgumentException($this->l10n->t('Unbekannte Betragsangabe.'));
 		}
 		$annual = $amountBasis === ContributionGroup::BASIS_YEAR;

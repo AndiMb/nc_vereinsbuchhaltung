@@ -19,6 +19,7 @@
 			{{ t('Mandat verwalten') }}
 		</NcActionButton>
 		<NcActionButton
+			v-if="!row.member.donorOnly"
 			closeAfterClick
 			:description="row.fee ? t('Betrag und Turnus') : t('Beitragsgruppe, Betrag und Turnus')"
 			@click="$emit('manage-assignments', 'fee')">

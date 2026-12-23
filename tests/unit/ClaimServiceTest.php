@@ -262,4 +262,45 @@ class ClaimServiceTest extends TestCase {
 		$this->assertSame('Anna Musterfrau', $rows[0]['memberDisplayName']);
 		$this->assertArrayNotHasKey('email', $rows[0]);
 	}
+
+	// --- „Vom Verein informiert“ (#405) ---
+
+	public function testVermerktDieVorabinfoDesVereinsMitProtokoll(): void {
+		$this->mapper->method('find')->willReturn($this->openClaim());
+		$this->mapper->expects($this->once())->method('markPrenotifiedByClub')->with($this->anything(), $this->anything(), 'kasse')->willReturn(true);
+		$this->audit->expects($this->once())->method('log')->with('Vorabinfo durch den Verein vermerkt');
+
+		$this->service()->markPrenotified(5, 'kasse');
+	}
+
+	public function testZweiterVermerkWirdAbgelehnt(): void {
+		$this->mapper->method('find')->willReturn($this->openClaim());
+		$this->mapper->method('markPrenotifiedByClub')->willReturn(false);
+		$this->audit->expects($this->never())->method('log');
+
+		$this->expectException(\InvalidArgumentException::class);
+		$this->service()->markPrenotified(5, 'kasse');
+	}
+
+	public function testErledigteForderungLaesstSichNichtAnkuendigen(): void {
+		$item = $this->openClaim();
+		$item->setStatus('paid');
+		$this->mapper->method('find')->willReturn($item);
+		$this->mapper->expects($this->never())->method('markPrenotifiedByClub');
+
+		$this->expectException(\InvalidArgumentException::class);
+		$this->service()->markPrenotified(5, 'kasse');
+	}
+
+	/** Externe Spender (#406) zahlen keinen Beitrag, eine einmalige Spende geht. */
+	public function testExternerSpenderBekommtNurEineSpende(): void {
+		$donor = $this->member();
+		$donor->setDonorOnly(1);
+		$this->memberMapper->method('find')->willReturn($donor);
+		$this->mapper->method('insert')->willReturnArgument(0);
+
+		$this->assertSame(OpenItem::TYPE_DONATION, $this->service()->createManual(1, OpenItem::TYPE_DONATION, 2500, 'Spende', '2026-07-01', null)->getType());
+		$this->expectException(\InvalidArgumentException::class);
+		$this->service()->createManual(1, OpenItem::TYPE_CONTRIBUTION, 2500, 'Beitrag', '2026-07-01', null);
+	}
 }

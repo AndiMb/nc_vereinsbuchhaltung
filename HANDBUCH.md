@@ -87,7 +87,7 @@ Abschnitte stehen in dieser Reihenfolge:
 |---|---|
 | Grundlagen | Verein mit Vereinsname, Vereinswährung, Corporate Design und Angaben des Vereins (2.5, 2.6) · Berechtigungen (2.1) · Belege (2.4) · Kontoauszüge automatisch einlesen (3.3) · Geschäftsjahr (8.1) |
 | Listen und Berichte | Darstellung – Beträge in den Buchungslisten neutral oder mit Vorzeichen und Farbe, für alle Nutzer gleich; Hinweise auf neue Versionen (12.0) · Ampel im Gliederungsbericht (7.5) |
-| Module | Beiträge & SEPA (13.1) · Mandats-Rechtstext (13.2) · Willkommens-Mail (13.2) · Zuwendungsbestätigungen (13.12) · Rechnungen (15.1) · Auslagenerstattung (4.6) · Kostenstellen (5.8) |
+| Module | Beiträge & SEPA (13.1) · Mandats-Rechtstext (13.2) · Willkommens-Mail (13.2) · Vorabinfo zum Einzug (13.5) · Zuwendungsbestätigungen (13.12) · Rechnungen (15.1) · Auslagenerstattung (4.6) · Kostenstellen (5.8) |
 | Daten und Sicherung | Datenübernahme aus „zero Buchhaltung" (3.1) · Sicherung und Umzug (12.3) · Zurücksetzen mit *Alle Daten löschen* (12.1) |
 
 **Ausgeschaltete Module** zeigen nur ihren Schalter und einen Hinweis; ihre
@@ -2808,13 +2808,14 @@ zugänglich:
 | *… → Beitragsjahr und Einzugszyklus* | **Beitragsjahr beginnt im** (Monat, Standard Januar – unabhängig vom Geschäftsjahr; bestimmt die Beitragsperioden und die Beitragsbestätigung, 13.12) und die drei **Fristen vor dem Einzug** – **Vorwarnfenster** (Standard 21 Tage), **Vorabinfo-Vorlauf** (Standard 14) und **Freigabe-Vorlauf** (Standard 5; alle 13.5). Eine Beispielzeile rechnet sie auf einen Einzugstermin um, ein Hinweis erscheint bei unüblicher Reihenfolge |
 | *… → Ablage der Einzugsdatei (XML)* | zusätzliche Kopie der pain.008-Datei in einem Nextcloud-Ordner (13.5), standardmäßig aus |
 | *… → Mandate* | **Mandatsreferenz-Präfix**, **Ablauf-Vorwarnung** (Tage vor Verfall, Standard 180), **Nachweis-Ordner** und **Auf Mandate ohne Nachweis hinweisen** (13.2, 13.9) |
-| *… → Rücklastschriften und Mahnwesen* | **Konto für Rücklastschriftgebühren (Aufwand)**, **Standard-Erlöskonto für Beitragsforderungen (Ertrag)**, **Rücklastschriftgebühren an das Mitglied weiterbelasten** (standardmäßig aus) und **Mahnabstand (Tage)** (13.7, 13.8, 13.10) |
+| *… → Rücklastschriften und Mahnwesen* | **Konto für Rücklastschriftgebühren (Aufwand)**, **Standard-Erlöskonto für Beitragsforderungen (Ertrag)**, **Standard-Erlöskonto für Spenden (Ertrag)**, **Rücklastschriftgebühren an das Mitglied weiterbelasten** (standardmäßig aus) und **Mahnabstand (Tage)** (13.7, 13.8, 13.10) |
 | *Mandats-Rechtstext* (eigener Abschnitt direkt darunter) | der Text auf Mandatsformular und Zustimmungsseite (13.2) |
 | *Willkommens-Mail* (eigener Abschnitt direkt darunter) | Betreff und Text der Mail an neu aufgenommene Mitglieder (13.2) |
+| *Vorabinfo zum Einzug* (eigener Abschnitt direkt darunter) | Anrede, Betreff und Text der Einzugsankündigung, Änderungsfrist, eine Mail für mehrere Mitglieder mit demselben Konto (13.5) |
 
 Ist der Reiter „Beiträge" ausgeschaltet, zeigt der Abschnitt nur die Karte
 *Beitragsmodul*; *Lastschrift: Gläubiger-ID und Konto*, alle übrigen Karten
-und die beiden Abschnitte darunter erscheinen, sobald er an ist. Die Schalter
+und die drei Abschnitte darunter erscheinen, sobald er an ist. Die Schalter
 der Karte *Beitragsmodul* wirken sofort und speichern nur sich selbst,
 Gläubiger-ID und Konto speichert der Knopf ihrer Karte.
 
@@ -3079,7 +3080,9 @@ solange er noch nicht wirksam sein muss. **Löschen** lässt sich ein Mitglied n
 solange nichts an ihm hängt: kein Mandat (auch kein Entwurf und kein beendetes –
 sie bleiben als Nachweis erhalten), keine Zuweisung und keine Forderung. Sonst
 nennt die Akte statt des Knopfes den Grund. Für Datenschutzfälle gibt es die
-Anonymisierung statt des Löschens (13.13).
+Anonymisierung statt des Löschens (13.13). Mit dem Austritt enden alle
+Zuweisungen des Mitglieds, auch seine regelmäßigen Spenden (13.4). Will es
+weiter spenden, legen Sie danach eine neue Spende an.
 
 ### 13.3 Viele Mitglieder auf einmal aufnehmen
 
@@ -3270,6 +3273,42 @@ Ein Klick auf den Namen öffnet ebenfalls die Akte. *nur
 Auffälligkeiten* zeigt Mitglieder ohne E-Mail-Adresse und solche, deren
 Lastschrift-Zuweisung kein Mandat hat.
 
+#### Regelmäßige Spenden per Lastschrift
+
+Unter **„Beiträge" → Spenden** legen Sie Spenden an, die wie ein Beitrag
+wiederkehrend eingezogen werden, mit demselben Mandat. **„+ Spende"** fragt nach
+der Person, dem **Betrag je Einzug**, dem Turnus (monatlich, vierteljährlich
+oder jährlich), dem **ersten Einzug** und auf Wunsch dem letzten Tag. Eine Person
+kann mehrere Spenden nebeneinander haben.
+
+- **Zusammen mit dem Beitrag:** Der Turnus einer Spende zählt ab ihrem ersten
+  Einzug, nicht nach dem Terminplan. Fällt er auf den Einzugstermin des
+  Beitrags, kommen beide in denselben Lauf und in eine Vorabinfo. Der Knopf
+  **„Mit dem Beitrag am …"** trägt diesen Tag ein. Verschieben Sie später den
+  Termin des Beitrags, bleibt der Termin der Spende stehen.
+- **Der Betrag** gilt je Einzug und wird nie anteilig berechnet. Eine
+  Untergrenze gibt es nicht.
+- **Ändern und beenden** können Sie eine Spende im Menü (⋯) der Zeile. Was schon
+  angekündigt ist, bleibt wie angekündigt. Eine Spende, die noch nicht begonnen
+  hat, wird zurückgenommen.
+- **Das Konto** kommt von der Spendengruppe, sonst gilt das *Standard-Erlöskonto
+  für Spenden* (13.1). Die Gruppe „Spende" entsteht mit der ersten Spende von
+  selbst; weitere, etwa für einen Bauzweck mit eigenem Konto, legen Sie unter
+  *Beitragsgruppen* mit der Art *Spende* an.
+- **Spenden werden nicht angemahnt.** Kommt eine Lastschrift zurück, steht die
+  Forderung als Störfall da. Das Mitglied bekommt weder eine Zahlungsaufforderung
+  noch eine weiterbelastete Bankgebühr.
+
+**Externe Spender** sind Menschen oder Organisationen, die spenden, ohne Mitglied
+zu sein. **„+ Externer Spender"** nimmt sie mit Anschrift und Mandat auf. Sie
+zählen nicht als Mitglied, bekommen keinen Beitrag und kein Nextcloud-Konto. In
+der Mitgliederliste erscheinen sie erst mit dem Häkchen **„auch externe
+Spender"**. Wird jemand später Mitglied, schalten Sie in der Akte *Kein Mitglied,
+nur Spender* aus; umgekehrt geht es nach dem Ende des Beitrags.
+
+Eine **einmalige Spende** legen Sie als Einzelforderung mit dem Typ *Spende* an
+(13.8). Wie Spenden in die Zuwendungsbestätigung kommen, steht in 13.12.
+
 ### 13.5 Einzug: Termin, Freigabe und Einreichung
 
 Im Reiter **„Beiträge" → Einzug** zeigt das Segment **„Zeitstrahl & Läufe"** das
@@ -3319,12 +3358,41 @@ Abstände:
 
 Die Vorabinfo verschickt die App nur an Mitglieder **mit E-Mail-Adresse**; allen
 anderen müssen Sie die Vorankündigung selbst geben, die Aufgabenliste führt sie.
+Haben Sie das getan, vermerken Sie es an der Forderung mit **„Vom Verein
+informiert"** (13.8); der Störfall verschwindet dann.
 Überweiser bekommen Forderungen, aber nie Einzugsposten, Vorabinfo oder Störfall.
 Die Abstände stellen Sie ein: *Vorwarnfenster*, *Vorabinfo-Vorlauf* und
 *Freigabe-Vorlauf* stehen zusammen in den Nextcloud-Einstellungen (*Beiträge &
 SEPA* → *Beitragsjahr und Einzugszyklus*). SEPA verlangt die Vorabinfo
 mindestens 14 Tage vor dem Einzug, sofern im Mandat nichts Kürzeres vereinbart
 ist.
+
+**Den Text der Vorabinfo anpassen.** Unter *Nextcloud-Einstellungen →
+Vereinsbuchhaltung → Vorabinfo zum Einzug* legen Verwalter Anrede, Betreff und
+Text fest. Ohne eigenen Text gilt der Standardtext der App, förmlich oder
+geduzt. Ein eigener Text geht so hinaus, wie Sie ihn schreiben. Diese Platzhalter
+setzt die App ein:
+
+| Platzhalter | Wird ersetzt durch |
+|---|---|
+| `{name}`, `{vorname}` | Name und Vorname des Mitglieds |
+| `{verein}` | Vereinsname |
+| `{positionen}` | die Liste der Beträge mit Bezeichnung und Termin; **Pflicht** |
+| `{summe}` | Summe aller Beträge |
+| `{faelligkeit}` | frühester Einzugstag |
+| `{mandatsreferenz}`, `{glaeubiger_id}` | Mandatsreferenz und Gläubiger-ID; fehlen sie im Text, ergänzt die App sie unter der Liste |
+| `{iban}` | die maskierte IBAN |
+| `{aenderungsfrist}` | der Tag, bis zu dem Änderungen gemeldet werden sollen: Einzugstag minus *Änderungsfrist* (Standard 5 Tage) |
+
+Eine **Beitragsgruppe** kann einen eigenen Text haben: *Beitragsgruppen →
+Bearbeiten → Eigene Vorabinfo zum Einzug für diese Gruppe*. Stehen in einer Mail
+Forderungen aus Gruppen mit verschiedenen eigenen Texten, gilt der allgemeine.
+
+**Eine Mail für mehrere Mitglieder mit demselben Konto** ist ein Schalter im
+selben Abschnitt, standardmäßig aus. Stimmen IBAN, Kontoinhaber und
+E-Mail-Adresse überein, etwa bei einer Familie, geht eine gemeinsame Mail
+hinaus. Sie nennt die Beträge je Mitglied mit der jeweiligen Mandatsreferenz. Der
+Einzug selbst bleibt je Forderung getrennt.
 
 Freigabe und Einreichung sind zwei Schritte beim gewählten Termin:
 
@@ -3435,7 +3503,7 @@ Rückgabe trifft oft erst ein, **nachdem** die Sammelgutschrift schon verbucht i
 
 Im Reiter **„Beiträge" → Einzug** zeigt das Segment **„Forderungen"** (neben
 *Zeitstrahl & Läufe*) alle Forderungen an Mitglieder: Bezeichnung, Art
-(*Beitrag* oder *Gebühr*), Fälligkeit, Betrag, **Zustand**, **Mahnstand** und
+(*Beitrag*, *Gebühr* oder *Spende*), Fälligkeit, Betrag, **Zustand**, **Mahnstand** und
 mögliche **Störfälle**. Die allgemeinen offenen Posten ohne Mitglied (Rechnungen
 und Ähnliches) stehen weiter unter *Buchungen → Offene Posten*; die Forderungen
 sehen Sie dort ebenfalls, aber nur zur Ansicht – bearbeitet werden sie
@@ -3508,7 +3576,15 @@ schon in einer Datei steht oder bei der Bank liegt – dann warnt die App.
 **„+ Einzelforderung"** legt eine manuelle Forderung an (freier Betrag, eigener
 Einzugstermin, auch ohne Mandat), dieselbe Eingabe wie im Reiter
 *Beitragsgruppen*. Sie können **mehrere Mitglieder auf einmal** wählen: für
-jedes entsteht eine eigene Forderung mit denselben Angaben.
+jedes entsteht eine eigene Forderung mit denselben Angaben. Mit dem Typ *Spende*
+ziehen Sie eine einmalige Spende ein, auch von externen Spendern (13.4).
+
+**„Vom Verein informiert"** vermerkt an einer offenen Lastschrift-Forderung, dass
+der Verein das Mitglied selbst angekündigt hat, etwa per Brief oder Rundschreiben
+mit Betrag, Termin, Mandatsreferenz und Gläubiger-ID. Die App schickt dann keine
+Vorabinfo mehr, und der Störfall zur fehlenden Vorabinfo entfällt. Betrag und
+Turnus sind ab da gesperrt wie nach einer verschickten Mail. Die Details nennen,
+wer das wann vermerkt hat.
 
 ### 13.9 Aufgaben und Hinweise in der Kopfzeile
 
@@ -3596,7 +3672,8 @@ fehlen. **„Verbuchen…"** öffnet die **Vorschau der Buchung**:
 - **Sammelgutschrift:** die Bank im Soll, die Erlöse im Haben, **gruppiert nach
   Erlöskonto** („4000 Mitgliedsbeiträge · 80 Posten"). Die enthaltenen
   Forderungen werden als bezahlt erledigt und mit der Buchung verknüpft. Das
-  Erlöskonto kommt von der Forderung, sonst gilt das **Standard-Erlöskonto**
+  Erlöskonto kommt von der Forderung, sonst gilt das **Standard-Erlöskonto**,
+  für Spenden das eigene *Standard-Erlöskonto für Spenden*
   (Nextcloud-Einstellungen → Vereinsbuchhaltung → Beiträge & SEPA).
 - **Rücklastschrift:** zwei Gegenkonto-Zeilen im Soll – der **Erlös zurück** auf
   das Erlöskonto der Forderung und die **Bankgebühr** auf das *Konto für
@@ -3681,6 +3758,9 @@ ihren Inhalt ohne Unterreiter-Leiste.
 | **Mein Beitrag** | den Monatsbeitrag erhöhen oder bis zur Untergrenze senken, den Turnus wechseln (nur die erlaubten). Die **„Vorschau"** nennt „Wirkt ab … · erster Einzug am … · Betrag …"; erst danach lässt sich speichern. Ist der Zusatzschalter gesetzt (oben), außerdem: die **Zahlungsart von Lastschrift auf Überweisung** umstellen (*Künftig selbst überweisen statt Lastschrift*) – das Mandat bleibt bestehen und wird nur nicht mehr genutzt, offene und künftige Beiträge überweist das Mitglied selbst | die Beitragsgruppe wechseln, einen Monat aussetzen, den Austritt erklären, die eigene Untergrenze ändern oder deren Begründung sehen; die Zahlungsart zurück auf Lastschrift stellen – das macht der Vorstand über *Beitrag ändern* (13.4) |
 | **Mein SEPA-Lastschriftmandat** | ein Mandat erfassen und elektronisch erteilen (**„Mandat jetzt erteilen"**), einen von Ihnen angelegten elektronischen Entwurf bestätigen (**„Jetzt bestätigen"**) oder verwerfen, die **Bankverbindung ändern**, den **Kontoinhaber wechseln**, das Mandat **widerrufen** | ein Mandat aktivieren oder sperren – das bleibt beim Vorstand |
 
+Hat das Mitglied regelmäßige Spenden (13.4), zeigt der Bereich sie mit Betrag,
+Turnus und Laufzeit an. Ändern kann sie nur der Verein.
+
 Die IBAN erscheint dem Mitglied immer maskiert. Zur **Bankverbindung ändern**
 gehört dieselbe Unterscheidung wie in der Akte (13.2): hat sich nur die IBAN
 geändert (dasselbe Konto, dieselbe Person), bleibt das Mandat bestehen; wechselt
@@ -3706,7 +3786,7 @@ deshalb eine Ablehnung mit den beiden Daten: sonst blieben März bis Dezember
 ohne Beitrag. Der Wechsel auf einen kürzeren Turnus geht immer, der auf einen
 längeren spätestens zum Ende des Beitragsjahres. Das gilt für Mitglieder wie
 für die Verwaltung. Die **IBAN** kennt kein Sperrfenster: die Vorabinfo nennt
-keine IBAN, und der Lauf friert sie erst bei der Freigabe ein – sie lässt sich bis
+sie nicht oder nur maskiert (Platzhalter `{iban}`), und der Lauf friert sie erst bei der Freigabe ein – sie lässt sich bis
 dahin ändern. Auch die **Zahlungsart** kennt keines: wechselt ein Mitglied nach
 der Vorabinfo auf Überweisung, entfällt der angekündigte Einzug, die Forderung
 bleibt offen, und der nächste Tageslauf schickt die Zahlungsaufforderung mit
@@ -3829,6 +3909,13 @@ Aufwandsspende. Betrag und Datum kommen immer aus der Buchung; ändert sie sich,
 gilt der neue Stand. Ist eine Spende bereits bestätigt, lässt sich ihr Spender
 erst nach dem Stornieren der Bestätigung ändern; einen Empfänger, der als
 Spender eingetragen ist, kann man nicht löschen.
+
+**Per Lastschrift eingezogene Spenden** (13.4, 13.8) erscheinen hier von selbst,
+sobald der Einzug im Bankabgleich verbucht ist, je Spende eine Zeile. Der Spender
+steht schon fest, ob Mitglied oder externer Spender. Maßgeblich ist der
+Typ *Spende* der Forderung, nicht das Konto. Kommt die Lastschrift zurück, zählt die Spende
+nicht mehr. Eine Spende, die Sie nur von Hand als bezahlt markieren, hat keine
+Buchung und wird deshalb nicht bestätigt.
 
 **Einzelbestätigung.** **„Einzeln bestätigen"** stellt für eine Spende sofort die
 Bestätigung nach dem Einzelmuster aus (frühestens ab dem Tag der Gutschrift) –

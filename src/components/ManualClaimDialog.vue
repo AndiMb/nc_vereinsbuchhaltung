@@ -11,7 +11,7 @@
 				{{ t('Manuelle Einzelforderung') }}
 			</h2>
 			<p class="vbh-hint">
-				{{ t('Freier Betrag mit eigenem Einzugstermin – auch ohne aktives Mandat anlegbar, z.B. für eine Nachforderung oder Sondergebühr.') }}
+				{{ t('Freier Betrag mit eigenem Einzugstermin – auch ohne aktives Mandat anlegbar, z.B. für eine Nachforderung, eine Sondergebühr oder eine einmalige Spende.') }}
 			</p>
 
 			<div class="vbh-form">
@@ -35,6 +35,7 @@
 					<select v-model="form.type">
 						<option value="beitrag">{{ t('Beitrag') }}</option>
 						<option value="gebuehr">{{ t('Gebühr') }}</option>
+						<option value="spende">{{ t('Spende') }}</option>
 					</select>
 				</label>
 				<label>{{ t('Betrag ({currency})', { currency: currencySymbol() }) }}
@@ -104,7 +105,7 @@ export default {
 
 	computed: {
 		memberOptions() {
-			return this.members.map((m) => ({ id: m.id, label: m.displayName || `#${m.id}` }))
+			return this.members.map((m) => ({ id: m.id, label: m.donorOnly ? this.tRaw('{name} (Spender)', { name: m.displayName }) : (m.displayName || `#${m.id}`) }))
 		},
 
 		selectedMembers: {
