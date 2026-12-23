@@ -45,6 +45,9 @@ final class ContributionAmount {
 
 	/** Betrag der Zuweisung für den Zeitraum, nach der Betragsangabe ihrer Gruppe. */
 	public static function forPeriod(Assignment $assignment, ContributionGroup $group, string $from, string $to): int {
+		if ($assignment->isDonation()) {
+			return $assignment->amountCents(); // Spende: der volle Betrag je Einzug, nie anteilig (#406)
+		}
 		return self::cents(
 			(int)$assignment->getMonthlyAmountCents(),
 			$assignment->getAnnualAmountCents(),
@@ -61,6 +64,11 @@ final class ContributionAmount {
 	 */
 	public static function monthlyFromAnnual(int $annualAmountCents): int {
 		return self::roundedDivision($annualAmountCents, 12);
+	}
+
+	/** Gerundeter Monatswert eines Betrags je Einzug, wie {@see monthlyFromAnnual()} nur ein Hilfswert. */
+	public static function monthlyFromInterval(int $amountCents, int $intervalMonths): int {
+		return self::roundedDivision($amountCents, max(1, $intervalMonths));
 	}
 
 	/** Ganzzahlige Division nicht negativer Werte, halbe Cent aufgerundet. */

@@ -27,6 +27,12 @@ sonst `CHANGELOG.en.md`. Für deutschsprachige Konten (`de`, `de_DE`) erzeugt
 **Neu:**
 - **Rechnungen: Liste der Empfänger (#458):** Der Filter *Empfänger* im Reiter *Rechnungen* zeigt alle Rechnungsempfänger. Sie lassen sich dort suchen, anlegen, ändern und löschen; bisher ging das Ändern nur über den Stift im Rechnungseditor.
 - **Rechnungen: Hinweis auf eine geänderte Mitgliederadresse (#458):** Weicht die Adresse in der Mitglieder-Akte von der des Rechnungsempfängers ab, etwa nach einem Umzug, sagt es der Rechnungseditor und bietet *Adresse übernehmen* an.
+- **Beiträge: eigener Text für die Vorabinfo (#405):** Anrede, Betreff und Text der Einzugsankündigung lassen sich unter *Nextcloud-Einstellungen → Vereinsbuchhaltung → Vorabinfo zum Einzug* anpassen, mit Platzhaltern etwa für Summe, Einzugstag, Mandatsreferenz und den Tag, bis zu dem Änderungen gemeldet werden sollen. Einzelne Beitragsgruppen können einen eigenen Text bekommen.
+- **Beiträge: eine Vorabinfo für mehrere Mitglieder mit demselben Konto (#405):** Auf Wunsch geht an Familien mit gemeinsamer IBAN, gleichem Kontoinhaber und gleicher E-Mail-Adresse nur eine Mail, mit den Beträgen je Mitglied. Voreingestellt bleibt eine Mail je Mitglied.
+- **Beiträge: „Vom Verein informiert" (#405):** Wer ein Mitglied selbst über den Einzug informiert hat, vermerkt das an der Forderung. Die App schickt dann keine Vorabinfo mehr und meldet auch keinen Störfall.
+- **Beiträge: regelmäßige Spenden per Lastschrift (#406):** Der Unterreiter *Beiträge → Spenden* legt Spenden mit festem Betrag und Turnus an. Sie werden mit demselben Mandat wie der Beitrag eingezogen, auf Wunsch am selben Tag und in derselben Vorabinfo, und auf ein eigenes Erlöskonto gebucht. Einmalige Spenden gibt es als Einzelforderung.
+- **Beiträge: Spender, die kein Mitglied sind (#406):** Externe Spender bekommen eine Akte mit Mandat, zählen aber nicht als Mitglied.
+- **Zuwendungsbestätigungen: eingezogene Spenden sind schon zugeordnet (#406):** Eine per Lastschrift eingezogene und verbuchte Spende steht unter *Buchungen → Spenden* gleich mit ihrem Spender und kommt ohne weiteres Zutun in die Bestätigung.
 
 **Behoben:**
 - **Rechnungen: Empfängerfeld bei mehr als 200 Empfängern:** Beim Öffnen eines Entwurfs oder Plans konnte das Feld *Empfänger* leer bleiben, obwohl ein Empfänger gespeichert war. Es zeigt ihn jetzt immer.

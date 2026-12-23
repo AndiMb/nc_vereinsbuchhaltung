@@ -8,7 +8,7 @@
 		@update:show="$emit('update:show', $event)">
 		<div class="vbh-modal-inner">
 			<h2 id="vbh-modal-title-member" class="vbh-modal-title">
-				{{ isEdit ? t('Mitglied') + ': ' + member.displayName : t('Mitglied aufnehmen') }}
+				{{ isEdit ? (member.donorOnly ? t('Externer Spender') : t('Mitglied')) + ': ' + member.displayName : (form.donorOnly ? t('Externen Spender aufnehmen') : t('Mitglied aufnehmen')) }}
 			</h2>
 
 			<fieldset class="vbh-fieldset-reset" :disabled="isRedacted">
@@ -20,6 +20,12 @@
 						</select>
 					</label>
 				</div>
+				<NcCheckboxRadioSwitch v-model="form.donorOnly" type="switch" :disabled="isRedacted">
+					{{ t('Kein Mitglied, nur Spender') }}
+				</NcCheckboxRadioSwitch>
+				<p v-if="form.donorOnly" class="vbh-hint">
+					{{ t('Für Menschen und Organisationen, die per Lastschrift spenden, ohne Mitglied zu sein. Sie bekommen keinen Beitrag und kein Nextcloud-Konto und zählen nicht als Mitglied. Die Spende selbst legen Sie unter „Spenden“ an.') }}
+				</p>
 				<div v-if="form.memberType === 'person'" class="vbh-form">
 					<label class="vbh-grow">{{ t('Vorname') }}
 						<input ref="nameInput" v-model="form.firstName" :placeholder="t('optional')">
@@ -58,7 +64,7 @@
 						<CountrySelect v-model="form.country" />
 					</label>
 				</div>
-				<div class="vbh-form">
+				<div v-if="!form.donorOnly" class="vbh-form">
 					<label>{{ t('Mitgliedsnummer') }}
 						<input v-model="form.memberNumber" :placeholder="t('optional')">
 					</label>
@@ -88,7 +94,7 @@
 				<h3 class="vbh-modal-subtitle">
 					{{ t('SEPA-Mandat (optional)') }}
 				</h3>
-				<p class="vbh-hint">
+				<p v-if="!form.donorOnly" class="vbh-hint">
 					{{ t('Beides lässt sich auch später in der Akte ergänzen.') }}
 				</p>
 				<div class="vbh-form">
@@ -127,16 +133,16 @@
 					{{ t('Nach dem Anlegen geht sofort ein Einmal-Link an die Mailadresse des Mitglieds – die Zustimmung dort aktiviert das Mandat.') }}
 				</p>
 
-				<h3 class="vbh-modal-subtitle">
+				<h3 v-if="!form.donorOnly" class="vbh-modal-subtitle">
 					{{ t('Beitrag (optional)') }}
 				</h3>
-				<div class="vbh-form">
+				<div v-if="!form.donorOnly" class="vbh-form">
 					<label class="vbh-grow">{{ t('Beitragsgruppe') }}
 						<select v-model.number="form.groupId">
 							<option :value="null">
 								{{ t('– keine Zuweisung –') }}
 							</option>
-							<option v-for="g in groups" :key="g.id" :value="g.id">
+							<option v-for="g in feeGroups" :key="g.id" :value="g.id">
 								{{ g.name }}
 							</option>
 						</select>
@@ -192,7 +198,7 @@
 				</p>
 
 				<!-- Nextcloud-Konto: nur, wer in Nextcloud Konten anlegen darf (Administrator, delegierter oder Gruppen-Administrator). -->
-				<template v-if="accountOptions && accountOptions.canCreate">
+				<template v-if="accountOptions && accountOptions.canCreate && !form.donorOnly">
 					<h3 class="vbh-modal-subtitle">
 						{{ t('Nextcloud-Konto (optional)') }}
 					</h3>
@@ -205,16 +211,20 @@
 						:options="accountOptions" />
 				</template>
 
-				<h3 class="vbh-modal-subtitle">
+				<h3 v-if="!form.donorOnly" class="vbh-modal-subtitle">
 					{{ t('Willkommens-Mail (optional)') }}
 				</h3>
-				<NcCheckboxRadioSwitch v-model="form.sendWelcome" type="switch" :disabled="!hasEmail || !welcomeTemplate">
+				<NcCheckboxRadioSwitch
+					v-if="!form.donorOnly"
+					v-model="form.sendWelcome"
+					type="switch"
+					:disabled="!hasEmail || !welcomeTemplate">
 					{{ t('Willkommens-Mail an die Adresse des Mitglieds senden') }}
 				</NcCheckboxRadioSwitch>
-				<p v-if="!hasEmail" class="vbh-hint">
+				<p v-if="!hasEmail && !form.donorOnly" class="vbh-hint">
 					{{ t('Dafür wird eine E-Mail-Adresse gebraucht.') }}
 				</p>
-				<p v-else class="vbh-hint">
+				<p v-else-if="!form.donorOnly" class="vbh-hint">
 					{{ t('Unabhängig davon, ob das Mitglied ein Nextcloud-Konto bekommt. Die Vorlage steht in den Einstellungen unter „Willkommens-Mail“.') }}
 				</p>
 				<template v-if="form.sendWelcome && welcomeTemplate">
@@ -249,7 +259,7 @@
 					@changed="$emit('changed')" />
 
 				<!-- Die übrigen Abschnitte der Akte: je eine Trennlinie, dieselbe Überschrift, ein Satz Erläuterung höchstens. -->
-				<section class="vbh-akte-section">
+				<section v-if="!member.donorOnly" class="vbh-akte-section">
 					<h3 class="vbh-modal-subtitle">
 						{{ t('Nextcloud-Konto') }}
 					</h3>
@@ -307,7 +317,7 @@
 					</div>
 				</section>
 
-				<section v-if="!member.redactedAt" class="vbh-akte-section">
+				<section v-if="!member.redactedAt && !member.donorOnly" class="vbh-akte-section">
 					<h3 class="vbh-modal-subtitle">
 						{{ t('Willkommens-Mail') }}
 					</h3>
@@ -329,7 +339,7 @@
 					:memberId="member.id"
 					@replacesInformal="donationReceiptsEnabled = $event" />
 
-				<section v-if="!donationReceiptsEnabled" class="vbh-akte-section">
+				<section v-if="!donationReceiptsEnabled && !member.donorOnly" class="vbh-akte-section">
 					<h3 class="vbh-modal-subtitle">
 						{{ t('Beitragsbestätigung') }}
 					</h3>
@@ -508,9 +518,11 @@ import { intervalLabel } from '../lib/frequency.js'
 import { linkConfirmText, linkedAccountText, linkMailMessage, pendingAccountText } from '../lib/memberAccount.js'
 import { focusOnOpen } from '../lib/modalFocus.js'
 
-function emptyForm(member) {
+function emptyForm(member, donorOnly = false) {
 	return {
 		memberType: member?.memberType ?? 'person',
+		// Externer Spender (#406): kein Mitglied, aber mit Mandat und Spende.
+		donorOnly: member?.donorOnly ?? donorOnly,
 		firstName: member?.firstName ?? '',
 		lastName: member?.lastName ?? '',
 		organizationName: member?.organizationName ?? '',
@@ -592,6 +604,8 @@ export default {
 		member: { type: Object, default: null },
 		/** Abschnitt der Akte, zu dem beim Öffnen gescrollt wird – bisher nur 'mandate' (Aktion „Mandat verwalten“ der Mitgliederliste). */
 		section: { type: String, default: '' },
+		/** Aufnahme eines externen Spenders (#406): der Schalter ist vorbelegt. */
+		donorPreset: { type: Boolean, default: false },
 	},
 
 	emits: ['close', 'save', 'update:show', 'changed'],
@@ -604,7 +618,7 @@ export default {
 		return {
 			mdiFilePdfBox,
 			mdiOpenInNew,
-			form: emptyForm(this.member),
+			form: emptyForm(this.member, this.donorPreset),
 			suggestions: [],
 			suggestionsLoaded: false,
 			linking: false,
@@ -687,7 +701,7 @@ export default {
 		// (und als eigener Chunk nachgeladen) - show ist dann schon true.
 		show: { immediate: true, handler(open) {
 			if (!open) { return }
-			this.form = emptyForm(this.member)
+			this.form = emptyForm(this.member, this.donorPreset)
 			this.suggestions = []
 			this.suggestionsLoaded = false
 			this.leaveDate = clubToday()
@@ -719,6 +733,14 @@ export default {
 					this.form.account[field] = next[field]
 				}
 			}
+		},
+
+		// Externe Spender bekommen weder Beitrag noch Konto noch Willkommens-Mail; schon Eingetragenes darf nicht unsichtbar mitgehen.
+		'form.donorOnly': function(donorOnly) {
+			if (!donorOnly || this.isEdit) { return }
+			this.form.groupId = null
+			this.form.createAccount = false
+			this.form.sendWelcome = false
 		},
 
 		// Spec §3.1: "fehlt die Mailadresse, fällt Schritt 3 sichtbar auf
@@ -781,6 +803,7 @@ export default {
 		stammdaten() {
 			return {
 				memberType: this.form.memberType,
+				donorOnly: this.form.donorOnly,
 				firstName: this.form.memberType === 'person' ? (this.form.firstName.trim() || null) : null,
 				lastName: this.form.memberType === 'person' ? this.form.lastName.trim() : null,
 				organizationName: this.form.memberType === 'organisation' ? this.form.organizationName.trim() : null,

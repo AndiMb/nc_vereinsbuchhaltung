@@ -175,4 +175,23 @@ class RecipientL10nTest extends TestCase {
 		$this->assertSame('de_DE', $this->service()->languageOf(null));
 		$this->assertSame([], $this->requested);
 	}
+
+	/** Die Anrede der Vorlage (#405) wählt nur zwischen den beiden deutschen Fassungen. */
+	public function testGewaehlteAnredeGiltFuerDeutscheEmpfaenger(): void {
+		$this->accountWithLanguage('anna', 'de_DE');
+
+		$this->service()->forMemberAddressed($this->member('anna'), 'du');
+		$this->service()->forMemberAddressed($this->member('anna'), 'sie');
+		$this->service()->forMemberAddressed($this->member('anna'), '');
+
+		$this->assertSame(['de', 'de_DE', 'de_DE'], $this->requested);
+	}
+
+	public function testGewaehlteAnredeLaesstAndereSprachenStehen(): void {
+		$this->accountWithLanguage('bob', 'en');
+
+		$this->service()->forMemberAddressed($this->member('bob'), 'du');
+
+		$this->assertSame(['en'], $this->requested);
+	}
 }

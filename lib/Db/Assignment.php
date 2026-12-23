@@ -37,6 +37,8 @@ use OCP\IL10N;
  * @method void setMinMonthlyAmountOverrideCents(?int $minMonthlyAmountOverrideCents)
  * @method int|null getAnnualAmountCents()
  * @method void setAnnualAmountCents(?int $annualAmountCents)
+ * @method int|null getIntervalAmountCents()
+ * @method void setIntervalAmountCents(?int $intervalAmountCents)
  * @method int|null getMinAnnualOverrideCents()
  * @method void setMinAnnualOverrideCents(?int $minAnnualOverrideCents)
  * @method string|null getOverrideReason()
@@ -73,6 +75,10 @@ class Assignment extends Entity implements \JsonSerializable {
 	// Jahresbetrag (siehe ContributionAmount).
 	protected $annualAmountCents;
 	protected $minAnnualOverrideCents;
+	// Betrag je Einzug einer regelmäßigen Spende (#406), genau bei Zuweisungen
+	// zu einer Spendengruppe gefüllt. 25 € im Quartal lassen sich nicht ohne
+	// Rest auf Monate verteilen; monthlyAmountCents trägt nur den gerundeten Wert.
+	protected $intervalAmountCents;
 	protected $overrideReason;
 	protected $paymentMethod;
 	protected $validFrom;
@@ -100,6 +106,20 @@ class Assignment extends Entity implements \JsonSerializable {
 		$this->addType('minMonthlyAmountOverrideCents', 'integer');
 		$this->addType('annualAmountCents', 'integer');
 		$this->addType('minAnnualOverrideCents', 'integer');
+		$this->addType('intervalAmountCents', 'integer');
+	}
+
+	/** Regelmäßige Spende (#406)? */
+	public function isDonation(): bool {
+		return $this->intervalAmountCents !== null;
+	}
+
+	/** Worauf sich {@see amountCents()} bezieht, dieselben Werte wie {@see ContributionGroup::basis()}. */
+	public function amountBasis(): string {
+		if ($this->isDonation()) {
+			return ContributionGroup::BASIS_INTERVAL;
+		}
+		return $this->isAnnual() ? ContributionGroup::BASIS_YEAR : ContributionGroup::BASIS_MONTH;
 	}
 
 	/** Trägt die Zuweisung einen Jahresbetrag (Gruppe mit Jahresbetrag, Issue #270)? */
@@ -107,9 +127,9 @@ class Assignment extends Entity implements \JsonSerializable {
 		return $this->annualAmountCents !== null;
 	}
 
-	/** Beitrag in der Betragsangabe der Gruppe: Jahresbetrag bei Jahresgruppen, sonst Monatsbetrag. */
+	/** Beitrag in der Betragsangabe der Gruppe: Jahresbetrag bei Jahresgruppen, Betrag je Einzug bei Spenden, sonst Monatsbetrag. */
 	public function amountCents(): int {
-		return (int)($this->annualAmountCents ?? $this->monthlyAmountCents);
+		return (int)($this->intervalAmountCents ?? $this->annualAmountCents ?? $this->monthlyAmountCents);
 	}
 
 	/** Die geltende Untergrenze in der Betragsangabe der Gruppe; die individuelle ersetzt die der Gruppe vollständig. */
@@ -146,6 +166,8 @@ class Assignment extends Entity implements \JsonSerializable {
 			'minMonthlyAmountOverride' => $this->minMonthlyAmountOverrideCents !== null ? $this->minMonthlyAmountOverrideCents / 100 : null,
 			'annualAmountCents' => $this->annualAmountCents,
 			'annualAmount' => $this->annualAmountCents !== null ? $this->annualAmountCents / 100 : null,
+			'intervalAmountCents' => $this->intervalAmountCents,
+			'intervalAmount' => $this->intervalAmountCents !== null ? $this->intervalAmountCents / 100 : null,
 			'minAnnualAmountOverrideCents' => $this->minAnnualOverrideCents,
 			'minAnnualAmountOverride' => $this->minAnnualOverrideCents !== null ? $this->minAnnualOverrideCents / 100 : null,
 			'overrideReason' => $this->overrideReason,

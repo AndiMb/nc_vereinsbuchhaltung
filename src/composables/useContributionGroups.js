@@ -1,12 +1,16 @@
 import { showError } from '@nextcloud/dialogs'
-import { reactive } from 'vue'
+import { computed, reactive } from 'vue'
 import api from '../api.js'
+import { isDonationGroup } from '../lib/amountBasis.js'
 import { errMsg } from '../lib/format.js'
 import { t } from '../lib/l10n.js'
 import { createSharedLoader } from '../lib/sharedLoader.js'
 
 const state = reactive({
 	groups: [],
+	/** Ohne Spendengruppen (#406): nur diese lassen sich Mitgliedern als Beitrag zuweisen. */
+	feeGroups: computed(() => state.groups.filter((g) => !isDonationGroup(g))),
+	donationGroups: computed(() => state.groups.filter(isDonationGroup)),
 })
 
 const load = createSharedLoader(async (isCurrent) => {

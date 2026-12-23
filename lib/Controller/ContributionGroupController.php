@@ -61,7 +61,7 @@ class ContributionGroupController extends Controller {
 	): DataResponse {
 		try {
 			$annual = $amountBasis === ContributionGroup::BASIS_YEAR;
-			$group = $this->service->create($name, self::cents($annual ? $minAnnualAmount : $minMonthlyAmount), self::cents($annual ? $defaultAnnualAmount : $defaultMonthlyAmount), $allowedIntervals, $defaultInterval, $isActive, $this->costCenterParam($bookingCostCenterId), $amountBasis, $prorate, $this->defaultsParam());
+			$group = $this->service->create($name, self::cents($annual ? $minAnnualAmount : $minMonthlyAmount), self::cents($annual ? $defaultAnnualAmount : $defaultMonthlyAmount), $allowedIntervals, $defaultInterval, $isActive, $this->costCenterParam($bookingCostCenterId), $amountBasis, $prorate, $this->defaultsParam(), $this->extrasParam());
 			return new DataResponse($group->jsonSerialize(), Http::STATUS_CREATED);
 		} catch (\InvalidArgumentException $e) {
 			return new DataResponse(['message' => $e->getMessage()], Http::STATUS_BAD_REQUEST);
@@ -86,7 +86,7 @@ class ContributionGroupController extends Controller {
 	): DataResponse {
 		try {
 			$annual = $amountBasis === ContributionGroup::BASIS_YEAR;
-			$group = $this->service->update($id, $name, self::cents($annual ? $minAnnualAmount : $minMonthlyAmount), self::cents($annual ? $defaultAnnualAmount : $defaultMonthlyAmount), $allowedIntervals, $defaultInterval, $isActive, $this->costCenterParam($bookingCostCenterId), $amountBasis, $prorate, $this->defaultsParam());
+			$group = $this->service->update($id, $name, self::cents($annual ? $minAnnualAmount : $minMonthlyAmount), self::cents($annual ? $defaultAnnualAmount : $defaultMonthlyAmount), $allowedIntervals, $defaultInterval, $isActive, $this->costCenterParam($bookingCostCenterId), $amountBasis, $prorate, $this->defaultsParam(), $this->extrasParam());
 			return new DataResponse($group->jsonSerialize());
 		} catch (\InvalidArgumentException $e) {
 			return new DataResponse(['message' => $e->getMessage()], Http::STATUS_BAD_REQUEST);
@@ -105,6 +105,16 @@ class ContributionGroupController extends Controller {
 
 	private function costCenterParam(?int $bookingCostCenterId): int|false|null {
 		return array_key_exists('bookingCostCenterId', $this->request->getParams()) ? $bookingCostCenterId : false;
+	}
+
+	/**
+	 * Forderungstyp, Erlöskonto und abweichende Vorabinfo (#405, #406), nur so
+	 * weit die Anfrage sie nennt.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function extrasParam(): array {
+		return array_intersect_key($this->request->getParams(), array_flip(['claimType', 'accountId', 'prenotification']));
 	}
 
 	/**

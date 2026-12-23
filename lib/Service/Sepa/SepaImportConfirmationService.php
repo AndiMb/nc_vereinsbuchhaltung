@@ -454,7 +454,8 @@ class SepaImportConfirmationService {
 		// Bankgebühr, automatisch nur bei insufficient_funds/account_unusable
 		// (Issue #73 verfeinert den einfachen Ja/Nein-Schalter aus #72).
 		$chargesCents = $detail->getChargesCents() ?? 0;
-		if ($rechargeEnabled && ReturnReasonClassifier::shouldRechargeFeeAutomatically($class) && $chargesCents > 0 && $feeAccountId !== null) {
+		// Eine Spende ist freiwillig (#406): die Bankgebühr trägt der Verein.
+		if ($rechargeEnabled && !$openItem->isDonation() && ReturnReasonClassifier::shouldRechargeFeeAutomatically($class) && $chargesCents > 0 && $feeAccountId !== null) {
 			$fee = $this->claims->createManual(
 				(int)$openItem->getMemberId(),
 				OpenItem::TYPE_FEE,
@@ -579,6 +580,12 @@ class SepaImportConfirmationService {
 	 */
 	private function revenueAccountId(OpenItem $openItem): int {
 		$accountId = $this->revenueAccountIdOrNull($openItem);
+		if ($accountId === null && $openItem->isDonation()) {
+			throw new SettlementBlockedException(
+				$this->l10n->t('Spende #%d hat kein Erlöskonto, und es ist kein Konto für Spenden eingestellt.', [(int)$openItem->getId()]),
+				SettlementBlockedException::REASON_REVENUE_ACCOUNT_MISSING,
+			);
+		}
 		if ($accountId === null) {
 			throw new SettlementBlockedException(
 				$this->l10n->t('Forderung #%d hat kein Erlöskonto, und es ist kein Standard-Erlöskonto für Beiträge eingestellt.', [(int)$openItem->getId()]),
@@ -590,7 +597,8 @@ class SepaImportConfirmationService {
 
 	/** Dieselbe Regel ohne Ausnahme – für die Anzeige im Bankabgleich, der „kein Konto" als Hinweis zeigt statt abzubrechen. */
 	public function revenueAccountIdOrNull(OpenItem $openItem): ?int {
-		return $openItem->getAccountId() ?? $this->settings->contributionDefaultAccountId();
+		return $openItem->getAccountId()
+			?? ($openItem->isDonation() ? $this->settings->donationDefaultAccountId() : $this->settings->contributionDefaultAccountId());
 	}
 
 	private function currentUid(): ?string {

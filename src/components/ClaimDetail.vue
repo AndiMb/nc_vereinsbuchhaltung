@@ -28,10 +28,13 @@
 		</section>
 
 		<!-- ============ Einzug und Rücklastschrift ============ -->
-		<section v-if="claim.debit || claim.returned" class="vbh-cd-section" :aria-label="t('Einzug')">
+		<section v-if="claim.debit || claim.returned || claim.prenotifiedAt" class="vbh-cd-section" :aria-label="t('Einzug')">
 			<h5>{{ t('Einzug') }}</h5>
 			<p v-if="claim.debit" class="vbh-cd-line">
 				{{ t('Im Lauf zum Einzug am {datum} ({status}).', { datum: formatDate(claim.debit.dueDate), status: batchStatusLabel(claim.debit.status) }) }}
+			</p>
+			<p v-if="claim.prenotifiedAt" class="vbh-cd-line">
+				{{ claim.prenotifiedBy ? t('Vom Verein selbst angekündigt:') : t('Vorabinfo versandt:') }} {{ whoWhen(claim.prenotifiedByName, claim.prenotifiedAt) }}
 			</p>
 			<template v-if="claim.returned">
 				<p class="vbh-cd-line">
@@ -139,6 +142,14 @@
 					{{ t('Stundung aufheben') }}
 				</NcButton>
 				<NcButton
+					v-if="actions.markPrenotified"
+					variant="tertiary"
+					size="small"
+					:disabled="busy"
+					@click="markPrenotified">
+					{{ t('Vom Verein informiert') }}
+				</NcButton>
+				<NcButton
 					v-if="actions.cancel"
 					variant="tertiary"
 					size="small"
@@ -180,7 +191,7 @@ import { errMsg, formatDate, formatMoney } from '../lib/format.js'
  * Code nur für die Buchhaltung), Mahnstand als Reihe der vier Stufen,
  * Stundung, Erledigungsvermerk bzw. Storno – und, ab `buchhalter`, die
  * Aktionen: als bezahlt vermerken, erlassen, stunden bzw. Stundung aufheben,
- * stornieren. Welche davon zulässig sind, entscheidet lib/claims.js::claimActions;
+ * „Vom Verein informiert“ (#405), stornieren. Welche davon zulässig sind, entscheidet lib/claims.js::claimActions;
  * die Rollenprüfung steht noch einmal im Backend.
  *
  * Nach jeder Aktion meldet die Komponente `changed`, damit das Segment neu lädt;
@@ -212,7 +223,7 @@ export default {
 	computed: {
 		actions() {
 			const actions = claimActions(this.claim)
-			return { ...actions, anyAction: actions.settle || actions.waive || actions.defer || actions.undefer || actions.cancel || actions.cancelBlock !== null }
+			return { ...actions, anyAction: actions.settle || actions.waive || actions.defer || actions.undefer || actions.markPrenotified || actions.cancel || actions.cancelBlock !== null }
 		},
 
 		steps() { return dunningSteps(this.claim.dunning) },
@@ -283,6 +294,23 @@ export default {
 					cancel: this.t('Die Forderung konnte nicht storniert werden.'),
 				}[mode]))
 			} finally { this.busy = false }
+		},
+
+		/** Vermerkt, dass der Verein selbst über den Einzug informiert hat (Brief, Rundmail); die App schickt dann keine Vorabinfo (#405). */
+		async markPrenotified() {
+			const ok = await this.askConfirm(
+				this.t('Vom Verein informiert'),
+				this.t('Der Verein hat das Mitglied selbst über Betrag, Termin, Mandatsreferenz und Gläubiger-ID informiert. Die App schickt dann keine Vorabinfo mehr, und Betrag und Turnus sind bis zum Einzug gesperrt.'),
+				this.t('Vermerken'),
+				'primary',
+			)
+			if (!ok) { return }
+			this.busy = true
+			try {
+				await api.markClaimPrenotified(this.claim.id)
+				showSuccess(this.t('Als angekündigt vermerkt.'))
+				this.$emit('changed')
+			} catch (e) { showError(errMsg(e, this.t('Der Vermerk konnte nicht gespeichert werden.'))) } finally { this.busy = false }
 		},
 
 		async undefer() {

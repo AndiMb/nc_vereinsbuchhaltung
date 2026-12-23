@@ -10,6 +10,7 @@ use OCA\Vereinsbuchhaltung\Db\AssignmentEventMapper;
 use OCA\Vereinsbuchhaltung\Db\AssignmentMapper;
 use OCA\Vereinsbuchhaltung\Db\ContributionGroup;
 use OCA\Vereinsbuchhaltung\Db\ContributionGroupMapper;
+use OCA\Vereinsbuchhaltung\Db\MemberMapper;
 use OCA\Vereinsbuchhaltung\Db\OpenItemMapper;
 use OCA\Vereinsbuchhaltung\Db\TransactionRunner;
 use OCP\AppFramework\Db\DoesNotExistException;
@@ -54,6 +55,8 @@ class AssignmentService {
 		// Storno, siehe cancelClaimsOfUnstarted().
 		private ClaimService $claims,
 		?ClubClock $clock = null,
+		// Externe Spender (#406) bekommen keine Beitragsgruppe.
+		private ?MemberMapper $members = null,
 	) {
 		$this->clock = $clock ?? new ClubClock($this->time);
 	}
@@ -76,7 +79,9 @@ class AssignmentService {
 	 * Bei Gruppen mit Jahresbetrag (Issue #270) zählt `$annualAmountCents`
 	 * (Pflicht) samt `$minAnnualOverrideCents`; `$monthlyAmountCents` und
 	 * `$minMonthlyAmountOverrideCents` bleiben dort unbeachtet. Bei
-	 * Monatsgruppen ist es umgekehrt, ein Jahresbetrag wird abgelehnt.
+	 * Monatsgruppen ist es umgekehrt, ein Jahresbetrag wird abgelehnt. Bei
+	 * Spendengruppen (#406) zählt nur `$intervalAmountCents`, siehe
+	 * {@see DonationPlanService}.
 	 *
 	 * @throws \InvalidArgumentException bei ungültigen Werten oder Überlappung
 	 * @throws DoesNotExistException wenn es die Gruppe nicht gibt
@@ -96,14 +101,23 @@ class AssignmentService {
 		?string $onBehalfNote = null,
 		?int $annualAmountCents = null,
 		?int $minAnnualOverrideCents = null,
+		?int $intervalAmountCents = null,
 	): Assignment {
 		$group = $this->groupMapper->find($groupId);
 		$annual = $group->isAnnual();
-		$amountCents = $this->amountInBasis($group, $monthlyAmountCents, $annualAmountCents);
+		$amountCents = $this->amountInBasis($group, $monthlyAmountCents, $annualAmountCents, $intervalAmountCents);
 		if ($amountCents === null) {
-			throw new \InvalidArgumentException($this->l10n->t('Diese Beitragsgruppe erwartet einen Jahresbetrag.'));
+			throw new \InvalidArgumentException($group->isDonation()
+				? $this->l10n->t('Regelmäßige Spenden werden im Unterreiter „Spenden“ angelegt und geändert.')
+				: $this->l10n->t('Diese Beitragsgruppe erwartet einen Jahresbetrag.'));
+		}
+		if (!$group->isDonation() && $this->members?->findOrNull($memberId)?->isDonorOnly() === true) {
+			throw new \InvalidArgumentException($this->l10n->t('Externe Spender zahlen keinen Beitrag. Für eine Beitragsgruppe muss die Akte ein Mitglied sein.'));
 		}
 		$overrideCents = $annual ? $minAnnualOverrideCents : $minMonthlyAmountOverrideCents;
+		if ($group->isDonation()) {
+			$overrideCents = null; // Spenden sind freiwillig, eine Untergrenze gibt es nicht.
+		}
 		$this->assertValidInterval($group, $intervalMonths);
 		if ($overrideCents !== null) {
 			MonthlyAmount::assertValid($overrideCents, $this->l10n, $annual);
@@ -119,13 +133,15 @@ class AssignmentService {
 		$this->assertValidPaymentMethod($paymentMethod);
 		$this->assertDirectDebitAvailable($paymentMethod, null);
 		$this->assertNotBelow($annual, $amountCents, $overrideCents ?? $group->minAmountCents());
-		$this->assertNoOverlap($memberId, $groupId, $validFrom, $validTo, null);
+		if (!$group->isDonation()) {
+			$this->assertNoOverlap($memberId, $groupId, $validFrom, $validTo, null);
+		}
 
 		$assignment = new Assignment();
 		$assignment->setMemberId($memberId);
 		$assignment->setGroupId($groupId);
 		$assignment->setIntervalMonths($intervalMonths);
-		$this->applyAmount($assignment, $annual, $amountCents);
+		$this->applyAmount($assignment, $group->basis(), $amountCents);
 		$this->applyMinOverride($assignment, $annual, $overrideCents);
 		$assignment->setOverrideReason($overrideReason !== null && trim($overrideReason) !== '' ? trim($overrideReason) : null);
 		$assignment->setPaymentMethod($paymentMethod);
@@ -140,7 +156,8 @@ class AssignmentService {
 				'intervalMonths' => $intervalMonths,
 				'monthlyAmountCents' => $assignment->getMonthlyAmountCents(),
 				'validFrom' => $validFrom,
-			] + ($annual ? ['annualAmountCents' => $amountCents] : []));
+			] + ($annual ? ['annualAmountCents' => $amountCents] : [])
+				+ ($assignment->isDonation() ? ['intervalAmountCents' => $amountCents] : []));
 			return $assignment;
 		});
 	}
@@ -164,14 +181,14 @@ class AssignmentService {
 		?string $onBehalfNote = null,
 		?string $paymentMethod = null,
 		?int $annualAmountCents = null,
+		?int $intervalAmountCents = null,
 	): Assignment {
-		return $this->transaction->run(function () use ($id, $monthlyAmountCents, $intervalMonths, $groupId, $actorType, $actorUid, $onBehalfNote, $paymentMethod, $annualAmountCents): Assignment {
+		return $this->transaction->run(function () use ($id, $monthlyAmountCents, $intervalMonths, $groupId, $actorType, $actorUid, $onBehalfNote, $paymentMethod, $annualAmountCents, $intervalAmountCents): Assignment {
 			$assignment = $this->mapper->find($id);
 			$group = $this->groupMapper->find($groupId ?? $assignment->getGroupId());
 			$this->assertSameBasis($assignment, $group);
-			$annual = $group->isAnnual();
-			// Neuer Betrag in der Betragsangabe der Gruppe (Monats- oder Jahresbetrag), null = unverändert.
-			$amountCents = $this->amountInBasis($group, $monthlyAmountCents, $annualAmountCents);
+			// Neuer Betrag in der Betragsangabe der Gruppe (Monats- oder Jahresbetrag, Betrag je Einzug), null = unverändert.
+			$amountCents = $this->amountInBasis($group, $monthlyAmountCents, $annualAmountCents, $intervalAmountCents);
 			$effectiveFrom = $this->effectiveFromFor($assignment);
 			if ($paymentMethod !== null) {
 				$this->assertValidPaymentMethod($paymentMethod);
@@ -180,7 +197,9 @@ class AssignmentService {
 			$claimsAffected = false;
 
 			if ($groupId !== null && $groupId !== $assignment->getGroupId()) {
-				$this->assertNoOverlap($assignment->getMemberId(), $groupId, $effectiveFrom, $assignment->getValidTo(), $assignment->getId());
+				if (!$group->isDonation()) {
+					$this->assertNoOverlap($assignment->getMemberId(), $groupId, $effectiveFrom, $assignment->getValidTo(), $assignment->getId());
+				}
 				// Turnus und Betrag bleiben beim Gruppenwechsel stehen, müssen aber zur NEUEN Gruppe passen
 				// (erlaubter Turnus, Untergrenze) – sonst entstünde eine Zuweisung, die die Gruppe nie zugelassen hätte.
 				$this->assertValidInterval($group, $intervalMonths ?? $assignment->getIntervalMonths());
@@ -194,23 +213,28 @@ class AssignmentService {
 
 			if ($intervalMonths !== null && $intervalMonths !== $assignment->getIntervalMonths()) {
 				$this->assertValidInterval($group, $intervalMonths);
-				$this->assertIntervalChangeLeavesNoGap($assignment, $intervalMonths);
+				if (!$group->isDonation()) {
+					$this->assertIntervalChangeLeavesNoGap($assignment, $intervalMonths);
+				}
 				// Turnuswechsel-Sonderfall (Spec §3.4): eigene Wirksamkeitsberechnung
 				// statt der generischen $effectiveFrom von oben - siehe
 				// effectiveFromFor()/EffectivityRuleService::firstUnlockedDay().
-				$intervalEffectiveFrom = $this->effectiveFromFor($assignment, $intervalMonths);
+				$intervalEffectiveFrom = $this->effectiveFromFor($assignment, $group->isDonation() ? null : $intervalMonths);
 				$this->logEvent($id, AssignmentEvent::TYPE_INTERVAL_CHANGED, $actorType, $actorUid, $onBehalfNote, [
 					'from' => $assignment->getIntervalMonths(), 'to' => $intervalMonths, 'effectiveFrom' => $intervalEffectiveFrom,
 				]);
 				$assignment->setIntervalMonths($intervalMonths);
+				if ($group->isDonation()) {
+					$this->applyAmount($assignment, $group->basis(), $assignment->amountCents()); // Monats-Hilfswert zum neuen Turnus
+				}
 			}
 
 			if ($amountCents !== null && $amountCents !== $assignment->amountCents()) {
 				$this->assertAtLeastMinimum($assignment, $group, $amountCents);
 				$this->logEvent($id, AssignmentEvent::TYPE_AMOUNT_CHANGED, $actorType, $actorUid, $onBehalfNote, [
 					'from' => $assignment->amountCents(), 'to' => $amountCents, 'effectiveFrom' => $effectiveFrom,
-				] + self::basisDetail($annual));
-				$this->applyAmount($assignment, $annual, $amountCents);
+				] + self::basisDetail($group->basis()));
+				$this->applyAmount($assignment, $group->basis(), $amountCents);
 				$claimsAffected = true;
 			}
 
@@ -259,20 +283,23 @@ class AssignmentService {
 		return $this->transaction->run(function () use ($id, $overrideCents, $reason, $actorType, $actorUid, $onBehalfNote): Assignment {
 			$assignment = $this->mapper->find($id);
 			$annual = $assignment->isAnnual();
+			if ($assignment->isDonation()) {
+				throw new \InvalidArgumentException($this->l10n->t('Spenden haben keine Untergrenze.'));
+			}
 			if ($overrideCents !== null) {
 				MonthlyAmount::assertValid($overrideCents, $this->l10n, $annual);
 			}
 			$this->logEvent($id, AssignmentEvent::TYPE_MIN_AMOUNT_OVERRIDE_SET, $actorType, $actorUid, $onBehalfNote, [
 				'from' => $annual ? $assignment->getMinAnnualOverrideCents() : $assignment->getMinMonthlyAmountOverrideCents(), 'to' => $overrideCents,
-			] + self::basisDetail($annual));
+			] + self::basisDetail($assignment->amountBasis()));
 			$this->applyMinOverride($assignment, $annual, $overrideCents);
 			$assignment->setOverrideReason($reason !== null && trim($reason) !== '' ? trim($reason) : null);
 
 			if ($overrideCents !== null && $assignment->amountCents() < $overrideCents) {
 				$this->logEvent($id, AssignmentEvent::TYPE_AMOUNT_CHANGED, $actorType, $actorUid, $onBehalfNote, [
 					'from' => $assignment->amountCents(), 'to' => $overrideCents, 'reason' => 'min_amount_override',
-				] + self::basisDetail($annual));
-				$this->applyAmount($assignment, $annual, $overrideCents);
+				] + self::basisDetail($assignment->amountBasis()));
+				$this->applyAmount($assignment, $assignment->amountBasis(), $overrideCents);
 				$saved = $this->mapper->update($assignment);
 				$this->claimGeneration->refreshUnlockedClaims($saved);
 				return $saved;
@@ -354,13 +381,12 @@ class AssignmentService {
 	public function raiseToMinimum(Assignment $assignment, int $newMinCents, string $actorUid): void {
 		$this->transaction->run(function () use ($assignment, $newMinCents, $actorUid): void {
 			// Bei einer Zuweisung mit Jahresbetrag (Issue #270) ist $newMinCents ein Jahresbetrag.
-			$annual = $assignment->isAnnual();
 			$old = $assignment->amountCents();
-			$this->applyAmount($assignment, $annual, $newMinCents);
+			$this->applyAmount($assignment, $assignment->amountBasis(), $newMinCents);
 			$this->claimGeneration->refreshUnlockedClaims($this->mapper->update($assignment));
 			$this->logEvent($assignment->getId(), AssignmentEvent::TYPE_AMOUNT_CHANGED, AssignmentEvent::ACTOR_STAFF, $actorUid, null, [
 				'from' => $old, 'to' => $newMinCents, 'reason' => 'min_amount_increase',
-			] + self::basisDetail($annual));
+			] + self::basisDetail($assignment->amountBasis()));
 		});
 	}
 
@@ -380,6 +406,16 @@ class AssignmentService {
 	 */
 	public function previewFirstPeriod(Assignment $assignment): array {
 		$this->assertValidPaymentMethod($assignment->getPaymentMethod());
+		if ($assignment->isDonation()) {
+			$this->assertIsoDate($assignment->getValidFrom());
+			[$periodStart, $periodEnd] = DonationPeriod::from($assignment->getValidFrom(), $assignment->getIntervalMonths());
+			return [
+				'periodStart' => $periodStart,
+				'periodEnd' => $periodEnd,
+				'months' => $assignment->getIntervalMonths(),
+				'amountCents' => $assignment->amountCents(),
+			] + $this->claimGeneration->firstClaimDueDate($assignment);
+		}
 		[$periodStart, $periodEnd] = $this->contributionYear->periodContaining($assignment->getIntervalMonths(), $assignment->getValidFrom());
 		$from = max($periodStart, $assignment->getValidFrom());
 		$months = ProrataCalculator::monthsSpanned($from, $periodEnd);
@@ -471,6 +507,10 @@ class AssignmentService {
 			$this->assertValidPaymentMethod($paymentMethod);
 			$this->assertDirectDebitAvailable($paymentMethod, $assignment->getPaymentMethod());
 		}
+		if ($assignment->isDonation()) {
+			// Verwaltung und Self-Service ändern hier nur Beiträge; Spenden laufen über DonationPlanService.
+			throw new \InvalidArgumentException($this->l10n->t('Regelmäßige Spenden ändert der Verein. Bitte dort melden oder den Unterreiter „Spenden“ verwenden.'));
+		}
 		$groupChanged = $groupId !== null && $groupId !== $assignment->getGroupId();
 		$group = $this->groupMapper->find($groupChanged ? $groupId : $assignment->getGroupId());
 		$this->assertSameBasis($assignment, $group);
@@ -543,7 +583,23 @@ class AssignmentService {
 	 *
 	 * @throws \InvalidArgumentException
 	 */
-	private function amountInBasis(ContributionGroup $group, ?int $monthlyAmountCents, ?int $annualAmountCents): ?int {
+	private function amountInBasis(ContributionGroup $group, ?int $monthlyAmountCents, ?int $annualAmountCents, ?int $intervalAmountCents = null): ?int {
+		if ($group->isDonation() !== ($intervalAmountCents !== null)) {
+			if (!$group->isDonation()) {
+				throw new \InvalidArgumentException($this->l10n->t('Das ist keine Spendengruppe.'));
+			}
+			if ($annualAmountCents !== null || ($monthlyAmountCents ?? 0) !== 0) {
+				throw new \InvalidArgumentException($this->l10n->t('Regelmäßige Spenden werden im Unterreiter „Spenden“ angelegt und geändert.'));
+			}
+			return null;
+		}
+		if ($intervalAmountCents !== null) {
+			if ($intervalAmountCents <= 0) {
+				throw new \InvalidArgumentException($this->l10n->t('Der Spendenbetrag muss größer als 0 sein.'));
+			}
+			MonthlyAmount::assertValid($intervalAmountCents, $this->l10n, true);
+			return $intervalAmountCents;
+		}
 		if ($group->isAnnual()) {
 			if ($annualAmountCents === null && $monthlyAmountCents !== null && $monthlyAmountCents !== 0) {
 				throw new \InvalidArgumentException($this->l10n->t('Diese Beitragsgruppe erwartet einen Jahresbetrag.'));
@@ -570,15 +626,20 @@ class AssignmentService {
 	 * @throws \InvalidArgumentException
 	 */
 	private function assertSameBasis(Assignment $assignment, ContributionGroup $group): void {
-		if ($assignment->getId() !== null && $assignment->isAnnual() !== $group->isAnnual() && $assignment->getGroupId() !== $group->getId()) {
+		if ($assignment->getId() !== null && $assignment->amountBasis() !== $group->basis() && $assignment->getGroupId() !== $group->getId()) {
 			throw new \InvalidArgumentException($this->l10n->t('Ein Wechsel zwischen Gruppen mit unterschiedlicher Betragsangabe (pro Monat und pro Jahr) ist nicht möglich. Bitte die Zuweisung beenden und neu anlegen.'));
 		}
 	}
 
-	/** Betrag in der Betragsangabe setzen; bei Jahresbeträgen trägt die Monatsspalte den gerundeten Zwölftel-Wert. */
-	private function applyAmount(Assignment $assignment, bool $annual, int $amountCents): void {
-		$assignment->setAnnualAmountCents($annual ? $amountCents : null);
-		$assignment->setMonthlyAmountCents($annual ? ContributionAmount::monthlyFromAnnual($amountCents) : $amountCents);
+	/** Betrag in der Betragsangabe setzen; bei Jahresbeträgen und Spenden trägt die Monatsspalte nur den gerundeten Monatswert. */
+	private function applyAmount(Assignment $assignment, string $basis, int $amountCents): void {
+		$assignment->setAnnualAmountCents($basis === ContributionGroup::BASIS_YEAR ? $amountCents : null);
+		$assignment->setIntervalAmountCents($basis === ContributionGroup::BASIS_INTERVAL ? $amountCents : null);
+		$assignment->setMonthlyAmountCents(match ($basis) {
+			ContributionGroup::BASIS_YEAR => ContributionAmount::monthlyFromAnnual($amountCents),
+			ContributionGroup::BASIS_INTERVAL => ContributionAmount::monthlyFromInterval($amountCents, $assignment->getIntervalMonths()),
+			default => $amountCents,
+		});
 	}
 
 	private function applyMinOverride(Assignment $assignment, bool $annual, ?int $overrideCents): void {
@@ -586,9 +647,9 @@ class AssignmentService {
 		$assignment->setMinMonthlyAmountOverrideCents($annual ? null : $overrideCents);
 	}
 
-	/** Kennzeichnet Ereignis-Beträge als Jahreswerte; ohne den Schlüssel sind es Monatswerte (alle Altereignisse). */
-	private static function basisDetail(bool $annual): array {
-		return $annual ? ['basis' => ContributionGroup::BASIS_YEAR] : [];
+	/** Kennzeichnet Ereignis-Beträge als Jahreswerte oder Beträge je Einzug; ohne den Schlüssel sind es Monatswerte (alle Altereignisse). */
+	private static function basisDetail(string $basis): array {
+		return $basis !== ContributionGroup::BASIS_MONTH ? ['basis' => $basis] : [];
 	}
 
 	private function assertValidInterval(ContributionGroup $group, int $intervalMonths): void {

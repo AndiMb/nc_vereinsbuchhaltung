@@ -225,12 +225,15 @@ class ClaimGenerationService {
 			$group ??= $this->groups->find($assignment->getGroupId());
 			$periodStart = (string)$item->getPeriodStart();
 			$amountCents = ContributionAmount::forPeriod($assignment, $group, $periodStart, (string)$item->getPeriodEnd());
-			if (($amountCents === $item->getAmountCents() && $item->getDescription() === $group->getName())
+			// Das Konto folgt nur bei Spendengruppen; Beitragsforderungen tragen keines.
+			$accountId = $group->isDonation() ? $group->getAccountId() : $item->getAccountId();
+			if (($amountCents === $item->getAmountCents() && $item->getDescription() === $group->getName() && $accountId === $item->getAccountId())
 				|| $this->isUnderway($item)) {
 				continue;
 			}
 			$item->setDescription($group->getName());
 			$item->setAmountCents($amountCents);
+			$item->setAccountId($accountId);
 			if ($amountCents === 0 && !$feeFreeEntry) {
 				$item->setStatus('waived');
 				$item->setSettledAt($this->now());
@@ -283,7 +286,7 @@ class ClaimGenerationService {
 		if ($assignment->getPaymentMethod() !== Assignment::PAYMENT_METHOD_DIRECT_DEBIT) {
 			return $this->schedule->dueDateForPeriod($assignment->getIntervalMonths(), $anchor);
 		}
-		return $this->dueDateWithNachzuegler($assignment->getIntervalMonths(), $anchor, $periodEnd, $day, $this->settings->prenotificationLeadDays());
+		return $this->dueDateWithNachzuegler($assignment, $anchor, $periodEnd, $day, $this->settings->prenotificationLeadDays());
 	}
 
 	/**
@@ -322,7 +325,11 @@ class ClaimGenerationService {
 			return null;
 		}
 
-		if ($latestPeriodEnd === null) {
+		if ($assignment->isDonation()) {
+			// Eigenes Raster ab Beginn der Spende; ein neuer Turnus setzt schlicht am nächsten Tag an.
+			$isFirst = $latestPeriodEnd === null;
+			[$periodStart, $periodEnd] = DonationPeriod::from($isFirst ? $assignment->getValidFrom() : PeriodRule::nextDay($latestPeriodEnd), $assignment->getIntervalMonths(), $assignment->getValidFrom());
+		} elseif ($latestPeriodEnd === null) {
 			[$periodStart, $periodEnd] = $this->contributionYear->periodContaining($assignment->getIntervalMonths(), $assignment->getValidFrom());
 			$isFirst = true;
 		} else {
@@ -374,14 +381,21 @@ class ClaimGenerationService {
 	 * Nachzügler-Regel (Spec §3.5): so lange zur nächsten Periode desselben
 	 * Turnus weiterrücken, bis deren Vorabinfo-Frist noch nicht angebrochen
 	 * ist ("noch nicht angebrochen" = die volle Vorlauffrist liegt noch vor
-	 * uns, `heute < Termin - Vorlauftage`).
+	 * uns, `heute < Termin - Vorlauftage`). Eine Spende (#406) rückt nur um
+	 * einen Monat weiter – ihr nächster Zeitraum läge bis zu einem Jahr später.
 	 */
-	private function dueDateWithNachzuegler(int $intervalMonths, string $dueAnchor, string $periodEnd, string $today, int $leadDays): string {
+	private function dueDateWithNachzuegler(Assignment $assignment, string $dueAnchor, string $periodEnd, string $today, int $leadDays): string {
+		$intervalMonths = $assignment->getIntervalMonths();
+		$start = $dueAnchor;
 		for ($hop = 0; $hop < self::MAX_NACHZUEGLER_HOPS; $hop++) {
 			$due = $this->schedule->dueDateForPeriod($intervalMonths, $dueAnchor);
 			$deadline = self::minusDays($due, $leadDays);
 			if ($today < $deadline) {
 				return $due;
+			}
+			if ($assignment->isDonation()) {
+				$dueAnchor = DonationPeriod::addMonths($start, $hop + 1);
+				continue;
 			}
 			[$dueAnchor, $periodEnd] = $this->schedule->nextPeriod($intervalMonths, $periodEnd);
 		}
@@ -432,7 +446,10 @@ class ClaimGenerationService {
 		$item->setDueDate($dueDate);
 		$item->setStatus('open');
 		$item->setMemberId($assignment->getMemberId());
-		$item->setType(OpenItem::TYPE_CONTRIBUTION);
+		$item->setType($group->isDonation() ? OpenItem::TYPE_DONATION : OpenItem::TYPE_CONTRIBUTION);
+		if ($group->isDonation()) {
+			$item->setAccountId($group->getAccountId());
+		}
 		$item->setAssignmentId($assignment->getId());
 		$item->setPeriodStart($effectiveFrom);
 		$item->setPeriodEnd($effectiveTo);

@@ -101,9 +101,9 @@ class DonationReceiptController extends Controller {
 	/** Bestätigung über eine einzelne Geldspende (Teil B). */
 	#[NoAdminRequired]
 	#[RequiresRole(PermissionService::ROLE_WRITE)]
-	public function issueSingle(int $journalId): DataResponse {
+	public function issueSingle(int $journalId = 0, int $openItemId = 0): DataResponse {
 		try {
-			return new DataResponse($this->service->issueSingle($journalId, $this->actor())->jsonSerialize(), Http::STATUS_CREATED);
+			return new DataResponse($this->service->issueSingle($journalId, $this->actor(), $openItemId)->jsonSerialize(), Http::STATUS_CREATED);
 		} catch (DoesNotExistException) {
 			return new DataResponse(['message' => $this->l10n->t('Spender nicht gefunden')], Http::STATUS_NOT_FOUND);
 		} catch (\InvalidArgumentException|UserFacingException $e) {

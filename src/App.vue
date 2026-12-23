@@ -605,6 +605,7 @@ const ROUTE_META = {
 	contributions: { tab: 'contributions', contribView: 'members' },
 	'contributions-batch': { tab: 'contributions', contribView: 'batch' },
 	'contributions-groups': { tab: 'contributions', contribView: 'groups' },
+	'contributions-donations': { tab: 'contributions', contribView: 'donations' },
 	self: { tab: 'self', selfView: 'beitrag' },
 	'self-reimbursements': { tab: 'self', selfView: 'auslagen' },
 }
@@ -1298,7 +1299,7 @@ export default {
 				return { name: names[this.reportView] || 'reports', query }
 			}
 			if (this.activeTab === 'contributions') {
-				const contribNames = { batch: 'contributions-batch', groups: 'contributions-groups' }
+				const contribNames = { batch: 'contributions-batch', groups: 'contributions-groups', donations: 'contributions-donations' }
 				return { name: contribNames[this.contribView] || 'contributions', query }
 			}
 			if (this.activeTab === 'self') {

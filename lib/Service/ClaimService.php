@@ -76,6 +76,9 @@ class ClaimService {
 		if (!in_array($type, OpenItem::TYPES, true)) {
 			throw new \InvalidArgumentException($this->l10n->t('Unbekannter Forderungstyp.'));
 		}
+		if ($type === OpenItem::TYPE_CONTRIBUTION && $member->isDonorOnly()) {
+			throw new \InvalidArgumentException($this->l10n->t('Externe Spender zahlen keinen Beitrag. Bitte „Spende“ wählen.'));
+		}
 		if ($amountCents <= 0) {
 			throw new \InvalidArgumentException($this->l10n->t('Betrag muss größer als 0 sein.'));
 		}
@@ -218,6 +221,28 @@ class ClaimService {
 		$item->setDeferredBy(null);
 		$item->setDeferredAt(null);
 		return $this->mapper->update($item);
+	}
+
+	/**
+	 * Vermerkt, dass der Verein über diesen Einzug selbst informiert hat, etwa
+	 * per Brief oder Rundmail (#405). Die Forderung gilt damit als angekündigt:
+	 * keine Mail der App mehr, keine Meldung „Vorlauf gerissen“, und Betrag und
+	 * Turnus sind wie nach einer Vorabinfo gesperrt.
+	 *
+	 * @throws \InvalidArgumentException wenn die Forderung nicht offen oder schon angekündigt ist
+	 * @throws DoesNotExistException wenn es die Forderung nicht gibt
+	 */
+	public function markPrenotified(int $id, string $actorUid): OpenItem {
+		$item = $this->find($id);
+		$this->assertOpen($item, $this->l10n->t('Nur eine offene Forderung lässt sich ankündigen.'));
+		if (!$this->mapper->markPrenotifiedByClub($id, $this->now(), $actorUid)) {
+			throw new \InvalidArgumentException($this->l10n->t('Zu dieser Forderung ist bereits eine Vorabinfo vermerkt.'));
+		}
+		$this->audit->log('Vorabinfo durch den Verein vermerkt', 'open_item', $id, [
+			'faellig' => $item->getDueDate(),
+			'betrag' => $item->getAmountCents() / 100,
+		], $actorUid);
+		return $this->find($id);
 	}
 
 	private function assertOpen(OpenItem $item, string $message): void {

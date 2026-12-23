@@ -8,6 +8,8 @@ import {
 	groupDefaultAmount,
 	groupMinCents,
 	isAnnualGroup,
+	isDonationAssignment,
+	isDonationGroup,
 	minOverridePayload,
 } from './amountBasis.js'
 
@@ -27,6 +29,17 @@ describe('Betragsangabe der Beitragsgruppe', () => {
 		expect(groupMinCents(annual)).toBe(2500)
 		expect(groupDefaultAmount(monthly)).toBe(8)
 		expect(groupDefaultAmount(annual)).toBe(50)
+	})
+})
+
+describe('Spenden (#406)', () => {
+	it('erkennt Spendengruppen und regelmäßige Spenden', () => {
+		expect(isDonationGroup({ claimType: 'spende' })).toBe(true)
+		expect(isDonationGroup({ claimType: 'beitrag' })).toBe(false)
+		expect(isDonationGroup(null)).toBe(false)
+		expect(isDonationAssignment({ intervalAmountCents: 2500 })).toBe(true)
+		expect(isDonationAssignment({ intervalAmountCents: null })).toBe(false)
+		expect(isDonationAssignment({})).toBe(false)
 	})
 })
 

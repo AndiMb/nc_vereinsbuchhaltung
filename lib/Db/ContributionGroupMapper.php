@@ -51,6 +51,21 @@ class ContributionGroupMapper extends QBMapper {
 	}
 
 	/**
+	 * Löst das Erlöskonto von Spendengruppen (#406): eines, wenn das Konto
+	 * gelöscht wird, alle beim Zurücksetzen des Buchungsbestands. Danach gilt
+	 * wieder das Standardkonto für Spenden.
+	 */
+	public function clearAccount(?int $accountId = null): void {
+		$qb = $this->db->getQueryBuilder();
+		$qb->update($this->getTableName())
+			->set('account_id', $qb->createNamedParameter(null, IQueryBuilder::PARAM_NULL));
+		if ($accountId !== null) {
+			$qb->where($qb->expr()->eq('account_id', $qb->createNamedParameter($accountId, IQueryBuilder::PARAM_INT)));
+		}
+		$qb->executeStatement();
+	}
+
+	/**
 	 * Löst die Vorgabe-Kostenstelle aller Gruppen. Gedacht für den Reset des
 	 * Buchungsbestands: die Gruppen bleiben, die Kostenstellen verschwinden.
 	 */

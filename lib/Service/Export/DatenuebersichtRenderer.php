@@ -213,7 +213,7 @@ class DatenuebersichtRenderer {
 				. '<td>' . PrintableReportPage::escape($this->intervalName($assignment->getIntervalMonths())) . '</td>'
 				// Betrag in der Betragsangabe der Gruppe (Issue #270): Jahresbetrag bei Jahresgruppen, sonst Monatsbetrag.
 				. '<td class="num">' . ReportFormat::cents($assignment->amountCents(), $this->currency->symbol()) . ' '
-				. PrintableReportPage::escape($assignment->isAnnual() ? $this->l10n->t('pro Jahr') : $this->l10n->t('pro Monat')) . '</td>'
+				. PrintableReportPage::escape($assignment->isDonation() ? $this->l10n->t('je Einzug') : ($assignment->isAnnual() ? $this->l10n->t('pro Jahr') : $this->l10n->t('pro Monat'))) . '</td>'
 				. '<td>' . PrintableReportPage::escape(Assignment::paymentMethodName($assignment->getPaymentMethod(), $this->l10n)) . '</td>'
 				. '<td>' . PrintableReportPage::escape(ReportFormat::date($assignment->getValidFrom())) . '</td>'
 				. '<td>' . PrintableReportPage::escape(ReportFormat::date($assignment->getValidTo())) . '</td>'

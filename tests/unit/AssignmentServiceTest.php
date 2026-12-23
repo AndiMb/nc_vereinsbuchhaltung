@@ -1140,4 +1140,69 @@ class AssignmentServiceTest extends TestCase {
 
 		$this->service()->raiseToMinimum($this->assignmentInGroup1(), 1200, 'kassenwart');
 	}
+
+	// --- Regelmäßige Spenden (#406) ---
+
+	private function donationGroup(int $id = 1): ContributionGroup {
+		$group = $this->group(0, [1, 3, 12]);
+		$group->setId($id);
+		$group->setClaimType(OpenItem::TYPE_DONATION);
+		return $group;
+	}
+
+	public function testSpendeTraegtDenBetragJeEinzug(): void {
+		$this->groupMapper->method('find')->willReturn($this->donationGroup());
+		$this->mapper->method('insert')->willReturnCallback(static function (Assignment $a): Assignment {
+			$a->setId(9);
+			return $a;
+		});
+		// Mehrere Spenden derselben Person nebeneinander sind erlaubt.
+		$this->mapper->method('findByMember')->willReturn([$this->assignmentInGroup1()]);
+
+		$plan = $this->service()->create(7, 1, 3, 0, Assignment::PAYMENT_METHOD_DIRECT_DEBIT, '2026-07-01', null, null, null, 'staff', 'kasse', intervalAmountCents: 2500);
+
+		$this->assertTrue($plan->isDonation());
+		$this->assertSame(2500, $plan->amountCents());
+		$this->assertNull($plan->getAnnualAmountCents());
+	}
+
+	/** Ein Monatsbetrag an eine Spendengruppe käme aus dem Beitragsdialog – dort hat sie nichts zu suchen. */
+	public function testBeitragInSpendengruppeWirdAbgelehnt(): void {
+		$this->groupMapper->method('find')->willReturn($this->donationGroup());
+		$this->mapper->expects($this->never())->method('insert');
+
+		$this->expectException(\InvalidArgumentException::class);
+		$this->service()->create(7, 1, 12, 800, Assignment::PAYMENT_METHOD_DIRECT_DEBIT, '2026-07-01', null, null, null, 'staff', 'kasse');
+	}
+
+	public function testSpendenbetragInBeitragsgruppeWirdAbgelehnt(): void {
+		$this->groupMapper->method('find')->willReturn($this->group());
+
+		$this->expectException(\InvalidArgumentException::class);
+		$this->expectExceptionMessage('keine Spendengruppe');
+		$this->service()->create(7, 1, 12, 0, Assignment::PAYMENT_METHOD_DIRECT_DEBIT, '2026-07-01', null, null, null, 'staff', 'kasse', intervalAmountCents: 2500);
+	}
+
+	/** Self-Service und Beitragsverwaltung ändern keine Spenden. */
+	public function testVorschauEinerAenderungLehntSpendenAb(): void {
+		$plan = $this->assignmentInGroup1();
+		$plan->setIntervalAmountCents(2500);
+		$this->mapper->method('find')->willReturn($plan);
+		$this->groupMapper->method('find')->willReturn($this->donationGroup());
+
+		$this->expectException(\InvalidArgumentException::class);
+		$this->service()->previewChange(5, 100, 12);
+	}
+
+	public function testVorschauDerErstenSpende(): void {
+		$plan = new Assignment();
+		$plan->setIntervalMonths(12);
+		$plan->setIntervalAmountCents(5000);
+		$plan->setPaymentMethod(Assignment::PAYMENT_METHOD_TRANSFER);
+		$plan->setValidFrom('2026-12-01');
+
+		$preview = $this->service()->previewFirstPeriod($plan);
+
+		$this->assertSame(['2026-12-01', '2027-11-30', 12, 5000, '2026-12-01'], [$preview['periodStart'], $preview['periodEnd'], $preview['months'], $preview['amountCents'], $preview['dueDate']]);
+	}
 }

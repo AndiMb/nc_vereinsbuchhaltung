@@ -30,13 +30,15 @@
 						<tr v-for="g in groups" :key="g.id">
 							<td class="vbh-stack-title">
 								{{ g.name }}
+								<span v-if="isDonationGroup(g)" class="vbh-typetag">{{ t('Spende') }}</span>
+								<span v-if="hasOwnPreNotification(g.prenotification)" class="vbh-typetag">{{ t('eigene Vorabinfo') }}</span>
 								<small v-if="costCentersEnabled && groupDefaultCodes(g)" class="vbh-cgroup-cc">{{ defaultsLabel }}: {{ groupDefaultCodes(g) }}</small>
 							</td>
 							<td class="num">
-								{{ amountWithUnit(euro(groupMinCents(g)), isAnnualGroup(g)) }}
+								{{ isDonationGroup(g) ? '–' : amountWithUnit(euro(groupMinCents(g)), isAnnualGroup(g)) }}
 							</td>
 							<td class="num">
-								{{ amountWithUnit(euro(Math.round(groupDefaultAmount(g) * 100)), isAnnualGroup(g)) }}
+								{{ isDonationGroup(g) ? '–' : amountWithUnit(euro(Math.round(groupDefaultAmount(g) * 100)), isAnnualGroup(g)) }}
 							</td>
 							<td>{{ g.allowedIntervals.map(intervalLabel).join(', ') }}</td>
 							<td>
@@ -49,7 +51,7 @@
 										{{ t('Bearbeiten') }}
 									</NcButton>
 									<NcActions :forceMenu="true">
-										<NcActionButton closeAfterClick @click="openMinAmountIncrease(g)">
+										<NcActionButton v-if="!isDonationGroup(g)" closeAfterClick @click="openMinAmountIncrease(g)">
 											<template #icon>
 												<NcIconSvgWrapper :path="mdiArrowUpBold" :size="16" />
 											</template>
@@ -73,11 +75,11 @@
 		<section class="vbh-card">
 			<div class="vbh-cardhead">
 				<h4>{{ t('Zuweisungen') }}</h4>
-				<NcButton variant="secondary" :disabled="groups.length === 0" @click="assignmentDialogOpen = true">
+				<NcButton variant="secondary" :disabled="feeGroups.length === 0" @click="assignmentDialogOpen = true">
 					{{ t('+ Zuweisung') }}
 				</NcButton>
 			</div>
-			<p v-if="groups.length === 0" class="vbh-hint">
+			<p v-if="feeGroups.length === 0" class="vbh-hint">
 				{{ t('Erst eine Beitragsgruppe anlegen, dann lassen sich Mitglieder zuweisen.') }}
 			</p>
 			<p v-else-if="assignments.length === 0" class="vbh-hint">
@@ -169,7 +171,7 @@
 		<AssignmentChangeDialog
 			:show="changeDialogOpen"
 			:assignment="changeAssignment"
-			:groups="groups"
+			:groups="feeGroups"
 			:memberName="changeAssignment ? memberName(changeAssignment.memberId) : ''"
 			:mode="changeMode"
 			@close="changeDialogOpen = false"
@@ -197,12 +199,13 @@ import { useConfirm } from '../composables/useConfirm.js'
 import { useContributionGroups } from '../composables/useContributionGroups.js'
 import { useDimensions } from '../composables/useDimensions.js'
 import { useMembers } from '../composables/useMembers.js'
-import { amountWithUnit, assignmentAmountCents, groupDefaultAmount, groupMinCents, isAnnualGroup } from '../lib/amountBasis.js'
+import { amountWithUnit, assignmentAmountCents, groupDefaultAmount, groupMinCents, isAnnualGroup, isDonationGroup } from '../lib/amountBasis.js'
 import { clubToday } from '../lib/clubTime.js'
 import { defaultsCodes, defaultsColumnTitle } from '../lib/dimensionDefaults.js'
 import { errMsg, formatCurrency, formatDate } from '../lib/format.js'
 import { intervalLabel } from '../lib/frequency.js'
 import { assignmentStatusLabel, assignmentStatusTone, isLiveAssignment } from '../lib/memberRow.js'
+import { hasOwnPreNotification } from '../lib/preNotification.js'
 import { isAnnual } from '../lib/prorata.js'
 
 /**
@@ -266,7 +269,8 @@ export default {
 
 		/** Die bearbeitete Gruppe hat schon Zuweisungen: ihre Betragsangabe (pro Monat/pro Jahr) steht fest (Issue #270). */
 		groupBasisLocked() {
-			return this.groupEditId !== null && this.assignments.some((a) => a.groupId === this.groupEditId)
+			return this.groupEditId !== null
+				&& (this.donationGroupIds.includes(this.groupEditId) || this.assignments.some((a) => a.groupId === this.groupEditId))
 		},
 
 		/** Gibt die Gruppe im Dialog „Untergrenze anheben“ ihre Beträge pro Jahr an? */
@@ -306,6 +310,8 @@ export default {
 		euro(cents) { return formatCurrency(cents / 100) },
 
 		amountWithUnit,
+		isDonationGroup,
+		hasOwnPreNotification,
 		assignmentAmountCents,
 		groupDefaultAmount,
 		groupMinCents,
@@ -341,7 +347,10 @@ export default {
 			this.groupEditId = g.id
 			this.groupForm = {
 				name: g.name,
-				amountBasis: g.amountBasis ?? 'month',
+				claimType: g.claimType ?? 'beitrag',
+				accountId: g.accountId ?? null,
+				prenotification: { address: '', subject: '', body: '', ...g.prenotification },
+				amountBasis: g.amountBasis === 'year' ? 'year' : 'month',
 				prorate: g.prorate ?? true,
 				minAmount: groupMinCents(g) / 100,
 				defaultAmount: groupDefaultAmount(g),

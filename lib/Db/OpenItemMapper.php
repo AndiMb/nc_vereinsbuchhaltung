@@ -161,6 +161,75 @@ class OpenItemMapper extends QBMapper {
 	}
 
 	/**
+	 * Verbuchte Spenden-Forderungen (#406), deren Buchung in den Zeitraum fällt.
+	 * Von Hand als bezahlt vermerkte ohne Buchung fehlen: ihr Geldeingang steht
+	 * als eigene Buchung auf dem Spendenkonto und zählte sonst doppelt.
+	 *
+	 * @return OpenItem[]
+	 */
+	public function findBookedDonations(string $from, string $to): array {
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('oi.*')
+			->from($this->getTableName(), 'oi')
+			->innerJoin('oi', 'vbh_journal', 'j', $qb->expr()->eq('j.id', 'oi.paid_journal_id'))
+			->where($qb->expr()->eq('oi.type', $qb->createNamedParameter(OpenItem::TYPE_DONATION)))
+			->andWhere($qb->expr()->eq('oi.status', $qb->createNamedParameter('paid')))
+			->andWhere($qb->expr()->gte('j.date', $qb->createNamedParameter($from)))
+			->andWhere($qb->expr()->lte('j.date', $qb->createNamedParameter($to)))
+			->orderBy('oi.id', 'ASC');
+		return $this->findEntities($qb);
+	}
+
+	/**
+	 * Wie viel einer Buchung auf Spenden-Forderungen entfällt. Dieser Teil ist
+	 * schon einem Spender zugeordnet, von Hand zuzuordnen bleibt der Rest.
+	 *
+	 * Der Weg über die Lastschriftposten gehört dazu: eine Rücklastschrift nimmt
+	 * der Forderung die Buchung, der Sammeleinzug enthält den Betrag aber weiter.
+	 *
+	 * @param int[] $journalIds
+	 * @return array<int, int> Buchung => Cent
+	 */
+	public function donationCentsByJournal(array $journalIds): array {
+		$cents = [];
+		$debitedItems = [];
+		foreach (array_chunk($journalIds, 1000) as $chunk) {
+			$qb = $this->db->getQueryBuilder();
+			$qb->select('t.journal_id', 'di.open_item_id', 'di.amount_cents')
+				->from('vbh_bank_tx', 't')
+				->innerJoin('t', 'vbh_bank_tx_sepa_details', 'd', $qb->expr()->eq('d.bank_tx_id', 't.id'))
+				->innerJoin('d', 'vbh_debit_items', 'di', $qb->expr()->eq('di.id', 'd.debit_item_id'))
+				->innerJoin('di', $this->getTableName(), 'oi', $qb->expr()->eq('oi.id', 'di.open_item_id'))
+				->where($qb->expr()->in('t.journal_id', $qb->createNamedParameter($chunk, IQueryBuilder::PARAM_INT_ARRAY)))
+				->andWhere($qb->expr()->eq('d.status', $qb->createNamedParameter(BankTxSepaDetail::STATUS_ASSIGNED)))
+				->andWhere($qb->expr()->eq('d.is_return', $qb->createNamedParameter(false, IQueryBuilder::PARAM_BOOL)))
+				->andWhere($qb->expr()->eq('oi.type', $qb->createNamedParameter(OpenItem::TYPE_DONATION)));
+			$result = $qb->executeQuery();
+			while ($row = $result->fetch()) {
+				$journalId = (int)$row['journal_id'];
+				$cents[$journalId] = ($cents[$journalId] ?? 0) + (int)$row['amount_cents'];
+				$debitedItems[$journalId][(int)$row['open_item_id']] = true;
+			}
+			$result->closeCursor();
+
+			$qb = $this->db->getQueryBuilder();
+			$qb->select('id', 'paid_journal_id', 'amount_cents')
+				->from($this->getTableName())
+				->where($qb->expr()->in('paid_journal_id', $qb->createNamedParameter($chunk, IQueryBuilder::PARAM_INT_ARRAY)))
+				->andWhere($qb->expr()->eq('type', $qb->createNamedParameter(OpenItem::TYPE_DONATION)));
+			$result = $qb->executeQuery();
+			while ($row = $result->fetch()) {
+				$journalId = (int)$row['paid_journal_id'];
+				if (!isset($debitedItems[$journalId][(int)$row['id']])) {
+					$cents[$journalId] = ($cents[$journalId] ?? 0) + (int)$row['amount_cents'];
+				}
+			}
+			$result->closeCursor();
+		}
+		return $cents;
+	}
+
+	/**
 	 * Wie {@see findClaims()}, aber nur, was ein Lastschriftlauf noch bündeln
 	 * könnte: offen, nicht storniert, mit Termin – dieselbe Auswahl wie
 	 * {@see findClaimsDueOn()}, für alle Termine auf einmal. Der Filter läuft in
@@ -342,6 +411,21 @@ class OpenItemMapper extends QBMapper {
 		$qb->update($this->getTableName())
 			->set('prenotified_at', $qb->createNamedParameter($prenotifiedAt))
 			->where($qb->expr()->eq('id', $qb->createNamedParameter($id, IQueryBuilder::PARAM_INT)))
+			->andWhere($qb->expr()->isNull('prenotified_at'));
+		return $qb->executeStatement() === 1;
+	}
+
+	/**
+	 * Vermerkt, dass der Verein das Mitglied selbst informiert hat (#405).
+	 * Wie {@see claimPrenotification()} nur, wenn noch nichts vermerkt ist.
+	 */
+	public function markPrenotifiedByClub(int $id, string $prenotifiedAt, string $actorUid): bool {
+		$qb = $this->db->getQueryBuilder();
+		$qb->update($this->getTableName())
+			->set('prenotified_at', $qb->createNamedParameter($prenotifiedAt))
+			->set('prenotified_by', $qb->createNamedParameter($actorUid))
+			->where($qb->expr()->eq('id', $qb->createNamedParameter($id, IQueryBuilder::PARAM_INT)))
+			->andWhere($qb->expr()->eq('status', $qb->createNamedParameter('open')))
 			->andWhere($qb->expr()->isNull('prenotified_at'));
 		return $qb->executeStatement() === 1;
 	}

@@ -799,4 +799,17 @@ class DunningLadderServiceTest extends TestCase {
 
 		$this->assertSame(0, $this->attachedCount);
 	}
+
+	/** Spenden sind freiwillig (#406): keine Zahlungsaufforderung, auch nicht nach einer Rücklastschrift. */
+	public function testSpendenWerdenNieGemahnt(): void {
+		$item = $this->claim(1, 7, dueDate: '2026-10-24');
+		$item->setType(OpenItem::TYPE_DONATION);
+		$this->openItems->method('findClaims')->willReturn([$item]);
+		$this->setEligible(false);
+		$this->notices->method('findByOpenItemAndStage')->willReturn(null);
+		$this->mailer->expects($this->never())->method('send');
+
+		$this->assertSame(0, $this->service('2026-10-10')->runDaily()['sent']);
+		$this->assertSame(0, $this->service()->triggerPaymentRequest($item, static fn (): string => 'x')['sent']);
+	}
 }

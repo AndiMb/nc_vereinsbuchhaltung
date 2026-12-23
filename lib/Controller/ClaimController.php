@@ -93,6 +93,19 @@ class ClaimController extends Controller {
 		}
 	}
 
+	/** „Vom Verein informiert“ (#405), siehe {@see ClaimService::markPrenotified()}. */
+	#[NoAdminRequired]
+	#[RequiresRole(PermissionService::ROLE_WRITE)]
+	public function markPrenotified(int $id): DataResponse {
+		try {
+			return new DataResponse($this->service->markPrenotified($id, $this->actorUid())->jsonSerialize());
+		} catch (\InvalidArgumentException $e) {
+			return new DataResponse(['message' => $e->getMessage()], Http::STATUS_BAD_REQUEST);
+		} catch (DoesNotExistException) {
+			return new DataResponse(['message' => $this->l10n->t('Forderung nicht gefunden')], Http::STATUS_NOT_FOUND);
+		}
+	}
+
 	#[NoAdminRequired]
 	#[RequiresRole(PermissionService::ROLE_WRITE)]
 	public function cancel(int $id, string $reason): DataResponse {

@@ -140,6 +140,7 @@ class ResetService {
 			// Beitragsgruppen bleiben stehen; ihre Vorgabe-Kostenstelle (Issue #333)
 			// zeigte sonst auf eine gelöschte – oder später auf eine fremde, neue.
 			$this->contributionGroups->clearBookingCostCenters();
+			$this->contributionGroups->clearAccount();
 			// Spender je Spendenbuchung (#10): Blieben sie liegen, zeigten sie auf
 			// neue Buchungen mit wiederverwendeter ID. Die Zuwendungsbestätigungen
 			// selbst bleiben als Doppel stehen.

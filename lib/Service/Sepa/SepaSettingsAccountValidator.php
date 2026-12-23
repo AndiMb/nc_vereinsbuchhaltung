@@ -42,6 +42,11 @@ class SepaSettingsAccountValidator {
 		return $this->accountError($accountId, self::TYPE_INCOME, $this->l10n->t('Standard-Erlöskonto für Beitragsforderungen'));
 	}
 
+	/** @return string|null Fehlermeldung oder null, wenn das Konto Spenden aufnehmen kann (#406) */
+	public function donationRevenueAccountError(int $accountId): ?string {
+		return $this->accountError($accountId, self::TYPE_INCOME, $this->l10n->t('Konto für Spenden'));
+	}
+
 	/** @param string $label Bezeichnung der Einstellung im Neutrum („Das …"), für die Meldung */
 	private function accountError(int $accountId, string $requiredType, string $label): ?string {
 		try {

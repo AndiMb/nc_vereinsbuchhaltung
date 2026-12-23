@@ -61,6 +61,8 @@ use OCP\AppFramework\Db\Entity;
  * @method void setNcLinkTokenHash(?string $ncLinkTokenHash)
  * @method string|null getNcLinkTokenExpiresAt()
  * @method void setNcLinkTokenExpiresAt(?string $ncLinkTokenExpiresAt)
+ * @method int getDonorOnly()
+ * @method void setDonorOnly(int $donorOnly)
  */
 class Member extends Entity implements \JsonSerializable {
 	protected $memberType = self::TYPE_PERSON;
@@ -85,6 +87,12 @@ class Member extends Entity implements \JsonSerializable {
 	protected $ncLinkConfirmedAt;
 	protected $ncLinkTokenHash;
 	protected $ncLinkTokenExpiresAt;
+	/**
+	 * Externer Spender (#406): kein Mitglied, aber mit Mandat und regelmäßiger
+	 * Spende. Er teilt sich die Akte mit den Mitgliedern, weil Mandat,
+	 * Vorabinfo, Einzug, Rücklastschrift und Anonymisierung daran hängen.
+	 */
+	protected $donorOnly = 0;
 
 	public const TYPE_PERSON = 'person';
 	public const TYPE_ORGANIZATION = 'organisation';
@@ -92,6 +100,10 @@ class Member extends Entity implements \JsonSerializable {
 
 	/** Anzeigename eines anonymisierten Mitglieds (Spec §3.8) - Name/Kontakt sind geschwärzt, die Mitglieds-ID bleibt der einzige Wiedererkennungswert. */
 	public const REDACTED_DISPLAY_NAME = 'Anonymisiertes Mitglied';
+
+	public function __construct() {
+		$this->addType('donorOnly', 'integer');
+	}
 
 	/**
 	 * Ob die Kontoverknüpfung gilt (#295): ein verknüpftes Konto ist erst dann
@@ -106,6 +118,10 @@ class Member extends Entity implements \JsonSerializable {
 	/** Die uid des verknüpften Kontos, aber nur bei bestätigter Verknüpfung (#295) – sonst `null`. */
 	public function confirmedNcUserId(): ?string {
 		return $this->isNcLinkConfirmed() ? $this->ncUserId : null;
+	}
+
+	public function isDonorOnly(): bool {
+		return (int)$this->donorOnly === 1;
 	}
 
 	public function isRedacted(): bool {
@@ -188,6 +204,7 @@ class Member extends Entity implements \JsonSerializable {
 			'internalNote' => $this->internalNote,
 			'createdAt' => $this->createdAt,
 			'redactedAt' => $this->redactedAt,
+			'donorOnly' => $this->isDonorOnly(),
 		];
 	}
 }

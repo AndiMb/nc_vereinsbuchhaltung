@@ -977,4 +977,41 @@ class SepaImportConfirmationServiceTest extends TestCase {
 
 		$this->assertSame(BankTxSepaDetail::STATUS_ASSIGNED, $saved->getStatus());
 	}
+
+	/** Spenden (#406) gehen auf das Spendenkonto, nie auf das Konto für Beiträge. */
+	public function testSpendeOhneKontoNenntDasFehlendeSpendenkonto(): void {
+		$this->txMapper->method('find')->willReturn($this->tx(1, 2500));
+		$this->details->method('findByBankTx')->willReturn([$this->detail(1, 1, 10, 2500, false)]);
+		$this->debitItems->method('find')->willReturn($this->debitItem(10, 100, 2500));
+		$item = $this->openItem(100, 7, 2500, null);
+		$item->setType(OpenItem::TYPE_DONATION);
+		$this->openItems->method('find')->willReturn($item);
+		$this->settings->method('contributionDefaultAccountId')->willReturn(42);
+		$this->settings->method('donationDefaultAccountId')->willReturn(null);
+
+		$this->expectException(SettlementBlockedException::class);
+		$this->expectExceptionMessage('kein Konto für Spenden');
+		$this->service()->settle(1);
+	}
+
+	public function testSpendeWirdAufDasSpendenkontoGebucht(): void {
+		$this->txMapper->method('find')->willReturn($this->tx(1, 2500));
+		$this->details->method('findByBankTx')->willReturn([$this->detail(1, 1, 10, 2500, false)]);
+		$this->debitItems->method('find')->willReturn($this->debitItem(10, 100, 2500));
+		$item = $this->openItem(100, 7, 2500, null);
+		$item->setType(OpenItem::TYPE_DONATION);
+		$this->openItems->method('find')->willReturn($item);
+		$this->settings->method('contributionDefaultAccountId')->willReturn(42);
+		$this->settings->method('donationDefaultAccountId')->willReturn(50);
+		$captured = null;
+		$this->bookingService->method('assignParts')->willReturnCallback(static function (BankTransaction $t, array $parts) use (&$captured): BankTransaction {
+			$captured = $parts;
+			$t->setJournalId(555);
+			return $t;
+		});
+
+		$this->service()->settle(1);
+
+		$this->assertSame([50], array_column($captured, 'accountId'));
+	}
 }

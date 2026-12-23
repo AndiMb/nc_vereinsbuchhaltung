@@ -72,6 +72,21 @@ class RecipientL10n {
 		return $this->forNcUser($member->confirmedNcUserId());
 	}
 
+	/**
+	 * Wie {@see forMember()}, aber mit einer vom Verein gewählten Anrede (#405).
+	 * Sie wählt nur zwischen den beiden deutschen Fassungen; ein Konto in einer
+	 * anderen Sprache behält seine Sprache.
+	 *
+	 * @param string $address {@see PreNotificationTemplate::ADDRESSES}
+	 */
+	public function forMemberAddressed(Member $member, string $address): IL10N {
+		$language = $this->languageOf($member->confirmedNcUserId());
+		if ($address !== PreNotificationTemplate::ADDRESS_AUTO && explode('_', $language, 2)[0] === 'de') {
+			$language = $address === PreNotificationTemplate::ADDRESS_INFORMAL ? self::SOURCE_INFORMAL : self::SOURCE_FORMAL;
+		}
+		return $this->factory->get(Application::APP_ID, $language);
+	}
+
 	/** @param string|null $ncUserId uid des verknüpften NC-Kontos, `null` = kein Konto */
 	public function forNcUser(?string $ncUserId): IL10N {
 		return $this->factory->get(Application::APP_ID, $this->languageOf($ncUserId));

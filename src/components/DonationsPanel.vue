@@ -43,7 +43,7 @@
 						</tr>
 					</thead>
 					<tbody>
-						<tr v-for="d in state.donations" :key="d.journalId" :data-id="d.journalId">
+						<tr v-for="d in state.donations" :key="rowKey(d)" :data-id="d.journalId">
 							<td class="nowrap">
 								{{ formatDate(d.date) }}
 							</td>
@@ -52,10 +52,13 @@
 								{{ formatCents(d.amountCents) }}
 							</td>
 							<td class="vbh-donor-cell">
+								<!-- Eingezogene Spende (#406): der Spender steht an der Forderung. -->
+								<span v-if="d.openItemId">{{ d.donor.name }}</span>
 								<NcSelect
+									v-else
 									:modelValue="donorOption(d.donor)"
 									:options="donorOptions"
-									:disabled="!canWrite || !!d.receipt || busyId === d.journalId"
+									:disabled="!canWrite || !!d.receipt || busyId === rowKey(d)"
 									:inputLabel="t('Spender')"
 									:labelOutside="true"
 									label="label"
@@ -64,8 +67,9 @@
 							</td>
 							<td>
 								<NcCheckboxRadioSwitch
+									v-if="!d.openItemId"
 									:modelValue="d.waiver"
-									:disabled="!canWrite || !d.donor || !!d.receipt || busyId === d.journalId"
+									:disabled="!canWrite || !d.donor || !!d.receipt || busyId === rowKey(d)"
 									@update:modelValue="assign(d, donorOption(d.donor), $event)">
 									{{ t('ja') }}
 								</NcCheckboxRadioSwitch>
@@ -201,7 +205,7 @@ export default {
 		donorOptions() {
 			const memberOptions = this.members
 				.filter((m) => !m.redactedAt)
-				.map((m) => ({ kind: 'member', id: m.id, label: this.tRaw('{name} (Mitglied)', { name: m.displayName }) }))
+				.map((m) => ({ kind: 'member', id: m.id, label: m.donorOnly ? this.tRaw('{name} (Spender)', { name: m.displayName }) : this.tRaw('{name} (Mitglied)', { name: m.displayName }) }))
 			const debtorOptions = this.debtors
 				.filter((d) => !d.redactedAt)
 				.map((d) => ({ kind: 'debtor', id: d.id, label: d.name }))
@@ -218,6 +222,9 @@ export default {
 		formatCents(cents) {
 			return formatMoney(cents / 100)
 		},
+
+		/** Eine Sammellastschrift ist eine Buchung mit mehreren Spenden. */
+		rowKey(d) { return d.openItemId ? `c${d.openItemId}` : `j${d.journalId}` },
 
 		donorOption(donor) {
 			if (!donor) {
@@ -248,7 +255,7 @@ export default {
 		},
 
 		async assign(donation, option, waiver) {
-			this.busyId = donation.journalId
+			this.busyId = this.rowKey(donation)
 			this.error = ''
 			try {
 				if (option) {
@@ -269,10 +276,10 @@ export default {
 		},
 
 		async issueSingle(donation) {
-			this.busyId = donation.journalId
+			this.busyId = this.rowKey(donation)
 			this.error = ''
 			try {
-				const { data } = await api.issueSingleDonationReceipt(donation.journalId)
+				const { data } = await api.issueSingleDonationReceipt(donation.journalId, donation.openItemId ?? 0)
 				showSuccess(this.tRaw('Zuwendungsbestätigung {number} ausgestellt.', { number: data.number }))
 				await this.load()
 			} catch (e) {

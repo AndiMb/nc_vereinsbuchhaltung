@@ -10,6 +10,7 @@
 					@click="$emit('open-member', '')">
 					{{ row.displayName }}
 				</button>
+				<span v-if="row.member.donorOnly" class="vbh-pill vbh-pill--quiet">{{ t('Spender') }}</span>
 				<span v-if="!row.member.active" class="vbh-pill vbh-pill--muted">{{ t('ausgetreten') }}</span>
 				<span v-if="!row.email" class="vbh-pill vbh-pill--quiet" :title="t('keine E-Mail – keine Vorankündigung möglich')">
 					<NcIconSvgWrapper :path="mdiEmailOffOutline" :size="14" inline />

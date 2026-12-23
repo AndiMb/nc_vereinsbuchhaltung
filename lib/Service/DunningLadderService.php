@@ -174,7 +174,7 @@ class DunningLadderService {
 			if (ClaimStateResolver::resolveForItem($item) !== ClaimStateResolver::STATE_OPEN) {
 				continue;
 			}
-			if ($item->getDueDate() === null || $this->eligibility->isEligible($item)) {
+			if ($item->getDueDate() === null || $item->isDonation() || $this->eligibility->isEligible($item)) {
 				continue;
 			}
 			if ($this->notices->findByOpenItemAndStage((int)$item->getId(), DunningNotice::STAGE_PAYMENT_REQUEST) !== null) {
@@ -242,7 +242,8 @@ class DunningLadderService {
 		// Rücklastschrift UND derselbe Cron-Tag) dieselbe Stufe treffen wollen.
 		$pending = array_values(array_filter(
 			$itemsWithReasons,
-			fn (array $pair): bool => $this->notices->findByOpenItemAndStage((int)$pair[0]->getId(), $stage) === null,
+			// Spenden sind freiwillig (#406): weder Zahlungsaufforderung noch Mahnung.
+			fn (array $pair): bool => !$pair[0]->isDonation() && $this->notices->findByOpenItemAndStage((int)$pair[0]->getId(), $stage) === null,
 		));
 		if ($pending === []) {
 			return ['sent' => 0, 'skipped' => 1, 'failed' => 0];

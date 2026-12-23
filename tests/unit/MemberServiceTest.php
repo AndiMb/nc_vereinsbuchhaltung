@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OCA\Vereinsbuchhaltung\Tests\Unit;
 
+use OCA\Vereinsbuchhaltung\Db\Assignment;
 use OCA\Vereinsbuchhaltung\Db\AssignmentMapper;
 use OCA\Vereinsbuchhaltung\Db\Mandate;
 use OCA\Vereinsbuchhaltung\Db\MandateMapper;
@@ -909,5 +910,53 @@ class MemberServiceTest extends TestCase {
 
 		$this->expectException(\InvalidArgumentException::class);
 		$this->service()->updateOwnContactData(1, ['firstName' => 'Neu', 'lastName' => 'Name', 'street' => 'Weg 1']);
+	}
+
+	// --- Externe Spender (#406) ---
+
+	private function person(int $id): Member {
+		$member = new Member();
+		$member->setId($id);
+		$member->setMemberType(Member::TYPE_PERSON);
+		$member->setLastName('Spender');
+		return $member;
+	}
+
+	public function testExternenSpenderAnlegen(): void {
+		$this->mapper->method('insert')->willReturnArgument(0);
+
+		$this->assertTrue($this->service()->create(['memberType' => 'person', 'lastName' => 'Spender', 'donorOnly' => true])->isDonorOnly());
+		$this->assertFalse($this->service()->create(['memberType' => 'person', 'lastName' => 'Mitglied'])->isDonorOnly());
+	}
+
+	public function testMitLaufendemBeitragKeinExternerSpender(): void {
+		$this->mapper->method('find')->willReturn($this->person(3));
+		$fee = new Assignment();
+		$fee->setValidFrom('2020-01-01');
+		$this->assignmentMapper->method('findByMember')->willReturn([$fee]);
+
+		$this->expectException(\InvalidArgumentException::class);
+		$this->expectExceptionMessage('Beitragszuweisung');
+		$this->service()->update(3, ['memberType' => 'person', 'lastName' => 'Spender', 'donorOnly' => true]);
+	}
+
+	public function testMitLaufenderSpendeWirdDasMitgliedZumExternenSpender(): void {
+		$this->mapper->method('find')->willReturn($this->person(3));
+		$this->mapper->method('update')->willReturnArgument(0);
+		$plan = new Assignment();
+		$plan->setValidFrom('2020-01-01');
+		$plan->setIntervalAmountCents(2500);
+		$this->assignmentMapper->method('findByMember')->willReturn([$plan]);
+
+		$this->assertTrue($this->service()->update(3, ['memberType' => 'person', 'lastName' => 'Spender', 'donorOnly' => true])->isDonorOnly());
+	}
+
+	public function testExternerSpenderBekommtKeinKonto(): void {
+		$donor = $this->person(3);
+		$donor->setDonorOnly(1);
+		$this->mapper->method('find')->willReturn($donor);
+
+		$this->expectException(\InvalidArgumentException::class);
+		$this->service()->link(3, 'anna');
 	}
 }

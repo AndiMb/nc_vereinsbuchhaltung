@@ -212,6 +212,8 @@ class AssignmentController extends Controller {
 				$this->actorUid(),
 			);
 			return new DataResponse($assignment->jsonSerialize());
+		} catch (\InvalidArgumentException $e) {
+			return new DataResponse(['message' => $e->getMessage()], Http::STATUS_BAD_REQUEST);
 		} catch (DoesNotExistException) {
 			return new DataResponse(['message' => $this->l10n->t('Zuweisung nicht gefunden')], Http::STATUS_NOT_FOUND);
 		}

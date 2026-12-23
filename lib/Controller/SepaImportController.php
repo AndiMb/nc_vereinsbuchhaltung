@@ -182,6 +182,7 @@ class SepaImportController extends Controller {
 			'returnFeeAccountId' => $this->settings->returnFeeAccountId(),
 			'returnFeeRechargeEnabled' => $this->settings->isReturnFeeRechargeEnabled(),
 			'contributionDefaultAccountId' => $this->settings->contributionDefaultAccountId(),
+			'donationDefaultAccountId' => $this->settings->donationDefaultAccountId(),
 		]);
 	}
 
@@ -191,7 +192,7 @@ class SepaImportController extends Controller {
 	 * Schalter wie überall als String '1'/'0'.
 	 *
 	 * Erst prüfen, dann schreiben (Issue #101): die Einstellungsseite schickt
-	 * alle drei Felder zusammen. Ein Konto wird nur geprüft, wenn es sich
+	 * alle Felder zusammen. Ein Konto wird nur geprüft, wenn es sich
 	 * ÄNDERT – ein unverändert mitgesendetes, inzwischen ungültig gewordenes
 	 * Konto (z. B. deaktiviert) soll das Speichern der übrigen Felder nicht
 	 * blockieren, dasselbe Muster wie beim einziehenden Konto
@@ -199,13 +200,16 @@ class SepaImportController extends Controller {
 	 */
 	#[NoAdminRequired]
 	#[RequiresRole(PermissionService::ROLE_ADMIN)]
-	public function updateSettings(?int $returnFeeAccountId = null, ?string $returnFeeRechargeEnabled = null, ?int $contributionDefaultAccountId = null): DataResponse {
+	public function updateSettings(?int $returnFeeAccountId = null, ?string $returnFeeRechargeEnabled = null, ?int $contributionDefaultAccountId = null, ?int $donationDefaultAccountId = null): DataResponse {
 		$error = null;
 		if ($returnFeeAccountId !== null && $returnFeeAccountId !== 0 && $returnFeeAccountId !== $this->settings->returnFeeAccountId()) {
 			$error = $this->accountValidator->returnFeeAccountError($returnFeeAccountId);
 		}
 		if ($error === null && $contributionDefaultAccountId !== null && $contributionDefaultAccountId !== 0 && $contributionDefaultAccountId !== $this->settings->contributionDefaultAccountId()) {
 			$error = $this->accountValidator->contributionRevenueAccountError($contributionDefaultAccountId);
+		}
+		if ($error === null && $donationDefaultAccountId !== null && $donationDefaultAccountId !== 0 && $donationDefaultAccountId !== $this->settings->donationDefaultAccountId()) {
+			$error = $this->accountValidator->donationRevenueAccountError($donationDefaultAccountId);
 		}
 		// Die Weiterbelastung bucht auf dem Rücklastschriftgebühren-Konto
 		// (Spec §3.6): ohne Konto gäbe es nichts, worauf sie bucht.
@@ -226,6 +230,9 @@ class SepaImportController extends Controller {
 		}
 		if ($contributionDefaultAccountId !== null) {
 			$this->settings->setContributionDefaultAccountId($contributionDefaultAccountId > 0 ? $contributionDefaultAccountId : null);
+		}
+		if ($donationDefaultAccountId !== null) {
+			$this->settings->setDonationDefaultAccountId($donationDefaultAccountId > 0 ? $donationDefaultAccountId : null);
 		}
 		return $this->settings();
 	}

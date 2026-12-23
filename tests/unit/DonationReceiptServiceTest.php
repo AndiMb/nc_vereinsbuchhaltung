@@ -82,6 +82,7 @@ class DonationReceiptServiceTest extends TestCase {
 		$members->method('find')->willReturn($member);
 		$openItems = $this->createMock(OpenItemMapper::class);
 		$openItems->method('findByMember')->willReturnCallback(fn (): array => $this->items);
+		$openItems->method('find')->willReturnCallback(fn (int $id): OpenItem => array_values(array_filter($this->items, static fn (OpenItem $i): bool => $i->getId() === $id))[0]);
 		$journals = $this->createMock(JournalMapper::class);
 		$journals->method('findByIds')->willReturnCallback(fn (string $user, array $ids): array => array_intersect_key($this->journals, array_flip($ids)));
 
@@ -170,7 +171,7 @@ class DonationReceiptServiceTest extends TestCase {
 			$audit,
 			ClubClockStub::at($today),
 			$this->l10n(),
-			new DonationLedger($settings, $donations, $journals, $lines),
+			new DonationLedger($settings, $donations, $journals, $lines, $openItems),
 			$donations,
 			$debtors,
 		);
@@ -511,5 +512,33 @@ class DonationReceiptServiceTest extends TestCase {
 		$this->assertSame([], $service->forMember(7));
 		$this->expectException(UserFacingException::class);
 		$service->assertBelongsTo($receipt, 7);
+	}
+
+	/** Eingezogene Spende (#406): der Spender steht an der Forderung, eine Zuordnung braucht es nicht. */
+	public function testEingezogeneSpendeLaesstSichEinzelnBestaetigen(): void {
+		$this->items = [$this->paid(9, 2500, 200, type: OpenItem::TYPE_DONATION)];
+		$this->journal(200, '2026-03-15');
+
+		$receipt = $this->service()->issueSingle(0, 'kasse', 9);
+
+		$this->assertSame(2500, $receipt->getAmountCents());
+		$this->assertSame(7, $receipt->getMemberId());
+		$this->expectException(\InvalidArgumentException::class);
+		$this->service()->issueSingle(0, 'kasse', 9);
+	}
+
+	public function testOffeneSpendeLaesstSichNichtBestaetigen(): void {
+		$this->items = [$this->paid(9, 2500, null, type: OpenItem::TYPE_DONATION, status: 'open')];
+
+		$this->expectException(\InvalidArgumentException::class);
+		$this->service()->issueSingle(0, 'kasse', 9);
+	}
+
+	public function testSammelbestaetigungEnthaeltBeitragUndSpende(): void {
+		$this->items = [$this->paid(1, 6000, 100), $this->paid(9, 2500, 200, type: OpenItem::TYPE_DONATION)];
+		$this->journal(100, '2025-01-15');
+		$this->journal(200, '2025-01-15');
+
+		$this->assertSame(8500, $this->service()->issue(7, 2025, 'kasse')->getAmountCents());
 	}
 }

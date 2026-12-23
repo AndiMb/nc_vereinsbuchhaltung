@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace OCA\Vereinsbuchhaltung\Tests\Unit;
 
+use OCA\Vereinsbuchhaltung\Db\Assignment;
 use OCA\Vereinsbuchhaltung\Db\AssignmentMapper;
+use OCA\Vereinsbuchhaltung\Db\ContributionGroup;
+use OCA\Vereinsbuchhaltung\Db\ContributionGroupMapper;
 use OCA\Vereinsbuchhaltung\Db\Mandate;
 use OCA\Vereinsbuchhaltung\Db\MandateMapper;
 use OCA\Vereinsbuchhaltung\Db\Member;
@@ -15,6 +18,7 @@ use OCA\Vereinsbuchhaltung\Service\ClubMailBranding;
 use OCA\Vereinsbuchhaltung\Service\ContributionCycleSettings;
 use OCA\Vereinsbuchhaltung\Service\ContributionPreNotificationService;
 use OCA\Vereinsbuchhaltung\Service\DirectDebitEligibilityResolver;
+use OCA\Vereinsbuchhaltung\Service\PreNotificationTemplate;
 use OCA\Vereinsbuchhaltung\Service\RecipientL10n;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IAppConfig;
@@ -41,6 +45,7 @@ class ContributionPreNotificationServiceTest extends TestCase {
 	private MandateMapper&MockObject $mandates;
 	private MemberMapper&MockObject $members;
 	private AssignmentMapper&MockObject $assignments;
+	private ContributionGroupMapper&MockObject $groups;
 	private IUserManager&MockObject $userManager;
 	private IMailer&MockObject $mailer;
 	/** @var array<string,string> */
@@ -55,6 +60,7 @@ class ContributionPreNotificationServiceTest extends TestCase {
 		$this->mandates = $this->createMock(MandateMapper::class);
 		$this->members = $this->createMock(MemberMapper::class);
 		$this->assignments = $this->createMock(AssignmentMapper::class);
+		$this->groups = $this->createMock(ContributionGroupMapper::class);
 		$this->userManager = $this->createMock(IUserManager::class);
 		$this->mailer = $this->createMock(IMailer::class);
 
@@ -149,7 +155,7 @@ class ContributionPreNotificationServiceTest extends TestCase {
 		$l10n->method('t')->willReturnCallback(static fn (string $text, array $parameters = []): string => vsprintf($text, $parameters));
 		// Die Sprache des Empfängers ist hier immer die des Mocks: Du/Sie und Sprache prüft RecipientL10nTest.
 		$recipient = $this->createMock(RecipientL10n::class);
-		$recipient->method('forMember')->willReturn($l10n);
+		$recipient->method('forMemberAddressed')->willReturn($l10n);
 		$time = $this->createMock(ITimeFactory::class);
 		$time->method('getDateTime')->willReturn(new \DateTime($today));
 
@@ -166,6 +172,9 @@ class ContributionPreNotificationServiceTest extends TestCase {
 			$this->createMock(LoggerInterface::class),
 			$recipientL10n ?? $recipient,
 			$this->createMock(ClubMailBranding::class),
+			new PreNotificationTemplate($config, $l10n),
+			$this->assignments,
+			$this->groups,
 		);
 	}
 
@@ -342,5 +351,149 @@ class ContributionPreNotificationServiceTest extends TestCase {
 		$this->assertContains('Hello Max Mustermann,', $bodies);
 		$this->assertContains('Please make sure your account has sufficient funds. If you have any questions, contact the board.', $bodies);
 		$this->assertDoesNotMatchRegularExpression('/[äöüß]|\bund\b|\bIhr\b/u', implode("\n", array_filter($bodies, static fn (string $text): bool => !str_starts_with($text, '– '))), 'ein englischer Empfänger sieht keine deutschen Reste');
+	}
+
+	// --- Eigene Vorlage und Bündelung (Issue #405) ------------------------------------------------
+
+	/**
+	 * Verschickt für die Forderungen und sammelt je Mail Empfänger, Betreff und Absätze.
+	 *
+	 * @param OpenItem[] $claims
+	 * @param array<int, Member> $members
+	 * @param array<int, Mandate> $mandates
+	 * @return list<array{to:array<string,string>, subject:string, body:string}>
+	 */
+	private function sendAndCollect(array $claims, array $members, array $mandates): array {
+		$this->openItems->method('findClaimsAwaitingPrenotification')->willReturn($claims);
+		$this->members->method('findOrNull')->willReturnCallback(static fn (int $id): ?Member => $members[$id] ?? null);
+		$this->mandates->method('findLiveByMember')->willReturnCallback(static fn (int $id): array => isset($mandates[$id]) ? [$mandates[$id]] : []);
+		$mails = [];
+		$current = -1;
+		$this->mailer->method('createEMailTemplate')->willReturnCallback(function () use (&$mails, &$current): IEMailTemplate {
+			$mails[++$current] = ['to' => [], 'subject' => '', 'body' => ''];
+			$index = $current;
+			$template = $this->createMock(IEMailTemplate::class);
+			$template->method('setSubject')->willReturnCallback(function (string $s) use (&$mails, $index): void {
+				$mails[$index]['subject'] = $s;
+			});
+			$template->method('addBodyText')->willReturnCallback(function (string $html, $plain = '') use (&$mails, $index): void {
+				$mails[$index]['body'] .= ($plain !== '' ? $plain : $html) . "\n\n";
+			});
+			return $template;
+		});
+		$this->mailer->method('createMessage')->willReturnCallback(function () use (&$mails, &$current): IMessage {
+			$message = $this->createMock(IMessage::class);
+			$message->method('setTo')->willReturnCallback(function (array $to) use (&$mails, &$current, $message): IMessage {
+				$mails[$current]['to'] = $to;
+				return $message;
+			});
+			return $message;
+		});
+		$this->mailer->method('send')->willReturn([]);
+		$this->service('2025-12-25', $this->recipientWithAccountLanguage(null))->sendDue();
+		return $mails;
+	}
+
+	private function mandate(string $reference, string $iban, string $holder): Mandate {
+		$mandate = new Mandate();
+		$mandate->setStatus(Mandate::STATUS_ACTIVE);
+		$mandate->setMandateReference($reference);
+		$mandate->setIban($iban);
+		$mandate->setAccountHolder($holder);
+		return $mandate;
+	}
+
+	public function testEigeneVorlageMitAllenPlatzhaltern(): void {
+		$this->configStore = [
+			'club_name' => 'Turnverein',
+			'sepa_creditor_id' => 'DE98ZZZ09999999999',
+			PreNotificationTemplate::KEY_ADDRESS => 'du',
+			PreNotificationTemplate::KEY_SUBJECT => 'Einzug am {faelligkeit}',
+			PreNotificationTemplate::KEY_BODY => "Hallo {vorname},\n\nwir buchen ab:\n\n{positionen}\n\nZusammen {summe}, Mandat {mandatsreferenz}, {glaeubiger_id}, Konto {iban}. Änderungen bis {aenderungsfrist}.\n\nDein {verein}",
+			PreNotificationTemplate::KEY_CHANGE_DAYS => '7',
+		];
+		$mails = $this->sendAndCollect(
+			[$this->claim(1, 7, '2026-01-15', 1000), $this->claim(2, 7, '2026-01-20', 550)],
+			[7 => $this->member()],
+			[7 => $this->mandate('M-1', 'DE89370400440532013000', 'Max Mustermann')],
+		);
+
+		$this->assertCount(1, $mails);
+		$this->assertSame('Einzug am 15.01.2026', $mails[0]['subject']);
+		$this->assertStringContainsString('Hallo Max,', $mails[0]['body']);
+		$this->assertStringContainsString('Zusammen 15,50 €, Mandat M-1, DE98ZZZ09999999999', $mails[0]['body']);
+		$this->assertStringContainsString('Änderungen bis 08.01.2026.', $mails[0]['body']);
+		$this->assertStringContainsString('3000', $mails[0]['body']);
+		$this->assertStringNotContainsString('DE89370400440532013000', $mails[0]['body'], 'die IBAN erscheint nur maskiert');
+		$this->assertStringNotContainsString('{', $mails[0]['body']);
+		// Was der Text nennt, steht nicht doppelt da.
+		$this->assertSame(1, substr_count($mails[0]['body'], 'DE98ZZZ09999999999'));
+	}
+
+	public function testFehlendePflichtangabenStehenTrotzdemInDerMail(): void {
+		$this->configStore = [
+			'sepa_creditor_id' => 'DE98ZZZ09999999999',
+			PreNotificationTemplate::KEY_SUBJECT => 'Einzug',
+			PreNotificationTemplate::KEY_BODY => "Guten Tag,\n\n{positionen}",
+		];
+		$mails = $this->sendAndCollect([$this->claim(1, 7, '2026-01-15')], [7 => $this->member()], [7 => $this->mandate('M-1', 'DE89370400440532013000', 'Max Mustermann')]);
+
+		$this->assertStringContainsString('Mandatsreferenz: M-1', $mails[0]['body']);
+		$this->assertStringContainsString('Gläubiger-Identifikationsnummer: DE98ZZZ09999999999', $mails[0]['body']);
+	}
+
+	public function testVorlageDerBeitragsgruppeGehtVor(): void {
+		$this->configStore = [PreNotificationTemplate::KEY_SUBJECT => 'Allgemein', PreNotificationTemplate::KEY_BODY => '{positionen}'];
+		$claim = $this->claim(1, 7, '2026-01-15');
+		$claim->setAssignmentId(5);
+		$assignment = new Assignment();
+		$assignment->setGroupId(3);
+		$assignment->setPaymentMethod(Assignment::PAYMENT_METHOD_DIRECT_DEBIT);
+		$group = new ContributionGroup();
+		$group->setPrenotifySubject('Jugendabteilung');
+		$group->setPrenotifyBody('Liebe Eltern! {positionen}');
+		$this->assignments->method('find')->willReturn($assignment);
+		$this->groups->method('find')->with(3)->willReturn($group);
+
+		$mails = $this->sendAndCollect([$claim], [7 => $this->member()], [7 => $this->mandate('M-1', 'DE89370400440532013000', 'Max Mustermann')]);
+
+		$this->assertSame('Jugendabteilung', $mails[0]['subject']);
+		$this->assertStringContainsString('Liebe Eltern!', $mails[0]['body']);
+	}
+
+	/** @return array{0: OpenItem[], 1: array<int, Member>, 2: array<int, Mandate>} Elternteil und Kind mit einem Konto */
+	private function family(string $childEmail = 'MAX@example.org', string $childHolder = 'Max Mustermann'): array {
+		$child = $this->member(8, $childEmail);
+		$child->setFirstName('Lena');
+		return [
+			[$this->claim(1, 7, '2026-01-15', 1000), $this->claim(2, 8, '2026-01-15', 500)],
+			[7 => $this->member(), 8 => $child],
+			[7 => $this->mandate('M-1', 'DE89370400440532013000', 'Max Mustermann'), 8 => $this->mandate('M-2', 'DE89 3704 0044 0532 0130 00', $childHolder)],
+		];
+	}
+
+	public function testBuendeltGleichesKontoUndGleicheAdresse(): void {
+		$this->configStore = [PreNotificationTemplate::KEY_BUNDLE => '1'];
+		$mails = $this->sendAndCollect(...$this->family());
+
+		$this->assertCount(1, $mails);
+		$this->assertStringContainsString('Max Mustermann (Mandatsreferenz M-1):', $mails[0]['body']);
+		$this->assertStringContainsString('Lena Mustermann (Mandatsreferenz M-2):', $mails[0]['body']);
+		$this->assertStringContainsString('Zusammen: 15,00 €', $mails[0]['body']);
+		$this->assertSame([1, 2], array_keys($this->updated));
+	}
+
+	public function testOhneEinstellungKeineBuendelung(): void {
+		$this->assertCount(2, $this->sendAndCollect(...$this->family()));
+	}
+
+	public function testAndereAdresseWirdNichtGebuendelt(): void {
+		$this->configStore = [PreNotificationTemplate::KEY_BUNDLE => '1'];
+		$this->assertCount(2, $this->sendAndCollect(...$this->family('lena@example.org')));
+	}
+
+	public function testAndererKontoinhaberWirdNichtGebuendelt(): void {
+		$this->configStore = [PreNotificationTemplate::KEY_BUNDLE => '1'];
+		$this->assertCount(2, $this->sendAndCollect(...$this->family(childHolder: 'Erika Beispiel')));
 	}
 }

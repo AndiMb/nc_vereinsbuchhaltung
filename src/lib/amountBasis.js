@@ -18,6 +18,16 @@ export function isAnnualGroup(group) {
 }
 
 /**
+ * Spendengruppe (#406)? Sie hat weder Untergrenze noch Standardbeitrag, der Betrag je Einzug steht an der Spende.
+ *
+ * @param {{claimType?: string}|null|undefined} group
+ * @return {boolean}
+ */
+export function isDonationGroup(group) {
+	return !!group && group.claimType === 'spende'
+}
+
+/**
  * Untergrenze der Gruppe in ihrer Betragsangabe, in Cent.
  *
  * @param {object} group
@@ -35,6 +45,16 @@ export function groupMinCents(group) {
  */
 export function groupDefaultAmount(group) {
 	return isAnnualGroup(group) ? group.defaultAnnualAmount : group.defaultMonthlyAmount
+}
+
+/**
+ * Regelmäßige Spende (#406)? Technisch eine Zuweisung zu einer Spendengruppe, mit festem Betrag je Einzug.
+ *
+ * @param {{intervalAmountCents?: number|null}} assignment
+ * @return {boolean}
+ */
+export function isDonationAssignment(assignment) {
+	return assignment.intervalAmountCents !== null && assignment.intervalAmountCents !== undefined
 }
 
 /**

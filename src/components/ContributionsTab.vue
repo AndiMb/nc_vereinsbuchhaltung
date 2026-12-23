@@ -11,6 +11,9 @@
 				<button v-if="canWrite" :class="{ active: contribView === 'groups' }" @click="$emit('update:contrib-view', 'groups')">
 					{{ t('Beitragsgruppen') }}
 				</button>
+				<button v-if="canWrite" :class="{ active: contribView === 'donations' }" @click="$emit('update:contrib-view', 'donations')">
+					{{ t('Spenden') }}
+				</button>
 			</div>
 			<div v-if="canWrite && contribView === 'members'" class="vbh-sectiontop-actions">
 				<NcButton variant="secondary" @click="$refs.membersList.openImportDialog()">
@@ -30,13 +33,20 @@
 				v-show="contribView === 'members'"
 				ref="membersList"
 				:isMobile="isMobile"
-				@manageAssignments="$emit('update:contrib-view', 'groups')" />
+				@manageAssignments="$emit('update:contrib-view', 'groups')"
+				@donorCreated="$emit('update:contrib-view', 'donations')" />
 			<EinzugPanel
 				v-show="contribView === 'batch'"
 				:isMobile="isMobile"
 				:canWrite="canWrite"
 				:active="contribView === 'batch'" />
 			<ContributionGroupsPanel v-if="canWrite" v-show="contribView === 'groups'" />
+			<DonationPlansPanel
+				v-if="canWrite"
+				v-show="contribView === 'donations'"
+				:isMobile="isMobile"
+				@newDonor="newDonor"
+				@openMember="openMember" />
 		</div>
 	</div>
 </template>
@@ -46,8 +56,10 @@ import { mdiTableArrowUp } from '@mdi/js'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
 import ContributionGroupsPanel from './ContributionGroupsPanel.vue'
+import DonationPlansPanel from './DonationPlansPanel.vue'
 import EinzugPanel from './EinzugPanel.vue'
 import MembersList from './MembersList.vue'
+import { useMemberAkteRequest } from '../composables/useMemberAkteRequest.js'
 
 /**
  * Reiter „Beiträge": Mitgliederpflege und SEPA-Sammeleinzug, vorher zwei
@@ -60,14 +72,14 @@ import MembersList from './MembersList.vue'
  *
  * Rollen (Spec §3.9): der Einzug-Unterreiter ist ab Revisor lesend sichtbar
  * (IBAN maskiert, Issue #102 – schließt die in Spec §6 notierte Lücke „revisor
- * sieht die Beiträge-Sektion gar nicht“), Mitglieder und Beitragsgruppen
+ * sieht die Beiträge-Sektion gar nicht“), Mitglieder, Beitragsgruppen und Spenden
  * bleiben ab Buchhalter (Backend-Gate in den jeweiligen Controllern); ein
  * Revisor bekommt deshalb nur „Einzug“. Rechtevergabe bleibt Verwaltern
  * vorbehalten.
  */
 export default {
 	name: 'ContributionsTab',
-	components: { NcButton, NcIconSvgWrapper, MembersList, EinzugPanel, ContributionGroupsPanel },
+	components: { NcButton, NcIconSvgWrapper, MembersList, EinzugPanel, ContributionGroupsPanel, DonationPlansPanel },
 	props: {
 		contribView: { type: String, required: true },
 		/** „+ → Mitglied“ im Kopf der App: `n` zählt hoch, dann öffnet sich der Aufnahme-Dialog. */
@@ -77,6 +89,10 @@ export default {
 	},
 
 	emits: ['update:contrib-view', 'request-handled'],
+
+	setup() {
+		return { requestMemberAkte: useMemberAkteRequest().requestMemberAkte }
+	},
 
 	data() {
 		return { mdiTableArrowUp }
@@ -105,6 +121,18 @@ export default {
 	},
 
 	methods: {
+		/** Akte eines Spenders: sie gehört zur Mitgliederliste, auch bei externen Spendern (#406). */
+		openMember(memberId) {
+			this.$emit('update:contrib-view', 'members')
+			this.requestMemberAkte(memberId)
+		},
+
+		/** Der Aufnahme-Dialog (mit Mandat) gehört zur Mitgliederliste; danach geht es zurück zu den Spenden. */
+		newDonor() {
+			this.$emit('update:contrib-view', 'members')
+			this.$nextTick(() => this.$refs.membersList?.openMemberDialog({ donorOnly: true }))
+		},
+
 		/** Einmalig: nach dem Abarbeiten meldet der Reiter die Anfrage als erledigt, ein neu aufgebauter Reiter oeffnet nichts mehr. */
 		openPendingMemberDialog() {
 			if (this.newMemberRequest.n <= 0) { return }

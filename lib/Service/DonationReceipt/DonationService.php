@@ -66,6 +66,7 @@ class DonationService {
 		$base['problems'] = $this->settings->problems($today);
 
 		$rows = $this->ledger->inYear($year);
+		$claims = $this->ledger->claimsInYear($year);
 		$assigned = $this->donations->findByJournals(array_map(static fn (array $r): int => (int)$r['journal']->getId(), $rows));
 		$receipts = $this->receiptMapper->findByYear($year);
 		$confirmedBy = [];
@@ -81,6 +82,7 @@ class DonationService {
 		$names = $this->names(array_merge(
 			array_map(static fn (Donation $d): array => $d->donor(), array_values($assigned)),
 			array_map(static fn (DonationReceipt $r): array => $r->donor(), $receipts),
+			array_map(static fn (array $c): array => [Donation::DONOR_MEMBER, $c['memberId']], $claims),
 		));
 
 		$donors = [];
@@ -105,6 +107,25 @@ class DonationService {
 				'receipt' => $confirmedBy['j:' . $journalId] ?? null,
 			];
 		}
+
+		// Eingezogene Spenden (#406): der Spender steht an der Forderung und lässt sich hier nicht ändern.
+		foreach ($claims as $claim) {
+			$key = Donation::DONOR_MEMBER . ':' . $claim['memberId'];
+			$donor = ['kind' => Donation::DONOR_MEMBER, 'id' => $claim['memberId'], 'name' => $names[$key] ?? '?'];
+			$donors[$key] = $donor;
+			$base['donations'][] = [
+				'journalId' => (int)$claim['journal']->getId(),
+				'openItemId' => $claim['entry']['openItemId'],
+				'entryNo' => $claim['journal']->getEntryNo(),
+				'date' => $claim['entry']['date'],
+				'description' => $claim['entry']['description'],
+				'amountCents' => $claim['entry']['amountCents'],
+				'donor' => $donor,
+				'waiver' => false,
+				'receipt' => $confirmedBy[DonationReceipt::itemKey($claim['entry'])] ?? null,
+			];
+		}
+		usort($base['donations'], static fn (array $a, array $b): int => $a['date'] <=> $b['date']);
 
 		// Sammelbestätigungen gibt es nur für abgeschlossene Jahre.
 		if ($year < (int)substr($today, 0, 4)) {

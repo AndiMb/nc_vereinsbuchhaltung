@@ -25,6 +25,12 @@ German-speaking accounts (`de`, `de_DE`), `npm run build` generates
 **New:**
 - **Invoices: list of recipients (#458):** the *Recipients* filter in the *Invoices* tab shows all invoice recipients. They can be searched, created, changed and deleted there; until now, changing them was only possible with the pencil in the invoice editor.
 - **Invoices: notice about a changed member address (#458):** if the address in the member record differs from that of the invoice recipient, for example after a move, the invoice editor says so and offers *Adopt address*.
+- **Contributions: your own text for the pre-notification (#405):** form of address, subject and text of the collection notice can be adapted under *Nextcloud settings → Vereinsbuchhaltung → Collection pre-notification*, with placeholders for example for the total, the collection date, the mandate reference and the day by which changes should be reported. Individual contribution groups can have their own text.
+- **Contributions: one pre-notification for several members with the same account (#405):** if you wish, families with a shared IBAN, the same account holder and the same email address get only one email, with the amounts per member. The default remains one email per member.
+- **Contributions: "Informed by the club" (#405):** if you have told a member about the collection yourself, record it on the claim. The app then no longer sends a pre-notification and reports no exception.
+- **Contributions: recurring donations by direct debit (#406):** the sub-tab *Contributions → Donations* creates donations with a fixed amount and interval. They are collected with the same mandate as the contribution, if you wish on the same day and in the same pre-notification, and posted to their own revenue account. One-off donations are available as a single claim.
+- **Contributions: donors who are not members (#406):** external donors get a record with a mandate but do not count as members.
+- **Donation receipts: collected donations are already assigned (#406):** a donation collected by direct debit and posted appears under *Bookings → Donations* with its donor and goes into the receipt without further steps.
 
 **Fixed:**
 - **Invoices: recipient field with more than 200 recipients:** when opening a draft or a plan, the *Recipient* field could stay empty although a recipient was saved. It now always shows the recipient.

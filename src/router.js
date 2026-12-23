@@ -45,6 +45,7 @@ export default createRouter({
 		{ path: '/contributions', name: 'contributions', component: RouteHost },
 		{ path: '/contributions/batch', name: 'contributions-batch', component: RouteHost },
 		{ path: '/contributions/groups', name: 'contributions-groups', component: RouteHost },
+		{ path: '/contributions/donations', name: 'contributions-donations', component: RouteHost },
 
 		// Self-Service ("Mein Beitrag", Spec §3.4) - eigene Route, damit
 		// Personalunion-Nutzer (Rolle + Kontoverknüpfung) den Tab per Deep-Link
