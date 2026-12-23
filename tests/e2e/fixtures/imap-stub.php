@@ -38,7 +38,7 @@ for (;;) {
 			fwrite($client, $given === "\0rechnungen\0geheim" ? $ok : "$tag NO falsch\r\n");
 		} elseif (str_starts_with($command, 'EXAMINE ')) {
 			$next = ($uids === [] ? 0 : max($uids)) + 1;
-			fwrite($client, "* " . count($uids) . " EXISTS\r\n* OK [UIDVALIDITY 1] ok\r\n* OK [UIDNEXT $next] ok\r\n$ok");
+			fwrite($client, '* ' . count($uids) . " EXISTS\r\n* OK [UIDVALIDITY 1] ok\r\n* OK [UIDNEXT $next] ok\r\n$ok");
 		} elseif (preg_match('/^UID SEARCH UID (\d+):\*$/', $command, $m) === 1) {
 			// Wie ein echter Server: „n:*“ trifft immer mindestens die letzte Nachricht.
 			$found = array_filter($uids, static fn (int $u): bool => $u >= (int)$m[1] || $u === max($uids));

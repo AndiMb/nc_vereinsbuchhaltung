@@ -172,7 +172,7 @@ class MimeParserTest extends TestCase {
 	}
 
 	public function testLangerWertInAnfuehrungszeichen(): void {
-		$raw = "Content-Type: multipart/mixed; x=\"" . str_repeat('a', 12000) . "\"; boundary=b\r\n\r\n--b\r\n" . self::part('Content-Type: application/pdf; name=r.pdf', self::PDF) . "\r\n--b--";
+		$raw = 'Content-Type: multipart/mixed; x="' . str_repeat('a', 12000) . "\"; boundary=b\r\n\r\n--b\r\n" . self::part('Content-Type: application/pdf; name=r.pdf', self::PDF) . "\r\n--b--";
 		$this->assertSame(['r.pdf'], self::names($raw));
 	}
 

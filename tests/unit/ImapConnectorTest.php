@@ -20,7 +20,11 @@ class ImapConnectorTest extends TestCase {
 		$validator->method('isValid')->willReturnCallback(static fn (string $host): bool => !str_starts_with($host, '10.'));
 		return new class($validator, $this->createMock(ICertificateManager::class), $addresses) extends ImapConnector {
 			/** @param list<string> $found */
-			public function __construct(IRemoteHostValidator $validator, ICertificateManager $certificates, private array $found) {
+			public function __construct(
+				IRemoteHostValidator $validator,
+				ICertificateManager $certificates,
+				private array $found,
+			) {
 				parent::__construct($validator, $certificates);
 			}
 
