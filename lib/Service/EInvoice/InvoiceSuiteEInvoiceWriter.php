@@ -29,11 +29,11 @@ use horstoeko\invoicesuite\documents\dto\InvoiceSuiteTaxDTO;
 use horstoeko\invoicesuite\InvoiceSuiteDocumentBuilder;
 use horstoeko\invoicesuite\InvoiceSuitePdfDocumentBuilder;
 use horstoeko\invoicesuite\InvoiceSuiteSettings;
-use horstoeko\invoicesuite\pdfs\extractor\InvoiceSuitePdfExtractor;
 use horstoeko\invoicesuite\validators\InvoiceSuiteXsdDocumentValidator;
 use OCA\Vereinsbuchhaltung\AppInfo\Application;
 use OCA\Vereinsbuchhaltung\Db\InvoiceLine;
 use OCA\Vereinsbuchhaltung\Service\InvoiceCalculator;
+use OCA\Vereinsbuchhaltung\Service\Pdf\BoundedPdf;
 use OCA\Vereinsbuchhaltung\Service\Text\SafeXml;
 use OCP\IL10N;
 use OCP\ITempManager;
@@ -202,18 +202,14 @@ class InvoiceSuiteEInvoiceWriter implements EInvoiceWriter {
 	 * @throws EInvoiceException wenn das PDF nicht lesbar ist oder kein passendes XML enthält
 	 */
 	public function extractXml(string $pdf): string {
-		Application::loadComposerAutoloader();
 		try {
-			$attachments = InvoiceSuitePdfExtractor::fromContent($pdf);
+			foreach ((new BoundedPdf($pdf))->attachments(self::INVOICE_ATTACHMENT_NAMES) as $xml) {
+				if (SafeXml::load($xml)?->getName() === 'CrossIndustryInvoice') {
+					return $xml;
+				}
+			}
 		} catch (\Throwable $e) {
 			throw new EInvoiceException($this->msg('Das PDF konnte nicht gelesen werden: %s', [$e->getMessage()]), [], $e);
-		}
-		foreach ($attachments as $attachment) {
-			$xml = $attachment->getAttachmentContent();
-			if (in_array(strtolower($attachment->getAttachmentFilename()), self::INVOICE_ATTACHMENT_NAMES, true)
-				&& SafeXml::load($xml)?->getName() === 'CrossIndustryInvoice') {
-				return $xml;
-			}
 		}
 		throw new EInvoiceException($this->msg('Im PDF ist kein XML eingebettet.'));
 	}

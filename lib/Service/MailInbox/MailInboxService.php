@@ -29,7 +29,7 @@ use Psr\Log\LoggerInterface;
  *
  * @phpstan-import-type Account from MailInboxSettings
  * @phpstan-import-type State from MailInboxSettings
- * @phpstan-type Result array{files: list<string>, senders: list<string>, unusable: list<string>, blocked: list<string>, rejected: int, skipped: int, more: bool}
+ * @phpstan-type Result array{files: list<string>, senders: list<string>, unusable: list<string>, blocked: list<string>, rejected: int, skipped: int, bytes: int, more: bool, limited: bool}
  */
 class MailInboxService {
 
@@ -42,6 +42,15 @@ class MailInboxService {
 	public const MAX_MESSAGE_BYTES = 35 * 1024 * 1024;
 	public const MAX_MESSAGES = 50;
 	public const MAX_SECONDS = 120;
+	/**
+	 * So viel holt die App an einem Tag ab, danach wartet der Rest im Postfach.
+	 * Schreiben kann dorthin jeder: ohne Grenze füllte er den Speicher und den
+	 * Eingangskorb, der nur eine begrenzte Zahl von Dateien zeigt
+	 * ({@see \OCA\Vereinsbuchhaltung\Service\AttachmentWatchFolderService::MAX_FILES}).
+	 * Die letzte Nachricht wird noch ganz abgeholt.
+	 */
+	public const MAX_FILES_PER_DAY = 200;
+	public const MAX_BYTES_PER_DAY = 500 * 1024 * 1024;
 	/** So oft darf der Abruf an derselben Nachricht abbrechen, danach wird sie übersprungen. */
 	public const MAX_TRIES = 3;
 	/** Erst dann melden: ein Mailserver ist auch einmal eine Stunde nicht da. */
@@ -137,7 +146,7 @@ class MailInboxService {
 		return $this->locked(function (): array {
 			$state = $this->settings->freshState();
 			$account = $this->settings->account();
-			$result = ['files' => [], 'senders' => [], 'unusable' => [], 'blocked' => [], 'rejected' => 0, 'skipped' => 0, 'more' => false];
+			$result = ['files' => [], 'senders' => [], 'unusable' => [], 'blocked' => [], 'rejected' => 0, 'skipped' => 0, 'bytes' => 0, 'more' => false, 'limited' => false];
 			if (!$account['enabled']) {
 				return $result;
 			}
@@ -178,7 +187,17 @@ class MailInboxService {
 		}
 		$deadline = $this->time->getTime() + self::MAX_SECONDS;
 		$uids = $client->uidsAfter($state['lastUid']);
+		$today = $this->clock->now()->format('Y-m-d');
+		if ($state['day'] !== $today) {
+			$state['day'] = $today;
+			$state['dayFiles'] = 0;
+			$state['dayBytes'] = 0;
+		}
 		foreach ($uids as $n => $uid) {
+			if ($state['dayFiles'] >= self::MAX_FILES_PER_DAY || $state['dayBytes'] >= self::MAX_BYTES_PER_DAY) {
+				$result['limited'] = true;
+				return;
+			}
 			if ($n >= self::MAX_MESSAGES || $this->time->getTime() >= $deadline) {
 				$result['more'] = true;
 				return;
@@ -187,6 +206,8 @@ class MailInboxService {
 				$state['tryUid'] = $uid;
 				$state['tries'] = 0;
 			}
+			$filesBefore = count($result['files']);
+			$bytesBefore = $result['bytes'];
 			// Vor dem Lesen gemerkt: bricht der Prozess an dieser Nachricht ab
 			// (Speicher, Zeitlimit), hält sie die folgenden nicht für immer auf.
 			if (++$state['tries'] > self::MAX_TRIES) {
@@ -198,6 +219,8 @@ class MailInboxService {
 				$this->settings->saveState(['tries' => $state['tries'] + 1] + $state);
 				$this->handle($client, $uid, $account['senders'], $result);
 			}
+			$state['dayFiles'] += count($result['files']) - $filesBefore;
+			$state['dayBytes'] += $result['bytes'] - $bytesBefore;
 			$state['lastUid'] = $uid;
 			$state['tryUid'] = 0;
 			$state['tries'] = 0;
@@ -265,9 +288,11 @@ class MailInboxService {
 		$year = (int)$this->clock->now()->format('Y');
 		$files = [];
 		$blocked = [];
+		$bytes = 0;
 		foreach ($message->receipts as $receipt) {
 			try {
 				$files[] = $this->put(self::FOLDER . '/' . $year, $receipt['name'], $receipt['content']);
+				$bytes += strlen($receipt['content']);
 			} catch (InvalidContentException|EntityTooLargeException $e) {
 				// So lehnt der Virenscanner der Nextcloud (files_antivirus) eine
 				// Datei ab. Ein neuer Versuch änderte daran nichts.
@@ -284,6 +309,7 @@ class MailInboxService {
 				throw new MailInboxException(MailInboxException::STORAGE, 'Anhang nicht gespeichert: ' . $e->getMessage(), $e);
 			}
 		}
+		$result['bytes'] += $bytes;
 		array_push($result['blocked'], ...$blocked);
 		return array_map(static fn ($file): string => $file->getName(), $files);
 	}
@@ -326,6 +352,12 @@ class MailInboxService {
 			$state['error'] = '';
 			$state['failingSince'] = 0;
 			$state['failureNotified'] = false;
+			$state['limited'] = $result['limited'];
+			if ($result['limited'] && $state['limitNotifiedOn'] !== $state['day']) {
+				$this->logger->warning('E-Mail-Eingang: Tagesgrenze erreicht, weiter am nächsten Tag', ['app' => Application::APP_ID]);
+				$this->notifier->limited();
+				$state['limitNotifiedOn'] = $state['day'];
+			}
 		} else {
 			$state['error'] = $failure->reason;
 			$state['failingSince'] = $state['failingSince'] > 0 ? $state['failingSince'] : $now;

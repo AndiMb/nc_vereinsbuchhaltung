@@ -26,6 +26,9 @@ final class MimeParser {
 	/** Größere Bilder im Text sind Fotos, keine Logos. */
 	public const MAX_LOGO_BYTES = 100 * 1024;
 
+	/** Kleiner ist kein PDF mit einer Seite; so kurze Anhänge sind Müll. */
+	public const MIN_PDF_BYTES = 200;
+
 	private const MAX_HEADER_BYTES = 256 * 1024;
 	private const MAX_HEADER_LINE = 16 * 1024;
 	private const MAX_LOGOS = 50;
@@ -176,7 +179,7 @@ final class MimeParser {
 	/** Endung nach dem Inhalt; null, wenn der Eingangskorb die Datei nicht aufnimmt. */
 	public static function extensionOf(string $content): ?string {
 		return match (true) {
-			str_contains(substr($content, 0, 1024), '%PDF-') => 'pdf',
+			strlen($content) >= self::MIN_PDF_BYTES && str_contains(substr($content, 0, 1024), '%PDF-') => 'pdf',
 			str_starts_with($content, "\xFF\xD8\xFF") => 'jpg',
 			str_starts_with($content, "\x89PNG\r\n\x1A\n") => 'png',
 			str_starts_with($content, 'GIF87a'), str_starts_with($content, 'GIF89a') => 'gif',

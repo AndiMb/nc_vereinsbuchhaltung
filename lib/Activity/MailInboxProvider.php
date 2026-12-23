@@ -17,6 +17,7 @@ class MailInboxProvider implements IProvider {
 
 	public const SUBJECT_RECEIVED = 'mail_inbox_received';
 	public const SUBJECT_GAP = 'mail_inbox_gap';
+	public const SUBJECT_LIMITED = 'mail_inbox_limited';
 	public const SUBJECT_FAILING = 'mail_inbox_failing';
 
 	public function __construct(
@@ -59,6 +60,10 @@ class MailInboxProvider implements IProvider {
 					$this->dates->formatDateTime((int)($params['since'] ?? 0), 'short', 'short', null, $l),
 				]);
 				$message[] = $l->t('Der Mailserver hat das Postfach neu nummeriert. Was seither eintraf, wurde vielleicht nicht abgeholt; neue Nachrichten kommen wieder an.');
+				break;
+			case self::SUBJECT_LIMITED:
+				$subject = $l->t('Der Abruf des Rechnungspostfachs macht bis morgen Pause');
+				$message[] = $l->t('Heute kamen ungewöhnlich viele Belege an. Die übrigen Nachrichten bleiben im Postfach und folgen ab morgen. Unerwünschtes bitte dort löschen.');
 				break;
 			case self::SUBJECT_FAILING:
 				$subject = $l->t('Der Abruf des Rechnungspostfachs schlägt seit %s fehl', [

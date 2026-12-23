@@ -46,6 +46,17 @@ class ImapConnectorTest extends TestCase {
 		}
 	}
 
+	public function testAntwortIstAlsGanzesBegrenzt(): void {
+		$stream = fopen('php://temp', 'r+');
+		fwrite($stream, str_repeat("* X {900}\r\n" . str_repeat('x', 900), 6000));
+		rewind($stream);
+		$client = new ImapClient(1000);
+		(new \ReflectionProperty($client, 'stream'))->setValue($client, $stream);
+		$this->expectException(MailInboxException::class);
+		$this->expectExceptionMessage('zu groß');
+		(new \ReflectionMethod($client, 'readResponse'))->invoke($client);
+	}
+
 	public function testTausendeWartendeNachrichten(): void {
 		[$server, $near] = stream_socket_pair(PHP_OS_FAMILY === 'Windows' ? STREAM_PF_INET : STREAM_PF_UNIX, STREAM_SOCK_STREAM, STREAM_IPPROTO_IP);
 		$client = new ImapClient(1000);

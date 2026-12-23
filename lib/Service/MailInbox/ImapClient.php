@@ -28,10 +28,14 @@ class ImapClient {
 	private const MAX_LINE = 1024 * 1024;
 	/** So viele Antwortzeilen darf ein Befehl höchstens liefern. */
 	private const MAX_RESPONSES = 20000;
+	/** So viel darf eine Antwort neben der größten erlaubten Nachricht enthalten. */
+	private const MAX_OVERHEAD = 4 * self::MAX_LINE;
 
 	/** @var resource|null */
 	private $stream = null;
 	private int $tag = 0;
+	/** Bytes der Antwort auf den laufenden Befehl. */
+	private int $received = 0;
 
 	/** @param int $maxLiteral größtes Literal (Nachricht) in Bytes, das angenommen wird */
 	public function __construct(
@@ -224,6 +228,7 @@ class ImapClient {
 	 */
 	private function command(#[\SensitiveParameter] string $command, string $failure = MailInboxException::PROTOCOL, #[\SensitiveParameter] ?string $continuation = null): array {
 		$tag = 'V' . (++$this->tag);
+		$this->received = 0;
 		$this->write($tag . ' ' . $command . "\r\n");
 		$responses = [];
 		while (true) {
@@ -270,12 +275,25 @@ class ImapClient {
 		}
 	}
 
+	/**
+	 * Begrenzt die Antwort als Ganzes, nicht nur jede Zeile und jedes Literal.
+	 *
+	 * @throws MailInboxException
+	 */
+	private function count(int $bytes): void {
+		$this->received += $bytes;
+		if ($this->received > $this->maxLiteral + self::MAX_OVERHEAD) {
+			throw new MailInboxException(MailInboxException::PROTOCOL, 'Antwort des IMAP-Servers zu groß');
+		}
+	}
+
 	/** @throws MailInboxException */
 	private function readLine(): string {
 		$line = $this->stream === null ? false : fgets($this->stream, self::MAX_LINE);
 		if ($line === false || !str_ends_with($line, "\n")) {
 			throw new MailInboxException(MailInboxException::PROTOCOL, 'Verbindung zum IMAP-Server abgebrochen');
 		}
+		$this->count(strlen($line));
 		return rtrim($line, "\r\n");
 	}
 
@@ -284,6 +302,7 @@ class ImapClient {
 		if ($length > $this->maxLiteral) {
 			throw new MailInboxException(MailInboxException::PROTOCOL, 'Antwort des IMAP-Servers zu groß');
 		}
+		$this->count($length);
 		$data = '';
 		while (($missing = $length - strlen($data)) > 0) {
 			$chunk = $this->stream === null ? false : fread($this->stream, min($missing, 65536));

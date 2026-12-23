@@ -8,8 +8,9 @@ use OCA\Vereinsbuchhaltung\AppInfo\Application;
 use OCA\Vereinsbuchhaltung\Service\ClubClock;
 use OCA\Vereinsbuchhaltung\Service\EInvoice\EInvoiceException;
 use OCA\Vereinsbuchhaltung\Service\EInvoice\InvoiceSuiteEInvoiceWriter;
+use OCA\Vereinsbuchhaltung\Service\Pdf\BoundedPdf;
+use OCA\Vereinsbuchhaltung\Service\Pdf\PdfLimitException;
 use OCA\Vereinsbuchhaltung\Service\Text\SafeXml;
-use PrinsFrank\PdfParser\PdfParser;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -28,12 +29,11 @@ class ReceiptReader {
 	public const MIN_VISIBLE_CHARS = 20;
 	public const MAX_VENDOR_CHARS = 120;
 	/**
-	 * Höchste Laufzeit für das Lesen eines PDFs. Der PDF-Parser durchläuft einen
-	 * Seitenbaum mit mehrfach verwiesenen Teilbäumen exponentiell; ein 10 KB
-	 * großes PDF reicht, um ihn ohne Ende rechnen zu lassen. Im Cron gilt sonst
-	 * gar keine Grenze (set_time_limit(0)). Das Überschreiten beendet den
-	 * Prozess; der vorher abgelegte Platzhalter ({@see nameOnly()}) verhindert,
-	 * dass dieselbe Datei erneut versucht wird.
+	 * Höchste Laufzeit für das Lesen eines PDFs, als zweites Netz: präparierte
+	 * PDFs bricht vorher {@see BoundedPdf} ab. Im Cron gilt sonst gar keine
+	 * Grenze (set_time_limit(0)). Das Überschreiten beendet den Prozess; der
+	 * vorher abgelegte Platzhalter ({@see nameOnly()}) verhindert, dass dieselbe
+	 * Datei erneut versucht wird.
 	 */
 	public const MAX_READ_SECONDS = 20;
 
@@ -149,7 +149,10 @@ class ReceiptReader {
 	private function loadInvoiceXml(string $bytes): ?\SimpleXMLElement {
 		try {
 			$xml = ($this->eInvoice ??= new InvoiceSuiteEInvoiceWriter())->extractXml($bytes);
-		} catch (EInvoiceException) {
+		} catch (EInvoiceException $e) {
+			if ($e->getPrevious() instanceof PdfLimitException) {
+				throw $e->getPrevious(); // präpariert: nicht noch einmal für den Text öffnen
+			}
 			return null; // kein eingebettetes XML: weiter mit der Textebene
 		}
 
@@ -226,9 +229,7 @@ class ReceiptReader {
 	}
 
 	private function detailsFromText(string $bytes): ReceiptDetails {
-		Application::loadComposerAutoloader();
-		$text = (new PdfParser())->parseString($bytes)->getText();
-		$text = mb_substr($text, 0, self::MAX_TEXT_CHARS);
+		$text = (new BoundedPdf($bytes))->text(self::MAX_TEXT_CHARS);
 		if (mb_strlen((string)preg_replace('/\s+/u', '', $text)) < self::MIN_VISIBLE_CHARS) {
 			return ReceiptDetails::none();
 		}
@@ -279,10 +280,7 @@ class ReceiptReader {
 	 * @param list<string> $nameRefs
 	 */
 	private function readText(string $bytes, array $nameRefs): ReceiptFacts {
-		// pdfparser liegt in vendor/, das Nextcloud nicht selbst lädt (#265).
-		Application::loadComposerAutoloader();
-		$text = (new PdfParser())->parseString($bytes)->getText();
-		$text = mb_substr($text, 0, self::MAX_TEXT_CHARS);
+		$text = (new BoundedPdf($bytes))->text(self::MAX_TEXT_CHARS);
 
 		if (mb_strlen((string)preg_replace('/\s+/u', '', $text)) < self::MIN_VISIBLE_CHARS) {
 			return new ReceiptFacts(ReceiptFacts::SOURCE_NAME, ReceiptFacts::STATUS_NO_TEXT, $nameRefs, $nameRefs);
