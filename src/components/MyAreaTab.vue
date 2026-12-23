@@ -25,7 +25,7 @@ import SelfServiceTab from './SelfServiceTab.vue'
  * Unterreitern „Beitrag“ (Stammdaten, Beitrag, Mandat; nur mit
  * `self_service_enabled`) und „Auslagen“ (nur mit der Auslagen-Einstellung).
  * Ist nur einer der beiden verfügbar, entfällt die Leiste und der Inhalt
- * steht allein da (docs/reimbursement-design.md §10).
+ * steht allein da (docs/specs/reimbursement-design.md §10).
  */
 export default {
 	name: 'MyAreaTab',

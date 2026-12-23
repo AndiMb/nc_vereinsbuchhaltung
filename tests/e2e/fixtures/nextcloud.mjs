@@ -759,7 +759,7 @@ export const api = {
 		return (await call(request, 'POST', '/open-items', { user, data: { debtor, description, amount, dueDate } })).json()
 	},
 
-	// Mitglieder-Stammdaten (Spec §2.2, docs/beitraege-sepa-modul-spec.md)
+	// Mitglieder-Stammdaten (Spec §2.2, docs/specs/beitraege-sepa-modul-spec.md)
 	async createMember(request, { memberType = 'person', firstName, lastName, organizationName, email, phone, internalNote, joinedAt, user = 'admin' } = {}) {
 		return (await call(request, 'POST', '/members', { user, data: { memberType, firstName, lastName, organizationName, email, phone, internalNote, joinedAt } })).json()
 	},
@@ -925,7 +925,7 @@ export const api = {
 		return (await call(request, 'GET', '/self/returned-debits', { user, expectOk })).json()
 	},
 
-	// --- Auslagenerstattung (docs/reimbursement-design.md) ----------------------
+	// --- Auslagenerstattung (docs/specs/reimbursement-design.md) ----------------------
 
 	/**
 	 * Reicht eine Auslage als Mitglied ein (multipart wie die Oberfläche). `user` ist das

@@ -15,7 +15,7 @@ use OCP\IUser;
 use OCP\IUserManager;
 
 /**
- * Mitglieder-Stammdaten (Spec §2.2/§3.1, docs/beitraege-sepa-modul-spec.md):
+ * Mitglieder-Stammdaten (Spec §2.2/§3.1, docs/specs/beitraege-sepa-modul-spec.md):
  * Mitglieder unabhängig von einem Nextcloud-Konto, mit optionaler, nur per
  * menschlicher Bestätigung entstehender Kontoverknüpfung.
  */

@@ -9,7 +9,7 @@ use OCP\AppFramework\Db\Entity;
 /**
  * Beitragsgruppe – trägt das Regelwerk (Betrag, Untergrenze, erlaubte
  * Turnusse), siehe Spec §2.2 „Beitragsgruppe (Contribution Group)" unter
- * docs/beitraege-sepa-modul-spec.md. Bewusst **keine Historisierung**: was
+ * docs/specs/beitraege-sepa-modul-spec.md. Bewusst **keine Historisierung**: was
  * ein Mitglied wann schuldete, steht in der Forderung (vbh_open_items), nicht
  * an der Gruppe. Löste das frühere, flache `vbh_membership_fees` fachlich ab
  * (siehe Migration 000138); die alte Tabelle fiel mit Migration 000157 weg.

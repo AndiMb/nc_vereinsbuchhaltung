@@ -1,4 +1,4 @@
-// Auslagenerstattung (docs/reimbursement-design.md): zustandslose Helfer für
+// Auslagenerstattung (docs/specs/reimbursement-design.md): zustandslose Helfer für
 // Status, Fortschritt und Historie - von der Mitglieder- und der
 // Verwaltungssicht gemeinsam genutzt.
 import { formatMoney } from './format.js'

@@ -11,7 +11,7 @@ use OCA\Vereinsbuchhaltung\Service\OptionalL10n;
 use OCP\IL10N;
 
 /**
- * Sammelrechnungen (#243, docs/superpowers/specs/2026-11-01-sammelrechnungen-design.md):
+ * Sammelrechnungen (#243, docs/konzepte.md, „Sammelrechnungen aus einer Tabelle"):
  * macht aus den Zeilen einer Tabelle Rechnungsgruppen mit Empfänger und
  * Positionen.
  *

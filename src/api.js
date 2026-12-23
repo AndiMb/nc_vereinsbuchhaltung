@@ -258,7 +258,7 @@ export default {
 	reopenOpenItem: (id) => axios.post(url(`/open-items/${id}/reopen`)),
 	deleteOpenItem: (id) => axios.delete(url(`/open-items/${id}`)),
 
-	// Mitglieder-Stammdaten (Spec §2.2, docs/beitraege-sepa-modul-spec.md)
+	// Mitglieder-Stammdaten (Spec §2.2, docs/specs/beitraege-sepa-modul-spec.md)
 	listMembers: () => axios.get(url('/members')),
 	getMember: (id) => axios.get(url(`/members/${id}`)),
 	createMember: (data) => axios.post(url('/members'), data),
@@ -560,7 +560,7 @@ export default {
 	uploadLogo: (formData) => axios.post(url('/settings/logo'), formData),
 	deleteLogo: () => axios.delete(url('/settings/logo')),
 
-	// Auslagenerstattung (docs/reimbursement-design.md). Mitglied: unter /self, ohne Rolle.
+	// Auslagenerstattung (docs/specs/reimbursement-design.md). Mitglied: unter /self, ohne Rolle.
 	selfReimbursements: () => axios.get(url('/self/reimbursements')),
 	selfReimbursement: (id) => axios.get(url(`/self/reimbursements/${id}`)),
 	selfSubmitReimbursement: (formData) => axios.post(url('/self/reimbursements'), formData),

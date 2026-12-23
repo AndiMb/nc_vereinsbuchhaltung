@@ -214,7 +214,7 @@ const MemberDialog = defineAsyncComponent(() => import(/* webpackChunkName: "vbh
 const MemberImportDialog = defineAsyncComponent(() => import(/* webpackChunkName: "vbh-memberimportdialog" */ './MemberImportDialog.vue'))
 
 /**
- * Mitgliederliste (Spec §2.2/§3.1, docs/beitraege-sepa-modul-spec.md): jede
+ * Mitgliederliste (Spec §2.2/§3.1, docs/specs/beitraege-sepa-modul-spec.md): jede
  * Zeile ist ein Mitglied, angereichert um sein SEPA-Mandat, seine Zuweisung zu
  * einer Beitragsgruppe und die nächste offene Forderung, falls vorhanden – alles
  * ist unabhängig vom Mitglied selbst (siehe Migration 000137/000138/000139).

@@ -1109,7 +1109,7 @@ Stand 2026-10-05: die Spec ist umgesetzt, die Tickets liegen gebündelt in PR
 [#98](https://github.com/AndiMb/nc_vereinsbuchhaltung/pull/98). Dieser Abschnitt hält
 fest, welches Ticket welchen Teil der Spec lieferte und wo die Umsetzung bewusst von
 der Spec abweicht. Maßgeblich für das Verhalten ist der Code, für die Bedienung das
-[Handbuch](../HANDBUCH.md) (Kapitel 13).
+[Handbuch](../../HANDBUCH.md) (Kapitel 13).
 
 ### 15.1 Tickets
 

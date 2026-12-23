@@ -13,7 +13,7 @@ use OCA\Vereinsbuchhaltung\Service\BudgetTree;
  * Datenbank, wie {@see BudgetTree}. Bildschirm, Druck und CSV lesen dieselbe
  * Liste.
  *
- * Grundregeln (docs/gliederungsbericht-design.md, Abschnitt 4):
+ * Grundregeln (docs/specs/gliederungsbericht-design.md, Abschnitt 4):
  *  - Jeder Abschnitt und jede Gruppe einer Gliederungsebene schränkt die
  *    Konten weiter ein (Kontoart, Sphäre, Berichtsgruppe).
  *  - Ob eine Summenzeile eine Summe oder ein Ergebnis (Einnahmen − Ausgaben)

@@ -11,7 +11,7 @@ use OCP\Migration\IOutput;
 use OCP\Migration\SimpleMigrationStep;
 
 /**
- * Auslagenerstattung (docs/reimbursement-design.md): Anträge, ihre
+ * Auslagenerstattung (docs/specs/reimbursement-design.md): Anträge, ihre
  * Append-only-Historie mit Hash-Kette und die zugehörigen Belegdateien.
  * `vbh_open_items` bekommt additiv den Verweis auf den Antrag, aus dem ein
  * Posten vom Typ `reimbursement` entstanden ist.

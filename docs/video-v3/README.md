@@ -2,7 +2,7 @@
 
 Werbevideo für Vereinsvorstände („Eure Daten, eure Cloud“), Deutsch und
 Englisch. Maßgeblich ist die Spec
-[`docs/superpowers/specs/2026-11-15-werbevideo-vorstand-design.md`](../superpowers/specs/2026-11-15-werbevideo-vorstand-design.md);
+[`docs/konzepte.md`](../konzepte.md) (Abschnitt „Werbevideo");
 [KONZEPT.md](KONZEPT.md) beschreibt die Aufnahmetechnik der Vorgängerfassung.
 
 **Stand 22.11.2026: beide Videos sind fertig, hochgeladen wird erst nach dem

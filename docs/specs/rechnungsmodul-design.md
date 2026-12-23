@@ -22,7 +22,7 @@ Der Verein stellt jederzeit Rechnungen in seinem Namen aus. Jede Rechnung landet
 
 ## Lizenz von mPDF (entschieden, siehe ADR-0002)
 
-`invoicesuite` verlangt `mpdf/mpdf` (GPL-2.0-only) als Pflichtabhängigkeit, nutzt es aber nur im Visualizer. Die App steht unter AGPL-3.0-or-later, GPL-2.0-only ist damit nicht kombinierbar. Die App hält mPDF per `composer replace` aus dem Paket und lädt den Visualizer nie. Rückfall, falls das nicht tragen sollte: `horstoeko/zugferd` (MIT, nur CII). Begründung, Prüfung und Pflege stehen in [ADR-0002](adr/0002-invoicesuite-fuer-die-e-rechnung.md).
+`invoicesuite` verlangt `mpdf/mpdf` (GPL-2.0-only) als Pflichtabhängigkeit, nutzt es aber nur im Visualizer. Die App steht unter AGPL-3.0-or-later, GPL-2.0-only ist damit nicht kombinierbar. Die App hält mPDF per `composer replace` aus dem Paket und lädt den Visualizer nie. Rückfall, falls das nicht tragen sollte: `horstoeko/zugferd` (MIT, nur CII). Begründung, Prüfung und Pflege stehen in [ADR-0002](../adr/0002-invoicesuite-fuer-die-e-rechnung.md).
 
 ## Rechtliche Leitplanken
 

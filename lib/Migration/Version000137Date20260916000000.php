@@ -11,7 +11,7 @@ use OCP\Migration\IOutput;
 use OCP\Migration\SimpleMigrationStep;
 
 /**
- * Mitglied-Entity (Spec §2.2, docs/beitraege-sepa-modul-spec.md) und Aufgaben-
+ * Mitglied-Entity (Spec §2.2, docs/specs/beitraege-sepa-modul-spec.md) und Aufgaben-
  * Grundlage: legt `vbh_members` und `vbh_tasks` neu an und ergänzt
  * `vbh_sepa_mandates`/`vbh_membership_fees` um die künftige `member_id`-Spalte
  * – vorerst additiv und nullable, die alten Spalten `member_uid`/

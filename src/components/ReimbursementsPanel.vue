@@ -337,7 +337,7 @@ import {
 } from '../lib/reimbursements.js'
 
 /**
- * „Buchungen → Auslagen“ (docs/reimbursement-design.md §10): alle Anträge mit
+ * „Buchungen → Auslagen“ (docs/specs/reimbursement-design.md §10): alle Anträge mit
  * Freigabe-Warteschlange, Auszahlung und Historie. Freigeben und Ablehnen
  * zeigt die Ansicht nur Verwaltern; ob jemand ausgerechnet diesen Antrag
  * freigeben darf (nicht den eigenen, nicht doppelt), sagt der Server mit

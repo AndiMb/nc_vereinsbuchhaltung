@@ -70,7 +70,7 @@ use OCP\IL10N;
  *   {@see \OCA\Vereinsbuchhaltung\Service\ClaimGenerationService}) auf
  *   {@see Member::REDACTED_DISPLAY_NAME}, sowie `settlementNote`/
  *   `deferredReason`/`cancelledReason`.
- * - {@see \OCA\Vereinsbuchhaltung\Db\Reimbursement} (Auslagenanträge, docs/
+ * - {@see \OCA\Vereinsbuchhaltung\Db\Reimbursement} (Auslagenanträge, docs/specs/
  *   reimbursement-design.md §11): die Erstattungs-`iban` (Chiffrat) sowie
  *   Kontoinhaber werden geleert, bei Reisekosten (#353) Strecken und Notizen der
  *   Positionen, und der `debtor` des zugehörigen offenen Postens auf

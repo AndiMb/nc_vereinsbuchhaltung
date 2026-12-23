@@ -82,7 +82,7 @@ import { errMsg, formatMoney } from '../lib/format.js'
 import { formatIban } from '../lib/iban.js'
 
 /**
- * „Überweisung vorbereiten“ (docs/reimbursement-design.md §7): Girocode und
+ * „Überweisung vorbereiten“ (docs/specs/reimbursement-design.md §7): Girocode und
  * kopierbare Überweisungsdaten einer freigegebenen Auslage. Der Server baut
  * Empfänger, IBAN, Betrag und Verwendungszweck einmal, damit Code und Anzeige
  * dasselbe sagen. „Überweisung abgeschlossen“ meldet `done`; der Aufrufer vermerkt

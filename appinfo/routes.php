@@ -188,7 +188,7 @@ return [
 		['name' => 'rule#update', 'url' => '/api/rules/{id}', 'verb' => 'PUT'],
 		['name' => 'rule#destroy', 'url' => '/api/rules/{id}', 'verb' => 'DELETE'],
 
-		// Mitglieder-Stammdaten (Spec §2.2, docs/beitraege-sepa-modul-spec.md)
+		// Mitglieder-Stammdaten (Spec §2.2, docs/specs/beitraege-sepa-modul-spec.md)
 		['name' => 'member#index', 'url' => '/api/members', 'verb' => 'GET'],
 		['name' => 'member#show', 'url' => '/api/members/{id}', 'verb' => 'GET'],
 		['name' => 'member#create', 'url' => '/api/members', 'verb' => 'POST'],
@@ -281,7 +281,7 @@ return [
 		['name' => 'openItem#reopen', 'url' => '/api/open-items/{id}/reopen', 'verb' => 'POST'],
 		['name' => 'openItem#destroy', 'url' => '/api/open-items/{id}', 'verb' => 'DELETE'],
 
-		// Auslagenerstattung (docs/reimbursement-design.md). Mitglieder: ohne vbh-Rolle, Zugang über
+		// Auslagenerstattung (docs/specs/reimbursement-design.md). Mitglieder: ohne vbh-Rolle, Zugang über
 		// Kontoverknüpfung und Schalter (PermissionMiddleware::authorizeSelfReimbursement); die
 		// member_id kommt nie aus dem Request. Verwaltung: Rechte je Methode per #[RequiresRole].
 		['name' => 'selfReimbursement#index', 'url' => '/api/self/reimbursements', 'verb' => 'GET'],

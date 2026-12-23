@@ -9,7 +9,7 @@ use OCP\AppFramework\Db\Entity;
 
 /**
  * Mitglied – unabhängig von einem Nextcloud-Konto, siehe Spec §2.2 (Member)
- * unter docs/beitraege-sepa-modul-spec.md. Löste die frühere Modellierung
+ * unter docs/specs/beitraege-sepa-modul-spec.md. Löste die frühere Modellierung
  * über member_uid/member_label an den (inzwischen entfernten) Tabellen
  * vbh_sepa_mandates/vbh_membership_fees ab (siehe Migration 000137/000138):
  * ein Mitglied existiert als eigener Datensatz, ein SEPA-Mandat, eine

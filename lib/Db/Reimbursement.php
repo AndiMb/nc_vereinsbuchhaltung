@@ -7,7 +7,7 @@ namespace OCA\Vereinsbuchhaltung\Db;
 use OCP\AppFramework\Db\Entity;
 
 /**
- * Auslagenantrag eines Mitglieds (docs/reimbursement-design.md).
+ * Auslagenantrag eines Mitglieds (docs/specs/reimbursement-design.md).
  *
  * `requiredApprovals` ist das N zum Zeitpunkt der Einreichung: ändert ein
  * Admin die Einstellung später, entscheidet der Antrag nach den Regeln, die

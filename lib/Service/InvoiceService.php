@@ -31,7 +31,7 @@ use OCP\IL10N;
 use OCP\IUserSession;
 
 /**
- * Lebenszyklus einer Rechnung (Epic #168, Design: docs/rechnungsmodul-design.md).
+ * Lebenszyklus einer Rechnung (Epic #168, Design: docs/specs/rechnungsmodul-design.md).
  *
  * Eine Rechnung ist ein Dokument plus offener Posten, keine Buchung: das
  * Festschreiben legt den offenen Posten an, gebucht wird erst, wenn der

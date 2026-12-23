@@ -9,7 +9,7 @@ use OCP\AppFramework\Db\Entity;
 /**
  * Rechnung oder Stornorechnung. Eine Rechnung ist in der App ein Dokument
  * plus offener Posten, keine Buchung (Ist-Prinzip, siehe
- * docs/rechnungsmodul-design.md): gebucht wird erst, wenn der Bankumsatz der
+ * docs/specs/rechnungsmodul-design.md): gebucht wird erst, wenn der Bankumsatz der
  * Zahlung zugeordnet wird.
  *
  * Lebenszyklus: `draft` (frei änderbar, ohne Nummer) → `issued` (festgeschrieben,
