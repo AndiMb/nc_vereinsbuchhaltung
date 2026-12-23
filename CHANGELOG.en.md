@@ -26,6 +26,9 @@ German-speaking accounts (`de`, `de_DE`), `npm run build` generates
 - **Invoices: list of recipients (#458):** the *Recipients* filter in the *Invoices* tab shows all invoice recipients. They can be searched, created, changed and deleted there; until now, changing them was only possible with the pencil in the invoice editor.
 - **Invoices: notice about a changed member address (#458):** if the address in the member record differs from that of the invoice recipient, for example after a move, the invoice editor says so and offers *Adopt address*.
 
+**Fixed:**
+- **Invoices: recipient field with more than 200 recipients:** when opening a draft or a plan, the *Recipient* field could stay empty although a recipient was saved. It now always shows the recipient.
+
 ## [0.61.1] – 2026-12-22
 
 **Security:**

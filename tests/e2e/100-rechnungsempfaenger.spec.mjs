@@ -110,4 +110,23 @@ test.describe('Rechnungsempfänger', () => {
 		expect([saved.street, saved.postalCode, saved.city]).toEqual(['Neuer Weg 2', '54321', 'Neustadt'])
 		await api.raw(request, 'DELETE', `/invoices/${draft.id}`)
 	})
+
+	test('ein Entwurf zeigt seinen Empfänger, auch wenn die Liste ihn nicht enthält', async ({ page, request }) => {
+		// Die Liste liefert höchstens 200 Empfänger (DebtorMapper::search). Statt 201 anzulegen, fehlt er hier in der Antwort.
+		const name = `Hintenstudio ${unique}`
+		const debtor = await createDebtor(request, { name, street: 'Weg 201', postalCode: '54321', city: 'Musterstadt' })
+		const draft = await createDraft(request, debtor.id)
+		await page.route(/\/api\/debtors(\?|$)/, async (route) => {
+			const response = await route.fetch()
+			await route.fulfill({ response, json: (await response.json()).filter((d) => d.id !== debtor.id) })
+		})
+
+		await openApp(page, USERS.buchhalter)
+		await switchTab(page, 'Rechnungen')
+		const section = visibleSection(page)
+		await section.locator('.vbh-inv-row', { hasText: name }).click()
+		await expect(section.locator('.vbh-debtor-address')).toHaveText('Weg 201 · 54321 Musterstadt')
+		await expect(section.locator('.vbh-debtor-select')).toContainText(name)
+		await api.raw(request, 'DELETE', `/invoices/${draft.id}`)
+	})
 })
