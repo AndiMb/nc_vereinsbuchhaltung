@@ -24,6 +24,9 @@ sonst `CHANGELOG.en.md`. Für deutschsprachige Konten (`de`, `de_DE`) erzeugt
 
 ## [Unreleased]
 
+**Neu:**
+- **Rechnungseingang per E-Mail (#402):** Die App holt Rechnungen auf Wunsch selbst aus einem Postfach (IMAP). Angehängte PDFs und Bilder landen alle 15 Minuten im Wächter-Ordner und stehen dort im Eingangskorb, mit Vorbelegung und Belegvorschlägen wie jede andere Datei; gebucht wird erst durch einen Menschen. Buchhalter und Verwalter bekommen eine Push-Nachricht oder E-Mail, je nach persönlicher Einstellung. Auf Wunsch zählen nur bestimmte Absender. Einzurichten unter *Nextcloud-Einstellungen → Vereinsbuchhaltung → Belege* (Handbuch Kapitel 2.4).
+
 ## [0.62.0] – 2026-12-23
 
 **Neu:**

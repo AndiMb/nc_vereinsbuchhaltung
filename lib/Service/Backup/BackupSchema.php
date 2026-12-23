@@ -188,6 +188,8 @@ final class BackupSchema {
 			'report_folder',
 			'donation_receipt_folder',
 			'data_revision',
+			// Zugang zum Rechnungspostfach (#402): siehe MailInboxSettings.
+			'mail_inbox_account', 'mail_inbox_password', 'mail_inbox_state',
 		];
 	}
 

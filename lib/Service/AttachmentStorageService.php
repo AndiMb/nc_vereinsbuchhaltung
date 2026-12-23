@@ -379,6 +379,36 @@ class AttachmentStorageService {
 		return $file;
 	}
 
+	/**
+	 * Legt eine Datei in einem Unterordner des Wächter-Ordners ab, ohne sie
+	 * mit einer Buchung zu verknüpfen (E-Mail-Eingang, #402). Lehnt Nextcloud
+	 * den Inhalt ab, etwa der Virenscanner, bleibt keine leere Datei zurück.
+	 *
+	 * @throws \OCP\Files\InvalidContentException wenn ein Virenscanner den Inhalt ablehnt
+	 * @throws \OCP\Files\EntityTooLargeException
+	 * @throws \RuntimeException wenn der Wächter-Ordner nicht existiert
+	 */
+	public function putInWatchFolder(string $subfolder, string $fileName, #[\SensitiveParameter] string $content): File {
+		$folder = $this->watchFolder();
+		if ($folder === null) {
+			throw new UserFacingException($this->l10n->t('Der Wächter-Ordner für Belege existiert nicht. Bitte in den Einstellungen prüfen.'));
+		}
+		$target = $this->ensureFolder($folder, $subfolder);
+		$name = $target->getNonExistingName(SafeFileName::of($fileName, 200));
+		try {
+			return $target->newFile($name, $content);
+		} catch (\Throwable $e) {
+			try {
+				if ($target->nodeExists($name)) {
+					$target->get($name)->delete();
+				}
+			} catch (\Throwable) {
+				// Der eigentliche Fehler zählt.
+			}
+			throw $e;
+		}
+	}
+
 	// --- Lesen ----------------------------------------------------------------
 
 	public function contentOf(Attachment $attachment): string {
