@@ -165,12 +165,12 @@ export default {
 			}
 			if (this.debtor && this.debtor.id === id) { return }
 			try {
-				const { data } = await api.debtors('')
-				this.debtors = data
-				const hit = data.find((d) => d.id === id)
-				if (hit) {
-					this.debtor = hit
-					this.$emit('debtor', hit)
+				// Gezielt laden: die Liste liefert höchstens 200 Empfänger, der gewählte kann darin fehlen.
+				const { data } = await api.debtor(id)
+				// Inzwischen kann ein anderer gewählt sein; ein anonymisierter bleibt wie in der Liste außen vor.
+				if (this.modelValue === id && !data.redactedAt) {
+					this.debtor = data
+					this.$emit('debtor', data)
 				}
 			} catch { /* die Auswahl bleibt leer */ }
 		},

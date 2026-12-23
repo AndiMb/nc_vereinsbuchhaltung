@@ -243,6 +243,7 @@ export default {
 	invoiceNumberRanges: () => axios.get(url('/invoice-number-ranges')),
 	saveInvoiceNumberRange: (kind, data) => axios.put(url(`/invoice-number-ranges/${kind}`), data),
 	debtors: (q) => axios.get(url('/debtors'), { params: { q: q || undefined } }),
+	debtor: (id) => axios.get(url(`/debtors/${id}`)),
 	createDebtor: (data) => axios.post(url('/debtors'), data),
 	updateDebtor: (id, data) => axios.put(url(`/debtors/${id}`), data),
 	deleteDebtor: (id) => axios.delete(url(`/debtors/${id}`)),
