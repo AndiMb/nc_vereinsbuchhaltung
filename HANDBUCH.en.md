@@ -337,6 +337,11 @@ It is only saved if the login succeeds.
   the inbox you create a posting or assign the receipt to an existing one, as
   with any other file (section 4.3). "Fetch now" does not wait for the next
   run. The app only reads the mailbox: messages stay there, also as unread.
+- **Daily limit:** the app fetches at most about 200 receipts or 500 MB per
+  day. The rest stays in the mailbox and follows from the next day; you get a
+  message about it. This way nobody can fill your storage and the inbox with
+  masses of emails. Delete what you do not want in the mailbox, and the app
+  will no longer fetch it.
 - **Notification:** bookkeepers and administrators get a message with file
   names and sender, without the attachment. Each person chooses push
   notification or email: *Personal settings → Notifications →

@@ -31,7 +31,7 @@ test.describe.serial('Rechnungseingang per E-Mail (#402)', () => {
 		await dav.mkcol(request, 'admin', FOLDER)
 		await api.updateSettings(request, { storage_mode: 'watch', storage_user: 'admin', storage_path: FOLDER })
 		await startImap()
-		await deliver(1, { from: 'alt@lieferant.example', attachments: [{ name: 'alt.pdf', type: 'application/pdf', content: '%PDF-1.4 alt' }] })
+		await deliver(1, { from: 'alt@lieferant.example', attachments: [{ name: 'alt.pdf', type: 'application/pdf', content: '%PDF-1.4 alt'.padEnd(250) }] })
 	})
 
 	test.afterAll(async ({ request }) => {
@@ -76,7 +76,7 @@ test.describe.serial('Rechnungseingang per E-Mail (#402)', () => {
 
 	test('der Hintergrundlauf holt Neues, meldet Unverwertbares und holt nichts doppelt', async ({ request }) => {
 		await deliver(3, { from: 'stadt@example.org', attachments: [
-			{ name: 'Hallenmiete.pdf', type: 'application/pdf', content: '%PDF-1.4 Halle' },
+			{ name: 'Hallenmiete.pdf', type: 'application/pdf', content: '%PDF-1.4 Halle'.padEnd(250) },
 			{ name: 'xrechnung.xml', type: 'application/xml', content: '<Invoice/>' },
 		] })
 		await runJob()

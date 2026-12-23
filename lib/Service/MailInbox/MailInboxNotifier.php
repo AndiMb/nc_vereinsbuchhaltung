@@ -58,6 +58,11 @@ class MailInboxNotifier {
 		$this->publish(MailInboxProvider::SUBJECT_GAP, ['since' => $since], [PermissionService::ROLE_WRITE, PermissionService::ROLE_ADMIN]);
 	}
 
+	/** Tagesgrenze erreicht: der Rest wartet im Postfach. */
+	public function limited(): void {
+		$this->publish(MailInboxProvider::SUBJECT_LIMITED, [], [PermissionService::ROLE_WRITE, PermissionService::ROLE_ADMIN]);
+	}
+
 	public function failing(int $since): void {
 		$this->publish(MailInboxProvider::SUBJECT_FAILING, ['since' => $since], [PermissionService::ROLE_ADMIN]);
 	}

@@ -23,7 +23,10 @@ German-speaking accounts (`de`, `de_DE`), `npm run build` generates
 ## [Unreleased]
 
 **New:**
-- **Invoice inbox by email (#402):** if you wish, the app fetches invoices from a mailbox (IMAP) by itself. Attached PDFs and images arrive in the watch folder every 15 minutes and appear in the inbox there, with prefilled postings and receipt suggestions like any other file; a person always does the posting. Bookkeepers and administrators get a push notification or an email, depending on their personal settings. If you wish, only certain senders count. Set it up under *Nextcloud settings → Vereinsbuchhaltung → Receipts* (manual, chapter 2.4).
+- **Invoice inbox by email (#402):** if you wish, the app fetches invoices from a mailbox (IMAP) by itself. Attached PDFs and images arrive in the watch folder every 15 minutes and appear in the inbox there, with prefilled postings and receipt suggestions like any other file; a person always does the posting. Bookkeepers and administrators get a push notification or an email, depending on their personal settings. If you wish, only certain senders count. At most about 200 receipts or 500 MB arrive per day, the rest waits in the mailbox. Set it up under *Nextcloud settings → Vereinsbuchhaltung → Receipts* (manual, chapter 2.4).
+
+**Changed:**
+- **Receipt suggestions: demanding PDFs no longer slow down the app:** if reading a PDF takes too much time or memory, the app stops reading it. The receipt remains usable and is only suggested by its file name.
 
 ## [0.62.0] – 2026-12-23
 

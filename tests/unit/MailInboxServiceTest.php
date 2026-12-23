@@ -6,6 +6,7 @@ namespace OCA\Vereinsbuchhaltung\Tests\Unit;
 
 use OCA\Vereinsbuchhaltung\Service\AttachmentStorageService;
 use OCA\Vereinsbuchhaltung\Service\AuditService;
+use OCA\Vereinsbuchhaltung\Service\ClubClock;
 use OCA\Vereinsbuchhaltung\Service\MailInbox\ImapClient;
 use OCA\Vereinsbuchhaltung\Service\MailInbox\ImapConnector;
 use OCA\Vereinsbuchhaltung\Service\MailInbox\MailInboxException;
@@ -13,7 +14,6 @@ use OCA\Vereinsbuchhaltung\Service\MailInbox\MailInboxNotifier;
 use OCA\Vereinsbuchhaltung\Service\MailInbox\MailInboxService;
 use OCA\Vereinsbuchhaltung\Service\MailInbox\MailInboxSettings;
 use OCA\Vereinsbuchhaltung\Service\RevisionService;
-use OCA\Vereinsbuchhaltung\Tests\Unit\Support\ClubClockStub;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\Files\File;
 use OCP\Files\Folder;
@@ -112,10 +112,11 @@ class MailInboxServiceTest extends TestCase {
 		$time->method('getTime')->willReturnCallback(fn (): int => $this->now);
 		$this->notifier = $this->createMock(MailInboxNotifier::class);
 		$this->locks = $this->createMock(ILockingProvider::class);
+		$time->method('getDateTime')->willReturnCallback(fn (): \DateTime => new \DateTime('2026-12-23 12:00:00 +' . ($this->now - 1_000_000) . ' seconds'));
 		$this->service = new MailInboxService(
 			$this->settings, $connector, $storage, $this->notifier,
 			$this->createMock(AuditService::class), $this->createMock(RevisionService::class),
-			$this->locks, $time, ClubClockStub::at('2026-12-23 12:00:00'), $l10n, $this->createMock(LoggerInterface::class),
+			$this->locks, $time, new ClubClock($time), $l10n, $this->createMock(LoggerInterface::class),
 		);
 	}
 
@@ -124,7 +125,7 @@ class MailInboxServiceTest extends TestCase {
 	}
 
 	private static function pdf(string $name, string $content): string {
-		return "Content-Type: application/pdf\r\nContent-Disposition: attachment; filename=\"$name\"\r\n\r\n%PDF-1.4 $content\r\n";
+		return "Content-Type: application/pdf\r\nContent-Disposition: attachment; filename=\"$name\"\r\n\r\n%PDF-1.4 $content" . str_repeat(' ', 200) . "\r\n";
 	}
 
 	private function enable(array $changes = []): void {
@@ -232,6 +233,32 @@ class MailInboxServiceTest extends TestCase {
 		$result = $this->service->fetch();
 		$this->assertSame(['danach.pdf'], $result['files']);
 		$this->assertSame(1, $result['skipped']);
+	}
+
+	public function testTagesgrenzeLaesstDenRestImPostfachUndMeldetSichEinmal(): void {
+		$this->enable();
+		$perMail = 20;
+		$needed = intdiv(MailInboxService::MAX_FILES_PER_DAY, $perMail);
+		for ($uid = 1; $uid <= $needed + 2; $uid++) {
+			$this->mails[$uid] = "From: a@b.de\r\nContent-Type: multipart/mixed; boundary=g\r\n\r\n" . str_repeat("--g\r\n" . self::pdf("$uid.pdf", 'x'), $perMail) . "--g--\r\n";
+		}
+		$this->notifier->expects($this->exactly(2))->method('limited');
+		$first = $this->service->fetch();
+		$this->assertCount(MailInboxService::MAX_FILES_PER_DAY, $first['files']);
+		$this->assertTrue($first['limited']);
+		$this->assertTrue($this->settings->view()['limited']);
+		$this->assertSame([], $this->service->fetch()['files'], 'am selben Tag kommt nichts mehr');
+
+		$this->now += 86400;
+		$this->assertCount(2 * $perMail, $this->service->fetch()['files'], 'am nächsten Tag folgt der Rest');
+		$this->assertFalse($this->settings->view()['limited']);
+
+		// Auch die Datenmenge zählt, und jeder Tag mit erreichter Grenze meldet sich neu.
+		$this->store[MailInboxSettings::KEY_STATE]['dayBytes'] = MailInboxService::MAX_BYTES_PER_DAY;
+		$this->mails[99] = self::mail('spaeter.pdf');
+		$this->assertTrue($this->service->fetch()['limited']);
+		$this->now += 86400;
+		$this->assertSame(['spaeter.pdf'], $this->service->fetch()['files']);
 	}
 
 	public function testZuGrosseNachrichtWirdUebersprungenUndGemeldet(): void {

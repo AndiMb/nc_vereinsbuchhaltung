@@ -100,6 +100,9 @@
 				<p v-if="settings.error" class="vbh-hint vbh-hint--error" role="status">
 					{{ t('Letzter Abruf fehlgeschlagen:') }} {{ settings.error }}
 				</p>
+				<p v-if="settings.limited" class="vbh-hint vbh-hint--warning" role="status">
+					{{ t('Die Tagesgrenze ist erreicht. Die übrigen Nachrichten bleiben im Postfach und folgen ab morgen. Unerwünschtes bitte dort löschen.') }}
+				</p>
 				<p class="vbh-hint">
 					{{ settings.lastRun ? t('Zuletzt abgerufen: {date}.', { date: dateTime(settings.lastRun) }) : t('Noch nicht abgerufen.') }}
 					<template v-if="settings.lastReceived">
@@ -207,7 +210,7 @@ export default {
 				this.apply(data.settings)
 				if (data.files > 0) {
 					showSuccess(this.n('%n Beleg abgeholt.', '%n Belege abgeholt.', data.files))
-				} else {
+				} else if (!data.settings.limited) {
 					showSuccess(this.t('Keine neuen Belege.'))
 				}
 				if (data.problems > 0) {

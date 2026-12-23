@@ -18,7 +18,7 @@ use OCP\Security\ICrypto;
  * legten jede Rechnung doppelt ab.
  *
  * @phpstan-type Account array{enabled: bool, host: string, port: int, security: string, user: string, mailbox: string, senders: list<string>}
- * @phpstan-type State array{uidValidity: int, lastUid: int, tryUid: int, tries: int, lastRun: int, lastSuccess: int, error: string, failingSince: int, failureNotified: bool, received: int, lastReceived: int}
+ * @phpstan-type State array{uidValidity: int, lastUid: int, tryUid: int, tries: int, lastRun: int, lastSuccess: int, error: string, failingSince: int, failureNotified: bool, received: int, lastReceived: int, day: string, dayFiles: int, dayBytes: int, limited: bool, limitNotifiedOn: string}
  */
 class MailInboxSettings {
 
@@ -48,6 +48,11 @@ class MailInboxSettings {
 		'failureNotified' => false,
 		'received' => 0,
 		'lastReceived' => 0,
+		'day' => '',
+		'dayFiles' => 0,
+		'dayBytes' => 0,
+		'limited' => false,
+		'limitNotifiedOn' => '',
 	];
 
 	public function __construct(
@@ -213,6 +218,7 @@ class MailInboxSettings {
 			'lastRun' => $state['lastRun'] > 0 ? $state['lastRun'] : null,
 			'lastReceived' => $state['lastReceived'] > 0 ? $state['lastReceived'] : null,
 			'received' => $state['received'],
+			'limited' => $state['limited'],
 			'error' => $state['error'] !== '' ? $this->errorText($state['error']) : null,
 		];
 	}

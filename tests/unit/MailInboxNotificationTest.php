@@ -67,6 +67,12 @@ class MailInboxNotificationTest extends TestCase {
 		$this->assertStringContainsString('seit 23.12.2026, 10:00 fehl', $this->parse(MailInboxProvider::SUBJECT_FAILING, ['since' => 1])['setRichSubject']);
 	}
 
+	public function testTagesgrenze(): void {
+		$seen = $this->parse(MailInboxProvider::SUBJECT_LIMITED, []);
+		$this->assertSame('Der Abruf des Rechnungspostfachs macht bis morgen Pause', $seen['setRichSubject']);
+		$this->assertStringContainsString('bleiben im Postfach', $seen['setParsedMessage']);
+	}
+
 	public function testFremdeEreignisseBleibenDenAnderenProvidern(): void {
 		$this->expectException(UnknownActivityException::class);
 		$this->parse(MailInboxProvider::SUBJECT_RECEIVED, [], 'vereinsbuchhaltung_self_service');

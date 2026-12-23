@@ -11,7 +11,9 @@ use PHPUnit\Framework\TestCase;
 /** Belege aus E-Mails holen (#402). */
 class MimeParserTest extends TestCase {
 
-	private const PDF = "%PDF-1.4\nRechnung";
+	/** Lang genug, um als PDF zu gelten ({@see MimeParser::MIN_PDF_BYTES}). */
+	private const PDF = "%PDF-1.4\nRechnung" . self::FILL;
+	private const FILL = '----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------';
 	private const PNG = "\x89PNG\r\n\x1A\nBild";
 
 	private static function part(string $headers, string $content): string {
@@ -47,6 +49,12 @@ class MimeParserTest extends TestCase {
 		]));
 		$this->assertSame(['Rechnung 7.pdf', 'foto.exe.png'], array_column($message->receipts, 'name'));
 		$this->assertSame(['Rechnung.pdf'], $message->unusable);
+	}
+
+	public function testScheinPdfOhneInhaltWirdNichtAbgelegt(): void {
+		$message = MimeParser::parse(self::mail([self::part("Content-Type: application/pdf\r\nContent-Disposition: attachment; filename=\"leer.pdf\"", '%PDF-1.4')]));
+		$this->assertSame([], $message->receipts);
+		$this->assertSame(['leer.pdf'], $message->unusable);
 	}
 
 	public function testXmlUndZipWerdenGemeldet(): void {

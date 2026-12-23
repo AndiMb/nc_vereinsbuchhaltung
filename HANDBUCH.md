@@ -345,6 +345,11 @@ wenn die Anmeldung gelingt.
   vorhandenen zu, wie bei jeder anderen Datei (Abschnitt 4.3). „Jetzt abrufen"
   wartet nicht auf den nächsten Lauf. Das Postfach liest die App nur:
   Nachrichten bleiben dort, auch als ungelesen.
+- **Tagesgrenze:** An einem Tag holt die App höchstens rund 200 Belege oder
+  500 MB ab. Der Rest bleibt im Postfach und folgt ab dem nächsten Tag; ihr
+  bekommt dazu eine Nachricht. So kann niemand Speicher und Eingangskorb mit
+  massenhaft E-Mails füllen. Was ihr nicht wollt, löscht ihr im Postfach, dann
+  holt die App es nicht mehr ab.
 - **Benachrichtigung:** Buchhalter und Verwalter bekommen eine Nachricht mit
   Dateinamen und Absender, ohne Anhang. Ob als Push-Nachricht oder E-Mail,
   stellt jede Person selbst ein: *Persönliche Einstellungen →
