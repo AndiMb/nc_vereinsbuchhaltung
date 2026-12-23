@@ -25,6 +25,16 @@ import { compareVersions, isNewerVersion } from '../lib/version.js'
 export function buildWhatsNewEntries() {
 	return [
 		{
+			version: '0.62.0',
+			roles: ['verwalter', 'buchhalter'],
+			items: [
+				t('Neu: Regelmäßige Spenden lassen sich per Lastschrift einziehen (Beiträge → Spenden), auch von Spendern ohne Mitgliedschaft; nach der Verbuchung sind sie für die Zuwendungsbestätigung schon zugeordnet.'),
+				t('Neu: Betreff und Text der Vorabinfo zum Einzug sind anpassbar, auch je Beitragsgruppe; auf Wunsch bekommen Familien mit gemeinsamem Konto nur eine Mail.'),
+				t('Neu: Haben Sie ein Mitglied selbst über den Einzug informiert, vermerken Sie das an der Forderung; die App schickt dann keine Vorabinfo mehr.'),
+				t('Neu: Der Reiter „Rechnungen“ zeigt eine Liste aller Empfänger zum Suchen, Anlegen, Ändern und Löschen; der Rechnungseditor meldet, wenn sich die Adresse in der Mitglieder-Akte geändert hat.'),
+			],
+		},
+		{
 			version: '0.61.1',
 			roles: ['verwalter', 'buchhalter'],
 			items: [
