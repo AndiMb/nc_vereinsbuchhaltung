@@ -325,6 +325,57 @@ Wächter-Ordner werden. Wählt ihr einen anderen Ordner, gelten die alten
 Belege als fehlend, bis ihr sie hineinschiebt. Belege aus der internen
 Ablage bleiben, wo sie sind, und bleiben lesbar.
 
+**Rechnungseingang per E-Mail:** Mit eingerichtetem Wächter-Ordner holt die
+App Rechnungen auch selbst aus einem Postfach ab. Einrichten unter
+*Nextcloud-Einstellungen → Vereinsbuchhaltung → Belege* → Karte
+*Rechnungseingang per E-Mail*: einschalten, IMAP-Server, Benutzername und
+Passwort eintragen, „Verbindung prüfen und speichern". Gespeichert wird nur,
+wenn die Anmeldung gelingt.
+
+- **Ein eigenes Postfach** nur für Rechnungen ist am besten, etwa
+  `rechnungen@verein.de`. Abgeholt wird, was nach dem Einschalten eintrifft;
+  ältere Nachrichten bleiben, wo sie sind. Schaltet ihr den Abruf aus und
+  später mit demselben Zugang wieder ein, holt er das Versäumte nach. Bei
+  einem anderen Server, Benutzernamen oder Ordner beginnt er neu: Was in der
+  Zwischenzeit kam, seht ihr bitte selbst durch. Nummeriert der Anbieter das
+  Postfach neu, etwa bei einem Umzug, bekommt ihr dazu eine Nachricht.
+- **Was passiert:** Alle 15 Minuten legt die App angehängte PDFs und Bilder
+  bis 20 MB in den Wächter-Ordner, Unterordner `E-Mail-Eingang/<Jahr>/`. Im
+  Eingangskorb legt ihr daraus eine Buchung an oder ordnet den Beleg einer
+  vorhandenen zu, wie bei jeder anderen Datei (Abschnitt 4.3). „Jetzt abrufen"
+  wartet nicht auf den nächsten Lauf. Das Postfach liest die App nur:
+  Nachrichten bleiben dort, auch als ungelesen.
+- **Benachrichtigung:** Buchhalter und Verwalter bekommen eine Nachricht mit
+  Dateinamen und Absender, ohne Anhang. Ob als Push-Nachricht oder E-Mail,
+  stellt jede Person selbst ein: *Persönliche Einstellungen →
+  Benachrichtigungen → Vereinsbuchhaltung*. Dafür muss die Nextcloud-App
+  „Aktivitäten" aktiv sein. Nextcloud-Administratoren ohne Rolle in der App
+  werden nur benachrichtigt, wenn es sonst niemanden gibt. Schlägt der Abruf
+  länger als sechs Stunden fehl, erfahren es die Verwalter.
+- **Was nicht übernommen wird:** Andere Dateitypen, etwa ZIP, Word oder eine
+  XRechnung als reine XML-Datei. Die Nachricht nennt solche Anhänge, damit
+  ihr sie im Postfach anseht. Rechnungen, die nur als Text oder Link in der
+  Mail stehen, und Bilder in der Signatur übergeht die App ohne Meldung.
+- **Nur bestimmte Absender:** Auf Wunsch zählen nur eingetragene Adressen oder
+  Domains. Das hält Werbung fern, ist aber kein Schutz vor Betrug:
+  Absenderangaben lassen sich fälschen. Prüft bei jeder Rechnung, ob es die
+  Leistung gab und ob die IBAN stimmt.
+- **Schadsoftware:** Was eine Datei ist, entscheidet die App am Inhalt, nicht
+  am Namen; Programme kommen so nicht in den Ordner. Auch ein PDF kann aber
+  schädlich sein. Ist in der Nextcloud ein Virenscanner eingerichtet (App
+  „Antivirus for files"), prüft er jeden Anhang beim Speichern, und
+  abgelehnte Dateien werden gemeldet. Ohne Virenscanner gilt dieselbe
+  Vorsicht wie im Mailprogramm.
+- **Anbieter:** Die Verbindung ist immer verschlüsselt. Google und einige
+  andere verlangen ein App-Passwort. Microsoft 365 lässt für IMAP keine
+  Anmeldung mit Passwort mehr zu und funktioniert deshalb nicht; dort hilft
+  eine Weiterleitung an ein anderes Postfach. Ein Mailserver im internen Netz
+  muss von der Nextcloud-Administration erlaubt sein
+  (`allow_local_remote_servers`).
+- **Zugangsdaten:** Das Passwort liegt verschlüsselt in der Datenbank, wird
+  nie wieder angezeigt und steht nicht in der Sicherung (Kapitel 12). Wer
+  Server oder Benutzername ändert, gibt es neu ein.
+
 ### 2.5 Verein benennen (Verwalter)
 
 *Nextcloud-Einstellungen → Vereinsbuchhaltung → Verein* → Karte *Vereinsname*: Namen eintragen und speichern. Er erscheint im Kopf des
@@ -2634,7 +2685,7 @@ im Ziel fehlen dann aber alle Dateien.
 
 **Was nicht mitkommt:** alles, was an der jeweiligen Nextcloud hängt – die
 Belegablage und der Wächter-Ordner (Kapitel 5), die Ordner für
-Mandatsnachweise, Rechnungen und SEPA-Dateien sowie offene Aktivierungslinks
+Mandatsnachweise, Rechnungen und SEPA-Dateien, der Zugang zum Rechnungspostfach sowie offene Aktivierungslinks
 für Mandate. Diese Einstellungen richten Sie im Ziel neu ein. Die
 eingespielten Dateien liegen dort zunächst in der app-internen Ablage und
 lassen sich wie gewohnt öffnen und herunterladen.

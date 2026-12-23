@@ -319,6 +319,53 @@ directly. If you choose a different folder, the old receipts count as
 missing until you move them there. Receipts in the internal storage stay
 where they are and remain readable.
 
+**Invoice inbox by email:** with a watch folder set up, the app can also fetch
+invoices from a mailbox by itself. Set it up under *Nextcloud settings →
+Vereinsbuchhaltung → Receipts* → card *Invoice inbox by email*: switch it on,
+enter IMAP server, user name and password, then "Check connection and save".
+It is only saved if the login succeeds.
+
+- **A separate mailbox** just for invoices works best, such as
+  `invoices@club.org`. Only what arrives after switching it on is fetched;
+  older messages stay where they are. If you switch fetching off and later on
+  again with the same login, it catches up on what it missed. With a
+  different server, user name or folder it starts afresh: please look through
+  what arrived in between yourself. If the provider renumbers the mailbox, for
+  example after a move, you get a message about it.
+- **What happens:** every 15 minutes the app puts attached PDFs and images of
+  up to 20 MB into the watch folder, subfolder `E-Mail-Eingang/<year>/`. From
+  the inbox you create a posting or assign the receipt to an existing one, as
+  with any other file (section 4.3). "Fetch now" does not wait for the next
+  run. The app only reads the mailbox: messages stay there, also as unread.
+- **Notification:** bookkeepers and administrators get a message with file
+  names and sender, without the attachment. Each person chooses push
+  notification or email: *Personal settings → Notifications →
+  Vereinsbuchhaltung*. This requires the Nextcloud app "Activity" to be
+  enabled. Nextcloud administrators without a role in the app are only
+  notified if there is nobody else. If fetching fails for more than six
+  hours, the administrators are told.
+- **What is not imported:** other file types, such as ZIP, Word or an
+  XRechnung as a plain XML file. The notification names such attachments so
+  you can look at them in the mailbox. Invoices that are only text or a link
+  in the email, and images in the signature, are ignored without a message.
+- **Only certain senders:** if you wish, only listed addresses or domains
+  count. This keeps advertising out but does not protect against fraud:
+  sender details can be forged. For every invoice, check that the service was
+  provided and that the IBAN is right.
+- **Malware:** the app decides by content, not by name, what a file is; this
+  keeps programs out of the folder. A PDF can still be harmful, though. If a
+  virus scanner is set up in Nextcloud (app "Antivirus for files"), it checks
+  every attachment on saving, and rejected files are reported. Without a
+  virus scanner, take the same care as in your email program.
+- **Providers:** the connection is always encrypted. Google and some others
+  require an app password. Microsoft 365 no longer allows password logins for
+  IMAP and therefore does not work; forwarding to another mailbox helps
+  there. A mail server in the internal network must be permitted by the
+  Nextcloud administration (`allow_local_remote_servers`).
+- **Login data:** the password is stored encrypted in the database, is never
+  shown again and is not part of the backup (chapter 12). Whoever changes the
+  server or user name enters it again.
+
 ### 2.5 Naming the club (administrator)
 
 *Nextcloud settings → Vereinsbuchhaltung → Club* → *Club name* card: enter the name and save. It appears in the header of the
@@ -2562,7 +2609,8 @@ lacks all files.
 
 **What is not included:** everything tied to the respective Nextcloud – the
 receipt storage and the watch folder (chapter 5), the folders for mandate
-proofs, invoices and SEPA files, and open activation links for mandates. You
+proofs, invoices and SEPA files, the login of the invoice mailbox, and open
+activation links for mandates. You
 configure these settings again in the target. The restored files are kept in
 the app-internal storage there at first and can be opened and downloaded as
 usual.

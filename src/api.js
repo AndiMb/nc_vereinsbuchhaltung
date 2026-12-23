@@ -322,6 +322,11 @@ export default {
 	preNotificationTemplate: () => axios.get(url('/prenotification/template')),
 	savePreNotificationTemplate: (data) => axios.put(url('/prenotification/template'), data),
 
+	// Rechnungseingang per E-Mail (#402)
+	mailInbox: () => axios.get(url('/mail-inbox')),
+	saveMailInbox: (data) => axios.put(url('/mail-inbox'), data),
+	fetchMailInbox: () => axios.post(url('/mail-inbox/fetch')),
+
 	// Regelmäßige Spenden (#406)
 	listDonationPlans: () => axios.get(url('/donation-plans')),
 	createDonationPlan: (data) => axios.post(url('/donation-plans'), data),

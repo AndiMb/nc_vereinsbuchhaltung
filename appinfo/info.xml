@@ -45,6 +45,7 @@ vorbereiten.
    in der Dateien-App ablegt, steht beim Buchen zur Auswahl, die App schlägt
    passende Belege vor, und die Übersicht meldet, was noch keiner Buchung
    zugewiesen ist.
+   Rechnungen per E-Mail holt die App auf Wunsch selbst aus einem Postfach.
 4. **Auswerten und berichten** – Kassenbericht für die Mitgliederversammlung,
    Kurzbericht für die Vorstandssitzung, Exporte für die Kassenprüfung.
 
@@ -149,6 +150,7 @@ the audit.
    into it in the Files app can be picked when booking, the app suggests
    matching receipts, and the overview reports what is not yet assigned to
    an entry.
+   If you wish, the app fetches invoices from a mailbox by itself.
 4. **Evaluate and report** – treasurer's report for the general assembly,
    short report for board meetings, exports for the audit.
 
@@ -260,6 +262,7 @@ Full manual in German and English: see documentation.
 	<background-jobs>
 		<job>OCA\Vereinsbuchhaltung\BackgroundJob\ImportWatchFolderJob</job>
 		<job>OCA\Vereinsbuchhaltung\BackgroundJob\ReceiptIndexJob</job>
+		<job>OCA\Vereinsbuchhaltung\BackgroundJob\MailInboxJob</job>
 		<job>OCA\Vereinsbuchhaltung\BackgroundJob\MandateExpiryJob</job>
 		<job>OCA\Vereinsbuchhaltung\BackgroundJob\MemberDepartureJob</job>
 		<job>OCA\Vereinsbuchhaltung\BackgroundJob\ContributionDueCycleJob</job>
@@ -289,9 +292,11 @@ Full manual in German and English: see documentation.
 		<settings>
 			<setting>OCA\Vereinsbuchhaltung\Activity\SelfServiceSetting</setting>
 			<setting>OCA\Vereinsbuchhaltung\Activity\SelfServiceMandateRevocationSetting</setting>
+			<setting>OCA\Vereinsbuchhaltung\Activity\MailInboxSetting</setting>
 		</settings>
 		<providers>
 			<provider>OCA\Vereinsbuchhaltung\Activity\SelfServiceProvider</provider>
+			<provider>OCA\Vereinsbuchhaltung\Activity\MailInboxProvider</provider>
 		</providers>
 	</activity>
 	<navigations>

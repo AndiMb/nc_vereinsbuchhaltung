@@ -59,6 +59,7 @@ class ControllerRoleDeclarationTest extends TestCase {
 		'InvoiceController',
 		'InvoicePlanController',
 		'InvoiceTemplateController',
+		'MailInboxController',
 		'MandateController',
 		'MandateLegalTextController',
 		'MemberController',

@@ -208,6 +208,10 @@ return [
 		// Einstellungen, beim Aufnehmen für den einzelnen Fall überschreibbar.
 		['name' => 'preNotification#settings', 'url' => '/api/prenotification/template', 'verb' => 'GET'],
 		['name' => 'preNotification#save', 'url' => '/api/prenotification/template', 'verb' => 'PUT'],
+		// Rechnungseingang per E-Mail (#402)
+		['name' => 'mailInbox#settings', 'url' => '/api/mail-inbox', 'verb' => 'GET'],
+		['name' => 'mailInbox#save', 'url' => '/api/mail-inbox', 'verb' => 'PUT'],
+		['name' => 'mailInbox#fetch', 'url' => '/api/mail-inbox/fetch', 'verb' => 'POST'],
 		['name' => 'welcomeMail#template', 'url' => '/api/welcome-mail/template', 'verb' => 'GET'],
 		['name' => 'welcomeMail#saveTemplate', 'url' => '/api/welcome-mail/template', 'verb' => 'PUT'],
 		['name' => 'welcomeMail#send', 'url' => '/api/members/{id}/welcome-mail', 'verb' => 'POST'],

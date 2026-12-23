@@ -39,6 +39,7 @@
 					v-model:storagePath="storagePath"
 					:storageSaving="storageSaving"
 					:saveStorageSettings="saveSettings" />
+				<SettingsMailInbox :watchMode="storageMode === 'watch'" />
 			</NcSettingsSection>
 		</div>
 
@@ -219,6 +220,7 @@ import SettingsCostCenters from './components/SettingsCostCenters.vue'
 import SettingsDisplay from './components/SettingsDisplay.vue'
 import SettingsDonationReceipts from './components/SettingsDonationReceipts.vue'
 import SettingsInvoices from './components/SettingsInvoices.vue'
+import SettingsMailInbox from './components/SettingsMailInbox.vue'
 import SettingsMandateLegalText from './components/SettingsMandateLegalText.vue'
 import SettingsPeriods from './components/SettingsPeriods.vue'
 import SettingsPermissions from './components/SettingsPermissions.vue'
@@ -273,6 +275,7 @@ export default {
 		SettingsDisplay,
 		SettingsInvoices,
 		SettingsReimbursements,
+		SettingsMailInbox,
 		SettingsMandateLegalText,
 		SettingsPeriods,
 		SettingsPermissions,
