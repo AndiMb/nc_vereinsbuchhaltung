@@ -7,7 +7,7 @@ Dieser Ordner enthält, was man zum Weiterentwickeln braucht.
 |---|---|
 | [`konzepte.md`](konzepte.md) | Verdichtete Übersicht aller früheren Konzepte, Anforderungen und Reviews: Stand, Entscheidungen, verworfene Alternativen, offene Punkte. Erster Anlaufpunkt für das „Warum". |
 | [`adr/`](adr/) | Architekturentscheidungen mit Dauerwirkung. |
-| [`specs/`](specs/) | Spezifikationen, auf deren Abschnittsnummern Code und Tests verweisen (Beiträge/SEPA, Auslagenerstattung, Rechnungsmodul, Gliederungsbericht, Navigation) sowie Entwürfe für noch nicht Gebautes. Abschnittsnummern dort nicht verschieben. |
+| [`specs/`](specs/) | Verdichtete Fachregeln je Modul (Beiträge/SEPA, Auslagen, Rechnungen, Gliederungsbericht, Navigation) und ein Entwurf für noch nicht Gebautes (Belegerkennung mit KI). Code und Tests verweisen auf die Abschnittsnummern, deshalb dort nicht verschieben. |
 | [`api/`](api/) | Schnittstellen für andere Apps (Buchungsvorschläge). |
 | [`mitglieder-import/`](mitglieder-import/) | Anleitung und CSV-Vorlage für den Mitgliederimport; die Vorlage wird von einem Unit-Test gelesen. |
 | [`l10n/`](l10n/) | Glossar für die niederländische Übersetzung. |

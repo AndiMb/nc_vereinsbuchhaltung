@@ -14,8 +14,8 @@ bleiben eigenständig – siehe [letzter Abschnitt](#weiterhin-eigenständige-do
 
 **Noch nicht umgesetzt** (Einzelheiten im jeweiligen Abschnitt):
 
-- Belegerkennung mit lokaler KI (Stufe 2) – eigene Dokumente
-  `specs/beleg-erkennung-anforderungen.md` und `specs/beleg-erkennung-design.md`
+- Belegerkennung mit lokaler KI (Stufe 2) – Entwurf in
+  `specs/beleg-erkennung-design.md`
 - Kreuzbericht über zwei Buchungsdimensionen
 - Folgethemen der Schnittstelle für Buchungsvorschläge
 - offene Befunde aus dem Code-Review des Mitglieder- und SEPA-Moduls (Issues #447–#451)
@@ -203,7 +203,7 @@ bleiben eigenständig – siehe [letzter Abschnitt](#weiterhin-eigenständige-do
   - Keine neuen Abhängigkeiten: PDF-Text- und ZUGFeRD-Leser lagen schon im Paket.
   - Der Belegindex ist als gemeinsame Grundlage für eine spätere KI-Erkennung (Quelle `ai`) angelegt, statt einer eigenen Erkennungstabelle.
 - **Bewusst ausgeklammert / offen:**
-  - OCR bzw. KI für Fotos und Scan-PDFs; KI-Kontovorschlag (Issue #5, offen). Entwürfe dazu: `docs/specs/beleg-erkennung-*.md`.
+  - OCR bzw. KI für Fotos und Scan-PDFs; KI-Kontovorschlag (Issue #5, offen). Entwurf dazu: `docs/specs/beleg-erkennung-design.md`.
   - Unterordner (z. B. Kreditoren/Debitoren) als Signal für Einnahme/Ausgabe – Ordnernamen sind frei gewählt.
   - Vorschläge für noch nicht gebuchte Bankumsätze in „Zuzuordnen“; Symbole im Reiter „Konten“.
 - **Quelle:** `specs/2026-10-31-beleg-vorschlaege-design.md`, `plans/2026-10-31-beleg-vorschlaege.md`
@@ -238,7 +238,7 @@ bleiben eigenständig – siehe [letzter Abschnitt](#weiterhin-eigenständige-do
   - Reine Bild-PDFs, XRechnung als XML-Datei im Eingangskorb.
   - Abgleich Beleg ↔ Bankumsatz (vermutlich größter Nutzen), offener Posten „zu zahlen“ aus IBAN und Betrag.
   - MwSt. bleibt reine Information, die App bucht keine Umsatzsteuer aus Belegen.
-- **Quelle:** `docs/specs/beleg-erkennung-anforderungen.md`, `docs/specs/beleg-erkennung-design.md` (bleiben erhalten)
+- **Quelle:** `docs/specs/beleg-erkennung-design.md` (bleibt erhalten, Anforderungen dort eingearbeitet)
 
 ## Planung und Berichte
 
@@ -307,7 +307,7 @@ bleiben eigenständig – siehe [letzter Abschnitt](#weiterhin-eigenständige-do
   - Eingefrorener Plan-Stand als Spaltenquelle (Spalten kennen nur Plan, Ist, Differenz).
   - XLSX-Export.
   - Abweichende Zeilenbezeichnungen je Vorlage.
-- **Quelle:** `docs/specs/gliederungsbericht-anforderungen.md` (bleibt erhalten, weil `gliederungsbericht-design.md` auf die Kennungen F1–F23 und N1–N4 verweist)
+- **Quelle:** `gliederungsbericht-anforderungen.md`, eingearbeitet in `docs/specs/gliederungsbericht-design.md`
 
 ### Gliederungsbericht: Vorlagen löschen und neu anlegen
 - **Stand:** umgesetzt in v0.39.0 (ohne Issue-Nennung im Änderungsprotokoll)
@@ -540,28 +540,14 @@ bleiben eigenständig – siehe [letzter Abschnitt](#weiterhin-eigenständige-do
 
 ## Weiterhin eigenständige Dokumente
 
-### `docs/specs/gliederungsbericht-design.md`
-- **Stand:** umgesetzt in v0.38.0, Abweichungen in §12 festgehalten.
-- **Zweck:** Datenmodell der Vorlagendefinition (§3.2) und Rechenregeln des Berichts (§4).
-- **Wofür noch nötig:** Der Code verweist auf §3.2 und §4 (Definition in PHP und JavaScript, Berichtsrechner). Nachschlagen beim Erweitern von Vorlagen, Spaltenarten oder Gruppen. Die Kennungen F1–F23 und N1–N4 löst `docs/specs/gliederungsbericht-anforderungen.md` auf, das deshalb ebenfalls bleibt.
+Alle liegen unter `docs/specs/` und sind auf die geltenden Regeln verdichtet. Weil der
+Code auf ihre Abschnittsnummern verweist, dürfen sich diese nicht verschieben.
 
-### `docs/specs/rechnungsmodul-design.md`
-- **Stand:** umgesetzt ab v0.43.0 (Epic #168), Stufen 1–3 samt Abweichungen dokumentiert; Abschnitt „Später“ ist offen.
-- **Zweck:** Entscheidungen, rechtliche Leitplanken (Pflichtangaben, E-Rechnung), Datenmodell, Bankabgleich und Rollen des optionalen Rechnungsmoduls.
-- **Wofür noch nötig:** Verweisziel aus Entity, Dienst und Migration; Begründung der Lizenz- und Rechtsentscheidungen; Liste der noch nicht gebauten Ausbaustufen.
-
-### `docs/specs/reimbursement-design.md`
-- **Stand:** umgesetzt in v0.49.0. Der Kopf des Dokuments sagt noch „zur Bestätigung, noch nichts implementiert“ und ist damit veraltet.
-- **Zweck:** Auslagenerstattung: Antrag, Mehrfachfreigabe durch Verwalter, revisionssichere Historie, offener Posten, Auszahlung, Mails.
-- **Wofür noch nötig:** Mit Abstand am häufigsten aus dem Code zitiert (mit Paragrafennummern, vor allem §2, §5, §7, §9, §10) – die Abschnittsnummern dürfen sich nicht verschieben.
-
-### `docs/specs/beitraege-sepa-modul-spec.md`
-- **Stand:** umgesetzt (Stand 05.10.2026), Umsetzungsstand und Abweichungen in §15.
-- **Zweck:** Vollständige Spezifikation des Beitrags- und SEPA-Moduls: Domänenmodell, Feature-Spezifikationen, Migrationen, Automatik, Compliance, bewusst Ausgeklammertes.
-- **Wofür noch nötig:** Entities, Migrationen, Dienste und Tests verweisen auf §2.2, §3.1 und §3.2. Enthält Verweise auf einen Entscheidungsprozess außerhalb des Repos, die hier nicht auflösbar sind (im Kopf erklärt).
-
-### `docs/specs/NAVIGATION-KONZEPT.md`
-- **Stand:** umgesetzt (v0.22.2), mit Nachtrag zum Reiter „Rechnungen“.
-- **Zweck:** Ordnungsprinzip der Navigation: was in Reiter, was in den Einstellungsdialog gehört, und was bewusst nicht geändert wurde.
-- **Wofür noch nötig:** Rund 20 Code-Kommentare verweisen auf Abschnitt 4 (Reiter „Beiträge“, Pflege am Ort der Nutzung) und Abschnitt 5 (Einstellungsdialog). Maßstab für die Einordnung neuer Funktionen.
-
+| Dokument | Wofür | Wichtigste Festlegungen |
+|---|---|---|
+| [`beitraege-sepa-modul-spec.md`](specs/beitraege-sepa-modul-spec.md) | Beiträge, Mandate, Einzug, Mahnwesen, Self-Service, DSGVO | Nichts bucht automatisch; eine Freigabe je Lauf; höchstens ein Einzug je Forderung; Self-Service über bestätigte Kontoverknüpfung; Anonymisierung nach 10 Jahren |
+| [`reimbursement-design.md`](specs/reimbursement-design.md) | Auslagen und Reisekosten | N verschiedene Verwalter geben frei, nie der Einreicher; Historie als Hash-Kette; gebucht wird erst mit dem Kontoumsatz |
+| [`rechnungsmodul-design.md`](specs/rechnungsmodul-design.md) | Rechnungen und E-Rechnung | Ist-Prinzip ohne Forderungskonto; Festgeschriebenes ist unveränderlich; Storno als eigene Rechnung; Abschnitt „Später“ ist offen |
+| [`gliederungsbericht-design.md`](specs/gliederungsbericht-design.md) | Vorlagendefinition (§3.2), Rechenregeln (§4) | Kein Konto doppelt oder vergessen; Bildschirm, Druck und CSV aus einer Zeilenliste |
+| [`NAVIGATION-KONZEPT.md`](specs/NAVIGATION-KONZEPT.md) | Wohin eine neue Funktion gehört | Laufende Arbeit in Reiter, Pflege am Gegenstand, Einstellungen nur für den ganzen Verein |
+| [`beleg-erkennung-design.md`](specs/beleg-erkennung-design.md) | Entwurf, noch nicht gebaut | Nur lokale KI über TaskProcessing, nach Freigabe; Vorschläge, nie automatisch buchen |

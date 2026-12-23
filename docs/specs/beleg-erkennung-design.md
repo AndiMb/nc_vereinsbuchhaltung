@@ -1,7 +1,34 @@
-# Design: Belegerkennung mit lokaler KI
+# Belegerkennung mit lokaler KI (Entwurf)
 
-Stand: 24.10.2026 · Status: Entwurf, nicht umgesetzt
-Anforderungen: `docs/specs/beleg-erkennung-anforderungen.md` (F1–F10, N1–N6)
+**Stand:** Entwurf vom 24.10.2026, Anforderungen eingearbeitet. **Der KI-Teil ist nicht umgesetzt.** Ohne KI gibt es seit v0.60.0 das Vorbelegen aus E-Rechnungen und Text-PDFs samt Kontovorschlag aus der Historie (siehe [konzepte.md](../konzepte.md), „Buchung aus Beleg vorbelegen“). Vor einer Umsetzung ist zu prüfen, was dieser Entwurf davon übernehmen kann, vor allem Tabelle (§4.2), API (§7) und `EInvoiceReader`.
+
+## Anforderungen
+
+Die App liest Angaben aus dem Beleg und füllt die Buchung vor. Ein Mensch prüft und bestätigt immer.
+
+- **F1** Die Erkennung nutzt ausschließlich die Nextcloud-TaskProcessing-API, ohne eigene LLM-Anbindung, API-Keys oder Modellwahl in der App.
+- **F2** E-Rechnungen (ZUGFeRD/Factur-X-PDF mit eingebettetem XML) werden deterministisch ausgelesen, ohne KI-Aufruf.
+- **F3** PDFs mit Textebene: Text in PHP extrahieren, dann ein Textmodell (`core:text2text`).
+- **F4** Fotos (JPEG/PNG/WebP/GIF): ein Bildmodell (`core:analyze-images`), sofern die Instanz es anbietet.
+- **F5** Erkannte Felder: Gesamtbetrag (brutto), Währung, Belegdatum, Firma, Rechnungsnummer, MwSt.-Zeilen (Satz, Betrag), IBAN des Rechnungsstellers.
+- **F6** Kontovorschlag in dieser Reihenfolge:
+  1. Konto früherer Buchungen mit Belegen derselben Firma,
+  2. Bankregel, deren Suchwert zur Firma passt,
+  3. Auswahl der KI aus den bebuchbaren Konten.
+  Die Herkunft wird angezeigt.
+- **F7** Knopf „Beleg auslesen“ an jedem Beleg im Eingangskorb und an Belegen einer Buchung.
+- **F8** Optionale Automatik: Neue Belege im Wächter-Ordner und neue Uploads werden im Hintergrund ausgelesen, gedrosselt.
+- **F9** Ergebnisse sind nur Vorschläge. Sie füllen den Buchungsdialog vor und sind als „vom Assistenten erkannt“ markiert. Es wird nie automatisch gebucht.
+- **F10** Ändert sich eine Belegdatei, verfällt ihr Ergebnis.
+
+- **N1 Datenschutz:** Die Funktion ist zunächst aus. Freischalten darf nur ein Verwalter, mit der Bestätigung „Der KI-Anbieter dieser Nextcloud läuft lokal“. Wer und wann bestätigt hat, steht im Protokoll.
+- **N2 Ohne KI-Anbieter funktionsfähig:** Ist kein passender Aufgabentyp verfügbar, verschwinden Knopf und Automatik. E-Rechnungen funktionieren trotzdem (F2).
+- **N3 Robustheit:** Jedes Feld wird einzeln geprüft (Betrag > 0, Datum plausibel, IBAN-Prüfsumme, Konto existiert und ist bebuchbar). Ungültige Felder bleiben leer.
+- **N4 Asynchron:** Die Oberfläche blockiert nicht. Ein Status „wird ausgelesen…“ läuft, bis das Ergebnis da ist oder die Erkennung fehlschlägt.
+- **N5 Kompatibilität:** alle unterstützten Nextcloud-Versionen. Fehlende Aufgabentypen älterer Versionen werden zur Laufzeit erkannt und nicht vorausgesetzt.
+- **N6 Zweisprachig:** Oberfläche, Hilfe und Handbuch auf Deutsch und Englisch.
+
+**Nicht im Umfang:** Bild-PDFs ohne Textebene (§9), XRechnung als XML-Datei, automatische Zuordnung zum Bankumsatz (§11), MwSt. buchen (bleibt reine Information), Self-Service.
 
 ## 1. Ausgangslage
 
