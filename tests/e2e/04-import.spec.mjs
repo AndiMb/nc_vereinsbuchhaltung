@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { join } from 'path'
-import { api, CAMT_STATEMENT, fixture, FIXTURES_DIR, INCOME_ACCOUNT, openApp, pickNcSelectOption, switchTab, USERS, visibleSection } from './fixtures/nextcloud.mjs'
+import { api, BANK_ACCOUNT, BANK_ACCOUNT_IBAN, CAMT_STATEMENT, fixture, FIXTURES_DIR, INCOME_ACCOUNT, openApp, pickNcSelectOption, switchTab, USERS, visibleSection } from './fixtures/nextcloud.mjs'
 
 // Kontoauszug-Import: alle drei Formate, Dublettenerkennung (auch
 // formatübergreifend) und die Zuordnung eines Umsatzes über die Oberfläche.
@@ -76,6 +76,49 @@ test.describe('Kontoauszug-Import', () => {
 		await expect(visibleSection(page).getByText(`von ${N} Bankbuchungen zugeordnet`)).toContainText(`1 von ${N}`)
 		const assigned = await api.listTransactions(request, { status: 'assigned' })
 		expect(assigned.length).toBeGreaterThanOrEqual(1)
+	})
+})
+
+// Der Standard-Kontenrahmen hat Kasse und Bankkonto, beide ohne IBAN. Früher
+// landete ein Auszug ohne Rückfrage in der Kasse, dem Konto mit der kleineren Nummer.
+test.describe('Kontoauszug-Import: Geldkonto', () => {
+	test.beforeEach(async ({ request }) => {
+		await api.resetBook(request)
+		await api.seedDefaultAccounts(request)
+	})
+
+	test('die Vorschau fragt einmal nach dem Geldkonto und merkt sich die IBAN', async ({ page, request }) => {
+		const [income, bank] = await api.accountsByNumber(request, INCOME_ACCOUNT, BANK_ACCOUNT)
+		await api.createRule(request, { matchField: 'purpose', matchValue: 'Mitgliedsbeitrag', contraAccountId: income.id })
+		await openApp(page, USERS.buchhalter)
+		await switchTab(page, 'Buchungen')
+		await visibleSection(page).getByRole('button', { name: 'Umsätze importieren' }).click()
+
+		const dialog = page.getByRole('dialog')
+		await dialog.locator('input[type="file"]').setInputFiles(join(FIXTURES_DIR, CAMT_STATEMENT.csv))
+		const question = dialog.getByTestId('import-money-account')
+		await expect(question.locator('select')).toHaveValue(String(bank.id))
+		await dialog.getByRole('button', { name: `${N} Buchungen importieren` }).click()
+		await expect(dialog.getByText(`${N} Buchungen importiert`)).toBeVisible()
+
+		expect((await api.accountByNumber(request, BANK_ACCOUNT)).iban).toBe(BANK_ACCOUNT_IBAN)
+		// Schon die Regeln dieses Imports haben auf das Bankkonto gebucht.
+		const journal = await api.listJournal(request)
+		expect(journal).toHaveLength(CAMT_STATEMENT.memberFeeCount)
+		for (const entry of journal) { expect(entry.lines.some((l) => l.accountId === bank.id)).toBe(true) }
+
+		const preview = await (await api.raw(request, 'POST', '/import/preview', { data: { content: fixture(CAMT_STATEMENT.csv) } })).json()
+		expect(preview.moneyAccountQuestion).toBeNull()
+	})
+
+	test('ohne Antwort geht nichts in die Kasse (API)', async ({ request }) => {
+		const [income, cash] = await api.accountsByNumber(request, INCOME_ACCOUNT, '1000')
+		await api.createRule(request, { matchField: 'purpose', matchValue: 'Mitgliedsbeitrag', contraAccountId: income.id })
+		await api.importStatement(request, fixture(CAMT_STATEMENT.csv))
+
+		const journal = await api.listJournal(request)
+		expect(journal).toHaveLength(CAMT_STATEMENT.memberFeeCount)
+		for (const entry of journal) { expect(entry.lines.some((l) => l.accountId === cash.id)).toBe(false) }
 	})
 })
 

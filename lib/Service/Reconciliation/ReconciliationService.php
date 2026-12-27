@@ -294,7 +294,8 @@ class ReconciliationService {
 	 * – dieselbe Regel wie beim Zuordnen eines Umsatzes
 	 * ({@see \OCA\Vereinsbuchhaltung\Service\AccountService::resolveBankAccount()}),
 	 * hier ohne Datenbankzugriff je Zeile: ein eindeutiger Treffer über IBAN,
-	 * Kontonummer oder BLZ; ohne verwertbare Angabe das erste Geldkonto.
+	 * Kontonummer oder BLZ; ohne verwertbare Angabe das erste
+	 * Geldkonto, das keine Kasse ist ({@see BankAccountMatcher::fallback()}).
 	 *
 	 * @param list<Account> $banks
 	 * @return Account|null null, wenn die Angabe auf ein Konto zeigt, das zu keinem oder zu mehreren Geldkonten passt
@@ -314,7 +315,7 @@ class ReconciliationService {
 		}
 		$anyIban = array_filter($banks, fn (Account $a): bool => $this->normalizer->normalizeOwnAccount($a->getIban()) !== null) !== [];
 		if (count($banks) === 1 || !$anyIban || !$matcher->identifiesAccount($ownAccount)) {
-			return $banks[0];
+			return $matcher->fallback($banks);
 		}
 		return null;
 	}
