@@ -194,6 +194,13 @@ return [
 		['name' => 'rule#update', 'url' => '/api/rules/{id}', 'verb' => 'PUT'],
 		['name' => 'rule#destroy', 'url' => '/api/rules/{id}', 'verb' => 'DELETE'],
 
+		// Zusatzfelder der Mitglieder (#320)
+		['name' => 'memberField#index', 'url' => '/api/member-fields', 'verb' => 'GET'],
+		['name' => 'memberField#create', 'url' => '/api/member-fields', 'verb' => 'POST'],
+		['name' => 'memberField#reorder', 'url' => '/api/member-fields/order', 'verb' => 'POST'],
+		['name' => 'memberField#update', 'url' => '/api/member-fields/{id}', 'verb' => 'PUT'],
+		['name' => 'memberField#destroy', 'url' => '/api/member-fields/{id}', 'verb' => 'DELETE'],
+
 		// Mitglieder-Stammdaten (Spec §2.2, docs/specs/beitraege-sepa-modul-spec.md)
 		['name' => 'member#index', 'url' => '/api/members', 'verb' => 'GET'],
 		['name' => 'member#show', 'url' => '/api/members/{id}', 'verb' => 'GET'],

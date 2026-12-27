@@ -319,7 +319,7 @@ test.describe('Mitgliederliste zeigt Mandat und Beitrag des neuen Modells', () =
 		await switchTab(page, 'Beiträge')
 		await neuAnlegen(page, 'Mitglied')
 
-		const dialog = page.getByRole('dialog', { name: 'Mitglied aufnehmen' })
+		const dialog = page.getByRole('region', { name: 'Mitglied aufnehmen' })
 		await expect(dialog).toBeVisible()
 		await dialog.getByRole('textbox', { name: 'Vorname', exact: true }).fill('Petra')
 		await dialog.getByRole('textbox', { name: 'Nachname', exact: true }).fill('Assistentin')

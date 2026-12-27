@@ -96,7 +96,7 @@ async function openAkte(page, member) {
 	await openApp(page, USERS.buchhalter)
 	await switchTab(page, 'Beiträge')
 	await memberRow(page, member.displayName).getByRole('button', { name: 'Akte öffnen' }).click()
-	const dialog = page.getByRole('dialog', { name: `Mitglied: ${member.displayName}` })
+	const dialog = page.getByRole('region', { name: `Mitglied: ${member.displayName}` })
 	await expect(dialog).toBeVisible()
 	return dialog
 }
@@ -119,12 +119,12 @@ test.describe('Mitglieder: Aufnahme-Dialog, Liste, Akte und CSV-Import', () => {
 		await switchTab(page, 'Beiträge')
 		await neuAnlegen(page, 'Mitglied')
 
-		const dialog = page.getByRole('dialog', { name: 'Mitglied aufnehmen' })
+		const dialog = page.getByRole('region', { name: 'Mitglied aufnehmen' })
 		await expect(dialog).toBeVisible()
 
 		await expect(dialog.getByRole('heading', { name: 'SEPA-Mandat (optional)', exact: true })).toBeVisible()
 		await expect(dialog.getByRole('heading', { name: 'Beitrag (optional)', exact: true })).toBeVisible()
-		await expect(dialog.getByText('Beides lässt sich auch später in der Akte ergänzen.', { exact: true })).toBeVisible()
+		await expect(dialog.getByText('Mandat und Beitrag lassen sich auch später ergänzen.', { exact: true })).toBeVisible()
 
 		// Der Fokus liegt schon beim Öffnen im Vornamen: ohne Klick tippen. Vorher den Fokus selbst
 		// prüfen (siehe 22-modal-autofocus), sonst laufen Zeichen in der Lücke zwischen „sichtbar“
@@ -134,8 +134,9 @@ test.describe('Mitglieder: Aufnahme-Dialog, Liste, Akte und CSV-Import', () => {
 		await page.keyboard.type('Sofort')
 		await expect(firstName).toHaveValue('Sofort')
 
-		// Nichts anlegen: Abbrechen schließt den Dialog, ein Mitglied entsteht nicht.
+		// Nichts anlegen: Abbrechen fragt wegen der Eingabe nach und führt dann zur Liste, ein Mitglied entsteht nicht.
 		await dialog.getByRole('button', { name: 'Abbrechen' }).click()
+		await page.getByRole('dialog', { name: 'Änderungen verwerfen?' }).getByRole('button', { name: 'Verwerfen' }).click()
 		await expect(dialog).toBeHidden()
 	})
 
@@ -144,7 +145,7 @@ test.describe('Mitglieder: Aufnahme-Dialog, Liste, Akte und CSV-Import', () => {
 		await openApp(page, USERS.buchhalter)
 		await switchTab(page, 'Beiträge')
 		await neuAnlegen(page, 'Mitglied')
-		const dialog = page.getByRole('dialog', { name: 'Mitglied aufnehmen' })
+		const dialog = page.getByRole('region', { name: 'Mitglied aufnehmen' })
 		await expect(dialog).toBeVisible()
 
 		// Ein neues Mitglied beginnt im Land der Person, die die App bedient (nie leer).
@@ -224,7 +225,7 @@ test.describe('Mitglieder: Aufnahme-Dialog, Liste, Akte und CSV-Import', () => {
 
 		// Austritt erklären: die Akte nennt das Datum deutsch, nicht als JJJJ-MM-TT.
 		await row.getByRole('button', { name: 'Akte öffnen' }).click()
-		const dialog = page.getByRole('dialog', { name: `Mitglied: ${member.displayName}` })
+		const dialog = page.getByRole('region', { name: `Mitglied: ${member.displayName}` })
 		await expect(dialog).toBeVisible()
 		await dialog.getByLabel('Austrittsdatum').fill(leaveDate)
 		await dialog.getByRole('button', { name: 'Austritt erklären' }).click()

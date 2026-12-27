@@ -2,13 +2,13 @@ import { expect, test } from '@playwright/test'
 import { api, neuAnlegen, openApp, switchTab, USERS, visibleSection } from './fixtures/nextcloud.mjs'
 
 // Aufnahme-Assistent & voller CSV-Import (Issue #69, Spec §3.1): der
-// dreistufige Weg Stammdaten → Mandat → Beitrag in MemberDialog.vue (Schritt
+// dreistufige Weg Stammdaten → Mandat → Beitrag in MemberPage.vue (Schritt
 // 2/3 überspringbar) und der auf das neue Domänenmodell (Member/Mandate/
 // Assignment statt der früheren flachen Alt-Tabellen) umgestellte
 // CSV-Import in MemberImportDialog.vue.
 //
 // Für das neue Mandats-/Zuweisungs-Datenmodell gab es vor diesem Ticket keine
-// Oberfläche (siehe 27-electronic-mandate.spec.mjs) – MemberDialog.vue ist
+// Oberfläche (siehe 27-electronic-mandate.spec.mjs) – MemberPage.vue ist
 // die erste UI-Fläche dafür, deshalb wird hier zusätzlich zur UI-Bedienung
 // über die API nachgeprüft, was tatsächlich entstanden ist.
 
@@ -49,7 +49,7 @@ test.describe('Aufnahme-Assistent & voller CSV-Import', () => {
 		await switchTab(page, 'Beiträge')
 		await neuAnlegen(page, 'Mitglied')
 
-		const dialog = page.getByRole('dialog', { name: 'Mitglied aufnehmen' })
+		const dialog = page.getByRole('region', { name: 'Mitglied aufnehmen' })
 		await expect(dialog).toBeVisible()
 		await dialog.getByRole('textbox', { name: 'Vorname', exact: true }).fill('Petra')
 		await dialog.getByRole('textbox', { name: 'Nachname', exact: true }).fill('Aufnahme')
@@ -89,12 +89,12 @@ test.describe('Aufnahme-Assistent & voller CSV-Import', () => {
 		await switchTab(page, 'Beiträge')
 		await neuAnlegen(page, 'Mitglied')
 
-		const dialog = page.getByRole('dialog', { name: 'Mitglied aufnehmen' })
+		const dialog = page.getByRole('region', { name: 'Mitglied aufnehmen' })
 		await dialog.getByRole('textbox', { name: 'Vorname', exact: true }).fill('Uwe')
 		await dialog.getByRole('textbox', { name: 'Nachname', exact: true }).fill('Entwurf')
 		await dialog.getByLabel('IBAN', { exact: true }).fill('DE02120300000000202051')
-		// Unterschriftsdatum bewusst leeren.
-		await dialog.getByLabel('Mandat unterschrieben am').fill('')
+		// Nicht vorbelegt: sonst gälte das Mandat allein durch die IBAN als unterschrieben.
+		await expect(dialog.getByLabel('Mandat unterschrieben am')).toHaveValue('')
 		await expect(dialog.getByText('Ohne Unterschriftsdatum bleibt das Mandat ein Entwurf', { exact: false })).toBeVisible()
 
 		await dialog.getByRole('button', { name: 'Aufnehmen' }).click()
@@ -112,7 +112,7 @@ test.describe('Aufnahme-Assistent & voller CSV-Import', () => {
 		await switchTab(page, 'Beiträge')
 		await neuAnlegen(page, 'Mitglied')
 
-		const dialog = page.getByRole('dialog', { name: 'Mitglied aufnehmen' })
+		const dialog = page.getByRole('region', { name: 'Mitglied aufnehmen' })
 		await dialog.getByRole('textbox', { name: 'Vorname', exact: true }).fill('Elke')
 		await dialog.getByRole('textbox', { name: 'Nachname', exact: true }).fill('Elektronisch')
 		// Ohne Mailadresse lässt sich kein Einmal-Link verschicken - die Option
@@ -149,7 +149,7 @@ test.describe('Aufnahme-Assistent & voller CSV-Import', () => {
 		await switchTab(page, 'Beiträge')
 		await neuAnlegen(page, 'Mitglied')
 
-		const dialog = page.getByRole('dialog', { name: 'Mitglied aufnehmen' })
+		const dialog = page.getByRole('region', { name: 'Mitglied aufnehmen' })
 		await dialog.getByRole('textbox', { name: 'Vorname', exact: true }).fill('Otto')
 		await dialog.getByRole('textbox', { name: 'Nachname', exact: true }).fill('OhneMail')
 		// Bewusst keine Mailadresse.

@@ -87,7 +87,7 @@ Abschnitte stehen in dieser Reihenfolge:
 |---|---|
 | Grundlagen | Verein mit Vereinsname, Vereinswährung, Corporate Design und Angaben des Vereins (2.5, 2.6) · Berechtigungen (2.1) · Belege (2.4) · Kontoauszüge automatisch einlesen (3.3) · Geschäftsjahr (8.1) |
 | Listen und Berichte | Darstellung – Beträge in den Buchungslisten neutral oder mit Vorzeichen und Farbe, für alle Nutzer gleich; Hinweise auf neue Versionen (12.0) · Ampel im Gliederungsbericht (7.5) |
-| Module | Beiträge & SEPA (13.1) · Mandats-Rechtstext (13.2) · Willkommens-Mail (13.2) · Vorabinfo zum Einzug (13.5) · Zuwendungsbestätigungen (13.12) · Rechnungen (15.1) · Auslagenerstattung (4.6) · Kostenstellen (5.8) |
+| Module | Beiträge & SEPA (13.1) · Zusatzfelder für Mitglieder (13.2) · Mandats-Rechtstext (13.2) · Willkommens-Mail (13.2) · Vorabinfo zum Einzug (13.5) · Zuwendungsbestätigungen (13.12) · Rechnungen (15.1) · Auslagenerstattung (4.6) · Kostenstellen (5.8) |
 | Daten und Sicherung | Datenübernahme aus „zero Buchhaltung" (3.1) · Sicherung und Umzug (12.3) · Zurücksetzen mit *Alle Daten löschen* (12.1) |
 
 **Ausgeschaltete Module** zeigen nur ihren Schalter und einen Hinweis; ihre
@@ -3021,8 +3021,8 @@ nachzutragen:
 
 **Die IBAN steht am Mandat, nicht am Mitglied** – ein Mitglied ohne Mandat hat
 in der App schlicht keine Bankverbindung. Der Knopf **„＋ Mitglied"** (Reiter
-„Beiträge" → Mitglieder) öffnet den dreistufigen **Aufnahme-Assistenten**:
-Stammdaten → Mandat → Beitrag. Die Schritte 2 und 3 lassen sich überspringen und
+„Beiträge" → Mitglieder) öffnet die Seite **„Mitglied aufnehmen"** (den **Aufnahme-Assistenten**):
+Stammdaten → Mandat → Beitrag. Mandat und Beitrag lassen sich überspringen und
 später nachholen – das Mandat in der Personenakte (Menü ⋯ → **„Mandat
 verwalten"**), den Beitrag im Reiter *Beitragsgruppen* (13.4):
 
@@ -3039,6 +3039,15 @@ verwalten"**), den Beitrag im Reiter *Beitragsgruppen* (13.4):
 > Adresse darauf hin; über *nur Auffälligkeiten* sehen Sie alle auf einmal. Ohne
 > Adresse lässt sich keine Lastschrift anlegen: der Assistent stellt die
 > Zahlungsart dann auf *Überweisung*.
+
+**Die Seite eines Mitglieds (Akte).** Ein Klick auf den Namen öffnet sie anstelle
+der Liste. Links – auf schmalen Bildschirmen oben – springen Sie zu den Abschnitten.
+Ändern Sie etwas an den Stammdaten, erscheint unten eine Leiste mit **„Speichern"**
+und **„Verwerfen"**; alles andere (Mandat, Nextcloud-Konto, Austritt …) wirkt sofort
+und braucht kein Speichern. **„Zur Mitgliederliste"** führt zurück, Suche und Filter
+sind noch da. Bei ungespeicherten Eingaben fragt die App vorher nach. Jede Seite hat
+eine eigene Adresse: Sie lässt sich als Lesezeichen ablegen, und die Zurück-Taste
+des Browsers funktioniert.
 
 **Sammelmail an die Mitglieder.** Der Knopf **„E-Mail-Adressen kopieren"** über
 der Liste legt die Adressen der gerade gezeigten Mitglieder in die
@@ -3177,6 +3186,59 @@ Anonymisierung statt des Löschens (13.13). Mit dem Austritt enden alle
 Zuweisungen des Mitglieds, auch seine regelmäßigen Spenden (13.4). Will es
 weiter spenden, legen Sie danach eine neue Spende an.
 
+**Beitrag auf der Seite des Mitglieds.** Der Abschnitt *Beitrag* zeigt
+Beitragsgruppe, Betrag, Turnus und Zahlungsart, darunter die offenen Forderungen.
+**„Beitrag ändern"**, **„Beitragsgruppe wechseln"** und **„Beitrag zuweisen"** wirken
+wie in den Beitragsgruppen (13.4). Mit den Pfeilen oben rechts blättern Sie zum
+vorherigen und nächsten Mitglied, in der Reihenfolge und mit dem Filter der Liste,
+aus der Sie kommen.
+
+**Spalten der Liste.** Über **„Spalten"** blenden Sie in der Mitgliederliste aus, was
+Sie nicht brauchen; der Browser merkt sich die Auswahl.
+
+**Geburtstage und Jubiläen.** Der Unterreiter zeigt, wer in den nächsten drei Monaten,
+in diesem oder im nächsten Jahr Geburtstag hat (dafür das *Geburtsdatum* in den
+Stammdaten eintragen) oder ein Vereinsjubiläum feiert: nach 10, 20, 25, 30, 40 Jahren
+und so weiter ab dem Beitritt. Runde Geburtstage (18, dann alle zehn Jahre, ab 70 alle
+fünf) stehen fett. Ausgetretene, externe Spender und anonymisierte Mitglieder fehlen.
+
+**Zusatzfelder.** Was der Verein über seine Mitglieder noch festhalten will –
+Status aktiv/passiv, Funktion, Gruppe, Lizenz, Prüfungsdatum –, legen Sie selbst
+als Feld an: *Nextcloud-Einstellungen → Vereinsbuchhaltung* → **„Zusatzfelder für
+Mitglieder"** (nur Verwalter; der Link *Zusatzfelder verwalten* auf der Seite eines
+Mitglieds führt dorthin). Jedes Feld hat eine Bezeichnung und einen Typ:
+
+| Typ | Beispiel |
+|---|---|
+| Text, einzeilig (bis 500 Zeichen) | Lizenznummer |
+| Text, mehrzeilig (bis 5000 Zeichen) | Werdegang |
+| Zahl | Handicap |
+| Datum | Prüfung am |
+| Ja/Nein | Fotofreigabe – „keine Angabe" bleibt davon unterschieden |
+| Auswahl (eine) | Status: aktiv, passiv |
+| Auswahl (mehrere) | Funktion: Vorstand, Jugend, Trainer |
+
+Ausgefüllt werden die Felder von Buchhaltern und Verwaltern beim Aufnehmen und in
+der Akte, im Abschnitt *Weitere Angaben*. Eigene Abschnitte entstehen über den
+**Bereich**: Felder mit demselben Bereich, zum Beispiel „Graduierungen“, stehen dort
+zusammen unter dieser Überschrift, ebenso in der Datenübersicht. Mit **„In der
+Mitgliederliste zeigen"** wird das Feld zur Spalte der Liste; bei Ja/Nein und
+Auswahl steht zusätzlich ein Filter darüber (mit „ohne Angabe"). Die Suche findet
+die Inhalte aller Zusatzfelder. Die Pfeile ändern die Reihenfolge.
+
+- **Umbenennen** geht jederzeit, auch bei einer Auswahlmöglichkeit: Die neue
+  Beschriftung gilt sofort bei allen Mitgliedern.
+- Eine Auswahlmöglichkeit, die noch bei einem Mitglied gewählt ist, lässt sich
+  nicht entfernen. Den **Typ** können Sie nur ändern, solange das Feld bei
+  niemandem ausgefüllt ist.
+- **Löschen** entfernt das Feld samt den Einträgen aller Mitglieder; die Rückfrage
+  nennt, wie viele es sind.
+- Namen fester Felder und Importspalten (E-Mail, Straße, IBAN …) sind vergeben.
+
+Unter *Mein Beitrag* erscheinen die Felder nicht, wohl aber in der Datenübersicht
+(13.13), die auch das Mitglied abrufen kann. Erfassen Sie deshalb nur, was der
+Verein wirklich braucht, und keine Bemerkungen, die das Mitglied nicht lesen soll.
+
 ### 13.3 Viele Mitglieder auf einmal aufnehmen
 
 Für einen Chor mit 200 Stimmen ist das Formular der falsche Weg. Nutzen Sie
@@ -3184,11 +3246,12 @@ im Reiter „Beiträge" → Mitglieder den Knopf **„Liste einlesen"**: eine
 **CSV-Datei**, eine Zeile je Mitglied.
 
 Erwartet werden diese Spalten – **Reihenfolge und Schreibweise sind egal**, und
-zusätzliche Spalten (Stimmlage …) werden einfach übergangen:
+unbekannte Spalten werden einfach übergangen:
 
 | Spalte | Beispiel | Pflicht? |
 |---|---|---|
 | Name *oder* Konto *oder* Vorname + Nachname *oder* Organisation | `Katrin Brunner`, `k.brunner`, `Katrin` + `Brunner`, `Musikhaus Beispiel GmbH` | ja – eines davon; bei Vorname/Nachname ist der Nachname Pflicht |
+| Geburtsdatum | `24.08.1987` | nein; nur bei Personen |
 | Mitgliedsnummer | `0815` | nein, aber harter Dublettenschlüssel (siehe unten) |
 | Eintritt | `01.03.2019` | nein – darf in der Vergangenheit liegen, ohne Angabe gilt der Importtag |
 | Straße, PLZ, Ort, Telefon | `Musterweg 12`, `12345`, `Musterstadt`, `0123 456789` | nein |
@@ -3210,6 +3273,13 @@ Beitragsgruppe – etwa „Ruhend" mit 0 € Untergrenze (13.4): weder IBAN und
 Mandat noch Startdatum oder Frequenz sind nötig, es wird nie etwas eingezogen.
 Die Vorschau prüft vorher, ob der Betrag zur Untergrenze und der Turnus zur
 Gruppe passt.
+
+**Zusatzfelder (13.2)** werden mit eingelesen, wenn die Spalte so heißt wie das
+Feld (Groß- und Kleinschreibung ist egal). Legen Sie die Felder also vor dem Import
+an. Auswahlwerte müssen einer vorhandenen Auswahlmöglichkeit entsprechen, mehrere
+trennen Sie mit Komma oder `|`; Ja/Nein-Felder verstehen `ja` und `nein`. Passt ein
+Wert nicht, meldet das Prüfen die Zeile als Fehler. So kommen auch die
+Benutzerfelder aus einem anderen Vereinsprogramm mit.
 
 Den Namen liest die App so: Ist **Organisation** gefüllt, entsteht eine
 Organisation; sonst eine Person mit genau den Feldern **Vorname**/**Nachname**.
@@ -4055,7 +4125,7 @@ helfen, die Pflichten der DSGVO zu erfüllen – beide in der Akte (13.2), beide
 Buchhalter und Verwalter.
 
 **Datenübersicht (Auskunft nach Art. 15 DSGVO).** Eine druckfertige Seite mit
-allem, was zu einem Mitglied gespeichert ist: Stammdaten, SEPA-Lastschriftmandate
+allem, was zu einem Mitglied gespeichert ist: Stammdaten samt Zusatzfeldern, SEPA-Lastschriftmandate
 (die IBAN maskiert) samt Rücklastschriften, Forderungen und Beitragszuweisungen.
 In der Akte: Abschnitt **„Datenübersicht (Art. 15 DSGVO)"** →
 **„Datenübersicht öffnen"**; das Mitglied selbst findet sie unter *Mein Beitrag →
@@ -4081,7 +4151,7 @@ schwärzt die App deshalb die Person und lässt die Zahlen stehen:
   es lässt sich nicht rückgängig machen. Automatisch geschieht nichts. Der
   Abschnitt **„Anonymisierung (Art. 17 DSGVO)"** der Akte nennt, ob und ab wann
   das Mitglied reif ist.
-- **Was geschwärzt wird.** Name, Kontaktdaten und interne Notiz des Mitglieds;
+- **Was geschwärzt wird.** Name, Geburtsdatum, Kontaktdaten, interne Notiz und Zusatzfelder des Mitglieds;
   IBAN, BIC und Kontoinhaber all seiner Mandate, auch in den eingefrorenen
   Einzugsposten der Läufe (dort samt der eingefrorenen Anschrift bei Konten
   außerhalb des EWR); IP-Adresse und Browser der elektronischen Zustimmung;
@@ -4147,7 +4217,7 @@ den **Einzug**; was darüber hinausgeht, steht hier:
 | Freigeben, Einreichen, Verwerfen, Termin verschieben, Forderungen bearbeiten, Bankabgleich beurteilen und verbuchen, anonymisieren | – | ✓ | ✓ |
 | Einzugstage im Terminplan ändern (Terminverschiebung) | – | ✓ | ✓ |
 | Aufgaben in der Kopfzeile (13.9) | – | ✓ | ✓ |
-| Vorwarnfenster und Vorabinfo-Vorlauf, alle Einstellungen (13.1), Mandats-Rechtstext | – | – | ✓ |
+| Vorwarnfenster und Vorabinfo-Vorlauf, alle Einstellungen (13.1), Zusatzfelder festlegen (13.2), Mandats-Rechtstext | – | – | ✓ |
 | „Mein Beitrag" (13.11) | unabhängig von der Rolle: Kontoverknüpfung und der Schalter der Verwaltung entscheiden | | |
 
 ### 14.2 Kontotypen und ihre Bedeutung

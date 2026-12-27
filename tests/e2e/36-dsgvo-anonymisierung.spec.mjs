@@ -50,7 +50,7 @@ test.describe('DSGVO: Datenübersicht & Anonymisierung', () => {
 		// Der Name der Zeile öffnet die Akte (der eine Weg dorthin); das Zeilenmenü führt nur zum Mandat.
 		await row.getByRole('button', { name: 'Akte öffnen' }).click()
 
-		const dialog = page.getByRole('dialog')
+		const dialog = page.getByRole('region', { name: 'Mitglied: Nora Neumitglied' })
 		await expect(dialog).toBeVisible()
 		await expect(dialog.getByRole('heading', { name: /Datenübersicht/ })).toBeVisible()
 

@@ -19,6 +19,7 @@ use OCA\Vereinsbuchhaltung\Db\ReturnedDebitMapper;
 use OCA\Vereinsbuchhaltung\Service\ClaimStateResolver;
 use OCA\Vereinsbuchhaltung\Service\ClubClock;
 use OCA\Vereinsbuchhaltung\Service\ClubCurrency;
+use OCA\Vereinsbuchhaltung\Service\MemberFieldService;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\IAppConfig;
 use OCP\IL10N;
@@ -60,6 +61,7 @@ class DatenuebersichtRenderer {
 		private IL10N $l10n,
 		private ClubClock $clock,
 		private ClubCurrency $currency,
+		private MemberFieldService $memberFields,
 	) {
 	}
 
@@ -82,7 +84,7 @@ class DatenuebersichtRenderer {
 	}
 
 	private function row(string $label, string $value): string {
-		return '<tr><th>' . PrintableReportPage::escape($label) . '</th><td>' . PrintableReportPage::escape($value) . '</td></tr>';
+		return '<tr><th>' . PrintableReportPage::escape($label) . '</th><td>' . nl2br(PrintableReportPage::escape($value)) . '</td></tr>';
 	}
 
 	private function memberSection(Member $member): string {
@@ -105,6 +107,9 @@ class DatenuebersichtRenderer {
 			if ($member->hasAddress()) {
 				$h .= $this->row($this->l10n->t('Adresse'), $member->getStreet() . ', ' . trim($member->getPostalCode() . ' ' . $member->getCity()));
 			}
+			if ($member->getBirthDate() !== null) {
+				$h .= $this->row($this->l10n->t('Geburtsdatum'), ReportFormat::date($member->getBirthDate()));
+			}
 		}
 		if ($member->getMemberNumber() !== null && $member->getMemberNumber() !== '') {
 			$h .= $this->row($this->l10n->t('Mitgliedsnummer'), (string)$member->getMemberNumber());
@@ -113,7 +118,20 @@ class DatenuebersichtRenderer {
 		if ($member->getLeftAt() !== null) {
 			$h .= $this->row($this->l10n->t('Austritt zum'), ReportFormat::date($member->getLeftAt()));
 		}
-		return $h . '</table></section>';
+		$sections = [];
+		foreach ($this->memberFields->describeValues($member) as $custom) {
+			$row = $this->row($custom['name'], $custom['text']);
+			if ($custom['section'] === null) {
+				$h .= $row;
+			} else {
+				$sections[$custom['section']] = ($sections[$custom['section']] ?? '') . $row;
+			}
+		}
+		$h .= '</table>';
+		foreach ($sections as $title => $rows) {
+			$h .= '<h3>' . PrintableReportPage::escape((string)$title) . '</h3><table>' . $rows . '</table>';
+		}
+		return $h . '</section>';
 	}
 
 	/** @return list<Mandate> */

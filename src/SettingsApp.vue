@@ -107,8 +107,14 @@
 					</NcButton>
 				</div>
 				<p v-else-if="settingsLoaded" class="vbh-hint vbh-hint--info" data-testid="settings-module-off-beitraege">
-					{{ t('Das Beitragsmodul ist ausgeschaltet. Gläubiger-ID und Konto, Beitragsjahr und Fristen, Mandate, Rücklastschriften, Mandats-Rechtstext, Willkommens-Mail und Vorabinfo erscheinen hier, sobald Sie den Reiter „Beiträge“ einschalten.') }}
+					{{ t('Das Beitragsmodul ist ausgeschaltet. Gläubiger-ID und Konto, Beitragsjahr und Fristen, Mandate, Rücklastschriften, Zusatzfelder, Mandats-Rechtstext, Willkommens-Mail und Vorabinfo erscheinen hier, sobald Sie den Reiter „Beiträge“ einschalten.') }}
 				</p>
+			</NcSettingsSection>
+		</div>
+
+		<div id="settings-section_zusatzfelder">
+			<NcSettingsSection v-if="membershipEnabled" :name="sec.zusatzfelder.name" :docUrl="helpUrl('zusatzfelder')">
+				<SettingsMemberFields />
 			</NcSettingsSection>
 		</div>
 
@@ -229,6 +235,7 @@ import SettingsDonationReceipts from './components/SettingsDonationReceipts.vue'
 import SettingsInvoices from './components/SettingsInvoices.vue'
 import SettingsMailInbox from './components/SettingsMailInbox.vue'
 import SettingsMandateLegalText from './components/SettingsMandateLegalText.vue'
+import SettingsMemberFields from './components/SettingsMemberFields.vue'
 import SettingsPeriods from './components/SettingsPeriods.vue'
 import SettingsPermissions from './components/SettingsPermissions.vue'
 import SettingsPreNotification from './components/SettingsPreNotification.vue'
@@ -285,6 +292,7 @@ export default {
 		SettingsReimbursements,
 		SettingsMailInbox,
 		SettingsMandateLegalText,
+		SettingsMemberFields,
 		SettingsPeriods,
 		SettingsPermissions,
 		SettingsSepaBasics,
@@ -365,7 +373,7 @@ export default {
 			const off = new Set(Object.keys(this.modules).filter((id) => !this.modules[id]))
 			if (!this.membershipEnabled) { off.add('beitraege-sepa') }
 			// Ohne Beitragsmodul sind Rechtstext und Mailvorlagen ausgeblendet.
-			const hidden = new Set(this.membershipEnabled ? [] : ['mandats-rechtstext', 'willkommens-mail', 'vorabinfo'])
+			const hidden = new Set(this.membershipEnabled ? [] : ['zusatzfelder', 'mandats-rechtstext', 'willkommens-mail', 'vorabinfo'])
 			return tocGroups(this.sections, this.settingsLoaded ? { off, hidden } : {})
 		},
 	},

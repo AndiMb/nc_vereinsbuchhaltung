@@ -139,6 +139,7 @@ class ResetServiceTest extends TestCase {
 	 */
 	private const KEPT_TABLES = [
 		'vbh_members',
+		'vbh_member_fields',
 		'vbh_mandates',
 		'vbh_mandate_amendments',
 		'vbh_mandate_events',

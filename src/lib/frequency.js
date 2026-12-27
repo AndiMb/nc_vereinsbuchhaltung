@@ -1,5 +1,5 @@
 // Zahlungsfrequenz eines Mitgliedsbeitrags: Label und Monatszahl je Schlüssel.
-// War identisch in MemberDialog.vue und MembersList.vue dupliziert, jetzt eine
+// War identisch in MemberPage.vue und MembersList.vue dupliziert, jetzt eine
 // gemeinsame Stelle (wie formatMoney() etc. in format.js).
 import { t } from './l10n.js'
 

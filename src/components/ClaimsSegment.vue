@@ -407,7 +407,7 @@ import ManualClaimDialog from './ManualClaimDialog.vue'
 import api from '../api.js'
 import { useClaimOverview } from '../composables/useClaimOverview.js'
 import { useEinzugRequest } from '../composables/useEinzugRequest.js'
-import { useMemberAkteRequest } from '../composables/useMemberAkteRequest.js'
+import { useMemberPage } from '../composables/useMemberPage.js'
 import { createClaimsForMembers } from '../lib/claimBatch.js'
 import {
 	claimCountText,
@@ -458,14 +458,13 @@ export default {
 
 	setup() {
 		const overview = useClaimOverview()
-		const akte = useMemberAkteRequest()
 		const einzugRequest = useEinzugRequest()
 		return {
 			einzugRequest: einzugRequest.request,
 			takeMemberFocus: einzugRequest.takeMemberFocus,
 			...toRefs(overview.state),
 			load: overview.load,
-			requestMemberAkte: akte.requestMemberAkte,
+			openMember: useMemberPage().openMember,
 		}
 	},
 
@@ -609,11 +608,6 @@ export default {
 			this.filters.memberId = group.memberId
 			this.filters.member = ''
 			this.view = 'claims'
-		},
-
-		/** Sprung in die Mitglieder-Akte über denselben Mechanismus wie das Aufgaben-Flyout (MembersList öffnet sie als Dialog). */
-		openMember(memberId) {
-			this.requestMemberAkte(memberId)
 		},
 
 		async saveClaim(form) {

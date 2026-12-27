@@ -47,6 +47,19 @@ export function nextDueDates(claims) {
 	return next
 }
 
+/**
+ * @param {Array<{memberId: number}>} items Mandate oder Zuweisungen
+ * @return {Map<number, Array<object>>} Mitglieds-Id → seine Einträge
+ */
+export function groupByMember(items) {
+	const groups = new Map()
+	for (const item of items) {
+		const group = groups.get(item.memberId)
+		if (group) { group.push(item) } else { groups.set(item.memberId, [item]) }
+	}
+	return groups
+}
+
 /** Anzeigeform eines Mandats (`vbh_mandates`). */
 function mandateView(mandate) {
 	return {
@@ -108,7 +121,7 @@ export function assignmentStatusTone(assignment, today = isoToday()) {
  * Periode (Monatsbetrag × Turnus), damit die Spalte „Betrag" neben der
  * Frequenz dasselbe bedeutet wie auf der Rechnung.
  */
-function assignmentView(assignment, today) {
+export function assignmentView(assignment, today = isoToday()) {
 	// Jahresbetrag (Issue #270): er IST der Betrag je Periode – 12 × der gerundete Monatswert läge um Cents daneben.
 	const annual = isAnnual(assignment)
 	const free = (annual ? assignment.annualAmountCents : assignment.monthlyAmountCents) === 0

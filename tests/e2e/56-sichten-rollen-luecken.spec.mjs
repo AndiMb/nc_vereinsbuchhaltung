@@ -489,7 +489,7 @@ test.describe('Kontoverknüpfung in der Akte (Protokoll 3.6, 3.7)', () => {
 			await openApp(page, USERS.buchhalter)
 			await switchTab(page, 'Beiträge')
 			await visibleSection(page).locator('tr', { hasText: member.displayName }).getByRole('button', { name: 'Akte öffnen' }).click()
-			const akte = page.getByRole('dialog', { name: `Mitglied: ${member.displayName}` })
+			const akte = page.getByRole('region', { name: `Mitglied: ${member.displayName}` })
 			await expect(akte).toBeVisible()
 			await expect(akte.getByText('Verknüpft mit')).toHaveCount(0)
 
@@ -556,7 +556,7 @@ test.describe('Kontoverknüpfung in der Akte: Hinweise ohne Vorschlag (Protokoll
 		await openApp(page, USERS.buchhalter)
 		await switchTab(page, 'Beiträge')
 		await visibleSection(page).locator('tr', { hasText: member.displayName }).getByRole('button', { name: 'Akte öffnen' }).click()
-		const akte = page.getByRole('dialog', { name: `Mitglied: ${member.displayName}` })
+		const akte = page.getByRole('region', { name: `Mitglied: ${member.displayName}` })
 		await expect(akte).toBeVisible()
 		return akte
 	}

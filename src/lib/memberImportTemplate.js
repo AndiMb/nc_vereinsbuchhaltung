@@ -12,6 +12,7 @@ export const TEMPLATE_HEADERS = [
 	'Vorname',
 	'Nachname',
 	'Organisation',
+	'Geburtsdatum',
 	'Mitgliedsnummer',
 	'Eintritt',
 	'Straße',
@@ -64,6 +65,7 @@ export function memberImportTemplate(today = new Date()) {
 		{
 			Vorname: 'Anna',
 			Nachname: 'Beispiel',
+			Geburtsdatum: '24.08.1987',
 			Mitgliedsnummer: '1001',
 			Eintritt: '01.03.2019',
 			Straße: 'Musterweg 12',

@@ -35,7 +35,7 @@ test.describe('Mitglieder-Stammdaten', () => {
 		await switchTab(page, 'Beiträge')
 		await neuAnlegen(page, 'Mitglied')
 
-		const dialog = page.getByRole('dialog', { name: 'Mitglied aufnehmen' })
+		const dialog = page.getByRole('region', { name: 'Mitglied aufnehmen' })
 		await expect(dialog).toBeVisible()
 		await dialog.getByRole('textbox', { name: 'Vorname', exact: true }).fill('Neu')
 		await dialog.getByRole('textbox', { name: 'Nachname', exact: true }).fill('Angelegt')
@@ -49,32 +49,27 @@ test.describe('Mitglieder-Stammdaten', () => {
 		await expect(row.getByText('kein Mandat')).toBeVisible()
 	})
 
-	test('Aufnahme-Dialog: Tab führt der Reihe nach durch alle Felder, ohne den Dialog zu verlassen', async ({ page }) => {
+	test('Aufnahme-Seite: Tab führt der Reihe nach durch die Felder bis zu den Knöpfen', async ({ page }) => {
 		await openApp(page, USERS.verwalter)
 		await neuAnlegen(page, 'Mitglied')
-		const dialog = page.getByRole('dialog', { name: 'Mitglied aufnehmen' })
-		await expect(dialog).toBeVisible()
+		const seite = page.getByRole('region', { name: 'Mitglied aufnehmen' })
+		await expect(seite.getByRole('textbox', { name: 'Vorname', exact: true })).toBeFocused()
+		await page.keyboard.type('Tab')
+		await page.keyboard.press('Tab')
+		await expect(seite.getByRole('textbox', { name: 'Nachname', exact: true })).toBeFocused()
+		await page.keyboard.type('Tester')
 
-		await page.waitForTimeout(500)
-		// Ab hier nur die Tastatur: Tab vorwärts, jedes Mal muss der Fokus im Dialog liegen und ein neues Element treffen.
-		const visited = []
-		for (let i = 0; i < 40; i++) {
+		// Nur die Tastatur: bis „Aufnehmen“ darf der Fokus die Seite nicht verlassen.
+		const submit = seite.getByRole('button', { name: 'Aufnehmen' })
+		const visited = new Set()
+		for (let i = 0; i < 60; i++) {
 			await page.keyboard.press('Tab')
-			const info = await page.evaluate(() => {
-				const el = document.activeElement
-				const dlg = document.querySelector('[role="dialog"][aria-labelledby="vbh-modal-title-member"]')
-				const all = dlg ? [...dlg.querySelectorAll('input, select, textarea, button, a[href], [tabindex]')] : []
-				const lab = el.labels && el.labels[0] ? el.labels[0].textContent : ''
-				return { inside: !!dlg && dlg.contains(el), label: ((el.getAttribute('aria-label') || lab || el.textContent || el.tagName).trim().slice(0, 30)) + '#' + all.indexOf(el), tag: el.tagName }
-			})
-			expect(info.inside, `Tab ${i + 1} landet außerhalb des Dialogs auf „${info.label}“`).toBe(true)
-			visited.push(`${info.tag}:${info.label}`)
+			expect(await seite.evaluate((el) => el.contains(document.activeElement)), `Tab ${i + 1} verlässt die Seite`).toBe(true)
+			visited.add(await seite.evaluate((el) => [...el.querySelectorAll('*')].indexOf(document.activeElement)))
+			if (await submit.evaluate((el) => el === document.activeElement)) { break }
 		}
-		expect(new Set(visited).size, `besuchte Elemente: ${visited.join(' | ')}`).toBeGreaterThanOrEqual(8)
-
-		// Zurück mit Umschalt+Tab bleibt ebenfalls im Dialog.
-		await page.keyboard.press('Shift+Tab')
-		expect(await page.evaluate(() => document.querySelector('[role="dialog"][aria-labelledby="vbh-modal-title-member"]').contains(document.activeElement))).toBe(true)
+		await expect(submit).toBeFocused()
+		expect(visited.size).toBeGreaterThanOrEqual(12)
 	})
 
 	test('Organisation als Mitglied anlegen', async ({ page }) => {
@@ -82,7 +77,7 @@ test.describe('Mitglieder-Stammdaten', () => {
 		await switchTab(page, 'Beiträge')
 		await neuAnlegen(page, 'Mitglied')
 
-		const dialog = page.getByRole('dialog', { name: 'Mitglied aufnehmen' })
+		const dialog = page.getByRole('region', { name: 'Mitglied aufnehmen' })
 		await expect(dialog).toBeVisible()
 		await dialog.getByRole('combobox', { name: 'Mitgliedstyp' }).selectOption('organisation')
 		await dialog.getByRole('textbox', { name: 'Name der Organisation', exact: true }).fill('Musikverein Talheim e.V.')
@@ -106,7 +101,7 @@ test.describe('Mitglieder-Stammdaten', () => {
 		// Der Name der Zeile öffnet die Akte (der eine Weg dorthin); das Zeilenmenü führt nur zum Mandat.
 		await row.getByRole('button', { name: 'Akte öffnen' }).click()
 
-		const dialog = page.getByRole('dialog', { name: `Mitglied: ${member.displayName}` })
+		const dialog = page.getByRole('region', { name: `Mitglied: ${member.displayName}` })
 		await expect(dialog).toBeVisible()
 		// Kein Treffer vorausgewählt (Spec §3.1) – vor dem Klick auf "Vorschläge
 		// suchen" steht noch nichts.
@@ -165,7 +160,7 @@ test.describe('Mitglieder-Stammdaten', () => {
 		// Der Name der Zeile öffnet die Akte (der eine Weg dorthin); das Zeilenmenü führt nur zum Mandat.
 		await row.getByRole('button', { name: 'Akte öffnen' }).click()
 
-		const dialog = page.getByRole('dialog')
+		const dialog = page.getByRole('region', { name: `Mitglied: ${member.displayName}` })
 		await expect(dialog.getByText('aktives SEPA-Mandat')).toBeVisible()
 		await expect(dialog.getByRole('button', { name: 'Mitglied löschen' })).toHaveCount(0)
 

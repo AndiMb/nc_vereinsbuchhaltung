@@ -9,12 +9,15 @@ use OCA\Vereinsbuchhaltung\Db\ContributionGroup;
 use OCA\Vereinsbuchhaltung\Db\ContributionGroupMapper;
 use OCA\Vereinsbuchhaltung\Db\Mandate;
 use OCA\Vereinsbuchhaltung\Db\Member;
+use OCA\Vereinsbuchhaltung\Db\MemberField;
+use OCA\Vereinsbuchhaltung\Db\MemberFieldMapper;
 use OCA\Vereinsbuchhaltung\Db\MemberMapper;
 use OCA\Vereinsbuchhaltung\Db\TransactionRunner;
 use OCA\Vereinsbuchhaltung\Service\AssignmentService;
 use OCA\Vereinsbuchhaltung\Service\AuditService;
 use OCA\Vereinsbuchhaltung\Service\IbanValidator;
 use OCA\Vereinsbuchhaltung\Service\MandateService;
+use OCA\Vereinsbuchhaltung\Service\MemberFieldService;
 use OCA\Vereinsbuchhaltung\Service\MemberImportService;
 use OCA\Vereinsbuchhaltung\Service\Sepa\MemberCsvParser;
 use OCA\Vereinsbuchhaltung\Tests\Unit\Support\ClubCurrencyStub;
@@ -79,7 +82,7 @@ class MemberImportServiceTest extends TestCase {
 	 *                      Startdaten der Tests nicht mit dem Kalender verfaulen
 	 *                      (der Zuweisungsbeginn darf nicht in der Vergangenheit liegen).
 	 */
-	private function service(string $today = '2026-01-01'): MemberImportService {
+	private function service(string $today = '2026-01-01', ?MemberFieldService $memberFields = null): MemberImportService {
 		$transaction = $this->createMock(TransactionRunner::class);
 		$transaction->method('run')->willReturnCallback(static fn (callable $fn) => $fn());
 
@@ -103,6 +106,7 @@ class MemberImportServiceTest extends TestCase {
 			$time,
 			new IbanValidator($l10n),
 			ClubCurrencyStub::of($this, $this->currencyCode),
+			$memberFields ?? $this->createMock(MemberFieldService::class),
 		);
 	}
 
@@ -538,6 +542,17 @@ class MemberImportServiceTest extends TestCase {
 		$this->assertSame('0123 456789', $member->getPhone());
 	}
 
+	public function testGeburtsdatumNurBeiPersonenUndNichtInDerZukunft(): void {
+		$csv = "Vorname;Nachname;Organisation;Geburtsdatum\nAnna;Muster;;24.08.1987\n;;Musikhaus;24.08.1987\n";
+		$this->service('2026-10-09')->import($csv, true);
+		$this->assertSame('1987-08-24', $this->inserted[0]->getBirthDate());
+		$this->assertNull($this->inserted[1]->getBirthDate());
+
+		$rows = $this->service('2026-10-09')->preview("Name;Geburtstag\nAnna Muster;10.10.2026\nBen Muster;31.02.1990\n")['rows'];
+		$this->assertStringContainsString('nicht in der Zukunft', implode(' ', $rows[0]['errors']));
+		$this->assertStringContainsString('Unlesbares Geburtsdatum', implode(' ', $rows[1]['errors']));
+	}
+
 	public function testOhneEintrittGiltDerImporttag(): void {
 		$this->service('2026-10-09')->import("Name\nKatrin Brunner\n", true);
 
@@ -898,5 +913,26 @@ class MemberImportServiceTest extends TestCase {
 		$result = $this->service()->preview("Name;Betrag;Frequenz;Start\nKatrin Brunner;70,00;monatlich;01.02.2026\n");
 
 		$this->assertStringContainsString('Turnus', $result['rows'][0]['errors'][0]);
+	}
+
+	/** Zusatzfelder (#320): Werte landen am Mitglied, ein unpassender Wert ist ein Zeilenfehler. */
+	public function testZusatzfelderWerdenEingelesen(): void {
+		$field = new MemberField();
+		$field->setId(4);
+		$field->setName('Status');
+		$field->setType(MemberField::TYPE_SELECT);
+		$field->setOptionLabels([1 => 'aktiv', 2 => 'passiv']);
+		$mapper = $this->createMock(MemberFieldMapper::class);
+		$mapper->method('findAll')->willReturn([$field]);
+		$l10n = $this->createMock(IL10N::class);
+		$l10n->method('t')->willReturnCallback(static fn (string $text, array $parameters = []): string => vsprintf($text, $parameters));
+		$fields = new MemberFieldService($mapper, $this->memberMapper, $this->createMock(TransactionRunner::class), $this->createMock(AuditService::class), $l10n);
+
+		$result = $this->service(memberFields: $fields)->import("Name;Status\nAnna Muster;Passiv\nBen Muster;\nCleo Muster;weg\n");
+
+		$this->assertSame(2, $result['summary']['ok']);
+		$this->assertSame(['Unbekannte Auswahl für „Status“: weg'], $result['rows'][2]['errors']);
+		$this->assertSame([4 => 2], $this->inserted[0]->customFieldValues());
+		$this->assertNull($this->inserted[1]->getCustomValues());
 	}
 }

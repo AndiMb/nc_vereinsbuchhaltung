@@ -84,7 +84,7 @@ opens the matching chapter of this handbook. The sections come in this order:
 |---|---|
 | Basics | Club with club name, club currency, corporate design and club details (2.5, 2.6) · Permissions (2.1) · Receipts (2.4) · Automatically import bank statements (3.3) · Fiscal year (8.1) |
 | Lists and reports | Display – amounts in the posting lists neutral or with sign and color, the same for all users; notices about new versions (12.0) · Status in the structured report (7.5) |
-| Modules | Fees & SEPA (13.1) · Mandate legal text (13.2) · Welcome email (13.2) · Collection pre-notification (13.5) · Donation receipts (13.12) · Invoices (15.1) · Expense reimbursement (4.6) · Cost centres (5.8) |
+| Modules | Fees & SEPA (13.1) · Custom fields for members (13.2) · Mandate legal text (13.2) · Welcome email (13.2) · Collection pre-notification (13.5) · Donation receipts (13.12) · Invoices (15.1) · Expense reimbursement (4.6) · Cost centres (5.8) |
 | Data and backup | Data import from "zero Buchhaltung" (3.1) · Backup and migration (12.3) · Reset with *Delete all data* (12.1) |
 
 **Modules that are switched off** only show their switch and a note; their
@@ -2940,8 +2940,8 @@ possible to add at any time:
 
 **The IBAN lives on the mandate, not on the member** – a member without a
 mandate simply has no bank details in the app. The **"+ Member"**
-(*＋ Mitglied*) button ("Contributions" tab → Members) opens the three-step
-**intake wizard**: master data → mandate → contribution. Steps 2 and 3 can
+(*＋ Mitglied*) button ("Contributions" tab → Members) opens the page
+**"Add member"** (the **intake wizard**): master data → mandate → contribution. Mandate and contribution can
 be skipped and added later – the mandate in the member's record (menu ⋯ →
 **"Manage mandate"** (*Mandat verwalten*)), the contribution in the *Contribution
 groups* tab (13.4):
@@ -2958,6 +2958,15 @@ groups* tab (13.4):
 > yourself. The list flags every row without an address; via *problems only*
 > you see them all at once. A direct debit cannot be set up without an
 > address: the wizard then sets the payment method to *Bank transfer*.
+
+**The page of a member (record).** Click the name to open it in place of the list. On
+the left – at the top on narrow screens – you jump to the sections. When you change
+the master data, a bar with **"Save"** and **"Discard"** appears at the bottom;
+everything else (mandate, Nextcloud account, leaving …) takes effect immediately and
+needs no saving. **"To the member list"** (*Zur Mitgliederliste*) takes you back, with
+search and filters still in place. If there are unsaved entries, the app asks first.
+Every page has its own address: you can bookmark it, and the browser's back button
+works.
 
 **Bulk email to the members.** The **"Copy email addresses"** button above the
 list puts the addresses of the members currently shown on the clipboard,
@@ -3101,6 +3110,57 @@ When a member leaves, all their assignments end, including their recurring
 donations (13.4). If they want to go on donating, create a new donation
 afterwards.
 
+**The fee on the member's page.** The *Contribution* section shows the contribution
+group, amount, interval and payment method, with the open claims below. **"Change
+fee"**, **"Change contribution group"** and **"Assign fee"** work as in the contribution
+groups (13.4). The arrows at the top right take you to the previous and next member, in
+the order and with the filter of the list you came from.
+
+**Columns of the list.** Use **"Columns"** in the member list to hide what you don't
+need; the browser remembers your choice.
+
+**Birthdays and anniversaries** (*Geburtstage und Jubiläen*). The sub-tab shows who has
+a birthday in the next three months, this year or next year (enter the *date of birth*
+in the master data) or celebrates a membership anniversary: after 10, 20, 25, 30, 40
+years and so on from joining. Milestone birthdays (18, then every ten years, from 70
+every five) are in bold. Former members, external donors and anonymized members are left out.
+
+**Custom fields** (*Zusatzfelder*). Whatever else the club wants to record about
+its members – status active/passive, role, group, licence, exam date – you create
+as a field yourself: *Nextcloud settings → Vereinsbuchhaltung* → **"Custom fields for
+members"** (administrators only; the link *Manage custom fields* on a member's page
+takes you there). Every field has a name and a type:
+
+| Type | Example |
+|---|---|
+| Text, single line (up to 500 characters) | Licence number |
+| Text, multiple lines (up to 5000 characters) | Background |
+| Number | Handicap |
+| Date | Exam on |
+| Yes/No | Photo consent – "not specified" stays distinct |
+| Selection (one) | Status: active, passive |
+| Selection (several) | Role: board, youth, coach |
+
+Bookkeepers and administrators fill in the fields when adding a member and in the
+record, in the *More details* section. The **Section** setting (*Bereich*) creates sections of
+your own: fields with the same section, for example "Grades", appear there together under
+that heading, and in the data overview too. **"Show in the
+member list"** turns a field into a column of the list; yes/no and selection fields
+also get a filter above it (including "not specified"). The search covers the
+contents of all custom fields. The arrows change the order.
+
+- **Renaming** is possible at any time, also for an option: the new label applies
+  to all members at once.
+- An option still selected for a member cannot be removed. The **type** can only
+  be changed as long as the field is filled in for nobody.
+- **Deleting** removes the field together with the entries of all members; the
+  confirmation states how many there are.
+- Names of built-in fields and import columns (email, street, IBAN …) are taken.
+
+The fields don't appear under *My contribution*, but they do in the data overview
+(13.13), which the member can open too. So only record what the club really needs,
+and no remarks the member shouldn't read.
+
 ### 13.3 Adding many members at once
 
 For a choir with 200 voices, the form is the wrong way. In the
@@ -3108,11 +3168,12 @@ For a choir with 200 voices, the form is the wrong way. In the
 file**, one row per member.
 
 The following columns are expected – **order and spelling don't matter**,
-and extra columns (voice part …) are simply ignored:
+and unknown columns are simply ignored:
 
 | Column | Example | Required? |
 |---|---|---|
 | Name *or* account *or* first name + last name *or* organization | `Katrin Brunner`, `k.brunner`, `Katrin` + `Brunner`, `Musikhaus Beispiel GmbH` | yes – one of them; with first/last name, the last name is required |
+| Date of birth | `24.08.1987` | no; persons only |
 | Member number | `0815` | no, but a hard duplicate key (see below) |
 | Joined | `01.03.2019` | no – may lie in the past, the import day applies if empty |
 | Street, ZIP, City, Phone | `Musterweg 12`, `12345`, `Musterstadt`, `0123 456789` | no |
@@ -3135,6 +3196,13 @@ mandate, start date or frequency is needed, and nothing is ever collected. The
 preview checks beforehand whether the amount fits the lower limit and the
 interval fits the group.
 
+**Custom fields (13.2)** are imported as well if the column has the same name as the
+field (upper and lower case don't matter). So create the fields before the import.
+Selection values must match an existing option, several are separated by a comma or
+`|`; yes/no fields understand `ja`/`yes` and `nein`/`no`. If a value doesn't fit,
+the check reports the row as faulty. This also brings along the user-defined
+fields of another club program.
+
 The name is read like this: if **Organization** is filled, an organization is
 created; otherwise a person with exactly the **First name**/**Last name** fields.
 If only **Name** is there, it is split at the first space – a name without a
@@ -3147,7 +3215,8 @@ Dates may be given as `15.01.2026` or `2026-01-15`, amounts as `42,50` or
 
 German column headings are understood just as well (`Name`, `E-Mail`, `IBAN`,
 `BIC`, `Mandat`, `Betrag`, `Frequenz`, `Start`, `Vorname`, `Nachname`,
-`Organisation`, `Straße`, `PLZ`, `Ort`, `Telefon`, `Eintritt`) – useful when the list comes
+`Organisation`, `Straße`, `PLZ`, `Ort`, `Telefon`,
+`Geburtsdatum`, `Eintritt`) – useful when the list comes
 out of a German program. The same goes for the frequency: `monatlich`,
 `vierteljährlich`, `halbjährlich` and `jährlich` work alongside the English
 words.
@@ -3986,7 +4055,7 @@ the obligations of the GDPR – both in the record (13.2), both for bookkeepers
 and administrators.
 
 **Data overview (information under Art. 15 GDPR).** A print-ready page with
-everything stored about a member: master data, SEPA direct-debit mandates (IBAN
+everything stored about a member: master data including custom fields, SEPA direct-debit mandates (IBAN
 masked) including returned debits, claims and contribution assignments. In the
 record: section **"Data overview (Art. 15 GDPR)"** (*Datenübersicht (Art. 15
 DSGVO)*) → **"Open data overview"** (*Datenübersicht öffnen*); the member
@@ -4013,7 +4082,7 @@ therefore blacks out the person and leaves the figures:
   prompt, because it can't be undone. Nothing happens automatically. The
   **"Anonymization (Art. 17 GDPR)"** section of the record states whether and
   from when the member is due.
-- **What is blacked out.** The member's name, contact details and internal note;
+- **What is blacked out.** The member's name, date of birth, contact details, internal note and custom fields;
   IBAN, BIC and account holder of all their mandates, also in the frozen
   collection items of the runs (there together with the frozen address for
   accounts outside the EEA); IP address and browser of the electronic
@@ -4078,7 +4147,7 @@ there to the **collection** only; what goes beyond it is listed here:
 | Release, submit, discard, reschedule, edit claims, judge and post in the bank reconciliation, anonymize | – | ✓ | ✓ |
 | Change collection days in the schedule (rescheduling) | – | ✓ | ✓ |
 | Tasks in the header (13.9) | – | ✓ | ✓ |
-| Warning window and pre-notification lead time, all settings (13.1), mandate legal text | – | – | ✓ |
+| Warning window and pre-notification lead time, all settings (13.1), defining custom fields (13.2), mandate legal text | – | – | ✓ |
 | "My contribution" (13.11) | independent of the role: the account link and the administration's toggle decide | | |
 
 ### 14.2 Account types and what they mean

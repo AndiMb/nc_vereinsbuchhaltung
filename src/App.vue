@@ -309,8 +309,6 @@
 					:contribView="contribView"
 					:isMobile="isMobile"
 					:canWrite="canWrite"
-					:newMemberRequest="memberRequest"
-					@requestHandled="memberRequest = { n: 0 }"
 					@update:contribView="contribView = $event" />
 			</section>
 
@@ -333,7 +331,7 @@
 			:tabs="visibleTabs"
 			:activeTab="activeTab"
 			:unassignedCount="unassignedCount"
-			:canWrite="canWrite && !(activeTab === 'invoices' && invoiceEditing)"
+			:canWrite="canWrite && !editorOpen"
 			:invoicesActive="invoicesActive"
 			:membershipActive="membershipActive"
 			@select="id => { activeTab = id }"
@@ -486,7 +484,6 @@
 <script>
 import { mdiAccountCashOutline, mdiAccountPlusOutline, mdiCardAccountDetailsOutline, mdiChartBar, mdiFileDocumentOutline, mdiFileTreeOutline, mdiHelpCircleOutline, mdiPlus, mdiPrinter, mdiSwapHorizontal, mdiViewDashboardOutline } from '@mdi/js'
 import { showError, showInfo, showSuccess, showUndo } from '@nextcloud/dialogs'
-import { generateUrl } from '@nextcloud/router'
 import { defineAsyncComponent, toRef, toRefs } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcDialog from '@nextcloud/vue/components/NcDialog'
@@ -516,7 +513,7 @@ import { useCostCenters } from './composables/useCostCenters.js'
 import { useDimensions } from './composables/useDimensions.js'
 import { useEinzugRequest } from './composables/useEinzugRequest.js'
 import { useJournal } from './composables/useJournal.js'
-import { useMemberAkteRequest } from './composables/useMemberAkteRequest.js'
+import { NEW_DONOR, NEW_MEMBER, useMemberPage } from './composables/useMemberPage.js'
 import { useOpenItems } from './composables/useOpenItems.js'
 import { usePeriods } from './composables/usePeriods.js'
 import { usePermissions } from './composables/usePermissions.js'
@@ -547,6 +544,7 @@ import { bookingsContext, txContext } from './lib/receiptPreview.js'
 import { reimbursementBookingPrefill } from './lib/reimbursements.js'
 import { newUid } from './lib/rowKeys.js'
 import { ruleSplitSuggestion } from './lib/ruleSplit.js'
+import { settingsUrl } from './lib/settingsUrl.js'
 import { splitBalanced, splitRemainder, splitSideOf } from './lib/split.js'
 import { mergeSplitRows, mixedSignAccountIds } from './lib/splitMerge.js'
 
@@ -606,9 +604,13 @@ const ROUTE_META = {
 	'reports-structure': { tab: 'reports', reportView: 'structure' },
 	'reports-audit': { tab: 'reports', reportView: 'audit' },
 	contributions: { tab: 'contributions', contribView: 'members' },
+	'contributions-member-new': { tab: 'contributions', contribView: 'members', memberTarget: NEW_MEMBER },
+	'contributions-donor-new': { tab: 'contributions', contribView: 'members', memberTarget: NEW_DONOR },
+	'contributions-member': { tab: 'contributions', contribView: 'members' },
 	'contributions-batch': { tab: 'contributions', contribView: 'batch' },
 	'contributions-groups': { tab: 'contributions', contribView: 'groups' },
 	'contributions-donations': { tab: 'contributions', contribView: 'donations' },
+	'contributions-anniversaries': { tab: 'contributions', contribView: 'anniversaries' },
 	self: { tab: 'self', selfView: 'beitrag' },
 	'self-reimbursements': { tab: 'self', selfView: 'auslagen' },
 }
@@ -666,7 +668,7 @@ export default {
 		const costCenters = useCostCenters()
 		const bookingCostCenters = useBookingCostCenters()
 		const rulesC = useRules()
-		const memberAkteRequest = useMemberAkteRequest()
+		const memberPage = useMemberPage()
 		const einzugRequest = useEinzugRequest()
 		const tasks = useTasks()
 		return {
@@ -691,7 +693,9 @@ export default {
 			// EinzugPanel.vue laden ihre Daten selbst beim eigenen mounted().
 			...toRefs(attachmentInbox.state),
 			loadInboxSummary: attachmentInbox.loadInboxSummary,
-			requestMemberAkte: memberAkteRequest.requestMemberAkte,
+			memberPage: memberPage.state,
+			openMember: memberPage.openMember,
+			closeMember: memberPage.closeMember,
 			requestEinzugClaims: einzugRequest.requestClaims,
 			// Aufgaben-Flyout (TasksFlyout.vue): hier nur fuer refreshAfterRemoteChange().
 			loadTasks: tasks.loadTasks,
@@ -917,7 +921,6 @@ export default {
 			invoicesReloadKey: 0,
 			invoiceRequest: { kind: null, n: 0 },
 			invoiceEditing: false,
-			memberRequest: { n: 0 },
 			// Hilfe-Modal (HelpModal.vue): Kapitel folgt standardmäßig dem aktiven Tab,
 			// kann aber gezielt überschrieben werden (z. B. Links aus Leerzuständen).
 			showHelp: false,
@@ -941,6 +944,13 @@ export default {
 	},
 
 	computed: {
+		memberPageOpen() {
+			return this.activeTab === 'contributions' && this.contribView === 'members' && this.canWrite && this.memberPage.target !== null
+		},
+
+		/** Ein Formular füllt die Seite: der schwebende „+“-Knopf läge über dessen Speicherleiste. */
+		editorOpen() { return this.memberPageOpen || (this.activeTab === 'invoices' && this.invoiceEditing) },
+
 		/** Einträge des „+ Neu“-Menüs: was Rolle und eingeschaltete Module hergeben. */
 		newMenuItems() {
 			const items = [{ id: 'booking', label: this.t('Buchung'), icon: mdiSwapHorizontal }]
@@ -1311,7 +1321,12 @@ export default {
 				return { name: names[this.reportView] || 'reports', query }
 			}
 			if (this.activeTab === 'contributions') {
-				const contribNames = { batch: 'contributions-batch', groups: 'contributions-groups', donations: 'contributions-donations' }
+				if (this.memberPageOpen) {
+					if (this.memberPage.target === NEW_MEMBER) { return { name: 'contributions-member-new', query } }
+					if (this.memberPage.target === NEW_DONOR) { return { name: 'contributions-donor-new', query } }
+					return { name: 'contributions-member', params: { memberId: this.memberPage.target }, query }
+				}
+				const contribNames = { batch: 'contributions-batch', groups: 'contributions-groups', donations: 'contributions-donations', anniversaries: 'contributions-anniversaries' }
 				return { name: contribNames[this.contribView] || 'contributions', query }
 			}
 			if (this.activeTab === 'self') {
@@ -1346,6 +1361,12 @@ export default {
 		// Wie auch immer der Ordner-Dialog zugeht (Abbrechen, Esc, daneben
 		// geklickt): die wartende Mehrfachauswahl erfährt, dass nichts kam.
 		'folderDialog.open': function(open) { if (!open) { this.settleFolderPick(false) } },
+
+		// Wer die Mitglieder-Seite öffnet, von wo auch immer, landet dort.
+		'memberPage.openings': function() {
+			this.activeTab = 'contributions'
+			this.contribView = 'members'
+		},
 
 		bookingView(v) {
 			if (v === 'journal') { this.loadJournal() }
@@ -1630,6 +1651,14 @@ export default {
 			}
 			if (tab === 'reports' && this.reportView !== meta.reportView) { this.reportView = meta.reportView }
 			if (tab === 'contributions' && this.contribView !== meta.contribView) { this.contribView = meta.contribView }
+			if (tab === 'contributions' && meta.contribView === 'members' && this.canWrite) {
+				const target = meta.memberTarget ?? (route.params.memberId ? Number(route.params.memberId) : null)
+				if (this.memberPage.target !== target && !await (target === null ? this.closeMember() : this.openMember(target))) {
+					// Zurück im Browser, aber die Eingaben sollen bleiben: die Adresse wieder auf die offene Seite stellen.
+					this.$router.push(this.vbhRouteLocation)
+					return
+				}
+			}
 			if (tab === 'self' && this.selfView !== meta.selfView) { this.selfView = meta.selfView }
 
 			if (tab === 'invoices') {
@@ -1836,9 +1865,9 @@ export default {
 		 * @param {{ kind: 'member'|'members'|'batch', memberId?: number }} target Ziel laut lib/tasks.js::taskTarget()
 		 */
 		onTaskNavigate(target) {
+			if (target.kind === 'member') { this.openMember(target.memberId); return }
 			this.activeTab = 'contributions'
 			this.contribView = target.kind === 'batch' ? 'batch' : 'members'
-			if (target.kind === 'member') { this.requestMemberAkte(target.memberId) }
 		},
 
 		goToUnassigned() {
@@ -1932,18 +1961,7 @@ export default {
 			window.dispatchEvent(new CustomEvent('vbh:remote-change'))
 		},
 
-		/**
-		 * Ziel-URL der Nextcloud-Einstellungsseite dieser App, optional mit
-		 * Anker auf einen bestimmten Abschnitt (id="settings-section_<id>",
-		 * siehe SettingsApp.vue). Verwaltung fuer Nextcloud-Admins, Persoenlich
-		 * fuer App-Verwalter ohne Nextcloud-Adminrechte - dieselbe Unterscheidung
-		 * wie in Settings\PersonalSettings::getSection().
-		 */
-		settingsUrl(section = null) {
-			const area = this.me?.isServerAdmin ? 'admin' : 'user'
-			const url = generateUrl('/settings/' + area + '/vereinsbuchhaltung')
-			return section ? url + '#settings-section_' + section : url
-		},
+		settingsUrl(section = null) { return settingsUrl(this.me, section) },
 
 		// GET /api/settings ist ab Revisor erlaubt; App.vue braucht davon nur
 		// noch, was ausserhalb der (jetzt in Nextcloud-Einstellungen
@@ -3068,11 +3086,9 @@ export default {
 			if (id === 'booking') { this.openNewBooking() } else if (id === 'member') { this.requestNewMember() } else if (id === 'invoice') { this.requestNewInvoice('invoice') }
 		},
 
-		/** „+ → Mitglied“: zu Beiträge → Mitglieder wechseln und dort den Aufnahme-Dialog öffnen. */
+		/** „+ → Mitglied“: zu Beiträge → Mitglieder wechseln und dort die Aufnahme-Seite öffnen. */
 		requestNewMember() {
-			this.activeTab = 'contributions'
-			this.contribView = 'members'
-			this.memberRequest = { n: this.memberRequest.n + 1 }
+			this.openMember(NEW_MEMBER)
 		},
 
 		/** „+ → Rechnung“: zum Reiter wechseln und dort den Editor öffnen. */
