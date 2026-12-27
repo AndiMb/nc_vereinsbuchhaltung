@@ -5883,7 +5883,12 @@
         "Bitte erst wählen, bis wann die Ermäßigung gilt.": "Please first choose until when the reduction applies.",
         "Sie prüfen den Nachweis und legen fest, bis wann er gilt; kommt danach kein neuer, gilt automatisch wieder der normale Beitrag.": "You check the proof and set until when it is valid; if no new one arrives after that, the regular contribution automatically applies again.",
         "Der Beitrag ändert sich erst, wenn Sie den Antrag bestätigen.": "The contribution only changes when you confirm the request.",
-        "Die Gruppe wird nicht mehr neu vergeben. Wer schon darin ist, zahlt normal weiter.": "The group is no longer assigned to anyone new. Whoever is already in it keeps paying as usual."
+        "Die Gruppe wird nicht mehr neu vergeben. Wer schon darin ist, zahlt normal weiter.": "The group is no longer assigned to anyone new. Whoever is already in it keeps paying as usual.",
+        "Neu: Der Beitrag eines Mitglieds lässt sich in der Akte für ganze Monate pausieren.": "New: a member's contribution can be paused for whole months in the member record.",
+        "Neu: Ermäßigte Beiträge mit Nachweis – Mitglieder beantragen sie in „Mein Bereich“, der Verein prüft und legt das Ende fest (Handbuch, Kapitel 13.4).": "New: reduced contributions with proof – members request them in “My area”, the club checks and sets the end (manual, chapter 13.4).",
+        "Neu: Eigene Zusatzfelder für Mitglieder, eine Übersicht der Geburtstage und Jubiläen und wählbare Spalten in der Mitgliederliste.": "New: custom fields for members, an overview of birthdays and anniversaries, and selectable columns in the member list.",
+        "Geändert: Mitglieder haben eine eigene Seite statt eines Popups, mit Beitrag und offenen Forderungen.": "Changed: members have a page of their own instead of a popup, with contribution and open claims.",
+        "Geändert: Ohne Unterschriftsdatum bleibt ein neues Mandat ein Entwurf; das Datum ist nicht mehr mit heute vorbelegt.": "Changed: without a signature date a new mandate remains a draft; the date is no longer prefilled with today."
     },
     "pluralForm": "nplurals=2; plural=(n != 1);"
 }

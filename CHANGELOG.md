@@ -25,16 +25,16 @@ sonst `CHANGELOG.en.md`. Für deutschsprachige Konten (`de`, `de_DE`) erzeugt
 ## [Unreleased]
 
 **Neu:**
-- **Beitrag pausieren:** In der Akte trägt der Verein ein, ab welchem Monat ein Mitglied nicht zahlt – mit oder ohne Ende. Das Ende lässt sich nachtragen oder ändern, und die Pause jederzeit zum nächsten Monat beenden. Gerechnet wird in ganzen Monaten, auch bei Jahresbeiträgen. Das Mitglied erfährt Beginn, Änderungen und das nahende Ende per Mail.
-- **Ermäßigte Beiträge mit Nachweis** (freiwillig): Markieren Sie eine Beitragsgruppe als ermäßigt, laden Mitglieder dort ihren Nachweis hoch, etwa eine Immatrikulationsbescheinigung. Der Verein sieht ihn sich an und legt fest, bis wann die Ermäßigung gilt. Vier Wochen vor dem Ende bittet die App um einen neuen Nachweis; kommt keiner, gilt automatisch der normale Beitrag, und das Mitglied erfährt es per Mail. Mitglieder können eine Ermäßigung in „Mein Bereich“ auch selbst beantragen, etwa bei Arbeitslosigkeit; je Gruppe lässt sich das abschalten. Schritt für Schritt im Handbuch, Kapitel 13.4.
-- **Zusatzfelder für Mitglieder** (#320): In den Einstellungen unter *Zusatzfelder für Mitglieder* legt der Verwalter eigene Felder an, zum Beispiel Status, Funktion, Gruppe oder Lizenz – als Text (ein- oder mehrzeilig), Zahl, Datum, Ja/Nein oder Auswahl (eine oder mehrere). Sie stehen in der Akte, auf Wunsch nach eigenen Bereichen gegliedert (z. B. „Graduierungen“) und als Spalte und Filter in der Mitgliederliste, und werden beim Einlesen einer Liste übernommen, wenn die Spalte wie das Feld heißt. Datenübersicht, Anonymisierung und Sicherung umfassen sie.
-- **Geburtstage und Jubiläen** (#320): Mitglieder haben ein Geburtsdatum (auch im CSV-Import, Spalte `Geburtsdatum`). Der Unterreiter *Beiträge → Geburtstage und Jubiläen* zeigt, wer in den nächsten drei Monaten, in diesem oder im nächsten Jahr Geburtstag oder Vereinsjubiläum hat.
-- **Spalten der Mitgliederliste wählen:** Über *Spalten* blenden Sie aus, was Sie nicht brauchen. Die Auswahl merkt sich der Browser.
+- **Beitrag pausieren:** In der Akte setzen Sie den Beitrag eines Mitglieds für ganze Monate aus, mit oder ohne festes Ende. Das Mitglied wird per Mail informiert.
+- **Ermäßigte Beiträge mit Nachweis** (freiwillig): Mitglieder beantragen eine Ermäßigung in „Mein Bereich“ und laden den Nachweis hoch, der Verein prüft ihn und legt das Ende fest. Kommt danach kein neuer, gilt automatisch wieder der normale Beitrag (Handbuch, Kapitel 13.4).
+- **Zusatzfelder für Mitglieder** (#320): Der Verwalter legt in den Einstellungen eigene Felder an, etwa Funktion oder Lizenz. Sie stehen in der Akte, in der Mitgliederliste (Spalte und Filter) und im Listenimport.
+- **Geburtstage und Jubiläen** (#320): Ein neuer Unterreiter unter *Beiträge* zeigt, wer demnächst Geburtstag oder Vereinsjubiläum hat.
+- **Spalten der Mitgliederliste** lassen sich über *Spalten* ein- und ausblenden.
 
 **Geändert:**
-- **Mitglieder haben eine eigene Seite** statt eines Popups, zum Aufnehmen wie zum Bearbeiten: gegliedert in Abschnitte mit Sprungleiste, mit eigener Adresse (Lesezeichen, Zurück-Taste) und einer Speicherleiste, sobald etwas geändert ist. Nach dem Speichern bleibt die Seite offen; vor dem Verlassen mit ungespeicherten Eingaben fragt die App nach. Die Seite zeigt auch den **Beitrag** (Gruppe, Betrag, Turnus) mit den offenen Forderungen und lässt ihn dort ändern; mit den Pfeilen oben rechts blättern Sie durch die gefilterte Liste.
-- Beim Aufnehmen eines Mitglieds ist **„Mandat unterschrieben am" nicht mehr mit heute vorbelegt**. Ohne Datum bleibt das Mandat ein Entwurf; bisher galt es als unterschrieben, sobald eine IBAN eingetragen war.
-- **Inaktive Beitragsgruppen** stehen beim Aufnehmen eines Mitglieds und bei *+ Zuweisung* nicht mehr zur Auswahl. Wer schon darin ist, zahlt normal weiter. Der Schalter *Aktiv* steht jetzt oben neben dem Namen.
+- **Mitglieder haben eine eigene Seite** statt eines Popups. Dort stehen auch Beitrag und offene Forderungen; mit den Pfeilen oben rechts blättern Sie durch die Liste.
+- **„Mandat unterschrieben am“ ist nicht mehr mit heute vorbelegt.** Ohne Datum bleibt ein neues Mandat ein Entwurf.
+- **Inaktive Beitragsgruppen** lassen sich nicht mehr neu zuweisen, außer über den Listenimport. Wer schon darin ist, zahlt normal weiter.
 
 ## [0.64.0] – 2026-12-27
 
