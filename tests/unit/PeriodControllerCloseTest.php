@@ -9,6 +9,7 @@ use OCA\Vereinsbuchhaltung\Db\Period;
 use OCA\Vereinsbuchhaltung\Exception\UserFacingException;
 use OCA\Vereinsbuchhaltung\Service\Export\KassenberichtArchive;
 use OCA\Vereinsbuchhaltung\Service\FrontendStateService;
+use OCA\Vereinsbuchhaltung\Service\PeriodCloseCheck;
 use OCA\Vereinsbuchhaltung\Service\PeriodService;
 use OCA\Vereinsbuchhaltung\Service\PermissionService;
 use OCP\AppFramework\Http;
@@ -50,6 +51,7 @@ class PeriodControllerCloseTest extends TestCase {
 			$session,
 			$l10n,
 			$this->createMock(FrontendStateService::class),
+			$this->createMock(PeriodCloseCheck::class),
 			$this->archive,
 			$this->createMock(LoggerInterface::class),
 		);

@@ -203,13 +203,13 @@ bleiben eigenständig – siehe [letzter Abschnitt](#weiterhin-eigenständige-do
   - Keine neuen Abhängigkeiten: PDF-Text- und ZUGFeRD-Leser lagen schon im Paket.
   - Der Belegindex ist als gemeinsame Grundlage für eine spätere KI-Erkennung (Quelle `ai`) angelegt, statt einer eigenen Erkennungstabelle.
 - **Bewusst ausgeklammert / offen:**
-  - OCR bzw. KI für Fotos und Scan-PDFs; KI-Kontovorschlag (Issue #5, offen). Entwurf dazu: `docs/specs/beleg-erkennung-design.md`.
+  - OCR bzw. KI für Fotos und Scan-PDFs. Der KI-Kontovorschlag für Bankumsätze (Issue #5) ist umgesetzt, siehe unten. Entwurf dazu: `docs/specs/beleg-erkennung-design.md`.
   - Unterordner (z. B. Kreditoren/Debitoren) als Signal für Einnahme/Ausgabe – Ordnernamen sind frei gewählt.
   - Vorschläge für noch nicht gebuchte Bankumsätze in „Zuzuordnen“; Symbole im Reiter „Konten“.
 - **Quelle:** `specs/2026-10-31-beleg-vorschlaege-design.md`, `plans/2026-10-31-beleg-vorschlaege.md`
 
 ### Buchung aus Beleg vorbelegen (Belegerkennung Stufe 1, ohne KI)
-- **Stand:** Stufe 1 umgesetzt in v0.60.0 (PR #440 und Nachzug #441, ohne eigene Issue-Nummer). Stufe 2 (KI) nicht umgesetzt; Bezug: offene Issues #5, #402, #426.
+- **Stand:** Stufe 1 umgesetzt in v0.60.0 (PR #440 und Nachzug #441, ohne eigene Issue-Nummer). Stufe 2 (KI) nicht umgesetzt; Bezug: Issues #5, #402, #426.
 - **Zweck:** „Buchung anlegen“ im Eingangskorb des Wächter-Ordners öffnet eine neue Ausgabe, vorbelegt mit dem, was sich sicher aus dem Beleg lesen lässt. Gebucht wird nie automatisch.
 - **Kernentscheidungen:**
   - Lieber leer als falsch: Mehrdeutigkeit lässt das Feld leer. Die ursprüngliche Regel „letztes Summen-Schlüsselwort gilt“ wurde verworfen (rät bei Skonto und Anzahlung); verschiedene Beträge, unbekannte oder abseits stehende Währung → kein Betrag.
@@ -221,8 +221,24 @@ bleiben eigenständig – siehe [letzter Abschnitt](#weiterhin-eigenständige-do
   - Belege aus dem Dialog-Upload und Ablagearten ohne Wächter-Ordner, Umsatzsteuer buchen (#417), XRechnung ohne PDF, E-Mail-Eingang (#402).
 - **Quelle:** `specs/2026-12-12-belegvorbelegung-stufe1-design.md`, `plans/2026-12-12-belegvorbelegung-stufe1.md`, Abschlussberichte der Umsetzung
 
+### KI-Kontovorschläge für Bankumsätze
+- **Stand:** umgesetzt in v0.64.0 (Issue #5), als experimentell gekennzeichnet.
+- **Zweck:** Konten für offene Bankumsätze vorschlagen, zu denen weder Regel noch Historie passt.
+- **Kernentscheidungen:**
+  - Nur Nextclouds TaskProcessing (`core:text2text`), keine eigene Modellanbindung.
+  - Lokale und externe Anbieter erlaubt, anders als im Entwurf zur Belegerkennung: Verwalter schalten nach einem Datenschutzhinweis frei, das Protokoll hält es fest. Die Freigabe hängt an der Instanz und fehlt in der Sicherung.
+  - Die KI ist die letzte Quelle nach Buchungsvorschlägen, Regeln und Historie und läuft nur auf Knopfdruck.
+  - Namen und Verwendungszweck gehen unverändert mit, IBANs nie.
+  - Keine eigene Tabelle: Stand und Antwort stehen in den TaskProcessing-Aufgaben. Weil Nextcloud sie rund sechs Monate aufhebt, löscht die App sie selbst.
+  - Kein Vertrauenswert der KI: Er wäre geraten. Stattdessen darf sie „kein Konto“ antworten, und der Chip nennt die Herkunft.
+  - Regeln werden nach der Übernahme nur angeboten, weil sie beim Import ohne Rückfrage buchen.
+- **Bewusst ausgeklammert / offen:**
+  - Treffsicherheit mit echten Modellen und Umsätzen ist nicht gemessen.
+  - Historie auch über IBAN und normalisierten Namen, Abgleich offener Umsätze mit Belegen: beides senkte die Zahl der KI-Anfragen.
+  - Vorschläge sieht nur, wer gefragt hat.
+
 ### Belegerkennung mit lokaler KI
-- **Stand:** teilweise umgesetzt. Der Teil ohne KI ist in v0.60.0 enthalten („Buchung aus dem Beleg vorbelegen“: E-Rechnung vollständig, Text-PDF über Schlüsselwörter, Kategorie aus der Historie, Marke „erkannt“), aufbauend auf dem Belegindex aus v0.48.0. Es fehlt alles, was ein Sprachmodell braucht: Anbindung an Nextclouds TaskProcessing, Fotos und Scans, Kontowahl durch die KI, Freigabe-Einstellung, Hintergrund-Automatik, Ergebnistabelle. Im Code gibt es dazu nichts.
+- **Stand:** teilweise umgesetzt. Der Teil ohne KI ist in v0.60.0 enthalten („Buchung aus dem Beleg vorbelegen“: E-Rechnung vollständig, Text-PDF über Schlüsselwörter, Kategorie aus der Historie, Marke „erkannt“), aufbauend auf dem Belegindex aus v0.48.0. Es fehlt alles, was ein Sprachmodell braucht: Anbindung an Nextclouds TaskProcessing, Fotos und Scans, Kontowahl durch die KI, Freigabe-Einstellung, Hintergrund-Automatik, Ergebnistabelle. Für Belege gibt es dazu nichts im Code.
 - **Zweck:** Belege nicht mehr abtippen. Die App liest Betrag, Datum, Firma, Rechnungsnummer, MwSt. und IBAN aus und füllt die Buchung vor; ein Mensch bestätigt immer.
 - **Kernentscheidungen:**
   - Nur Nextclouds TaskProcessing-Schnittstelle, keine eigene Modellanbindung, keine API-Schlüssel in der App.

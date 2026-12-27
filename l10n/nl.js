@@ -1,4 +1,63 @@
 OC.L10N.register("vereinsbuchhaltung", {
+	"Behoben: Ohne IBAN an den Geldkonten landeten importierte Bankumsätze in der Kasse. Bitte sehen Sie unter Konten → Kasse nach, ob dort Bankumsätze stehen, und buchen Sie sie auf das Bankkonto um.": "Opgelost: zonder IBAN bij de geldrekeningen kwamen geïmporteerde banktransacties in de kas terecht. Controleer onder Rekeningen → Kasse of daar banktransacties staan en boek ze over naar de bankrekening.",
+	"Neu: Beim ersten Kontoauszug fragt die App, zu welchem Geldkonto er gehört, und merkt sich die IBAN.": "Nieuw: bij het eerste bankafschrift vraagt de app bij welke geldrekening het hoort en onthoudt de IBAN.",
+	"Neu: Vor dem Abschließen eines Zeitraums nennt der Dialog offene Bankumsätze und Buchungen ohne Beleg.": "Nieuw: vóór het afsluiten van een periode noemt het dialoogvenster openstaande banktransacties en boekingen zonder bewijsstuk.",
+	"Neu, experimentell: Unter „Zuzuordnen“ kann die KI Ihrer Nextcloud Konten vorschlagen, wenn ein Verwalter das einschaltet. Gebucht wird erst, wenn Sie einen Vorschlag übernehmen.": "Nieuw, experimenteel: onder ‘Toe te wijzen’ kan de AI van uw Nextcloud rekeningen voorstellen als een beheerder dit inschakelt. Er wordt pas geboekt wanneer u een suggestie overneemt.",
+	"✓ KI-Vorschlag übernehmen: {label}": "✓ AI-suggestie overnemen: {label}",
+	"Schickt Zahlungspartner, Verwendungszweck, Betrag und die Kontenliste an den KI-Anbieter dieser Nextcloud. IBANs gehen nicht mit.": "Stuurt betalingspartner, omschrijving, bedrag en de lijst met rekeningen naar de AI-aanbieder van deze Nextcloud. IBAN's gaan niet mee.",
+	"Umsätze mit „{partner}“ künftig beim Import sofort auf {account} buchen?": "Transacties met “{partner}” voortaan bij het importeren meteen op {account} boeken?",
+	"Nein danke": "Nee, bedankt",
+	"_KI erneut fragen (%n Umsatz)_::_KI erneut fragen (%n Umsätze)_": [
+		"AI opnieuw vragen (%n transactie)",
+		"AI opnieuw vragen (%n transacties)"
+	],
+	"_KI-Vorschlag holen (%n Umsatz)_::_KI-Vorschläge holen (%n Umsätze)_": [
+		"AI-suggestie ophalen (%n transactie)",
+		"AI-suggesties ophalen (%n transacties)"
+	],
+	"_KI prüft %n Umsatz …_::_KI prüft %n Umsätze …_": [
+		"AI controleert %n transactie …",
+		"AI controleert %n transacties …"
+	],
+	"Das dauert ungewöhnlich lange. Bitte später neu laden oder den Administrator nach den Hintergrundaufgaben fragen.": "Dit duurt ongewoon lang. Laad later opnieuw of vraag de beheerder naar de achtergrondtaken.",
+	"_Für %n Umsatz kam keine brauchbare Antwort._::_Für %n Umsätze kam keine brauchbare Antwort._": [
+		"Geen bruikbaar antwoord voor %n transactie.",
+		"Geen bruikbaar antwoord voor %n transacties."
+	],
+	"_Für %n Umsatz fand die KI kein passendes Konto._::_Für %n Umsätze fand die KI kein passendes Konto._": [
+		"De AI vond geen passende rekening voor %n transactie.",
+		"De AI vond geen passende rekening voor %n transacties."
+	],
+	"✓ KI-Vorschlag: {label}": "✓ AI-suggestie: {label}",
+	"Kontovorschläge für Bankumsätze": "Rekeningsuggesties voor banktransacties",
+	"KI nach Konten fragen (experimentell)": "AI naar rekeningen vragen (experimenteel)",
+	"Unter „Zuzuordnen“ erscheint ein Knopf, der die KI nach Konten für Umsätze fragt, zu denen weder eine Regel noch eine frühere Zuordnung passt. Gefragt wird nur auf Knopfdruck, und gebucht wird erst, wenn jemand den Vorschlag übernimmt.": "Onder ‘Toe te wijzen’ verschijnt een knop die de AI naar rekeningen vraagt voor transacties waarbij geen regel en geen eerdere toewijzing past. Er wordt alleen gevraagd wanneer iemand op de knop drukt, en er wordt pas geboekt wanneer iemand de suggestie overneemt.",
+	"In dieser Nextcloud ist kein KI-Anbieter für Texte eingerichtet. Das erledigt ein Nextcloud-Administrator unter Verwaltungseinstellungen → Künstliche Intelligenz.": "In deze Nextcloud is geen AI-aanbieder voor tekst ingesteld. Een Nextcloud-beheerder doet dat onder Beheerinstellingen → Kunstmatige intelligentie.",
+	"Eingeschaltet und Datenschutzhinweis bestätigt von {user} am {date}.": "Ingeschakeld en privacyverklaring bevestigd door {user} op {date}.",
+	"An den KI-Anbieter gehen Zahlungspartner, Verwendungszweck, Betrag und die Kontenliste. Darin stehen oft Namen von Mitgliedern. IBANs entfernt die App vorher. Ob der Anbieter lokal läuft oder extern ist, bestimmt der Nextcloud-Administrator. Bei einem externen Anbieter braucht der Verein eine Rechtsgrundlage und einen Vertrag zur Auftragsverarbeitung (Art. 28 DSGVO).": "De AI-aanbieder ontvangt betalingspartner, omschrijving, bedrag en de lijst met rekeningen. Daarin staan vaak namen van leden. IBAN's verwijdert de app vooraf. Of de aanbieder lokaal draait of extern is, bepaalt de Nextcloud-beheerder. Bij een externe aanbieder heeft de vereniging een rechtsgrondslag en een verwerkersovereenkomst nodig (art. 28 AVG).",
+	"KI-Kontovorschläge einschalten?": "AI-rekeningsuggesties inschakelen?",
+	"Bestätigen und einschalten": "Bevestigen en inschakelen",
+	"Es gibt nichts zu fragen: Die Umsätze sind schon zugeordnet, warten bereits auf eine Antwort, oder es fehlen passende Konten.": "Er valt niets te vragen: de transacties zijn al toegewezen of wachten op een antwoord, of er zijn geen geschikte rekeningen.",
+	"Die KI konnte nicht gefragt werden.": "De AI kon niet worden gevraagd.",
+	"KI-Vorschläge": "AI-suggesties",
+	"Keine Umsätze ausgewählt.": "Geen transacties geselecteerd.",
+	"KI-Vorschläge sind ausgeschaltet, oder in Nextcloud ist kein KI-Anbieter eingerichtet.": "AI-suggesties zijn uitgeschakeld, of er is in Nextcloud geen AI-aanbieder ingesteld.",
+	"Bitte bestätigen Sie zuerst den Datenschutzhinweis.": "Bevestig eerst de privacyverklaring.",
+	"Die KI-Schnittstelle von Nextcloud meldet einen Fehler. Näheres steht im Nextcloud-Protokoll.": "De AI-interface van Nextcloud meldt een fout. Meer informatie staat in het Nextcloud-logboek.",
+	"Wird geprüft…": "Wordt gecontroleerd…",
+	"Ob noch etwas offen ist, ließ sich nicht prüfen. Bitte sehen Sie vor dem Abschließen selbst nach.": "Kon niet controleren of er nog iets openstaat. Kijk dit vóór het afsluiten zelf na.",
+	"_%n Bankumsatz ist noch nicht zugeordnet und fehlt im Kassenbericht. Nach dem Abschluss lässt er sich nicht mehr zuordnen._::_%n Bankumsätze sind noch nicht zugeordnet und fehlen im Kassenbericht. Nach dem Abschluss lassen sie sich nicht mehr zuordnen._": [
+		"%n banktransactie is nog niet toegewezen en ontbreekt in het kasverslag. Na het afsluiten kan die niet meer worden toegewezen.",
+		"%n banktransacties zijn nog niet toegewezen en ontbreken in het kasverslag. Na het afsluiten kunnen ze niet meer worden toegewezen."
+	],
+	"Zu „Zuzuordnen“": "Naar ‘Toe te wijzen’",
+	"Der Zeitraum läuft noch bis {date}. Weitere Buchungen darin sind nach dem Abschluss nicht mehr möglich.": "De periode loopt nog tot {date}. Na het afsluiten zijn er geen boekingen meer in mogelijk.",
+	"Alle Bankumsätze sind zugeordnet, und jede Buchung hat einen Beleg.": "Alle banktransacties zijn toegewezen en elke boeking heeft een bewijsstuk.",
+	"Trotzdem abschließen": "Toch afsluiten",
+	"_%n Buchung hat keinen Beleg. Nach dem Abschluss lässt sich keiner mehr anhängen._::_%n Buchungen haben keinen Beleg. Nach dem Abschluss lassen sich keine mehr anhängen._": [
+		"%n boeking heeft geen bewijsstuk. Na het afsluiten kan dat niet meer worden toegevoegd.",
+		"%n boekingen hebben geen bewijsstuk. Na het afsluiten kunnen die niet meer worden toegevoegd."
+	],
 	"Zu welchem Geldkonto gehört der Auszug?": "Bij welke geldrekening hoort het afschrift?",
 	"Die IBAN wird am gewählten Geldkonto gespeichert. Künftige Auszüge erkennt die App daran von selbst.": "De IBAN wordt bij de gekozen geldrekening opgeslagen. Volgende afschriften herkent de app daaraan vanzelf.",
 	"Jede IBAN braucht ein eigenes Geldkonto.": "Elke IBAN heeft een eigen geldrekening nodig.",

@@ -50,6 +50,7 @@ export default {
 	createPeriod: (position = 'after') => axios.post(url('/periods'), { position }),
 	updatePeriod: (id, data) => axios.put(url(`/periods/${id}`), data),
 	deletePeriod: (id) => axios.delete(url(`/periods/${id}`)),
+	periodCloseCheck: (id) => axios.get(url(`/periods/${id}/close-check`)),
 	closePeriod: (id) => axios.post(url(`/periods/${id}/close`)),
 	reopenPeriod: (id) => axios.delete(url(`/periods/${id}/close`)),
 
@@ -556,6 +557,12 @@ export default {
 	receiptSuggest: (form) => axios.post(url('/attachments/suggest'), form),
 	receiptSuggestions: (period) => axios.get(url('/attachments/suggestions'), { params: { period: period || undefined } }),
 	linkSuggestedReceipts: (pairs) => axios.post(url('/attachments/link-suggested'), { pairs }),
+
+	// KI-Kontovorschläge für offene Bankumsätze (#5)
+	aiSuggestions: () => axios.get(url('/ai-suggestions')),
+	requestAiSuggestions: (transactionIds) => axios.post(url('/ai-suggestions'), { transactionIds }),
+	aiSuggestionSettings: () => axios.get(url('/ai-suggestions/settings')),
+	saveAiSuggestionSettings: (data) => axios.put(url('/ai-suggestions/settings'), data),
 
 	// Einstellungen (Belegablage)
 	getSettings: (params) => axios.get(url('/settings'), { params }),

@@ -28,6 +28,11 @@ return [
 		['name' => 'transaction#assign', 'url' => '/api/transactions/{id}/assign', 'verb' => 'POST'],
 		['name' => 'transaction#unassign', 'url' => '/api/transactions/{id}/assign', 'verb' => 'DELETE'],
 		['name' => 'transaction#destroy', 'url' => '/api/transactions/{id}', 'verb' => 'DELETE'],
+		// KI-Kontovorschläge für offene Bankumsätze (#5)
+		['name' => 'aiSuggestion#index', 'url' => '/api/ai-suggestions', 'verb' => 'GET'],
+		['name' => 'aiSuggestion#create', 'url' => '/api/ai-suggestions', 'verb' => 'POST'],
+		['name' => 'aiSuggestion#settings', 'url' => '/api/ai-suggestions/settings', 'verb' => 'GET'],
+		['name' => 'aiSuggestion#saveSettings', 'url' => '/api/ai-suggestions/settings', 'verb' => 'PUT'],
 		['name' => 'proposal#index', 'url' => '/api/proposals', 'verb' => 'GET'],
 		['name' => 'proposal#dismiss', 'url' => '/api/proposals/{id}/dismiss', 'verb' => 'POST'],
 
@@ -69,6 +74,7 @@ return [
 		['name' => 'period#create', 'url' => '/api/periods', 'verb' => 'POST'],
 		['name' => 'period#update', 'url' => '/api/periods/{id}', 'verb' => 'PUT', 'requirements' => ['id' => '\d+']],
 		['name' => 'period#destroy', 'url' => '/api/periods/{id}', 'verb' => 'DELETE', 'requirements' => ['id' => '\d+']],
+		['name' => 'period#closeCheck', 'url' => '/api/periods/{id}/close-check', 'verb' => 'GET'],
 		['name' => 'period#close',  'url' => '/api/periods/{id}/close', 'verb' => 'POST'],
 		['name' => 'period#reopen', 'url' => '/api/periods/{id}/close', 'verb' => 'DELETE'],
 

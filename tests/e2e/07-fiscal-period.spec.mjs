@@ -239,3 +239,57 @@ test.describe('Geschäftsjahr', () => {
 		expect(regel.status()).toBe(403)
 	})
 })
+
+// Vor dem Festschreiben nennt der Dialog, was noch offen ist; er sperrt aber nichts.
+test.describe('Zeitraum abschließen: Prüfung', () => {
+	test.beforeEach(async ({ request }) => {
+		await api.resetBook(request)
+		await api.seedDefaultAccounts(request)
+		await api.setPeriodRule(request, { preset: 'calendar' })
+	})
+
+	test.afterAll(async ({ request }) => {
+		await api.resetBook(request)
+	})
+
+	async function openCloseDialog(page, label) {
+		await openSettingsPage(page, USERS.admin)
+		const row = page.locator('#settings-section_geschaeftsjahr tbody tr').filter({ hasText: label })
+		await row.getByRole('button', { name: 'Abschließen' }).click()
+		return page.getByRole('dialog', { name: `Zeitraum ${label} abschließen` })
+	}
+
+	test('laufendes Jahr mit offenem Umsatz: Warnungen, Abbrechen ändert nichts, „Trotzdem abschließen“ geht', async ({ page, request }) => {
+		const today = new Date().toISOString().slice(0, 10)
+		const [bank, income] = await api.accountsByNumber(request, BANK_ACCOUNT, INCOME_ACCOUNT)
+		await api.createBooking(request, { date: today, description: 'Ohne Beleg', debitAccountId: bank.id, creditAccountId: income.id, amount: 10 })
+		await api.importCamtStatement(request, [{ bookingDate: today, direction: 'CRDT', amountCents: 1500, counterparty: 'Offen', purpose: 'Zahlung' }])
+		const id = await api.periodIdForDate(request, today)
+		const closedAt = async () => (await api.listPeriods(request)).find((p) => p.id === id).closedAt
+
+		let dialog = await openCloseDialog(page, today.slice(0, 4))
+		await expect(dialog.getByTestId('period-close-unassigned')).toContainText('1 Bankumsatz ist noch nicht zugeordnet')
+		await expect(dialog.getByTestId('period-close-unassigned').getByRole('link')).toHaveAttribute('href', /\/bookings\/unassigned$/)
+		await expect(dialog.getByTestId('period-close-running')).toBeVisible()
+		await expect(dialog.getByTestId('period-close-receipts')).toContainText('1 Buchung hat keinen Beleg')
+		await dialog.getByRole('button', { name: 'Abbrechen' }).click()
+		await expect(dialog).toBeHidden()
+		expect(await closedAt()).toBeNull()
+
+		dialog = await openCloseDialog(page, today.slice(0, 4))
+		await dialog.getByRole('button', { name: 'Trotzdem abschließen' }).click()
+		await expect(dialog).toBeHidden()
+		expect(await closedAt()).not.toBeNull()
+	})
+
+	test('vergangenes Jahr ohne offene Umsätze: nur der Beleghinweis', async ({ page, request }) => {
+		const [bank, income] = await api.accountsByNumber(request, BANK_ACCOUNT, INCOME_ACCOUNT)
+		await api.createBooking(request, { date: '2024-05-10', description: 'Ohne Beleg', debitAccountId: bank.id, creditAccountId: income.id, amount: 10 })
+
+		const dialog = await openCloseDialog(page, '2024')
+		await expect(dialog.getByTestId('period-close-receipts')).toBeVisible()
+		await expect(dialog.getByTestId('period-close-unassigned')).toHaveCount(0)
+		await expect(dialog.getByTestId('period-close-running')).toHaveCount(0)
+		await expect(dialog.getByRole('button', { name: 'Abschließen', exact: true })).toBeEnabled()
+	})
+})

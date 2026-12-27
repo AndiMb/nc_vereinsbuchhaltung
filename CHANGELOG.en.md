@@ -30,7 +30,15 @@ German-speaking accounts (`de`, `de_DE`), `npm run build` generates
 **Changed:**
 - **Members have a page of their own** instead of a popup, for adding as well as editing: divided into sections with a jump bar, with its own address (bookmarks, back button) and a save bar as soon as something has changed. The page stays open after saving; the app asks before you leave it with unsaved entries. The page also shows the **fee** (group, amount, interval) with the open claims and lets you change it there; the arrows at the top right take you through the filtered list.
 - When adding a member, **"Mandate signed on" is no longer prefilled with today**. Without a date the mandate remains a draft; until now it counted as signed as soon as an IBAN had been entered.
+
+## [0.64.0] – 2026-12-27
+
+**New:**
+- **AI suggestions for open bank transactions (#5, experimental):** under *Bookings → To assign*, a button asks your Nextcloud's AI for accounts for transactions that match neither a rule nor an earlier assignment. Nothing is posted until you accept a suggestion; the app then offers to create a rule. The feature is off by default. Administrators switch it on after a privacy notice under *Nextcloud settings → Vereinsbuchhaltung → AI suggestions* (manual, chapter 4.1). How well the suggestions fit depends on the AI model: check each one before you accept it.
+
+**Changed:**
 - **Import asks for the cash account:** if there are several cash accounts but none has an IBAN yet, the preview asks once which account the statement belongs to and enters the IBAN there.
+- **Closing a year shows what is still open:** before you close a period, the dialog lists bank transactions without an assignment, postings without a receipt, and whether the period is still running. You can still close it.
 
 **Fixed:**
 - **Bank transactions ended up in the cash box:** without an IBAN on the cash accounts, the app posted imported transactions to the cash account with the lowest number, which in the default chart of accounts is *1000 Kasse* instead of *1200 Bankkonto*. Cash boxes are now only used if there is no other cash account. Transactions already posted stay where they are: if you find a bank transaction under *Accounts → Kasse*, rebook it there to the bank account.

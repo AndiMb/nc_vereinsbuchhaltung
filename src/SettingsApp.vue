@@ -53,6 +53,12 @@
 			</NcSettingsSection>
 		</div>
 
+		<div id="settings-section_ki-vorschlaege">
+			<NcSettingsSection :name="sec['ki-vorschlaege'].name" :docUrl="helpUrl('ki-vorschlaege')">
+				<SettingsAiSuggestions />
+			</NcSettingsSection>
+		</div>
+
 		<div id="settings-section_geschaeftsjahr">
 			<NcSettingsSection :name="sec.geschaeftsjahr.name" :docUrl="helpUrl('geschaeftsjahr')">
 				<SettingsPeriods :storageUser="storageUser" />
@@ -217,6 +223,7 @@ import { showError, showSuccess } from '@nextcloud/dialogs'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcDialog from '@nextcloud/vue/components/NcDialog'
 import NcSettingsSection from '@nextcloud/vue/components/NcSettingsSection'
+import SettingsAiSuggestions from './components/SettingsAiSuggestions.vue'
 import SettingsAttachments from './components/SettingsAttachments.vue'
 import SettingsBackup from './components/SettingsBackup.vue'
 import SettingsBudgetStatus from './components/SettingsBudgetStatus.vue'
@@ -272,6 +279,7 @@ export default {
 		NcButton,
 		NcDialog,
 		NcSettingsSection,
+		SettingsAiSuggestions,
 		SettingsAttachments,
 		SettingsBackup,
 		SettingsBudgetStatus,
