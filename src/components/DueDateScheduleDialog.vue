@@ -122,7 +122,6 @@
 import { mdiChevronDown, mdiChevronLeft, mdiChevronRight } from '@mdi/js'
 import { showSuccess } from '@nextcloud/dialogs'
 import { getLanguage } from '@nextcloud/l10n'
-import { generateUrl } from '@nextcloud/router'
 import { toRefs } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcDialog from '@nextcloud/vue/components/NcDialog'
@@ -137,6 +136,7 @@ import { useDueDateSchedule } from '../composables/useDueDateSchedule.js'
 import { dueDateLabel } from '../lib/dueDateSchedule.js'
 import { intervalLabel } from '../lib/frequency.js'
 import { nextMonthStart } from '../lib/sepaSettings.js'
+import { settingsUrl } from '../lib/settingsUrl.js'
 import { stickyShadow } from '../lib/stickyShadow.js'
 
 /**
@@ -252,12 +252,7 @@ export default {
 			return this.nextDueDate ?? nextMonthStart(this.today)
 		},
 
-		// Verwaltung für Nextcloud-Admins, Persönlich für App-Verwalter ohne Nextcloud-Adminrechte
-		// (dieselbe Unterscheidung wie Settings\PersonalSettings::getSection()).
-		settingsUrl() {
-			const area = this.auth.me?.isServerAdmin ? 'admin' : 'user'
-			return generateUrl('/settings/' + area + '/vereinsbuchhaltung') + '#settings-section_beitraege-sepa'
-		},
+		settingsUrl() { return settingsUrl(this.auth.me, 'beitraege-sepa') },
 	},
 
 	created() {

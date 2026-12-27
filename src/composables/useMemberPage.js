@@ -23,7 +23,7 @@ const state = reactive({
 	dirty: false,
 })
 
-function confirmLeave() {
+function confirmDiscard() {
 	return useConfirm().askConfirm(
 		t('Änderungen verwerfen?'),
 		t('Die Eingaben zu diesem Mitglied sind noch nicht gespeichert.'),
@@ -46,7 +46,7 @@ function confirmLeave() {
  */
 async function openMember(target, section = '') {
 	if (target !== state.target) {
-		if (state.dirty && !await confirmLeave()) { return false }
+		if (state.dirty && !await confirmDiscard()) { return false }
 		state.dirty = false
 	}
 	state.target = target
@@ -63,7 +63,7 @@ async function openMember(target, section = '') {
  */
 async function closeMember({ force = false } = {}) {
 	if (state.target === null) { return true }
-	if (!force && state.dirty && !await confirmLeave()) { return false }
+	if (!force && state.dirty && !await confirmDiscard()) { return false }
 	state.dirty = false
 	state.target = null
 	state.section = ''
@@ -71,5 +71,5 @@ async function closeMember({ force = false } = {}) {
 }
 
 export function useMemberPage() {
-	return { state, openMember, closeMember }
+	return { state, openMember, closeMember, confirmDiscard }
 }

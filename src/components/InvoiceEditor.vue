@@ -584,6 +584,7 @@ import {
 	todayIso,
 	unitLabel,
 } from '../lib/invoices.js'
+import { settingsUrl } from '../lib/settingsUrl.js'
 
 const AUTOSAVE_MS = 1500
 
@@ -799,8 +800,7 @@ export default {
 			if (!target?.settings || !this.isAdmin) {
 				return null
 			}
-			const area = this.auth.me?.isServerAdmin ? 'admin' : 'user'
-			return generateUrl('/settings/' + area + '/vereinsbuchhaltung') + '#settings-section_' + target.settings
+			return settingsUrl(this.auth.me, target.settings)
 		},
 
 		/** Bereich des Editors, in dem sich ein offener Punkt der Prüfliste beheben lässt. */

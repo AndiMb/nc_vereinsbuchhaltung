@@ -7,7 +7,7 @@
 			{{ t('Kein laufender Beitrag.') }}
 		</p>
 		<div v-for="fee in fees" :key="fee.assignment.id" class="vbh-memberfee">
-			<dl class="vbh-memberfee-facts">
+			<dl class="vbh-dl vbh-memberfee-facts">
 				<div>
 					<dt>{{ t('Beitragsgruppe') }}</dt>
 					<dd>{{ fee.groupName }}</dd>
@@ -53,11 +53,11 @@
 					{{ claim.description || claimTypeLabel(claim.type) }}
 					<span v-if="claim.dueDate" class="vbh-hint">{{ claim.deferred ? t('gestundet bis {datum}', { datum: formatDate(claim.deferredUntil) }) : t('fällig {date}', { date: formatDate(claim.dueDate) }) }}</span>
 				</span>
-				<span class="vbh-pill" :class="{ 'vbh-pill--warning': claim.state === 'zurueckgegeben', 'vbh-pill--quiet': claim.state !== 'zurueckgegeben' }">{{ claimStateLabel(claim.state) }}</span>
+				<span class="vbh-pill" :class="claim.state === 'zurueckgegeben' ? 'vbh-pill--warning' : 'vbh-pill--quiet'">{{ claimStateLabel(claim.state) }}</span>
 				<strong class="vbh-memberfee-amount">{{ formatMoney(claim.remainingCents / 100) }}</strong>
 			</li>
 		</ul>
-		<NcButton v-if="hasClaims" variant="tertiary" @click="$emit('show-claims')">
+		<NcButton v-if="claims.length" variant="tertiary" @click="$emit('show-claims')">
 			{{ t('Alle Forderungen im Einzug anzeigen') }}
 		</NcButton>
 	</section>
@@ -110,11 +110,9 @@ export default {
 				}))
 		},
 
-		hasClaims() { return this.claimOverview.claims.some((c) => c.memberId === this.member.id) },
+		claims() { return this.claimOverview.claims.filter((c) => c.memberId === this.member.id) },
 
-		openClaims() {
-			return this.claimOverview.claims.filter((c) => c.memberId === this.member.id && isUnsettled(c))
-		},
+		openClaims() { return this.claims.filter(isUnsettled) },
 	},
 
 	methods: { claimStateLabel, claimTypeLabel, formatDate, formatMoney },
@@ -135,23 +133,12 @@ export default {
 	margin: 0 0 12px;
 }
 
-.vbh-memberfee-facts dt,
-.vbh-memberfee-facts dd {
-	/* Nextcloud setzt dt/dd nebeneinander, mit Innenabstand und rechtsbündigem Titel. */
-	display: block;
-	width: auto;
-	padding: 0;
-	text-align: start;
-}
-
 .vbh-memberfee-facts dt {
-	color: var(--color-text-maxcontrast);
 	font-size: 0.9em;
 }
 
 .vbh-memberfee-facts dd {
 	margin: 0;
-	overflow-wrap: anywhere;
 }
 
 .vbh-memberfee-actions {

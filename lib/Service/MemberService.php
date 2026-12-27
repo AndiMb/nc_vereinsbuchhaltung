@@ -31,8 +31,8 @@ class MemberService {
 		private ClubClock $clock,
 		private MandateService $mandateService,
 		private AuditService $audit,
+		private MemberFieldService $memberFields,
 		private ?ReimbursementDraftCleaner $drafts = null,
-		private ?MemberFieldService $memberFields = null,
 	) {
 	}
 
@@ -557,7 +557,7 @@ class MemberService {
 		}
 		// Zusatzfelder (#320): ohne Angabe bleiben die gespeicherten Werte stehen.
 		if (is_array($data['customFields'] ?? null)) {
-			$this->memberFields?->applyValues($member, $data['customFields']);
+			$this->memberFields->applyValues($member, $data['customFields']);
 		}
 	}
 

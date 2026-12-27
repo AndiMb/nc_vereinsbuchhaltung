@@ -319,7 +319,7 @@ span.vbh-attachment-name.vbh-attachment-name { font-size: 0.9em; color: var(--co
 
 .vbh-select-group-hint { flex: 0 0 auto; font-weight: normal; font-size: 0.85em; opacity: 0.7; }
 
-.vbh-sectionbody { flex: 1 1 auto; min-height: 0; min-width: 0; overflow: auto; padding: 12px 16px 48px; }
+.vbh-sectionbody { flex: 1 1 auto; min-height: 0; min-width: 0; overflow: auto; --vbh-body-pad-end: 48px; padding: 12px 16px var(--vbh-body-pad-end); }
 /* Die Höhe kommt vom Flex-Container, gescrollt wird innen. Ohne size-Containment
    misst Chrome bei jedem Layout die Inhaltshöhe neu (flex-basis auto) – mit
    einigen hundert Journalzeilen kostete schon ein Zeichen im Suchfeld ~50 ms. */
@@ -1715,7 +1715,7 @@ span.vbh-attachment-name.vbh-attachment-name { font-size: 0.9em; color: var(--co
 
 	/* Weniger Außenabstand im Hauptbereich; unten Platz für den FAB */
 	.vbh-section.scroll { padding: 10px 10px 84px; }
-	.vbh-sectionbody { padding: 8px 8px 84px; }
+	.vbh-sectionbody { padding: 8px 8px var(--vbh-body-pad-end); }
 	.vbh-sectiontop { padding: 6px 8px; gap: 8px; }
 	.vbh-filterbar { padding: 6px 8px; flex-direction: column; align-items: stretch; }
 	.vbh-search { width: 100%; box-sizing: border-box; min-width: 0; }
@@ -1772,7 +1772,7 @@ span.vbh-attachment-name.vbh-attachment-name { font-size: 0.9em; color: var(--co
 	   bekommen deshalb unten genug Platz, damit man bis zur letzten Zeile
 	   lesen kann. */
 	.vbh-section.scroll { padding-bottom: 88px; }
-	.vbh-sectionbody { padding-bottom: 88px; }
+	.vbh-sectionbody { --vbh-body-pad-end: 88px; }
 	.vbh-cardlist { padding-bottom: 8px; }
 
 	/* "Buchungen" passte in der unteren Leiste nicht in die Spalte und wurde
@@ -2174,7 +2174,7 @@ button.vbh-dirtree-label.vbh-dirtree-label.is-selected { background-color: var(-
 .vbh-memberpage-settings { color: var(--color-primary-element); text-decoration: underline; }
 
 /* Der negative Abstand gleicht das untere Innenmaß von .vbh-sectionbody aus, sonst schwebte die Leiste im Formular. */
-.vbh-memberpage-savebar { position: sticky; bottom: -36px; z-index: 3; display: flex; align-items: center; justify-content: flex-end; gap: 12px; padding: 12px 16px; border: 1px solid var(--color-border); border-radius: var(--border-radius-large, 12px); background-color: var(--color-main-background); box-shadow: 0 -2px 12px var(--color-box-shadow); }
+.vbh-memberpage-savebar { position: sticky; bottom: calc(12px - var(--vbh-body-pad-end)); z-index: 3; display: flex; align-items: center; justify-content: flex-end; gap: 12px; padding: 12px 16px; border: 1px solid var(--color-border); border-radius: var(--border-radius-large, 12px); background-color: var(--color-main-background); box-shadow: 0 -2px 12px var(--color-box-shadow); }
 
 .vbh-memberpage-savebar .button-vue { flex: 0 0 auto; }
 
@@ -2220,7 +2220,7 @@ button.vbh-dirtree-label.vbh-dirtree-label.is-selected { background-color: var(-
 	.vbh-fieldgrid > *:not(.vbh-span-keep) { grid-column: 1 / -1; }
 	.vbh-fieldgrid > .vbh-span-1.vbh-span-keep { grid-column: span 2; }
 	.vbh-fieldgrid > .vbh-span-3.vbh-span-keep { grid-column: span 4; }
-	.vbh-memberpage-savebar { bottom: -80px; gap: 4px; padding: 8px 10px; }
+	.vbh-memberpage-savebar { bottom: calc(8px - var(--vbh-body-pad-end)); gap: 4px; padding: 8px 10px; }
 	.vbh-memberpage-savehint { font-size: 0.85em; line-height: 1.3; }
 }
 

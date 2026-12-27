@@ -126,15 +126,14 @@
 <script>
 import { mdiArrowDown, mdiArrowUp, mdiDelete, mdiPencil } from '@mdi/js'
 import { showError, showSuccess } from '@nextcloud/dialogs'
-import { toRefs } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
 import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
 import api from '../api.js'
 import { useConfirm } from '../composables/useConfirm.js'
-import { useMemberFields } from '../composables/useMemberFields.js'
 import { errMsg } from '../lib/format.js'
 import { hasOptions, memberFieldTypes } from '../lib/memberFields.js'
+import { moved } from '../lib/reportDefinition.js'
 
 /** Zählt die Zeilen der Auswahlmöglichkeiten durch: neue haben noch keine ID vom Server. */
 let optionKey = 0
@@ -148,8 +147,7 @@ export default {
 	components: { NcButton, NcCheckboxRadioSwitch, NcIconSvgWrapper },
 
 	setup() {
-		const fields = useMemberFields()
-		return { ...toRefs(fields.state), loadMemberFields: fields.loadMemberFields, askConfirm: useConfirm().askConfirm }
+		return { askConfirm: useConfirm().askConfirm }
 	},
 
 	data() {
@@ -159,6 +157,8 @@ export default {
 			mdiDelete,
 			mdiPencil,
 			types: memberFieldTypes(),
+			/** Anders als in useMemberFields.js samt `usageCount`: die Zahl sperrt den Typ und steht in der Löschfrage. */
+			memberFields: [],
 			editing: false,
 			/** Das bearbeitete Feld; null = neu. */
 			current: null,
@@ -185,11 +185,29 @@ export default {
 	},
 
 	mounted() {
-		// Die Zahl der ausgefüllten Mitglieder soll stimmen: sie sperrt den Typ und steht in der Löschfrage.
-		this.loadMemberFields({ force: true })
+		this.load().catch((e) => showError(errMsg(e, this.t('Zusatzfelder konnten nicht geladen werden'))))
 	},
 
 	methods: {
+		async load() {
+			this.memberFields = (await api.listMemberFields({ usage: true })).data
+		},
+
+		/** Schreibt und lädt neu; false (mit Meldung), wenn es nicht geklappt hat. */
+		async write(request, failure) {
+			this.saving = true
+			try {
+				await request()
+				await this.load()
+				return true
+			} catch (e) {
+				showError(errMsg(e, failure))
+				return false
+			} finally {
+				this.saving = false
+			}
+		},
+
 		describe(field) {
 			return [
 				this.types.find((type) => type.id === field.type)?.label,
@@ -218,7 +236,6 @@ export default {
 
 		async save() {
 			if (!this.canSave || this.saving) { return }
-			this.saving = true
 			const data = {
 				name: this.form.name.trim(),
 				type: this.form.type,
@@ -228,34 +245,19 @@ export default {
 
 				showInList: this.form.showInList,
 			}
-			try {
-				if (this.current) {
-					await api.updateMemberField(this.current.id, data)
-				} else {
-					await api.createMemberField(data)
-				}
-				await this.loadMemberFields({ force: true })
+			const { current } = this
+			if (await this.write(
+				() => current ? api.updateMemberField(current.id, data) : api.createMemberField(data),
+				this.t('Zusatzfeld konnte nicht gespeichert werden'),
+			)) {
 				this.editing = false
 				showSuccess(this.t('Zusatzfeld gespeichert.'))
-			} catch (e) {
-				showError(errMsg(e, this.t('Zusatzfeld konnte nicht gespeichert werden')))
-			} finally {
-				this.saving = false
 			}
 		},
 
 		async move(index, step) {
-			const ids = this.memberFields.map((f) => f.id)
-			ids.splice(index + step, 0, ...ids.splice(index, 1))
-			this.saving = true
-			try {
-				await api.reorderMemberFields(ids)
-				await this.loadMemberFields({ force: true })
-			} catch (e) {
-				showError(errMsg(e, this.t('Die Reihenfolge konnte nicht gespeichert werden')))
-			} finally {
-				this.saving = false
-			}
+			const ids = moved(this.memberFields.map((f) => f.id), index, step)
+			await this.write(() => api.reorderMemberFields(ids), this.t('Die Reihenfolge konnte nicht gespeichert werden'))
 		},
 
 		async remove(field) {
@@ -266,15 +268,8 @@ export default {
 					: '',
 			].filter(Boolean).join(' ')
 			if (!await this.askConfirm(this.t('Zusatzfeld löschen'), question)) { return }
-			this.saving = true
-			try {
-				await api.deleteMemberField(field.id)
-				await this.loadMemberFields({ force: true })
+			if (await this.write(() => api.deleteMemberField(field.id), this.t('Zusatzfeld konnte nicht gelöscht werden'))) {
 				showSuccess(this.t('Zusatzfeld gelöscht.'))
-			} catch (e) {
-				showError(errMsg(e, this.t('Zusatzfeld konnte nicht gelöscht werden')))
-			} finally {
-				this.saving = false
 			}
 		},
 	},

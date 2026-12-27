@@ -330,7 +330,7 @@
 			:tabs="visibleTabs"
 			:activeTab="activeTab"
 			:unassignedCount="unassignedCount"
-			:canWrite="canWrite && !(activeTab === 'invoices' && invoiceEditing) && !(activeTab === 'contributions' && contribView === 'members' && memberPage.target !== null)"
+			:canWrite="canWrite && !editorOpen"
 			:invoicesActive="invoicesActive"
 			:membershipActive="membershipActive"
 			@select="id => { activeTab = id }"
@@ -483,7 +483,6 @@
 <script>
 import { mdiAccountCashOutline, mdiAccountPlusOutline, mdiCardAccountDetailsOutline, mdiChartBar, mdiFileDocumentOutline, mdiFileTreeOutline, mdiHelpCircleOutline, mdiPlus, mdiPrinter, mdiSwapHorizontal, mdiViewDashboardOutline } from '@mdi/js'
 import { showError, showInfo, showSuccess, showUndo } from '@nextcloud/dialogs'
-import { generateUrl } from '@nextcloud/router'
 import { defineAsyncComponent, toRef, toRefs } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcDialog from '@nextcloud/vue/components/NcDialog'
@@ -542,6 +541,7 @@ import { bookingsContext, txContext } from './lib/receiptPreview.js'
 import { reimbursementBookingPrefill } from './lib/reimbursements.js'
 import { newUid } from './lib/rowKeys.js'
 import { ruleSplitSuggestion } from './lib/ruleSplit.js'
+import { settingsUrl } from './lib/settingsUrl.js'
 import { splitBalanced, splitRemainder, splitSideOf } from './lib/split.js'
 import { mergeSplitRows, mixedSignAccountIds } from './lib/splitMerge.js'
 
@@ -603,7 +603,7 @@ const ROUTE_META = {
 	contributions: { tab: 'contributions', contribView: 'members' },
 	'contributions-member-new': { tab: 'contributions', contribView: 'members', memberTarget: NEW_MEMBER },
 	'contributions-donor-new': { tab: 'contributions', contribView: 'members', memberTarget: NEW_DONOR },
-	'contributions-member': { tab: 'contributions', contribView: 'members', hasMemberId: true },
+	'contributions-member': { tab: 'contributions', contribView: 'members' },
 	'contributions-batch': { tab: 'contributions', contribView: 'batch' },
 	'contributions-groups': { tab: 'contributions', contribView: 'groups' },
 	'contributions-donations': { tab: 'contributions', contribView: 'donations' },
@@ -937,6 +937,13 @@ export default {
 	},
 
 	computed: {
+		memberPageOpen() {
+			return this.activeTab === 'contributions' && this.contribView === 'members' && this.canWrite && this.memberPage.target !== null
+		},
+
+		/** Ein Formular füllt die Seite: der schwebende „+“-Knopf läge über dessen Speicherleiste. */
+		editorOpen() { return this.memberPageOpen || (this.activeTab === 'invoices' && this.invoiceEditing) },
+
 		/** Einträge des „+ Neu“-Menüs: was Rolle und eingeschaltete Module hergeben. */
 		newMenuItems() {
 			const items = [{ id: 'booking', label: this.t('Buchung'), icon: mdiSwapHorizontal }]
@@ -1302,7 +1309,7 @@ export default {
 				return { name: names[this.reportView] || 'reports', query }
 			}
 			if (this.activeTab === 'contributions') {
-				if (this.contribView === 'members' && this.canWrite && this.memberPage.target !== null) {
+				if (this.memberPageOpen) {
 					if (this.memberPage.target === NEW_MEMBER) { return { name: 'contributions-member-new', query } }
 					if (this.memberPage.target === NEW_DONOR) { return { name: 'contributions-donor-new', query } }
 					return { name: 'contributions-member', params: { memberId: this.memberPage.target }, query }
@@ -1626,7 +1633,7 @@ export default {
 			if (tab === 'reports' && this.reportView !== meta.reportView) { this.reportView = meta.reportView }
 			if (tab === 'contributions' && this.contribView !== meta.contribView) { this.contribView = meta.contribView }
 			if (tab === 'contributions' && meta.contribView === 'members' && this.canWrite) {
-				const target = meta.memberTarget ?? (meta.hasMemberId ? Number(route.params.memberId) : null)
+				const target = meta.memberTarget ?? (route.params.memberId ? Number(route.params.memberId) : null)
 				if (this.memberPage.target !== target && !await (target === null ? this.closeMember() : this.openMember(target))) {
 					// Zurück im Browser, aber die Eingaben sollen bleiben: die Adresse wieder auf die offene Seite stellen.
 					this.$router.push(this.vbhRouteLocation)
@@ -1839,9 +1846,9 @@ export default {
 		 * @param {{ kind: 'member'|'members'|'batch', memberId?: number }} target Ziel laut lib/tasks.js::taskTarget()
 		 */
 		onTaskNavigate(target) {
+			if (target.kind === 'member') { this.openMember(target.memberId); return }
 			this.activeTab = 'contributions'
 			this.contribView = target.kind === 'batch' ? 'batch' : 'members'
-			if (target.kind === 'member') { this.openMember(target.memberId) }
 		},
 
 		goToUnassigned() {
@@ -1935,18 +1942,7 @@ export default {
 			window.dispatchEvent(new CustomEvent('vbh:remote-change'))
 		},
 
-		/**
-		 * Ziel-URL der Nextcloud-Einstellungsseite dieser App, optional mit
-		 * Anker auf einen bestimmten Abschnitt (id="settings-section_<id>",
-		 * siehe SettingsApp.vue). Verwaltung fuer Nextcloud-Admins, Persoenlich
-		 * fuer App-Verwalter ohne Nextcloud-Adminrechte - dieselbe Unterscheidung
-		 * wie in Settings\PersonalSettings::getSection().
-		 */
-		settingsUrl(section = null) {
-			const area = this.me?.isServerAdmin ? 'admin' : 'user'
-			const url = generateUrl('/settings/' + area + '/vereinsbuchhaltung')
-			return section ? url + '#settings-section_' + section : url
-		},
+		settingsUrl(section = null) { return settingsUrl(this.me, section) },
 
 		// GET /api/settings ist ab Revisor erlaubt; App.vue braucht davon nur
 		// noch, was ausserhalb der (jetzt in Nextcloud-Einstellungen

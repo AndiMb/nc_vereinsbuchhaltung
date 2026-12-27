@@ -385,7 +385,7 @@ class MemberCsvParser {
 
 		$birthDate = null;
 		if (($raw['birthDate'] ?? '') !== '') {
-			$birthDate = $this->parseDate($raw['birthDate']);
+			$birthDate = self::parseDate($raw['birthDate']);
 			if ($birthDate === null) {
 				$errors[] = $this->msg('Unlesbares Geburtsdatum: %s', [$raw['birthDate']]);
 			}
@@ -393,7 +393,7 @@ class MemberCsvParser {
 
 		$joinedAt = null;
 		if (($raw['joinedAt'] ?? '') !== '') {
-			$joinedAt = $this->parseDate($raw['joinedAt']);
+			$joinedAt = self::parseDate($raw['joinedAt']);
 			if ($joinedAt === null) {
 				$errors[] = $this->msg('Unlesbares Eintrittsdatum: %s', [$raw['joinedAt']]);
 			}
@@ -413,7 +413,7 @@ class MemberCsvParser {
 
 		$signedDate = null;
 		if (($raw['signedDate'] ?? '') !== '') {
-			$signedDate = $this->parseDate($raw['signedDate']);
+			$signedDate = self::parseDate($raw['signedDate']);
 			if ($signedDate === null) {
 				$errors[] = $this->msg('Unlesbares Mandatsdatum: %s', [$raw['signedDate']]);
 			}
@@ -453,7 +453,7 @@ class MemberCsvParser {
 
 		$startDate = null;
 		if (($raw['startDate'] ?? '') !== '') {
-			$startDate = $this->parseDate($raw['startDate']);
+			$startDate = self::parseDate($raw['startDate']);
 			if ($startDate === null) {
 				$errors[] = $this->msg('Unlesbares Startdatum: %s', [$raw['startDate']]);
 			}
@@ -585,7 +585,7 @@ class MemberCsvParser {
 	}
 
 	/** Akzeptiert JJJJ-MM-TT und TT.MM.JJJJ – beides kommt aus Vereinstabellen. */
-	private function parseDate(string $value): ?string {
+	public static function parseDate(string $value): ?string {
 		$value = trim($value);
 		if (preg_match('/^(\d{4})-(\d{1,2})-(\d{1,2})$/', $value, $m)) {
 			[$year, $month, $day] = [(int)$m[1], (int)$m[2], (int)$m[3]];

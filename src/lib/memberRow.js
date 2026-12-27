@@ -47,6 +47,19 @@ export function nextDueDates(claims) {
 	return next
 }
 
+/**
+ * @param {Array<{memberId: number}>} items Mandate oder Zuweisungen
+ * @return {Map<number, Array<object>>} Mitglieds-Id → seine Einträge
+ */
+export function groupByMember(items) {
+	const groups = new Map()
+	for (const item of items) {
+		const group = groups.get(item.memberId)
+		if (group) { group.push(item) } else { groups.set(item.memberId, [item]) }
+	}
+	return groups
+}
+
 /** Anzeigeform eines Mandats (`vbh_mandates`). */
 function mandateView(mandate) {
 	return {

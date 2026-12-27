@@ -9,10 +9,10 @@ function stubStorage(initial = {}) {
 }
 
 describe('memberColumns', () => {
-	it('Zusatzfelder stehen vorn; ausgeblendete zählen nicht zur Breite', () => {
+	it('Zusatzfelder stehen vorn; die Breite folgt den gezeigten Spalten', () => {
 		const columns = memberColumns([{ id: 7, name: 'Status' }])
 		expect(columns[0]).toMatchObject({ id: 'field-7', label: 'Status' })
-		expect(memberTableWidth(columns, []) - memberTableWidth(columns, ['field-7', 'account'])).toBe(340)
+		expect(memberTableWidth(columns) - memberTableWidth(columns.slice(1))).toBe(150)
 	})
 
 	it('merkt sich die ausgeblendeten Spalten', () => {

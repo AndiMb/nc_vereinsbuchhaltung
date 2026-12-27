@@ -10,7 +10,7 @@ const FIXED_WIDTH = 230 + 96
 
 /**
  * @param {Array<{id: number, name: string}>} fields Zusatzfelder, die in der Liste stehen
- * @return {Array<{id: string, label: string, width: number}>} in der Reihenfolge der Tabelle; Breiten wie im CSS der Liste
+ * @return {Array<{id: string, label: string, width: number}>} in der Reihenfolge der Tabelle
  */
 export function memberColumns(fields) {
 	return [
@@ -25,12 +25,11 @@ export function memberColumns(fields) {
 }
 
 /**
- * @param {Array<{id: string, width: number}>} columns
- * @param {string[]} hidden
+ * @param {Array<{width: number}>} columns die gezeigten Spalten
  * @return {number} Mindestbreite der Tabelle in Pixeln
  */
-export function memberTableWidth(columns, hidden) {
-	return columns.reduce((sum, column) => sum + (hidden.includes(column.id) ? 0 : column.width), FIXED_WIDTH)
+export function memberTableWidth(columns) {
+	return columns.reduce((sum, column) => sum + column.width, FIXED_WIDTH)
 }
 
 /** @return {string[]} */

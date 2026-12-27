@@ -10,12 +10,6 @@ import { api, openApp, openSettingsPage, switchTab, USERS, visibleSection } from
 
 const unique = () => Math.random().toString(36).slice(2, 8)
 
-async function deleteAllFields(request) {
-	for (const field of await api.getJson(request, '/member-fields')) {
-		await api.raw(request, 'DELETE', `/member-fields/${field.id}`, { expectOk: true })
-	}
-}
-
 function memberRow(page, name) {
 	return visibleSection(page).locator('table.vbh-mlist-table tr', { hasText: name })
 }
@@ -46,11 +40,11 @@ test.describe('Zusatzfelder der Mitglieder', () => {
 	test.beforeAll(async ({ request }) => {
 		await api.resetBook(request)
 		await api.updateSettings(request, { membership_enabled: '1' })
-		await deleteAllFields(request)
+		await api.deleteMemberFields(request)
 	})
 
 	test.afterAll(async ({ request }) => {
-		await deleteAllFields(request)
+		await api.deleteMemberFields(request)
 	})
 
 	test('anlegen, ausfüllen, filtern, einlesen, Auskunft, löschen', async ({ page, request }) => {

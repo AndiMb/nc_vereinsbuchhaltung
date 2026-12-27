@@ -99,7 +99,8 @@ export default {
 	},
 
 	async mounted() {
-		await this.loadMembers()
+		// Meist hat die Mitgliederliste schon geladen; sie lädt auch nach jeder Änderung neu.
+		if (!this.members.length) { await this.loadMembers() }
 		this.loaded = true
 	},
 

@@ -1,15 +1,13 @@
 // Geburtstage und Mitgliedschaftsjubiläen (AnniversariesPanel.vue). Alle Daten
 // sind Kalendertage als JJJJ-MM-TT, ohne Uhrzeit und Zeitzone.
+import { deCollator } from './collator.js'
+import { isLeapYear } from './dueDateSchedule.js'
 
 export const BIRTHDAY = 'birthday'
 export const MEMBERSHIP = 'membership'
 
 function pad(n) {
 	return String(n).padStart(2, '0')
-}
-
-function isLeapYear(year) {
-	return (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0
 }
 
 /** Der Jahrestag eines Datums in einem Jahr; der 29. Februar fällt sonst auf den 28. */
@@ -88,5 +86,5 @@ export function anniversaries(members, { from, to }) {
 			if (member.joinedAt) { add(member, MEMBERSHIP, member.joinedAt, year) }
 		}
 	}
-	return entries.sort((a, b) => a.date.localeCompare(b.date) || a.member.displayName.localeCompare(b.member.displayName))
+	return entries.sort((a, b) => a.date.localeCompare(b.date) || deCollator.compare(a.member.displayName, b.member.displayName))
 }

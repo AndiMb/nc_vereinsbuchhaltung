@@ -210,10 +210,7 @@ class MemberFieldService {
 				}
 				return $this->normalizeValue($field, $text);
 			case MemberField::TYPE_DATE:
-				if (preg_match('/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/', $text, $m) === 1) {
-					$text = sprintf('%04d-%02d-%02d', (int)$m[3], (int)$m[2], (int)$m[1]);
-				}
-				return $this->normalizeValue($field, $text);
+				return $this->normalizeValue($field, MemberCsvParser::parseDate($text) ?? $text);
 			case MemberField::TYPE_BOOLEAN:
 				$key = mb_strtolower($text);
 				if (in_array($key, ['ja', 'j', 'x', '1', 'wahr', 'yes', 'y', 'true'], true)) {
@@ -253,7 +250,7 @@ class MemberFieldService {
 			$labels = $field->optionLabels();
 			$result[] = ['name' => $field->getName(), 'text' => match ($field->getType()) {
 				MemberField::TYPE_NUMBER => str_replace('.', ',', (string)$value),
-				MemberField::TYPE_DATE => implode('.', array_reverse(explode('-', (string)$value))),
+				MemberField::TYPE_DATE => GermanDate::format((string)$value),
 				MemberField::TYPE_BOOLEAN => $value ? $this->l10n->t('Ja') : $this->l10n->t('Nein'),
 				MemberField::TYPE_SELECT, MemberField::TYPE_MULTISELECT => implode(', ', array_intersect_key($labels, array_flip((array)$value))),
 				default => (string)$value,

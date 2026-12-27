@@ -106,8 +106,7 @@ class MemberImportServiceTest extends TestCase {
 			$time,
 			new IbanValidator($l10n),
 			ClubCurrencyStub::of($this, $this->currencyCode),
-			null,
-			$memberFields,
+			$memberFields ?? $this->createMock(MemberFieldService::class),
 		);
 	}
 

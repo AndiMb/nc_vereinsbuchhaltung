@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { api, BASE_URL, neuAnlegen, openApp, switchTab, USERS, visibleSection } from './fixtures/nextcloud.mjs'
+import { api, BASE_URL, memberPage, neuAnlegen, openApp, switchTab, USERS, visibleSection } from './fixtures/nextcloud.mjs'
 
 // Beitrag und Blättern auf der Mitglieder-Seite, Spaltenauswahl der Liste und
 // der Unterreiter „Geburtstage und Jubiläen“ (#320).
@@ -11,7 +11,6 @@ const iso = (date) => date.toISOString().slice(0, 10)
 const inDays = (days) => new Date(Date.now() + days * 86400000)
 const yearsBefore = (date, years) => `${date.getUTCFullYear() - years}${iso(date).slice(4)}`
 
-const memberPage = (page, member) => page.getByRole('region', { name: `Mitglied: ${member.displayName}` })
 const table = (page) => visibleSection(page).locator('table.vbh-mlist-table')
 const row = (page, member) => table(page).locator('tr', { hasText: member.displayName })
 const feeCard = (region) => region.locator('#vbh-member-beitrag')
@@ -23,7 +22,7 @@ async function openList(page) {
 
 async function openMember(page, member) {
 	await row(page, member).getByRole('button', { name: 'Akte öffnen' }).click()
-	const region = memberPage(page, member)
+	const region = memberPage(page, member.displayName)
 	await expect(region).toBeVisible()
 	return region
 }
@@ -100,10 +99,10 @@ test.describe('Mitglieder: Beitrag, Blättern, Spalten', () => {
 		await expect(first.getByText('Nicht gespeicherte Änderungen')).toHaveCount(0)
 
 		await first.getByRole('button', { name: 'Nächstes Mitglied' }).click()
-		const second = memberPage(page, members[1])
+		const second = memberPage(page, members[1].displayName)
 		await expect(second.getByText('2 von 3')).toBeVisible()
 		await second.getByRole('button', { name: 'Nächstes Mitglied' }).click()
-		const third = memberPage(page, members[2])
+		const third = memberPage(page, members[2].displayName)
 		await expect(third.getByRole('button', { name: 'Nächstes Mitglied' })).toBeDisabled()
 
 		await third.getByRole('button', { name: 'Zur Mitgliederliste' }).click()
@@ -169,7 +168,7 @@ test.describe('Geburtstage und Jubiläen', () => {
 		await expect(entry(jubilee)).toHaveCount(0)
 
 		await entry(birthday).getByRole('button', { name: 'Akte öffnen' }).click()
-		await expect(memberPage(page, birthday).getByLabel('Geburtsdatum')).toHaveValue(birthday.birthDate)
+		await expect(memberPage(page, birthday.displayName).getByLabel('Geburtsdatum')).toHaveValue(birthday.birthDate)
 		await page.goBack()
 		await expect(entry(birthday)).toBeVisible()
 	})

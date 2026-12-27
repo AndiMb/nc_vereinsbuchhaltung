@@ -31,10 +31,11 @@ class MemberFieldController extends Controller {
 		parent::__construct(Application::APP_ID, $request);
 	}
 
+	/** @param bool $usage mit der Zahl der Mitglieder, bei denen das Feld ausgefüllt ist (liest alle Mitglieder) */
 	#[NoAdminRequired]
 	#[RequiresRole(PermissionService::ROLE_WRITE)]
-	public function index(): DataResponse {
-		return new DataResponse($this->service->listWithUsage());
+	public function index(bool $usage = false): DataResponse {
+		return new DataResponse($usage ? $this->service->listWithUsage() : $this->service->findAll());
 	}
 
 	#[NoAdminRequired]
@@ -64,7 +65,7 @@ class MemberFieldController extends Controller {
 	#[RequiresRole(PermissionService::ROLE_ADMIN)]
 	public function reorder(array $ids = []): DataResponse {
 		$this->service->reorder($ids);
-		return new DataResponse($this->service->listWithUsage());
+		return new DataResponse([]);
 	}
 
 	#[NoAdminRequired]

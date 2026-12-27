@@ -88,10 +88,10 @@
 								<label class="vbh-span-2">{{ t('Nachname') }}
 									<input v-model="form.lastName" required>
 								</label>
+								<label class="vbh-span-2">{{ t('Geburtsdatum') }}
+									<input v-model="form.birthDate" type="date" :max="today">
+								</label>
 							</template>
-							<label v-if="form.memberType === 'person'" class="vbh-span-2">{{ t('Geburtsdatum') }}
-								<input v-model="form.birthDate" type="date" :max="today">
-							</label>
 							<label v-else class="vbh-span-4">{{ t('Name der Organisation') }}
 								<input ref="orgInput" v-model="form.organizationName" required>
 							</label>
@@ -341,7 +341,7 @@
 					</div>
 
 					<div v-if="!member.donorOnly" id="vbh-member-konto" class="vbh-memberpage-group">
-						<section v-if="!member.donorOnly" class="vbh-akte-section">
+						<section class="vbh-akte-section">
 							<h3 class="vbh-modal-subtitle">
 								{{ t('Nextcloud-Konto') }}
 							</h3>
@@ -399,7 +399,7 @@
 							</div>
 						</section>
 
-						<section v-if="!member.redactedAt && !member.donorOnly" class="vbh-akte-section">
+						<section v-if="!member.redactedAt" class="vbh-akte-section">
 							<h3 class="vbh-modal-subtitle">
 								{{ t('Willkommens-Mail') }}
 							</h3>
@@ -579,7 +579,6 @@
 <script>
 import { mdiAccount, mdiArrowLeft, mdiChevronLeft, mdiChevronRight, mdiDomain, mdiFilePdfBox, mdiOpenInNew } from '@mdi/js'
 import { showError, showSuccess } from '@nextcloud/dialogs'
-import { generateUrl } from '@nextcloud/router'
 import { toRefs } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
@@ -610,6 +609,7 @@ import { errMsg, formatCurrency, formatDate } from '../lib/format.js'
 import { intervalLabel } from '../lib/frequency.js'
 import { linkConfirmText, linkedAccountText, linkMailMessage, pendingAccountText } from '../lib/memberAccount.js'
 import { memberFieldInputs } from '../lib/memberFields.js'
+import { settingsUrl } from '../lib/settingsUrl.js'
 
 function emptyForm(member, donorOnly = false, memberFields = []) {
 	return {
@@ -745,13 +745,15 @@ export default {
 
 	setup() {
 		const auth = useAuth()
+		const { state: memberPage, confirmDiscard } = useMemberPage()
 		return {
 			...toRefs(useContributionGroups().state),
 			...toRefs(useMemberFields().state),
 			askConfirm: useConfirm().askConfirm,
 			me: toRefs(auth.state).me,
 			isAdmin: auth.isAdmin,
-			memberPage: useMemberPage().state,
+			memberPage,
+			confirmDiscard,
 		}
 	},
 
@@ -847,7 +849,7 @@ export default {
 		/** Die Zusatzfelder legt der Verwalter in den Einstellungen fest. */
 		fieldSettingsUrl() {
 			if (!this.isAdmin) { return null }
-			return generateUrl('/settings/' + (this.me?.isServerAdmin ? 'admin' : 'user') + '/vereinsbuchhaltung') + '#settings-section_zusatzfelder'
+			return settingsUrl(this.me, 'zusatzfelder')
 		},
 
 		hasEmail() { return this.form.email.trim() !== '' },
@@ -922,9 +924,8 @@ export default {
 
 		sections() { this.$nextTick(this.observeSections) },
 
-		section: { immediate: true, handler(section) {
-			if (section === 'mandate') { this.$nextTick(() => this.scrollToMandate()) }
-		} },
+		// Noch einmal geöffnet, während die Seite schon steht (Aufgaben-Flyout).
+		'memberPage.openings': function() { this.$nextTick(this.jumpToSection) },
 
 		// Kontoname, Anzeigename und E-Mail folgen den Stammdaten, solange niemand sie von Hand geändert hat
 		// (der Wert entspricht noch dem Vorschlag zu den vorherigen Stammdaten).
@@ -985,6 +986,8 @@ export default {
 		} else if (!this.isEdit) {
 			(this.$refs.nameInput ?? this.$refs.orgInput)?.focus({ preventScroll: true })
 		}
+		// Erst nach MembersList, das beim Öffnen an den Anfang rollt.
+		this.$nextTick(this.jumpToSection)
 		// Aktiv ist der letzte Abschnitt, der im oberen Drittel des Fensters begonnen hat.
 		this.observer = new IntersectionObserver((entries) => {
 			if (!entries.some((entry) => entry.isIntersecting)) { return }
@@ -1028,17 +1031,10 @@ export default {
 			this.activeSection = id
 		},
 
-		/**
-		 * Springt zum Mandat-Bereich (Aktion „Mandat verwalten“ der Mitgliederliste) und setzt dort den
-		 * Fokus. Die Seite wird als eigener Chunk geladen und liegt womöglich noch in einem verborgenen
-		 * Reiter: bis zu einer Sekunde warten, bis der Bereich sichtbar ist.
-		 */
-		scrollToMandate(attempt = 0) {
-			const panel = this.$refs.mandatePanel?.$el
-			if (!panel || panel.offsetParent === null) {
-				if (attempt < 20) { setTimeout(() => this.scrollToMandate(attempt + 1), 50) }
-				return
-			}
+		/** Springt zum Mandat-Bereich (Aktion „Mandat verwalten“ der Mitgliederliste) und setzt dort den Fokus. */
+		jumpToSection() {
+			const panel = this.section === 'mandate' ? this.$refs.mandatePanel?.$el : null
+			if (!panel) { return }
 			panel.focus({ preventScroll: true })
 			this.jump('vbh-member-mandat')
 		},
@@ -1051,7 +1047,7 @@ export default {
 		reset() { this.form = emptyForm(this.member, this.donorPreset, this.memberFields) },
 
 		async discard() {
-			if (await this.askConfirm(this.t('Änderungen verwerfen?'), this.t('Die Eingaben zu diesem Mitglied sind noch nicht gespeichert.'), this.t('Verwerfen'))) { this.reset() }
+			if (await this.confirmDiscard()) { this.reset() }
 		},
 
 		euro(cents) { return formatCurrency(cents / 100) },

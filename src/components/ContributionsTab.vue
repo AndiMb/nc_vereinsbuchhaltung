@@ -116,8 +116,6 @@ export default {
 		},
 	},
 
-	mounted() { this.revealActiveTab() },
-
 	methods: {
 		/** Auf dem Telefon scrollt die Leiste seitlich: der aktive Unterreiter soll zu sehen sein. */
 		revealActiveTab() {

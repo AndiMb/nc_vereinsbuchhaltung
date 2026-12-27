@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { api, BASE_URL, neuAnlegen, openApp, openSettingsPage, switchTab, USERS, visibleSection } from './fixtures/nextcloud.mjs'
+import { api, BASE_URL, memberPage, neuAnlegen, openApp, openSettingsPage, switchTab, USERS, visibleSection } from './fixtures/nextcloud.mjs'
 
 // Die Seite eines Mitglieds (MemberPage.vue): Aufnahme und Akte an der Stelle
 // der Liste, mit eigener Adresse, Sprungleiste, Speicherleiste und Rückfrage bei
@@ -11,7 +11,6 @@ import { api, BASE_URL, neuAnlegen, openApp, openSettingsPage, switchTab, USERS,
 const unique = () => Math.random().toString(36).slice(2, 8)
 const APP = `${BASE_URL}/index.php/apps/vereinsbuchhaltung`
 
-const memberPage = (page, member) => page.getByRole('region', { name: `Mitglied: ${member.displayName}` })
 const row = (page, member) => visibleSection(page).locator('table.vbh-mlist-table tr', { hasText: member.displayName })
 const subtab = (page, name) => visibleSection(page).locator('.vbh-subtabs').getByRole('button', { name, exact: true })
 const leaveDialog = (page) => page.getByRole('dialog', { name: 'Änderungen verwerfen?' })
@@ -25,26 +24,20 @@ async function openList(page, user = USERS.buchhalter) {
 async function openMember(page, member, user = USERS.buchhalter) {
 	await openList(page, user)
 	await row(page, member).getByRole('button', { name: 'Akte öffnen' }).click()
-	const region = memberPage(page, member)
+	const region = memberPage(page, member.displayName)
 	await expect(region.getByRole('heading', { name: member.displayName, exact: true })).toBeVisible()
 	return region
-}
-
-async function deleteAllFields(request) {
-	for (const field of await api.getJson(request, '/member-fields')) {
-		await api.raw(request, 'DELETE', `/member-fields/${field.id}`, { expectOk: true })
-	}
 }
 
 test.beforeAll(async ({ request }) => {
 	await api.resetBook(request)
 	await api.seedDefaultAccounts(request) // sonst begrüßt der Einrichtungsassistent den Verwalter
 	await api.updateSettings(request, { membership_enabled: '1' })
-	await deleteAllFields(request)
+	await api.deleteMemberFields(request)
 })
 
 test.afterAll(async ({ request }) => {
-	await deleteAllFields(request)
+	await api.deleteMemberFields(request)
 })
 
 test.describe('Mitglieder-Seite', () => {
@@ -58,7 +51,7 @@ test.describe('Mitglieder-Seite', () => {
 		await expect(row(page, other)).toHaveCount(0)
 
 		await row(page, member).getByRole('button', { name: 'Akte öffnen' }).click()
-		const region = memberPage(page, member)
+		const region = memberPage(page, member.displayName)
 		await expect(region).toBeVisible()
 		await expect(search).toBeHidden()
 		await expect(page).toHaveURL(new RegExp(`/contributions/members/${member.id}`))
@@ -219,7 +212,7 @@ test.describe('Mitglieder-Seite', () => {
 test.describe('Zusatzfelder in den Einstellungen', () => {
 	const settings = (page) => page.locator('#settings-section_zusatzfelder')
 
-	test.beforeEach(({ request }) => deleteAllFields(request))
+	test.beforeEach(({ request }) => api.deleteMemberFields(request))
 
 	test('nur Verwalter haben auf der Mitglieder-Seite den Weg zu den Einstellungen', async ({ page, request }) => {
 		const member = await api.createMember(request, { firstName: 'Vera', lastName: `Verwaltung-${unique()}` })

@@ -98,8 +98,8 @@ class MemberImportService {
 		private ITimeFactory $time,
 		private IbanValidator $ibanValidator,
 		private ClubCurrency $currency,
+		private MemberFieldService $memberFields,
 		?ClubClock $clock = null,
-		private ?MemberFieldService $memberFields = null,
 	) {
 		$this->clock = $clock ?? new ClubClock($this->time);
 	}
@@ -132,7 +132,7 @@ class MemberImportService {
 	 */
 	private function run(string $csv, bool $persist, bool $mandatesConfirmed): array {
 		$fields = [];
-		foreach ($this->memberFields?->findAll() ?? [] as $field) {
+		foreach ($this->memberFields->findAll() as $field) {
 			$fields[(int)$field->getId()] = $field;
 		}
 		$parsed = $this->parser->parse($csv, array_map(static fn (MemberField $field): string => $field->getName(), $fields));
@@ -141,12 +141,6 @@ class MemberImportService {
 		}
 
 		$parsed['rows'] = array_map(fn (array $row): array => $this->parseCustomFields($row, $fields), $parsed['rows']);
-		foreach ($parsed['rows'] as &$row) {
-			if ($row['birthDate'] !== null && $row['birthDate'] > $this->today()) {
-				$row['errors'][] = $this->l10n->t('Das Geburtsdatum darf nicht in der Zukunft liegen.');
-			}
-		}
-		unset($row);
 
 		$groups = $this->groupMapper->findAll();
 
@@ -191,7 +185,7 @@ class MemberImportService {
 		$values = [];
 		foreach ($row['customFields'] as $id => $text) {
 			try {
-				$value = $this->memberFields?->parseText($fields[$id], $text);
+				$value = $this->memberFields->parseText($fields[$id], $text);
 				if ($value !== null) {
 					$values[$id] = $value;
 				}
@@ -300,8 +294,11 @@ class MemberImportService {
 				$errors[] = $e->getMessage();
 			}
 		}
+		if ($row['memberType'] !== Member::TYPE_ORGANIZATION && $row['birthDate'] !== null && $row['birthDate'] > $this->today()) {
+			$errors[] = $this->l10n->t('Das Geburtsdatum darf nicht in der Zukunft liegen.');
+		}
 		if ($assignmentPlanned && (string)$row['startDate'] < $this->today()) {
-			$errors[] = $this->l10n->t('Der Beginn der Zuweisung (%s) liegt in der Vergangenheit – Zuweisungen gelten nie rückwirkend.', [$this->formatDate((string)$row['startDate'])]);
+			$errors[] = $this->l10n->t('Der Beginn der Zuweisung (%s) liegt in der Vergangenheit – Zuweisungen gelten nie rückwirkend.', [GermanDate::format((string)$row['startDate'])]);
 		}
 		// Dieselben Regeln, die AssignmentService::create() beim Anlegen anwendet – sonst fiele die Zeile
 		// erst beim Übernehmen durch (etwa 0 € in einer Gruppe mit Untergrenze).
@@ -632,11 +629,6 @@ class MemberImportService {
 
 	private function today(): string {
 		return $this->clock->today();
-	}
-
-	/** JJJJ-MM-TT → TT.MM.JJJJ, wie es in der Tabelle der Datei stand. */
-	private function formatDate(string $date): string {
-		return implode('.', array_reverse(explode('-', $date)));
 	}
 
 	private function currentUid(): ?string {

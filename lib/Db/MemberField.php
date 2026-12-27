@@ -71,15 +71,11 @@ class MemberField extends Entity implements \JsonSerializable {
 	}
 
 	public function jsonSerialize(): array {
-		$options = [];
-		foreach ($this->optionLabels() as $id => $label) {
-			$options[] = ['id' => $id, 'label' => $label];
-		}
 		return [
 			'id' => (int)$this->id,
 			'name' => $this->name,
 			'type' => $this->type,
-			'options' => $options,
+			'options' => json_decode((string)$this->options, true) ?: [],
 			'showInList' => (int)$this->showInList === 1,
 			'sortOrder' => (int)$this->sortOrder,
 		];
