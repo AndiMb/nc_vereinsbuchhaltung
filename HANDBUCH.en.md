@@ -3071,6 +3071,21 @@ When a member leaves, all their assignments end, including their recurring
 donations (13.4). If they want to go on donating, create a new donation
 afterwards.
 
+**The fee on the member's page.** The *Contribution* section shows the contribution
+group, amount, interval and payment method, with the open claims below. **"Change
+fee"**, **"Change contribution group"** and **"Assign fee"** work as in the contribution
+groups (13.4). The arrows at the top right take you to the previous and next member, in
+the order and with the filter of the list you came from.
+
+**Columns of the list.** Use **"Columns"** in the member list to hide what you don't
+need; the browser remembers your choice.
+
+**Birthdays and anniversaries** (*Geburtstage und Jubiläen*). The sub-tab shows who has
+a birthday in the next three months, this year or next year (enter the *date of birth*
+in the master data) or celebrates a membership anniversary: after 10, 20, 25, 30, 40
+years and so on from joining. Milestone birthdays (18, then every ten years, from 70
+every five) are in bold. Former members, external donors and anonymized members are left out.
+
 **Custom fields** (*Zusatzfelder*). Whatever else the club wants to record about
 its members – status active/passive, role, group, licence, exam date – you create
 as a field yourself: *Nextcloud settings → Vereinsbuchhaltung* → **"Custom fields for
@@ -3117,6 +3132,7 @@ and unknown columns are simply ignored:
 | Column | Example | Required? |
 |---|---|---|
 | Name *or* account *or* first name + last name *or* organization | `Katrin Brunner`, `k.brunner`, `Katrin` + `Brunner`, `Musikhaus Beispiel GmbH` | yes – one of them; with first/last name, the last name is required |
+| Date of birth | `24.08.1987` | no; persons only |
 | Member number | `0815` | no, but a hard duplicate key (see below) |
 | Joined | `01.03.2019` | no – may lie in the past, the import day applies if empty |
 | Street, ZIP, City, Phone | `Musterweg 12`, `12345`, `Musterstadt`, `0123 456789` | no |
@@ -3158,7 +3174,8 @@ Dates may be given as `15.01.2026` or `2026-01-15`, amounts as `42,50` or
 
 German column headings are understood just as well (`Name`, `E-Mail`, `IBAN`,
 `BIC`, `Mandat`, `Betrag`, `Frequenz`, `Start`, `Vorname`, `Nachname`,
-`Organisation`, `Straße`, `PLZ`, `Ort`, `Telefon`, `Eintritt`) – useful when the list comes
+`Organisation`, `Straße`, `PLZ`, `Ort`, `Telefon`,
+`Geburtsdatum`, `Eintritt`) – useful when the list comes
 out of a German program. The same goes for the frequency: `monatlich`,
 `vierteljährlich`, `halbjährlich` and `jährlich` work alongside the English
 words.
@@ -4024,7 +4041,7 @@ therefore blacks out the person and leaves the figures:
   prompt, because it can't be undone. Nothing happens automatically. The
   **"Anonymization (Art. 17 GDPR)"** section of the record states whether and
   from when the member is due.
-- **What is blacked out.** The member's name, contact details, internal note and custom fields;
+- **What is blacked out.** The member's name, date of birth, contact details, internal note and custom fields;
   IBAN, BIC and account holder of all their mandates, also in the frozen
   collection items of the runs (there together with the frozen address for
   accounts outside the EEA); IP address and browser of the electronic

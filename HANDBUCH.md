@@ -3149,6 +3149,22 @@ Anonymisierung statt des Löschens (13.13). Mit dem Austritt enden alle
 Zuweisungen des Mitglieds, auch seine regelmäßigen Spenden (13.4). Will es
 weiter spenden, legen Sie danach eine neue Spende an.
 
+**Beitrag auf der Seite des Mitglieds.** Der Abschnitt *Beitrag* zeigt
+Beitragsgruppe, Betrag, Turnus und Zahlungsart, darunter die offenen Forderungen.
+**„Beitrag ändern"**, **„Beitragsgruppe wechseln"** und **„Beitrag zuweisen"** wirken
+wie in den Beitragsgruppen (13.4). Mit den Pfeilen oben rechts blättern Sie zum
+vorherigen und nächsten Mitglied, in der Reihenfolge und mit dem Filter der Liste,
+aus der Sie kommen.
+
+**Spalten der Liste.** Über **„Spalten"** blenden Sie in der Mitgliederliste aus, was
+Sie nicht brauchen; der Browser merkt sich die Auswahl.
+
+**Geburtstage und Jubiläen.** Der Unterreiter zeigt, wer in den nächsten drei Monaten,
+in diesem oder im nächsten Jahr Geburtstag hat (dafür das *Geburtsdatum* in den
+Stammdaten eintragen) oder ein Vereinsjubiläum feiert: nach 10, 20, 25, 30, 40 Jahren
+und so weiter ab dem Beitritt. Runde Geburtstage (18, dann alle zehn Jahre, ab 70 alle
+fünf) stehen fett. Ausgetretene, externe Spender und anonymisierte Mitglieder fehlen.
+
 **Zusatzfelder.** Was der Verein über seine Mitglieder noch festhalten will –
 Status aktiv/passiv, Funktion, Gruppe, Lizenz, Prüfungsdatum –, legen Sie selbst
 als Feld an: *Nextcloud-Einstellungen → Vereinsbuchhaltung* → **„Zusatzfelder für
@@ -3196,6 +3212,7 @@ unbekannte Spalten werden einfach übergangen:
 | Spalte | Beispiel | Pflicht? |
 |---|---|---|
 | Name *oder* Konto *oder* Vorname + Nachname *oder* Organisation | `Katrin Brunner`, `k.brunner`, `Katrin` + `Brunner`, `Musikhaus Beispiel GmbH` | ja – eines davon; bei Vorname/Nachname ist der Nachname Pflicht |
+| Geburtsdatum | `24.08.1987` | nein; nur bei Personen |
 | Mitgliedsnummer | `0815` | nein, aber harter Dublettenschlüssel (siehe unten) |
 | Eintritt | `01.03.2019` | nein – darf in der Vergangenheit liegen, ohne Angabe gilt der Importtag |
 | Straße, PLZ, Ort, Telefon | `Musterweg 12`, `12345`, `Musterstadt`, `0123 456789` | nein |
@@ -4095,7 +4112,7 @@ schwärzt die App deshalb die Person und lässt die Zahlen stehen:
   es lässt sich nicht rückgängig machen. Automatisch geschieht nichts. Der
   Abschnitt **„Anonymisierung (Art. 17 DSGVO)"** der Akte nennt, ob und ab wann
   das Mitglied reif ist.
-- **Was geschwärzt wird.** Name, Kontaktdaten, interne Notiz und Zusatzfelder des Mitglieds;
+- **Was geschwärzt wird.** Name, Geburtsdatum, Kontaktdaten, interne Notiz und Zusatzfelder des Mitglieds;
   IBAN, BIC und Kontoinhaber all seiner Mandate, auch in den eingefrorenen
   Einzugsposten der Läufe (dort samt der eingefrorenen Anschrift bei Konten
   außerhalb des EWR); IP-Adresse und Browser der elektronischen Zustimmung;

@@ -107,6 +107,7 @@ class MemberController extends Controller {
 		?string $postalCode = null,
 		?string $city = null,
 		?string $country = null,
+		?string $birthDate = null,
 		?string $memberNumber = null,
 		?string $joinedAt = null,
 		?string $internalNote = null,
@@ -116,7 +117,7 @@ class MemberController extends Controller {
 		try {
 			$member = $this->service->create(compact(
 				'memberType', 'firstName', 'lastName', 'organizationName', 'email', 'phone',
-				'street', 'postalCode', 'city', 'country', 'memberNumber', 'joinedAt', 'internalNote', 'donorOnly',
+				'street', 'postalCode', 'city', 'country', 'birthDate', 'memberNumber', 'joinedAt', 'internalNote', 'donorOnly',
 				'customFields',
 			));
 			return new DataResponse($this->decorate($member), Http::STATUS_CREATED);
@@ -139,6 +140,7 @@ class MemberController extends Controller {
 		?string $postalCode = null,
 		?string $city = null,
 		?string $country = null,
+		?string $birthDate = null,
 		?string $memberNumber = null,
 		?string $joinedAt = null,
 		?string $internalNote = null,
@@ -148,7 +150,7 @@ class MemberController extends Controller {
 		try {
 			$member = $this->service->update($id, compact(
 				'memberType', 'firstName', 'lastName', 'organizationName', 'email', 'phone',
-				'street', 'postalCode', 'city', 'country', 'memberNumber', 'joinedAt', 'internalNote', 'donorOnly',
+				'street', 'postalCode', 'city', 'country', 'birthDate', 'memberNumber', 'joinedAt', 'internalNote', 'donorOnly',
 				'customFields',
 			));
 			return new DataResponse($this->decorate($member));

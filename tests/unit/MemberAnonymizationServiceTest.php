@@ -143,6 +143,7 @@ class MemberAnonymizationServiceTest extends TestCase {
 		$m->setPostalCode('12345');
 		$m->setCity('Musterstadt');
 		$m->setCountry('DE');
+		$m->setBirthDate('1980-02-01');
 		$m->setInternalNote('Zahlt immer verspätet.');
 		$m->setCustomFieldValues([1 => 'Trainerlizenz C']);
 		$m->setMemberNumber('M-42');
@@ -209,6 +210,7 @@ class MemberAnonymizationServiceTest extends TestCase {
 		$this->assertNull($result->getPostalCode());
 		$this->assertNull($result->getCity());
 		$this->assertNull($result->getCountry());
+		$this->assertNull($result->getBirthDate());
 		$this->assertNull($result->getInternalNote());
 		$this->assertNull($result->getCustomValues());
 		$this->assertNotNull($result->getRedactedAt());

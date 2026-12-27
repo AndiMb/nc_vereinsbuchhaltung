@@ -2095,7 +2095,6 @@ OC.L10N.register("vereinsbuchhaltung", {
 	"Für die erstmalige Aufnahme vieler Mitglieder aus einer CSV-Datei. Bereits vorhandene Mitglieder bleiben unberührt und werden übersprungen; vor dem Anlegen sehen Sie zuerst, was entstehen würde.": "Voor het eenmalig opnemen van veel leden uit een CSV-bestand. Bestaande leden blijven onaangeroerd en worden overgeslagen; voordat er iets wordt aangemaakt, ziet u eerst wat er zou worden aangemaakt.",
 	"Welche Spalten gibt es?": "Welke kolommen zijn er?",
 	"Vorname und Nachname, Organisation oder nur „Name“ (wird am ersten Leerzeichen geteilt; mit einer Rechtsform wie GmbH oder e. V. gilt es als Organisation)": "Voor- en achternaam, organisatie of alleen “Name” (wordt bij de eerste spatie gesplitst; met een rechtsvorm zoals GmbH of e. V. geldt het als organisatie)",
-	"Mitgliedsnummer, Eintritt (leer = heute), Straße, PLZ, Ort, Telefon, E-Mail": "Lidnummer, lid sinds (leeg = vandaag), straat, postcode, plaats, telefoon, e-mail",
 	"IBAN, BIC, Kontoinhaber, Mandat am, Mandatsreferenz": "IBAN, BIC, rekeninghouder, machtigingsdatum, machtigingskenmerk",
 	"Beitragsgruppe, Betrag (Monatsbeitrag, unabhängig vom Turnus; 0 = beitragsfrei), Frequenz (wie oft eingezogen wird), Start (nicht in der Vergangenheit; bei beitragsfreien Zeilen leer = heute)": "Contributiegroep, bedrag (maandcontributie, onafhankelijk van de frequentie; 0 = contributievrij), frequentie (hoe vaak er wordt geïncasseerd), start (niet in het verleden; leeg = vandaag bij contributievrije regels)",
 	"Reihenfolge und Schreibweise der Überschriften sind egal, weitere Spalten werden übergangen.": "Volgorde en schrijfwijze van de kopteksten doen er niet toe; overige kolommen worden genegeerd.",
@@ -5622,5 +5621,40 @@ OC.L10N.register("vereinsbuchhaltung", {
 	"Mitglied wird geladen": "Lid wordt geladen",
 	"Text (einzeilig)": "Tekst (één regel)",
 	"Text (mehrzeilig)": "Tekst (meerdere regels)",
-	"Zusatzfelder für Mitglieder": "Extra velden voor leden"
+	"Zusatzfelder für Mitglieder": "Extra velden voor leden",
+	"die nächsten drei Monate": "de komende drie maanden",
+	"dieses Jahr": "dit jaar",
+	"nächstes Jahr": "volgend jaar",
+	"Anlass": "Gelegenheid",
+	"Geburtstage": "Verjaardagen",
+	"runde Geburtstage": "ronde verjaardagen",
+	"Vereinsjubiläen": "Lidmaatschapsjubilea",
+	"_Bei %n Person fehlt das Geburtsdatum._::_Bei %n Personen fehlt das Geburtsdatum._": [
+		"Bij %n persoon ontbreekt de geboortedatum.",
+		"Bij %n personen ontbreekt de geboortedatum."
+	],
+	"In diesem Zeitraum steht nichts an.": "In deze periode staat er niets op de agenda.",
+	"Geburtstage erscheinen, sobald bei den Mitgliedern das Geburtsdatum eingetragen ist.": "Verjaardagen verschijnen zodra bij de leden de geboortedatum is ingevuld.",
+	"Vereinsjubiläen: nach 10, 20, 25, 30 Jahren und so weiter ab dem Beitritt. Runde Geburtstage und Jubiläen sind fett.": "Lidmaatschapsjubilea: na 10, 20, 25, 30 jaar enzovoort vanaf de toetreding. Ronde verjaardagen en jubilea zijn vetgedrukt.",
+	"_wird %n Jahr alt_::_wird %n Jahre alt_": [
+		"wordt %n jaar",
+		"wordt %n jaar"
+	],
+	"_%n Jahr Mitglied_::_%n Jahre Mitglied_": [
+		"%n jaar lid",
+		"%n jaar lid"
+	],
+	"Geburtstage und Jubiläen": "Verjaardagen en jubilea",
+	"Kein laufender Beitrag.": "Geen lopende contributie.",
+	"Offene Forderungen": "Openstaande vorderingen",
+	"Zurzeit ist nichts offen.": "Er staat momenteel niets open.",
+	"Alle Forderungen im Einzug anzeigen": "Alle vorderingen bij Incasso tonen",
+	"Geburtsdatum, Mitgliedsnummer, Eintritt (leer = heute), Straße, PLZ, Ort, Telefon, E-Mail": "Geboortedatum, lidnummer, toetreding (leeg = vandaag), straat, postcode, plaats, telefoon, e-mail",
+	"{nummer} von {gesamt}": "{nummer} van {gesamt}",
+	"Vorheriges Mitglied": "Vorig lid",
+	"Nächstes Mitglied": "Volgend lid",
+	"Geburtsdatum": "Geboortedatum",
+	"Das Geburtsdatum darf nicht in der Zukunft liegen.": "De geboortedatum mag niet in de toekomst liggen.",
+	"Ungültiges Geburtsdatum (erwartet JJJJ-MM-TT).": "Ongeldige geboortedatum (verwacht JJJJ-MM-DD).",
+	"Unlesbares Geburtsdatum: %s": "Onleesbare geboortedatum: %s"
 }, "nplurals=2; plural=(n != 1);");

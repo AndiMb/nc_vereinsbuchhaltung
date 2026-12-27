@@ -153,6 +153,7 @@ test.describe.serial('Vorabinfo-Vorlage und regelmäßige Spenden (#405, #406)',
 		await admit.getByLabel('PLZ').fill('12345')
 		await admit.getByLabel('Ort', { exact: true }).fill('Beispielstadt')
 		await admit.getByLabel('IBAN', { exact: true }).fill(IBAN)
+		await admit.getByLabel('Mandat unterschrieben am').fill(iso(new Date()))
 		await admit.getByRole('button', { name: 'Aufnehmen' }).click()
 
 		// Danach zurück bei den Spenden

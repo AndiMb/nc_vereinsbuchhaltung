@@ -528,6 +528,7 @@ class MemberService {
 			$member->setFirstName($this->nullIfEmpty($data['firstName'] ?? null));
 			$member->setLastName($lastName);
 			$member->setOrganizationName(null);
+			$member->setBirthDate($this->normalizeBirthDate($data['birthDate'] ?? null));
 		} else {
 			$organizationName = trim((string)($data['organizationName'] ?? ''));
 			if ($organizationName === '') {
@@ -536,6 +537,7 @@ class MemberService {
 			$member->setFirstName(null);
 			$member->setLastName(null);
 			$member->setOrganizationName($organizationName);
+			$member->setBirthDate(null);
 		}
 
 		$member->setEmail($this->normalizeEmail($data['email'] ?? null));
@@ -579,6 +581,19 @@ class MemberService {
 			}
 		}
 		$member->setDonorOnly($donorOnly ? 1 : 0);
+	}
+
+	/** @throws \InvalidArgumentException wenn es kein Datum ist oder in der Zukunft liegt */
+	private function normalizeBirthDate(mixed $birthDate): ?string {
+		$birthDate = $this->nullIfEmpty($birthDate);
+		if ($birthDate === null) {
+			return null;
+		}
+		$birthDate = $this->requireDate($birthDate, $this->l10n->t('Ungültiges Geburtsdatum (erwartet JJJJ-MM-TT).'));
+		if ($birthDate > $this->clock->today()) {
+			throw new \InvalidArgumentException($this->l10n->t('Das Geburtsdatum darf nicht in der Zukunft liegen.'));
+		}
+		return $birthDate;
 	}
 
 	private function nullIfEmpty(mixed $value): ?string {

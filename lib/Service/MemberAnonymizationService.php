@@ -172,6 +172,7 @@ class MemberAnonymizationService {
 		$member->setPostalCode(null);
 		$member->setCity(null);
 		$member->setCountry(null);
+		$member->setBirthDate(null);
 		$member->setInternalNote(null);
 		$member->setCustomFieldValues([]);
 		// Ein noch offener Bestätigungslink der Kontoverknüpfung (#295) verfällt.

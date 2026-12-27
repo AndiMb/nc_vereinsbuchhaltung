@@ -93,8 +93,8 @@ test.describe('Aufnahme-Assistent & voller CSV-Import', () => {
 		await dialog.getByRole('textbox', { name: 'Vorname', exact: true }).fill('Uwe')
 		await dialog.getByRole('textbox', { name: 'Nachname', exact: true }).fill('Entwurf')
 		await dialog.getByLabel('IBAN', { exact: true }).fill('DE02120300000000202051')
-		// Unterschriftsdatum bewusst leeren.
-		await dialog.getByLabel('Mandat unterschrieben am').fill('')
+		// Nicht vorbelegt: sonst gälte das Mandat allein durch die IBAN als unterschrieben.
+		await expect(dialog.getByLabel('Mandat unterschrieben am')).toHaveValue('')
 		await expect(dialog.getByText('Ohne Unterschriftsdatum bleibt das Mandat ein Entwurf', { exact: false })).toBeVisible()
 
 		await dialog.getByRole('button', { name: 'Aufnehmen' }).click()

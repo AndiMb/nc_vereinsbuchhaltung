@@ -543,6 +543,17 @@ class MemberImportServiceTest extends TestCase {
 		$this->assertSame('0123 456789', $member->getPhone());
 	}
 
+	public function testGeburtsdatumNurBeiPersonenUndNichtInDerZukunft(): void {
+		$csv = "Vorname;Nachname;Organisation;Geburtsdatum\nAnna;Muster;;24.08.1987\n;;Musikhaus;24.08.1987\n";
+		$this->service('2026-10-09')->import($csv, true);
+		$this->assertSame('1987-08-24', $this->inserted[0]->getBirthDate());
+		$this->assertNull($this->inserted[1]->getBirthDate());
+
+		$rows = $this->service('2026-10-09')->preview("Name;Geburtstag\nAnna Muster;10.10.2026\nBen Muster;31.02.1990\n")['rows'];
+		$this->assertStringContainsString('nicht in der Zukunft', implode(' ', $rows[0]['errors']));
+		$this->assertStringContainsString('Unlesbares Geburtsdatum', implode(' ', $rows[1]['errors']));
+	}
+
 	public function testOhneEintrittGiltDerImporttag(): void {
 		$this->service('2026-10-09')->import("Name\nKatrin Brunner\n", true);
 

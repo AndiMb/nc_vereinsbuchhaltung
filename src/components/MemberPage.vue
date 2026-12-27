@@ -2,12 +2,38 @@
 	<!-- role="region" mit Namen: die Seite ist als eigener Bereich anspringbar. -->
 	<div class="vbh-memberpage" role="region" :aria-label="pageLabel">
 		<header class="vbh-memberpage-head">
-			<NcButton variant="tertiary" class="vbh-memberpage-back" @click="$emit('close')">
-				<template #icon>
-					<NcIconSvgWrapper :path="mdiArrowLeft" directional :size="20" />
-				</template>
-				{{ t('Zur Mitgliederliste') }}
-			</NcButton>
+			<div class="vbh-memberpage-topbar">
+				<NcButton variant="tertiary" class="vbh-memberpage-back" @click="$emit('close')">
+					<template #icon>
+						<NcIconSvgWrapper :path="mdiArrowLeft" directional :size="20" />
+					</template>
+					{{ t('Zur Mitgliederliste') }}
+				</NcButton>
+				<!-- Blättern in der Liste, wie sie beim Öffnen gefiltert war. -->
+				<div v-if="neighbours" class="vbh-memberpage-paging">
+					<span class="vbh-hint">{{ t('{nummer} von {gesamt}', { nummer: neighbours.position, gesamt: neighbours.total }) }}</span>
+					<NcButton
+						variant="tertiary"
+						:aria-label="t('Vorheriges Mitglied')"
+						:title="t('Vorheriges Mitglied')"
+						:disabled="neighbours.previous === null"
+						@click="$emit('open', neighbours.previous)">
+						<template #icon>
+							<NcIconSvgWrapper :path="mdiChevronLeft" directional :size="20" />
+						</template>
+					</NcButton>
+					<NcButton
+						variant="tertiary"
+						:aria-label="t('Nächstes Mitglied')"
+						:title="t('Nächstes Mitglied')"
+						:disabled="neighbours.next === null"
+						@click="$emit('open', neighbours.next)">
+						<template #icon>
+							<NcIconSvgWrapper :path="mdiChevronRight" directional :size="20" />
+						</template>
+					</NcButton>
+				</div>
+			</div>
 			<div class="vbh-memberpage-title">
 				<span class="vbh-memberpage-icon" aria-hidden="true">
 					<NcIconSvgWrapper :path="form.memberType === 'organisation' ? mdiDomain : mdiAccount" :size="26" />
@@ -63,6 +89,9 @@
 									<input v-model="form.lastName" required>
 								</label>
 							</template>
+							<label v-if="form.memberType === 'person'" class="vbh-span-2">{{ t('Geburtsdatum') }}
+								<input v-model="form.birthDate" type="date" :max="today">
+							</label>
 							<label v-else class="vbh-span-4">{{ t('Name der Organisation') }}
 								<input ref="orgInput" v-model="form.organizationName" required>
 							</label>
@@ -295,6 +324,14 @@
 
 				<template v-else>
 					<!-- Alles ab hier wirkt sofort, nur die Stammdaten darüber brauchen „Speichern“. -->
+					<div v-if="!member.donorOnly" id="vbh-member-beitrag" class="vbh-memberpage-group">
+						<MemberFeeSection
+							:member="member"
+							@changeFee="(assignment, mode) => $emit('change-fee', assignment, mode)"
+							@assignFee="$emit('assign-fee')"
+							@showClaims="$emit('show-claims')" />
+					</div>
+
 					<div v-if="isEuro()" id="vbh-member-mandat" class="vbh-memberpage-group">
 						<MandatePanel
 							ref="mandatePanel"
@@ -540,7 +577,7 @@
 </template>
 
 <script>
-import { mdiAccount, mdiArrowLeft, mdiDomain, mdiFilePdfBox, mdiOpenInNew } from '@mdi/js'
+import { mdiAccount, mdiArrowLeft, mdiChevronLeft, mdiChevronRight, mdiDomain, mdiFilePdfBox, mdiOpenInNew } from '@mdi/js'
 import { showError, showSuccess } from '@nextcloud/dialogs'
 import { generateUrl } from '@nextcloud/router'
 import { toRefs } from 'vue'
@@ -553,6 +590,7 @@ import CountrySelect from './CountrySelect.vue'
 import DonationReceiptSection from './DonationReceiptSection.vue'
 import MandatePanel from './MandatePanel.vue'
 import MemberCustomFields from './MemberCustomFields.vue'
+import MemberFeeSection from './MemberFeeSection.vue'
 import NextcloudAccountDialog from './NextcloudAccountDialog.vue'
 import NextcloudAccountFields from './NextcloudAccountFields.vue'
 import WelcomeMailDialog from './WelcomeMailDialog.vue'
@@ -589,6 +627,7 @@ function emptyForm(member, donorOnly = false, memberFields = []) {
 		// Neue Mitglieder beginnen im Land der Person, die die App bedient; ein vorhandenes
 		// Mitglied behält, was gespeichert ist (auch „nichts“).
 		country: member ? (member.country ?? '') : defaultCountry(),
+		birthDate: member?.birthDate ?? '',
 		memberNumber: member?.memberNumber ?? '',
 		joinedAt: member?.joinedAt ?? clubToday(),
 		internalNote: member?.internalNote ?? '',
@@ -605,7 +644,8 @@ function emptyForm(member, donorOnly = false, memberFields = []) {
 					bic: '',
 					accountHolder: '',
 					mandateReference: '',
-					signedDate: clubToday(),
+					// Leer: sonst gälte ein Mandat als unterschrieben, sobald nur die IBAN eingetragen ist.
+					signedDate: '',
 					groupId: null,
 					intervalMonths: 12,
 					// Leer: den üblichen Betrag liefert die gewählte Beitragsgruppe (Watcher selectedGroup).
@@ -646,6 +686,7 @@ function masterData(form) {
 		city: form.city.trim() || null,
 		// Leer = Land entfernen (null ließe den alten Wert stehen).
 		country: form.country || '',
+		birthDate: person ? (form.birthDate || null) : null,
 		memberNumber: form.memberNumber.trim() || null,
 		joinedAt: form.joinedAt,
 		internalNote: form.internalNote.trim() || null,
@@ -661,7 +702,7 @@ function fingerprint(form) {
 /**
  * Seite eines Mitglieds (Spec §2.2/§3.1), an der Stelle der Mitgliederliste.
  * Ohne `member` ist es die Aufnahme (mit optionalem Mandat und Beitrag in einem
- * Zug); mit `member` die Akte: Stammdaten bearbeiten, Mandat, Kontoverknüpfung
+ * Zug); mit `member` die Akte: Stammdaten bearbeiten, Beitrag, Mandat, Kontoverknüpfung
  * (nur Vorschlag, nie Vollzug), Bescheinigungen, Austritt und Datenschutz.
  *
  * Eingehängt wird sie je Mitglied neu (`:key` in MembersList.vue). Ob etwas
@@ -680,6 +721,7 @@ export default {
 		DonationReceiptSection,
 		MandatePanel,
 		MemberCustomFields,
+		MemberFeeSection,
 		NextcloudAccountDialog,
 		NextcloudAccountFields,
 		WelcomeMailDialog,
@@ -693,11 +735,13 @@ export default {
 		section: { type: String, default: '' },
 		/** Aufnahme eines externen Spenders (#406): der Schalter ist vorbelegt. */
 		donorPreset: { type: Boolean, default: false },
+		/** Platz in der Liste zum Blättern; null, wenn das Mitglied dort nicht vorkommt. */
+		neighbours: { type: Object, default: null },
 		/** Speichert die Eingaben; liefert true, wenn es geklappt hat. */
 		save: { type: Function, required: true },
 	},
 
-	emits: ['close', 'changed'],
+	emits: ['close', 'changed', 'open', 'change-fee', 'assign-fee', 'show-claims'],
 
 	setup() {
 		const auth = useAuth()
@@ -715,7 +759,10 @@ export default {
 		return {
 			mdiAccount,
 			mdiArrowLeft,
+			mdiChevronLeft,
+			mdiChevronRight,
 			mdiDomain,
+			today: clubToday(),
 			mdiFilePdfBox,
 			mdiOpenInNew,
 			form: emptyForm(this.member, this.donorPreset, this.memberFields),
@@ -769,18 +816,20 @@ export default {
 		sections() {
 			const master = { id: 'vbh-member-stammdaten', label: this.t('Stammdaten') }
 			const mandate = { id: 'vbh-member-mandat', label: this.t('SEPA-Mandat') }
+			const fee = { id: 'vbh-member-beitrag', label: this.t('Beitrag') }
 			const account = { id: 'vbh-member-konto', label: this.t('Nextcloud-Konto') }
 			if (!this.isEdit) {
 				return [
 					master,
 					mandate,
-					...(this.form.donorOnly ? [] : [{ id: 'vbh-member-beitrag', label: this.t('Beitrag') }]),
+					...(this.form.donorOnly ? [] : [fee]),
 					...(this.canCreateAccount ? [account] : []),
 					...(this.form.donorOnly ? [] : [{ id: 'vbh-member-mail', label: this.t('Willkommens-Mail') }]),
 				]
 			}
 			return [
 				master,
+				...(this.member.donorOnly ? [] : [fee]),
 				...(isEuro() ? [mandate] : []),
 				...(this.member.donorOnly ? [] : [account]),
 				{ id: 'vbh-member-bescheinigungen', label: this.t('Bescheinigungen') },
@@ -936,10 +985,14 @@ export default {
 		} else if (!this.isEdit) {
 			(this.$refs.nameInput ?? this.$refs.orgInput)?.focus({ preventScroll: true })
 		}
-		// Der Abschnitt im oberen Viertel des Fensters ist der aktive.
+		// Aktiv ist der letzte Abschnitt, der im oberen Drittel des Fensters begonnen hat.
 		this.observer = new IntersectionObserver((entries) => {
-			const visible = entries.find((entry) => entry.isIntersecting)
-			if (visible) { this.activeSection = visible.target.id }
+			if (!entries.some((entry) => entry.isIntersecting)) { return }
+			const started = this.sections.filter(({ id }) => {
+				const element = document.getElementById(id)
+				return element && element.getBoundingClientRect().top <= window.innerHeight * 0.3
+			})
+			if (started.length) { this.activeSection = started.at(-1).id }
 		}, { rootMargin: '-20% 0px -70% 0px' })
 		this.observeSections()
 		window.addEventListener('beforeunload', this.warnUnsaved)

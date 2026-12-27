@@ -37,6 +37,7 @@ use OCP\IL10N;
  *   Organisation      Name einer Organisation (auch „Firma", „Verein") – gefüllt
  *                     ⇒ Mitgliedstyp Organisation, geht Vorname/Nachname/Name vor
  *   Mitgliedsnummer   optional, harter Dublettenschlüssel (Issue #69)
+ *   Geburtsdatum      optional, nur bei Personen; nicht in der Zukunft
  *   Eintritt          Datum des Beitritts, darf in der Vergangenheit liegen;
  *                     leer ⇒ Importtag (setzt der Service)
  *   Straße, PLZ, Ort, Telefon   Freitext, getrimmt, leer ⇒ null
@@ -77,7 +78,7 @@ use OCP\IL10N;
  * @phpstan-type ParsedRow array{
  *     line:int, memberUid:?string, memberLabel:?string,
  *     memberType:?string, firstName:?string, lastName:?string, organizationName:?string,
- *     memberNumber:?string, joinedAt:?string, street:?string, postalCode:?string,
+ *     memberNumber:?string, birthDate:?string, joinedAt:?string, street:?string, postalCode:?string,
  *     city:?string, phone:?string,
  *     email:?string, iban:?string, bic:?string, accountHolder:?string,
  *     signedDate:?string, mandateReference:?string, groupName:?string,
@@ -204,6 +205,12 @@ class MemberCsvParser {
 		'telefon' => 'phone',
 		'tel' => 'phone',
 		'phone' => 'phone',
+		'geburtsdatum' => 'birthDate',
+		'geburtstag' => 'birthDate',
+		'geborenam' => 'birthDate',
+		'birthdate' => 'birthDate',
+		'birthday' => 'birthDate',
+		'dateofbirth' => 'birthDate',
 		'eintritt' => 'joinedAt',
 		'eintrittsdatum' => 'joinedAt',
 		'mitgliedseit' => 'joinedAt',
@@ -228,7 +235,7 @@ class MemberCsvParser {
 
 	/** Die Spalten der Vorlage (src/lib/memberImportTemplate.js) und die Namensspalten, normalisiert. */
 	private const BUILT_IN_COLUMNS = [
-		'name', 'konto', 'vorname', 'nachname', 'organisation', 'mitgliedsnummer', 'eintritt',
+		'name', 'konto', 'vorname', 'nachname', 'organisation', 'geburtsdatum', 'mitgliedsnummer', 'eintritt',
 		'strasse', 'plz', 'ort', 'telefon', 'email', 'iban', 'bic', 'kontoinhaber', 'mandatam',
 		'mandatsreferenz', 'beitragsgruppe', 'betrag', 'frequenz', 'start',
 	];
@@ -376,6 +383,14 @@ class MemberCsvParser {
 			}
 		}
 
+		$birthDate = null;
+		if (($raw['birthDate'] ?? '') !== '') {
+			$birthDate = $this->parseDate($raw['birthDate']);
+			if ($birthDate === null) {
+				$errors[] = $this->msg('Unlesbares Geburtsdatum: %s', [$raw['birthDate']]);
+			}
+		}
+
 		$joinedAt = null;
 		if (($raw['joinedAt'] ?? '') !== '') {
 			$joinedAt = $this->parseDate($raw['joinedAt']);
@@ -470,6 +485,7 @@ class MemberCsvParser {
 			'lastName' => $lastName,
 			'organizationName' => $organizationName,
 			'memberNumber' => $memberNumber,
+			'birthDate' => $birthDate,
 			'joinedAt' => $joinedAt,
 			'street' => $street,
 			'postalCode' => $postalCode,

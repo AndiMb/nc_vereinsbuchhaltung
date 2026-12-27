@@ -41,6 +41,8 @@ use OCP\AppFramework\Db\Entity;
  * @method void setCity(?string $city)
  * @method string|null getCountry()
  * @method void setCountry(?string $country)
+ * @method string|null getBirthDate()
+ * @method void setBirthDate(?string $birthDate)
  * @method string|null getMemberNumber()
  * @method void setMemberNumber(?string $memberNumber)
  * @method string getJoinedAt()
@@ -77,6 +79,8 @@ class Member extends Entity implements \JsonSerializable {
 	protected $postalCode;
 	protected $city;
 	protected $country;
+	/** Nur bei Personen (JJJJ-MM-TT), für die Geburtstagsliste (#320). */
+	protected $birthDate;
 	protected $memberNumber;
 	protected $joinedAt;
 	protected $leftAt;
@@ -210,6 +214,7 @@ class Member extends Entity implements \JsonSerializable {
 			'postalCode' => $this->postalCode,
 			'city' => $this->city,
 			'country' => $this->country,
+			'birthDate' => $this->birthDate,
 			'memberNumber' => $this->memberNumber,
 			'joinedAt' => $this->joinedAt,
 			'leftAt' => $this->leftAt,

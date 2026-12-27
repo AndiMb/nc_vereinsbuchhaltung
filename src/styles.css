@@ -2132,6 +2132,11 @@ button.vbh-dirtree-label.vbh-dirtree-label.is-selected { background-color: var(-
 
 .vbh-memberpage-head { margin-bottom: 16px; }
 
+/* Vor und zurück stehen auf jeder Seite an derselben Stelle, damit man durchklicken kann. */
+.vbh-memberpage-topbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; }
+
+.vbh-memberpage-paging { display: flex; align-items: center; gap: 4px; }
+
 .vbh-memberpage-title { display: flex; align-items: center; gap: 14px; margin-top: 8px; }
 
 .vbh-memberpage-title h2 { margin: 0; font-size: 1.5em; line-height: 1.25; overflow-wrap: anywhere; }

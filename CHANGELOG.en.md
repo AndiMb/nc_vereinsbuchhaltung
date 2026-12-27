@@ -24,7 +24,13 @@ German-speaking accounts (`de`, `de_DE`), `npm run build` generates
 
 **New:** **Custom fields for members** (#320): in the settings under *Custom fields for members* the administrator creates the club's own fields, for example status, role, group or licence – as text (single or multiple lines), number, date, yes/no or selection (one or several). They appear in the member record, optionally as a column and filter in the member list, and are taken over when importing a list if the column has the name of the field. The data overview, anonymization and backup include them.
 
-**Changed:** **Members have a page of their own** instead of a popup, for adding as well as editing: divided into sections with a jump bar, with its own address (bookmarks, back button) and a save bar as soon as something has changed. The page stays open after saving; the app asks before you leave it with unsaved entries.
+**Changed:** **Members have a page of their own** instead of a popup, for adding as well as editing: divided into sections with a jump bar, with its own address (bookmarks, back button) and a save bar as soon as something has changed. The page stays open after saving; the app asks before you leave it with unsaved entries. The page also shows the **fee** (group, amount, interval) with the open claims and lets you change it there; the arrows at the top right take you through the filtered list.
+
+**New:** **Birthdays and anniversaries** (#320): members have a date of birth (also in the CSV import, column `Date of birth`). The sub-tab *Contributions → Birthdays and anniversaries* shows who has a birthday or membership anniversary in the next three months, this year or next year.
+
+**New:** **Choose the columns of the member list:** use *Columns* to hide what you don't need. The browser remembers your choice.
+
+**Changed:** when adding a member, **"Mandate signed on" is no longer prefilled with today**. Without a date the mandate remains a draft; until now it counted as signed as soon as an IBAN had been entered.
 
 ## [0.63.0] – 2026-12-23
 

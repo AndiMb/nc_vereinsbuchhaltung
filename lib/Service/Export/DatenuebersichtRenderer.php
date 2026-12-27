@@ -107,6 +107,9 @@ class DatenuebersichtRenderer {
 			if ($member->hasAddress()) {
 				$h .= $this->row($this->l10n->t('Adresse'), $member->getStreet() . ', ' . trim($member->getPostalCode() . ' ' . $member->getCity()));
 			}
+			if ($member->getBirthDate() !== null) {
+				$h .= $this->row($this->l10n->t('Geburtsdatum'), ReportFormat::date($member->getBirthDate()));
+			}
 		}
 		if ($member->getMemberNumber() !== null && $member->getMemberNumber() !== '') {
 			$h .= $this->row($this->l10n->t('Mitgliedsnummer'), (string)$member->getMemberNumber());

@@ -203,6 +203,21 @@ class MemberServiceTest extends TestCase {
 		$this->service()->create(['memberType' => Member::TYPE_PERSON, 'lastName' => 'Brunner', 'memberNumber' => 'M-1']);
 	}
 
+	public function testGeburtsdatumInDerZukunftSchlaegtFehl(): void {
+		$this->expectException(\InvalidArgumentException::class);
+		$this->expectExceptionMessage('nicht in der Zukunft');
+		$this->service(ClubClockStub::at('2026-06-30 12:00:00'))->create(['lastName' => 'Brunner', 'birthDate' => '2026-07-01']);
+	}
+
+	public function testGeburtsdatumNurBeiPersonen(): void {
+		$this->mapper->method('insert')->willReturnArgument(0);
+
+		$person = $this->service()->create(['lastName' => 'Brunner', 'birthDate' => '1980-02-29']);
+		$this->assertSame('1980-02-29', $person->getBirthDate());
+		$organization = $this->service()->create(['memberType' => Member::TYPE_ORGANIZATION, 'organizationName' => 'Verein', 'birthDate' => '1980-02-29']);
+		$this->assertNull($organization->getBirthDate());
+	}
+
 	// --- create(): Erfolgsfall ---
 
 	public function testCreatePersonSetztFelderUndDefaultJoinedAt(): void {

@@ -1,7 +1,7 @@
 <template>
 	<div style="display: contents;">
 		<div class="vbh-sectiontop">
-			<div class="vbh-subtabs">
+			<div ref="subtabs" class="vbh-subtabs">
 				<button v-if="canWrite" :class="{ active: contribView === 'members' }" @click="showView('members')">
 					{{ t('Mitglieder') }}
 				</button>
@@ -13,6 +13,9 @@
 				</button>
 				<button v-if="canWrite" :class="{ active: contribView === 'donations' }" @click="showView('donations')">
 					{{ t('Spenden') }}
+				</button>
+				<button v-if="canWrite" :class="{ active: contribView === 'anniversaries' }" @click="showView('anniversaries')">
+					{{ t('Geburtstage und Jubiläen') }}
 				</button>
 			</div>
 			<div v-if="canWrite && contribView === 'members' && memberPage.target === null" class="vbh-sectiontop-actions">
@@ -34,6 +37,7 @@
 				ref="membersList"
 				:isMobile="isMobile"
 				@manageAssignments="$emit('update:contrib-view', 'groups')"
+				@showClaims="showView('batch')"
 				@donorCreated="$emit('update:contrib-view', 'donations')" />
 			<EinzugPanel
 				v-show="contribView === 'batch'"
@@ -47,6 +51,7 @@
 				:isMobile="isMobile"
 				@newDonor="openMember(NEW_DONOR)"
 				@openMember="openMember" />
+			<AnniversariesPanel v-if="canWrite && contribView === 'anniversaries'" @openMember="openMember" />
 		</div>
 	</div>
 </template>
@@ -55,6 +60,7 @@
 import { mdiTableArrowUp } from '@mdi/js'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
+import AnniversariesPanel from './AnniversariesPanel.vue'
 import ContributionGroupsPanel from './ContributionGroupsPanel.vue'
 import DonationPlansPanel from './DonationPlansPanel.vue'
 import EinzugPanel from './EinzugPanel.vue'
@@ -72,14 +78,14 @@ import { NEW_DONOR, useMemberPage } from '../composables/useMemberPage.js'
  *
  * Rollen (Spec §3.9): der Einzug-Unterreiter ist ab Revisor lesend sichtbar
  * (IBAN maskiert, Issue #102 – schließt die in Spec §6 notierte Lücke „revisor
- * sieht die Beiträge-Sektion gar nicht“), Mitglieder, Beitragsgruppen und Spenden
- * bleiben ab Buchhalter (Backend-Gate in den jeweiligen Controllern); ein
+ * sieht die Beiträge-Sektion gar nicht“), Mitglieder, Beitragsgruppen, Spenden und
+ * Jubiläen bleiben ab Buchhalter (Backend-Gate in den jeweiligen Controllern); ein
  * Revisor bekommt deshalb nur „Einzug“. Rechtevergabe bleibt Verwaltern
  * vorbehalten.
  */
 export default {
 	name: 'ContributionsTab',
-	components: { NcButton, NcIconSvgWrapper, MembersList, EinzugPanel, ContributionGroupsPanel, DonationPlansPanel },
+	components: { NcButton, NcIconSvgWrapper, MembersList, EinzugPanel, ContributionGroupsPanel, DonationPlansPanel, AnniversariesPanel },
 	props: {
 		contribView: { type: String, required: true },
 		isMobile: { type: Boolean, default: false },
@@ -105,11 +111,19 @@ export default {
 			immediate: true,
 			handler(view) {
 				if (!this.canWrite && view !== 'batch') { this.$emit('update:contrib-view', 'batch') }
+				this.$nextTick(this.revealActiveTab)
 			},
 		},
 	},
 
+	mounted() { this.revealActiveTab() },
+
 	methods: {
+		/** Auf dem Telefon scrollt die Leiste seitlich: der aktive Unterreiter soll zu sehen sein. */
+		revealActiveTab() {
+			this.$refs.subtabs?.querySelector('.active')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+		},
+
 		/**
 		 * Unterreiter wechseln. Eine offene Mitglieder-Seite schließt sich dabei;
 		 * mit ungespeicherten Eingaben bleibt sie im Hintergrund stehen, und erst

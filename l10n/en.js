@@ -2100,7 +2100,6 @@ OC.L10N.register("vereinsbuchhaltung", {
 	"Für die erstmalige Aufnahme vieler Mitglieder aus einer CSV-Datei. Bereits vorhandene Mitglieder bleiben unberührt und werden übersprungen; vor dem Anlegen sehen Sie zuerst, was entstehen würde.": "For the initial intake of many members from a CSV file. Existing members are left untouched and skipped; before anything is created you first see what would be created.",
 	"Welche Spalten gibt es?": "Which columns are there?",
 	"Vorname und Nachname, Organisation oder nur „Name“ (wird am ersten Leerzeichen geteilt; mit einer Rechtsform wie GmbH oder e. V. gilt es als Organisation)": "First and last name, organization, or just “Name” (split at the first space; with a legal form such as GmbH or e. V. it counts as an organization)",
-	"Mitgliedsnummer, Eintritt (leer = heute), Straße, PLZ, Ort, Telefon, E-Mail": "Member number, joined (empty = today), street, ZIP, city, phone, email",
 	"IBAN, BIC, Kontoinhaber, Mandat am, Mandatsreferenz": "IBAN, BIC, account holder, mandate date, mandate reference",
 	"Beitragsgruppe, Betrag (Monatsbeitrag, unabhängig vom Turnus; 0 = beitragsfrei), Frequenz (wie oft eingezogen wird), Start (nicht in der Vergangenheit; bei beitragsfreien Zeilen leer = heute)": "Contribution group, amount (monthly contribution, independent of the interval; 0 = fee-free), frequency (how often it is collected), start (not in the past; empty = today for fee-free rows)",
 	"Reihenfolge und Schreibweise der Überschriften sind egal, weitere Spalten werden übergangen.": "Order and spelling of the headings do not matter; further columns are ignored.",
@@ -5622,5 +5621,40 @@ OC.L10N.register("vereinsbuchhaltung", {
 	"Mitglied wird geladen": "Loading member",
 	"Text (einzeilig)": "Text (single line)",
 	"Text (mehrzeilig)": "Text (multiple lines)",
-	"Zusatzfelder für Mitglieder": "Custom fields for members"
+	"Zusatzfelder für Mitglieder": "Custom fields for members",
+	"die nächsten drei Monate": "the next three months",
+	"dieses Jahr": "this year",
+	"nächstes Jahr": "next year",
+	"Anlass": "Occasion",
+	"Geburtstage": "Birthdays",
+	"runde Geburtstage": "milestone birthdays",
+	"Vereinsjubiläen": "Membership anniversaries",
+	"_Bei %n Person fehlt das Geburtsdatum._::_Bei %n Personen fehlt das Geburtsdatum._": [
+		"The date of birth is missing for %n person.",
+		"The date of birth is missing for %n people."
+	],
+	"In diesem Zeitraum steht nichts an.": "Nothing coming up in this period.",
+	"Geburtstage erscheinen, sobald bei den Mitgliedern das Geburtsdatum eingetragen ist.": "Birthdays appear as soon as the members' dates of birth have been entered.",
+	"Vereinsjubiläen: nach 10, 20, 25, 30 Jahren und so weiter ab dem Beitritt. Runde Geburtstage und Jubiläen sind fett.": "Membership anniversaries: after 10, 20, 25, 30 years and so on from joining. Milestone birthdays and anniversaries are in bold.",
+	"_wird %n Jahr alt_::_wird %n Jahre alt_": [
+		"turns %n",
+		"turns %n"
+	],
+	"_%n Jahr Mitglied_::_%n Jahre Mitglied_": [
+		"member for %n year",
+		"member for %n years"
+	],
+	"Geburtstage und Jubiläen": "Birthdays and anniversaries",
+	"Kein laufender Beitrag.": "No current fee.",
+	"Offene Forderungen": "Open claims",
+	"Zurzeit ist nichts offen.": "Nothing is outstanding at the moment.",
+	"Alle Forderungen im Einzug anzeigen": "Show all claims under Collection",
+	"Geburtsdatum, Mitgliedsnummer, Eintritt (leer = heute), Straße, PLZ, Ort, Telefon, E-Mail": "Date of birth, member number, joined (empty = today), street, ZIP, city, phone, email",
+	"{nummer} von {gesamt}": "{nummer} of {gesamt}",
+	"Vorheriges Mitglied": "Previous member",
+	"Nächstes Mitglied": "Next member",
+	"Geburtsdatum": "Date of birth",
+	"Das Geburtsdatum darf nicht in der Zukunft liegen.": "The date of birth must not be in the future.",
+	"Ungültiges Geburtsdatum (erwartet JJJJ-MM-TT).": "Invalid date of birth (expected YYYY-MM-DD).",
+	"Unlesbares Geburtsdatum: %s": "Unreadable date of birth: %s"
 }, "nplurals=2; plural=(n != 1);");

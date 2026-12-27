@@ -2101,7 +2101,6 @@
         "Für die erstmalige Aufnahme vieler Mitglieder aus einer CSV-Datei. Bereits vorhandene Mitglieder bleiben unberührt und werden übersprungen; vor dem Anlegen sehen Sie zuerst, was entstehen würde.": "For the initial intake of many members from a CSV file. Existing members are left untouched and skipped; before anything is created you first see what would be created.",
         "Welche Spalten gibt es?": "Which columns are there?",
         "Vorname und Nachname, Organisation oder nur „Name“ (wird am ersten Leerzeichen geteilt; mit einer Rechtsform wie GmbH oder e. V. gilt es als Organisation)": "First and last name, organization, or just “Name” (split at the first space; with a legal form such as GmbH or e. V. it counts as an organization)",
-        "Mitgliedsnummer, Eintritt (leer = heute), Straße, PLZ, Ort, Telefon, E-Mail": "Member number, joined (empty = today), street, ZIP, city, phone, email",
         "IBAN, BIC, Kontoinhaber, Mandat am, Mandatsreferenz": "IBAN, BIC, account holder, mandate date, mandate reference",
         "Beitragsgruppe, Betrag (Monatsbeitrag, unabhängig vom Turnus; 0 = beitragsfrei), Frequenz (wie oft eingezogen wird), Start (nicht in der Vergangenheit; bei beitragsfreien Zeilen leer = heute)": "Contribution group, amount (monthly contribution, independent of the interval; 0 = fee-free), frequency (how often it is collected), start (not in the past; empty = today for fee-free rows)",
         "Reihenfolge und Schreibweise der Überschriften sind egal, weitere Spalten werden übergangen.": "Order and spelling of the headings do not matter; further columns are ignored.",
@@ -5404,7 +5403,10 @@
         "Letzter Beleg: {date}, insgesamt {n}.": "Last receipt: {date}, {n} in total.",
         "Buchhalter und Verwalter bekommen eine Nachricht, wenn Belege eintreffen. Ob als Push-Nachricht oder E-Mail, stellt jede Person selbst ein: Persönliche Einstellungen → Benachrichtigungen → Vereinsbuchhaltung.": "Bookkeepers and administrators are notified when receipts arrive. Each person chooses push notification or email for themselves: Personal settings → Notifications → Vereinsbuchhaltung.",
         "Die Einstellungen konnten nicht geladen werden": "The settings could not be loaded",
-        "_%n Beleg abgeholt._::_%n Belege abgeholt._": ["%n receipt fetched.", "%n receipts fetched."],
+        "_%n Beleg abgeholt._::_%n Belege abgeholt._": [
+            "%n receipt fetched.",
+            "%n receipts fetched."
+        ],
         "Keine neuen Belege.": "No new receipts.",
         "{n} Anhänge oder Nachrichten konnten nicht übernommen werden. Bitte im Postfach ansehen.": "{n} attachments or messages could not be imported. Please look at them in the mailbox.",
         "Abruf fehlgeschlagen": "Fetching failed",
@@ -5561,11 +5563,17 @@
         "Als eigene Spalte; bei Ja/Nein und Auswahl zusätzlich als Filter.": "As its own column; for yes/no and selection fields also as a filter.",
         "Zusatzfeld bearbeiten": "Edit custom field",
         "in der Liste": "in the list",
-        "_bei %n Mitglied ausgefüllt_::_bei %n Mitgliedern ausgefüllt_": ["filled in for %n member", "filled in for %n members"],
+        "_bei %n Mitglied ausgefüllt_::_bei %n Mitgliedern ausgefüllt_": [
+            "filled in for %n member",
+            "filled in for %n members"
+        ],
         "Zusatzfeld gespeichert.": "Custom field saved.",
         "Zusatzfeld konnte nicht gespeichert werden": "The custom field could not be saved",
         "Die Reihenfolge konnte nicht gespeichert werden": "The order could not be saved",
-        "_Der Eintrag bei %n Mitglied geht dabei endgültig verloren._::_Die Einträge bei %n Mitgliedern gehen dabei endgültig verloren._": ["The entry for %n member will be lost permanently.", "The entries for %n members will be lost permanently."],
+        "_Der Eintrag bei %n Mitglied geht dabei endgültig verloren._::_Die Einträge bei %n Mitgliedern gehen dabei endgültig verloren._": [
+            "The entry for %n member will be lost permanently.",
+            "The entries for %n members will be lost permanently."
+        ],
         "Zusatzfeld „{name}“ löschen?": "Delete custom field “{name}”?",
         "Zusatzfeld löschen": "Delete custom field",
         "Zusatzfeld gelöscht.": "Custom field deleted.",
@@ -5581,7 +5589,10 @@
         "Zusatzfeld nicht gefunden": "Custom field not found",
         "Mehr als %d Zusatzfelder sind nicht möglich.": "More than %d custom fields are not possible.",
         "Der Typ lässt sich nicht mehr ändern: Das Feld ist schon bei Mitgliedern ausgefüllt.": "The type can no longer be changed: the field is already filled in for members.",
-        "_„%1$s“ ist noch bei %n Mitglied ausgewählt und lässt sich deshalb nicht entfernen._::_„%1$s“ ist noch bei %n Mitgliedern ausgewählt und lässt sich deshalb nicht entfernen._": ["“%1$s” is still selected for %n member and therefore cannot be removed.", "“%1$s” is still selected for %n members and therefore cannot be removed."],
+        "_„%1$s“ ist noch bei %n Mitglied ausgewählt und lässt sich deshalb nicht entfernen._::_„%1$s“ ist noch bei %n Mitgliedern ausgewählt und lässt sich deshalb nicht entfernen._": [
+            "“%1$s” is still selected for %n member and therefore cannot be removed.",
+            "“%1$s” is still selected for %n members and therefore cannot be removed."
+        ],
         "Unbekannte Auswahl für „%1$s“: %2$s": "Unknown option for “%1$s”: %2$s",
         "Ungültiger Wert für „%1$s“: %2$s": "Invalid value for “%1$s”: %2$s",
         "Die Bezeichnung ist zu lang (höchstens %d Zeichen).": "The name is too long (at most %d characters).",
@@ -5611,7 +5622,42 @@
         "Mitglied wird geladen": "Loading member",
         "Text (einzeilig)": "Text (single line)",
         "Text (mehrzeilig)": "Text (multiple lines)",
-        "Zusatzfelder für Mitglieder": "Custom fields for members"
+        "Zusatzfelder für Mitglieder": "Custom fields for members",
+        "die nächsten drei Monate": "the next three months",
+        "dieses Jahr": "this year",
+        "nächstes Jahr": "next year",
+        "Anlass": "Occasion",
+        "Geburtstage": "Birthdays",
+        "runde Geburtstage": "milestone birthdays",
+        "Vereinsjubiläen": "Membership anniversaries",
+        "_Bei %n Person fehlt das Geburtsdatum._::_Bei %n Personen fehlt das Geburtsdatum._": [
+            "The date of birth is missing for %n person.",
+            "The date of birth is missing for %n people."
+        ],
+        "In diesem Zeitraum steht nichts an.": "Nothing coming up in this period.",
+        "Geburtstage erscheinen, sobald bei den Mitgliedern das Geburtsdatum eingetragen ist.": "Birthdays appear as soon as the members' dates of birth have been entered.",
+        "Vereinsjubiläen: nach 10, 20, 25, 30 Jahren und so weiter ab dem Beitritt. Runde Geburtstage und Jubiläen sind fett.": "Membership anniversaries: after 10, 20, 25, 30 years and so on from joining. Milestone birthdays and anniversaries are in bold.",
+        "_wird %n Jahr alt_::_wird %n Jahre alt_": [
+            "turns %n",
+            "turns %n"
+        ],
+        "_%n Jahr Mitglied_::_%n Jahre Mitglied_": [
+            "member for %n year",
+            "member for %n years"
+        ],
+        "Geburtstage und Jubiläen": "Birthdays and anniversaries",
+        "Kein laufender Beitrag.": "No current fee.",
+        "Offene Forderungen": "Open claims",
+        "Zurzeit ist nichts offen.": "Nothing is outstanding at the moment.",
+        "Alle Forderungen im Einzug anzeigen": "Show all claims under Collection",
+        "Geburtsdatum, Mitgliedsnummer, Eintritt (leer = heute), Straße, PLZ, Ort, Telefon, E-Mail": "Date of birth, member number, joined (empty = today), street, ZIP, city, phone, email",
+        "{nummer} von {gesamt}": "{nummer} of {gesamt}",
+        "Vorheriges Mitglied": "Previous member",
+        "Nächstes Mitglied": "Next member",
+        "Geburtsdatum": "Date of birth",
+        "Das Geburtsdatum darf nicht in der Zukunft liegen.": "The date of birth must not be in the future.",
+        "Ungültiges Geburtsdatum (erwartet JJJJ-MM-TT).": "Invalid date of birth (expected YYYY-MM-DD).",
+        "Unlesbares Geburtsdatum: %s": "Unreadable date of birth: %s"
     },
     "pluralForm": "nplurals=2; plural=(n != 1);"
 }

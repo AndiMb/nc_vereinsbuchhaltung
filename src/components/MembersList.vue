@@ -8,6 +8,11 @@
 				:donorPreset="memberPage.target === NEW_DONOR"
 				:section="memberPage.section"
 				:save="saveMember"
+				:neighbours="neighbours"
+				@open="openMember"
+				@changeFee="(assignment, mode) => openFeeDialog(openedMember, assignment, mode)"
+				@assignFee="openAssignDialog(openedMember)"
+				@showClaims="showClaims(openedMember)"
 				@close="closeMember"
 				@changed="reload" />
 			<NcLoadingIcon v-else :size="36" :name="t('Mitglied wird geladen')" />
@@ -44,6 +49,23 @@
 					</template>
 					{{ t('E-Mail-Adressen kopieren') }}
 				</NcButton>
+				<!-- Welche Spalten die Tabelle zeigt; gemerkt je Browser (lib/memberColumns.js). -->
+				<NcActions
+					v-if="!isMobile"
+					:menuName="t('Spalten')"
+					:forceMenu="true"
+					variant="secondary">
+					<template #icon>
+						<NcIconSvgWrapper :path="mdiTableColumn" :size="20" />
+					</template>
+					<NcActionCheckbox
+						v-for="column in columns"
+						:key="column.id"
+						:modelValue="!hiddenColumns.includes(column.id)"
+						@update:modelValue="(visible) => toggleColumn(column.id, visible)">
+						{{ column.label }}
+					</NcActionCheckbox>
+				</NcActions>
 			</div>
 
 			<p v-if="rows.length" class="vbh-hint vbh-membersummary">
@@ -67,25 +89,25 @@
 					<thead>
 						<tr>
 							<th>{{ t('Mitglied') }}</th>
-							<th v-for="field in listFields" :key="field.id" class="vbh-mlist-col-custom">
+							<th v-for="field in tableFields" :key="field.id" class="vbh-mlist-col-custom">
 								{{ field.name }}
 							</th>
-							<th class="vbh-mlist-col-bank">
+							<th v-if="shows('bank')" class="vbh-mlist-col-bank">
 								{{ t('Bankverbindung') }}
 							</th>
-							<th class="num">
+							<th v-if="shows('amount')" class="num vbh-mlist-col-amount">
 								{{ t('Betrag') }}
 							</th>
-							<th class="vbh-mlist-col-freq">
+							<th v-if="shows('frequency')" class="vbh-mlist-col-freq">
 								{{ t('Frequenz') }}
 							</th>
-							<th class="vbh-mlist-col-due">
+							<th v-if="shows('due')" class="vbh-mlist-col-due">
 								{{ t('Nächste Fälligkeit') }}
 							</th>
-							<th class="vbh-mlist-col-state">
+							<th v-if="shows('state')" class="vbh-mlist-col-state">
 								{{ t('Zuweisung') }}
 							</th>
-							<th class="vbh-mlist-col-account">
+							<th v-if="shows('account')" class="vbh-mlist-col-account">
 								{{ t('Nextcloud-Konto?') }}
 							</th>
 							<th class="vbh-col-rowactions" />
@@ -112,10 +134,10 @@
 									</span>
 								</div>
 							</td>
-							<td v-for="field in listFields" :key="field.id">
+							<td v-for="field in tableFields" :key="field.id">
 								<span class="vbh-mlist-clamp" :title="memberFieldText(field, row.member)">{{ memberFieldText(field, row.member) || '–' }}</span>
 							</td>
-							<td>
+							<td v-if="shows('bank')">
 								<template v-if="row.mandate">
 									<!-- Die IBAN steht ungekürzt: eine mit … abgeschnittene Nummer ist keine. Die Marke bricht darunter um. -->
 									<span class="vbh-iban">{{ row.mandate.iban }}</span>
@@ -125,23 +147,23 @@
 								<span v-else-if="row.fee && !row.fee.needsMandate" class="vbh-hint">{{ t('Überweisung') }}</span>
 								<span v-else class="vbh-hint">{{ t('kein Mandat') }}</span>
 							</td>
-							<td class="num nowrap">
+							<td v-if="shows('amount')" class="num nowrap">
 								{{ row.fee ? (row.fee.free ? t('beitragsfrei') : formatMoney(row.fee.amount)) : '–' }}
 							</td>
-							<td>
+							<td v-if="shows('frequency')">
 								{{ row.fee ? row.fee.frequencyLabel : '–' }}
 								<span v-if="row.moreFees > 0" class="vbh-hint">
 									{{ n('+ %n weitere Zuweisung', '+ %n weitere Zuweisungen', row.moreFees) }}
 								</span>
 							</td>
-							<td class="nowrap">
+							<td v-if="shows('due')" class="nowrap">
 								{{ row.nextDueDate ? formatDate(row.nextDueDate) : '–' }}
 							</td>
-							<td>
+							<td v-if="shows('state')">
 								<span v-if="row.fee" class="vbh-status" :class="`vbh-status--${row.fee.statusTone}`">{{ row.fee.statusLabel }}</span>
 								<span v-else>–</span>
 							</td>
-							<td>
+							<td v-if="shows('account')">
 								<MemberAccountCell
 									:member="row.member"
 									:suggestions="linkSuggestions[row.member.id] || []"
@@ -193,9 +215,11 @@
 </template>
 
 <script>
-import { mdiContentCopy, mdiEmailOffOutline } from '@mdi/js'
+import { mdiContentCopy, mdiEmailOffOutline, mdiTableColumn } from '@mdi/js'
 import { showError, showSuccess } from '@nextcloud/dialogs'
 import { defineAsyncComponent, toRefs } from 'vue'
+import NcActionCheckbox from '@nextcloud/vue/components/NcActionCheckbox'
+import NcActions from '@nextcloud/vue/components/NcActions'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
 import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
@@ -211,6 +235,7 @@ import { useAssignments } from '../composables/useAssignments.js'
 import { useClaimOverview } from '../composables/useClaimOverview.js'
 import { useConfirm } from '../composables/useConfirm.js'
 import { useContributionGroups } from '../composables/useContributionGroups.js'
+import { useEinzugRequest } from '../composables/useEinzugRequest.js'
 import { useMandates } from '../composables/useMandates.js'
 import { useMemberFields } from '../composables/useMemberFields.js'
 import { NEW_DONOR, useMemberPage } from '../composables/useMemberPage.js'
@@ -222,8 +247,10 @@ import { deCollator } from '../lib/collator.js'
 import { errMsg, formatDate, formatMoney } from '../lib/format.js'
 import { createMandateForMember } from '../lib/mandateCreate.js'
 import { linkConfirmText, linkMailMessage } from '../lib/memberAccount.js'
+import { memberColumns, memberTableWidth, readHiddenColumns, writeHiddenColumns } from '../lib/memberColumns.js'
 import { collectEmails, EMAIL_SEPARATOR } from '../lib/memberEmails.js'
 import { matchesMemberField, memberFieldFilters, memberFieldText } from '../lib/memberFields.js'
+import { listNeighbours } from '../lib/memberPaging.js'
 import { buildMemberRow, isLiveAssignment, nextDueDates } from '../lib/memberRow.js'
 import { confirmAccountCreation, createAndLinkAccount } from '../lib/nextcloudAccount.js'
 import { nextTwelveMonths, periodAmount } from '../lib/prorata.js'
@@ -260,12 +287,12 @@ const MemberImportDialog = defineAsyncComponent(() => import(/* webpackChunkName
  */
 export default {
 	name: 'MembersList',
-	components: { NcButton, NcCheckboxRadioSwitch, NcEmptyContent, NcIconSvgWrapper, NcLoadingIcon, AssignmentChangeDialog, AssignmentDialog, MemberAccountCell, MemberPage, MemberImportDialog, MemberCard, MemberRowMenu },
+	components: { NcActionCheckbox, NcActions, NcButton, NcCheckboxRadioSwitch, NcEmptyContent, NcIconSvgWrapper, NcLoadingIcon, AssignmentChangeDialog, AssignmentDialog, MemberAccountCell, MemberPage, MemberImportDialog, MemberCard, MemberRowMenu },
 	props: {
 		isMobile: { type: Boolean, default: false },
 	},
 
-	emits: ['manage-assignments', 'donor-created'],
+	emits: ['manage-assignments', 'donor-created', 'show-claims'],
 
 	setup() {
 		const mandates = useMandates()
@@ -284,6 +311,7 @@ export default {
 			...toRefs(members.state),
 			...toRefs(memberFields.state),
 			loadMemberFields: memberFields.loadMemberFields,
+			requestClaims: useEinzugRequest().requestClaims,
 			claimOverview: claimOverview.state,
 			loadClaimOverview: claimOverview.load,
 			loadMandates: mandates.loadMandates,
@@ -303,6 +331,13 @@ export default {
 			onlyProblems: false,
 			/** Externe Spender (#406) sind keine Mitglieder; ihre Akte öffnet sonst der Unterreiter „Spenden“. */
 			withDonors: false,
+			/** Ausgeblendete Spalten der Tabelle (lib/memberColumns.js). */
+			hiddenColumns: readHiddenColumns(),
+			/**
+			 * Die Mitglieder in der Reihenfolge der Liste beim Öffnen der Seite, zum Blättern. Festgehalten,
+			 * weil ein Mitglied nach dem Bearbeiten aus dem Filter fallen kann („nur Auffälligkeiten“).
+			 */
+			pagingIds: [],
 			/** Rollposition der Liste, zu der „Zurück“ führt. */
 			listScrollTop: 0,
 			importDialogOpen: false,
@@ -321,6 +356,7 @@ export default {
 			linkingMemberId: null,
 			mdiEmailOffOutline,
 			mdiContentCopy,
+			mdiTableColumn,
 		}
 	},
 
@@ -344,11 +380,22 @@ export default {
 		/** Zusatzfelder (#320), die als Spalte in der Liste stehen. */
 		listFields() { return this.memberFields.filter((field) => field.showInList) },
 
+		columns() { return memberColumns(this.listFields) },
+
+		/** Die Zusatzfelder, deren Spalte nicht ausgeblendet ist. */
+		tableFields() { return this.listFields.filter((field) => this.shows(`field-${field.id}`)) },
+
+		neighbours() {
+			const existing = new Set(this.members.map((m) => m.id))
+			const ids = this.pagingIds.length ? this.pagingIds : this.filteredRows.map((r) => r.member.id)
+			return listNeighbours(ids.filter((id) => existing.has(id)), this.memberPage.target)
+		},
+
 		fieldFilters() { return memberFieldFilters(this.memberFields) },
 
-		/** Die Tabelle wächst mit jeder Zusatzspalte (die Grundbreite steht unten im CSS) und scrollt dann seitlich. */
+		/** Die Mindestbreite folgt den gezeigten Spalten; ist der Platz kleiner, scrollt die Tabelle seitlich. */
 		tableStyle() {
-			return this.listFields.length ? { minWidth: `${1260 + this.listFields.length * 150}px` } : null
+			return { minWidth: `${memberTableWidth(this.columns, this.hiddenColumns)}px` }
 		},
 
 		donorCount() { return this.members.filter((m) => m.donorOnly).length },
@@ -399,6 +446,11 @@ export default {
 			immediate: true,
 			handler(target, previous) {
 				this.ensureMember(target)
+				if (typeof target !== 'number') {
+					this.pagingIds = []
+				} else if (!this.pagingIds.includes(target)) {
+					this.pagingIds = this.filteredRows.map((r) => r.member.id)
+				}
 				const scroller = this.$el?.closest('.vbh-sectionbody')
 				if (!scroller) { return }
 				if (previous === null) { this.listScrollTop = scroller.scrollTop }
@@ -426,6 +478,19 @@ export default {
 		formatDate,
 		memberFieldText,
 
+		shows(id) { return !this.hiddenColumns.includes(id) },
+
+		toggleColumn(id, visible) {
+			this.hiddenColumns = visible ? this.hiddenColumns.filter((hidden) => hidden !== id) : [...this.hiddenColumns, id]
+			writeHiddenColumns(this.hiddenColumns)
+		},
+
+		/** Von der Mitglieder-Seite zu allen Forderungen des Mitglieds im Unterreiter „Einzug“. */
+		showClaims(member) {
+			this.requestClaims(member.id)
+			this.$emit('show-claims')
+		},
+
 		// Entprellt: gefiltert wird erst, wenn die Eingabe kurz ruht. Leeren wirkt sofort.
 		onSearchInput(event) {
 			const v = event.target.value
@@ -451,16 +516,24 @@ export default {
 			const today = clubToday()
 			const live = this.assignments.filter((a) => a.memberId === member.id && isLiveAssignment(a, today))
 			if (live.length === 1) {
-				this.changeAssignment = live[0]
-				this.changeMode = mode
-				this.changeMemberName = member.displayName
-				this.changeDialogOpen = true
+				this.openFeeDialog(member, live[0], mode)
 			} else if (live.length === 0) {
-				this.presetMemberId = member.id
-				this.assignDialogOpen = true
+				this.openAssignDialog(member)
 			} else {
 				this.$emit('manage-assignments')
 			}
+		},
+
+		openFeeDialog(member, assignment, mode) {
+			this.changeAssignment = assignment
+			this.changeMode = mode
+			this.changeMemberName = member.displayName
+			this.changeDialogOpen = true
+		},
+
+		openAssignDialog(member) {
+			this.presetMemberId = member.id
+			this.assignDialogOpen = true
 		},
 
 		async onFeeChanged() {
@@ -712,10 +785,11 @@ export default {
 
 /*
  * Spaltenbreiten (bei table-layout: fixed zählt nur die Kopfzeile): die IBAN-Spalte
- * ist so breit, dass die Nummer ungekürzt passt; der Name bekommt den Rest.
+ * ist so breit, dass die Nummer ungekürzt passt; der Name bekommt den Rest. Dieselben
+ * Breiten stehen in lib/memberColumns.js (Mindestbreite der Tabelle).
  */
-.vbh-tablecard > .vbh-table.vbh-mlist-table {
-	min-width: 1260px;
+.vbh-table thead th.vbh-mlist-col-amount {
+	width: 114px;
 }
 
 /* Lange Texte eines Zusatzfelds: drei Zeilen, der Rest steht im Tooltip und auf der Seite. */

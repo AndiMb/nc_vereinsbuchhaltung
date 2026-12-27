@@ -475,7 +475,8 @@ bleiben eigenständig – siehe [letzter Abschnitt](#weiterhin-eigenständige-do
   - Festgelegt werden die Felder in den Einstellungen, nur vom Verwalter; ausgefüllt von allen, die Mitglieder bearbeiten (ab Buchhalter). Im Self-Service nur über die Datenübersicht, weil Art. 15 DSGVO sie einschließt.
 - **Bewusst ausgeklammert / offen:**
   - Rechte je Feld, Pflichtfelder, Bearbeiten durch das Mitglied.
-  - Aus demselben Issue: Geburtstags- und Jubiläumslisten, Mitglieder als eigener Hauptreiter.
+  - Gruppieren der Felder unter eigenen Überschriften.
+  - Aus demselben Issue: Mitglieder als eigener Hauptreiter.
 - **Quelle:** Issue #320 (keine Spec)
 
 ### Mitglieder-Seite statt Dialog
@@ -486,6 +487,18 @@ bleiben eigenständig – siehe [letzter Abschnitt](#weiterhin-eigenständige-do
   - Welche Seite offen ist und ob es ungespeicherte Eingaben gibt, hält `useMemberPage.js`; alle Wege dorthin (Aufgaben, Forderungen, Spenden) gehen darüber.
   - Stammdaten brauchen „Speichern“ (Leiste unten), alles andere wirkt sofort wie zuvor. Nach dem Speichern bleibt die Seite offen.
   - Beim Wechsel in einen anderen Reiter bleibt ein Entwurf stehen; nachgefragt wird erst, wenn er verloren ginge.
+  - Blättern folgt der Liste, wie sie beim Öffnen gefiltert war: Wer „nur Auffälligkeiten“ abarbeitet, verliert die Reihe nicht, wenn ein Mitglied nach dem Bearbeiten aus dem Filter fällt.
+  - Der Beitrag wird auf der Seite gezeigt, geändert wird er mit denselben Dialogen wie in der Liste.
+  - Das Unterschriftsdatum des Mandats ist bei der Aufnahme nicht vorbelegt: Sonst entstünde allein durch die IBAN ein aktives Mandat ohne belegte Unterschrift.
+
+### Geburtstage und Jubiläen
+- **Stand:** umgesetzt (Issue #320, noch nicht veröffentlicht).
+- **Zweck:** Der Vorstand sieht rechtzeitig, wem zu gratulieren und wer zu ehren ist.
+- **Kernentscheidungen:**
+  - Das Geburtsdatum ist ein festes Feld (`birth_date`), kein Zusatzfeld: Nur so weiß die App, was sie auswerten soll. Es wird anonymisiert und steht in der Datenübersicht.
+  - Gerechnet wird im Browser aus der ohnehin geladenen Mitgliederliste (`src/lib/anniversaries.js`). Der 29. Februar fällt in anderen Jahren auf den 28.
+  - Jubiläen nach 10, 20, 25, 30 … Jahren und 75; nicht einstellbar.
+- **Bewusst ausgeklammert / offen:** Erinnerungen, Glückwunsch-Mails, Export; das Mitglied sieht und ändert sein Geburtsdatum nicht selbst im Self-Service (nur in der Datenübersicht).
 
 ## Reviews
 

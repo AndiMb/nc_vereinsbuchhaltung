@@ -26,7 +26,13 @@ sonst `CHANGELOG.en.md`. Für deutschsprachige Konten (`de`, `de_DE`) erzeugt
 
 **Neu:** **Zusatzfelder für Mitglieder** (#320): In den Einstellungen unter *Zusatzfelder für Mitglieder* legt der Verwalter eigene Felder an, zum Beispiel Status, Funktion, Gruppe oder Lizenz – als Text (ein- oder mehrzeilig), Zahl, Datum, Ja/Nein oder Auswahl (eine oder mehrere). Sie stehen in der Akte, auf Wunsch als Spalte und Filter in der Mitgliederliste, und werden beim Einlesen einer Liste übernommen, wenn die Spalte wie das Feld heißt. Datenübersicht, Anonymisierung und Sicherung umfassen sie.
 
-**Geändert:** **Mitglieder haben eine eigene Seite** statt eines Popups, zum Aufnehmen wie zum Bearbeiten: gegliedert in Abschnitte mit Sprungleiste, mit eigener Adresse (Lesezeichen, Zurück-Taste) und einer Speicherleiste, sobald etwas geändert ist. Nach dem Speichern bleibt die Seite offen; vor dem Verlassen mit ungespeicherten Eingaben fragt die App nach.
+**Geändert:** **Mitglieder haben eine eigene Seite** statt eines Popups, zum Aufnehmen wie zum Bearbeiten: gegliedert in Abschnitte mit Sprungleiste, mit eigener Adresse (Lesezeichen, Zurück-Taste) und einer Speicherleiste, sobald etwas geändert ist. Nach dem Speichern bleibt die Seite offen; vor dem Verlassen mit ungespeicherten Eingaben fragt die App nach. Die Seite zeigt auch den **Beitrag** (Gruppe, Betrag, Turnus) mit den offenen Forderungen und lässt ihn dort ändern; mit den Pfeilen oben rechts blättern Sie durch die gefilterte Liste.
+
+**Neu:** **Geburtstage und Jubiläen** (#320): Mitglieder haben ein Geburtsdatum (auch im CSV-Import, Spalte `Geburtsdatum`). Der Unterreiter *Beiträge → Geburtstage und Jubiläen* zeigt, wer in den nächsten drei Monaten, in diesem oder im nächsten Jahr Geburtstag oder Vereinsjubiläum hat.
+
+**Neu:** **Spalten der Mitgliederliste wählen:** Über *Spalten* blenden Sie aus, was Sie nicht brauchen. Die Auswahl merkt sich der Browser.
+
+**Geändert:** Beim Aufnehmen eines Mitglieds ist **„Mandat unterschrieben am" nicht mehr mit heute vorbelegt**. Ohne Datum bleibt das Mandat ein Entwurf; bisher galt es als unterschrieben, sobald eine IBAN eingetragen war.
 
 ## [0.63.0] – 2026-12-23
 

@@ -108,7 +108,7 @@ export function assignmentStatusTone(assignment, today = isoToday()) {
  * Periode (Monatsbetrag × Turnus), damit die Spalte „Betrag" neben der
  * Frequenz dasselbe bedeutet wie auf der Rechnung.
  */
-function assignmentView(assignment, today) {
+export function assignmentView(assignment, today = isoToday()) {
 	// Jahresbetrag (Issue #270): er IST der Betrag je Periode – 12 × der gerundete Monatswert läge um Cents daneben.
 	const annual = isAnnual(assignment)
 	const free = (annual ? assignment.annualAmountCents : assignment.monthlyAmountCents) === 0

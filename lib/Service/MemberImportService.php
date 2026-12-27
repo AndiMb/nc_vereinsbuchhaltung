@@ -141,6 +141,12 @@ class MemberImportService {
 		}
 
 		$parsed['rows'] = array_map(fn (array $row): array => $this->parseCustomFields($row, $fields), $parsed['rows']);
+		foreach ($parsed['rows'] as &$row) {
+			if ($row['birthDate'] !== null && $row['birthDate'] > $this->today()) {
+				$row['errors'][] = $this->l10n->t('Das Geburtsdatum darf nicht in der Zukunft liegen.');
+			}
+		}
+		unset($row);
 
 		$groups = $this->groupMapper->findAll();
 
@@ -455,6 +461,8 @@ class MemberImportService {
 		$member->setStreet($row['street']);
 		$member->setPostalCode($row['postalCode']);
 		$member->setCity($row['city']);
+		// Eine Organisation hat keins, auch wenn die Spalte gefüllt ist.
+		$member->setBirthDate($plan['type'] === Member::TYPE_PERSON ? $row['birthDate'] : null);
 		$member->setMemberNumber($row['memberNumber']);
 		$member->setCustomFieldValues($row['customFields']);
 		if ($row['memberUid'] !== null) {
