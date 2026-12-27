@@ -11,6 +11,7 @@ use OCA\Vereinsbuchhaltung\Middleware\NoRevisionBump;
 use OCA\Vereinsbuchhaltung\Middleware\RequiresRole;
 use OCA\Vereinsbuchhaltung\Service\AuditService;
 use OCA\Vereinsbuchhaltung\Service\DemoDataService;
+use OCA\Vereinsbuchhaltung\Service\IbanValidator;
 use OCA\Vereinsbuchhaltung\Service\ImportService;
 use OCA\Vereinsbuchhaltung\Service\PermissionService;
 use OCA\Vereinsbuchhaltung\Service\ResetService;
@@ -60,7 +61,7 @@ class ImportController extends Controller {
 		$applyRules = filter_var($this->request->getParam('applyRules', true), FILTER_VALIDATE_BOOLEAN);
 		try {
 			$upload = $this->readUpload();
-			$result = $this->importService->commit($this->userId(), $upload['content'], $applyRules);
+			$result = $this->importService->commit($this->userId(), $upload['content'], $applyRules, $this->moneyAccounts());
 			$this->audit->log('CSV-Import', 'import', null, [
 				'filename' => $upload['filename'],
 				'neu' => $result['new'] ?? null,
@@ -70,6 +71,30 @@ class ImportController extends Controller {
 		} catch (\Throwable $e) {
 			return $this->importFailed($e);
 		}
+	}
+
+	/**
+	 * Antworten auf die Frage nach dem Geldkonto: JSON-Objekt `{"<IBAN>": <Konto-ID>}`,
+	 * als Text, weil die Datei als Formular kommt. Welche Konten zulässig sind,
+	 * prüft {@see \OCA\Vereinsbuchhaltung\Service\AccountService::saveMoneyAccountChoices()}.
+	 *
+	 * @return array<string, int>
+	 * @throws \InvalidArgumentException
+	 */
+	private function moneyAccounts(): array {
+		$raw = $this->request->getParam('moneyAccounts');
+		if ($raw === null || $raw === '') {
+			return [];
+		}
+		$choices = is_string($raw) ? json_decode($raw, true) : $raw;
+		$valid = [];
+		foreach (is_array($choices) ? $choices : ['' => null] as $iban => $accountId) {
+			if (!is_string($iban) || !IbanValidator::looksLikeIban($iban) || !is_int($accountId)) {
+				throw new \InvalidArgumentException($this->l10n->t('Ungültige Angabe zum Geldkonto.'));
+			}
+			$valid[$iban] = $accountId;
+		}
+		return $valid;
 	}
 
 	/**

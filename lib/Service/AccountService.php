@@ -599,12 +599,11 @@ class AccountService {
 	 * Liefert das erste als Bankkonto markierte Konto.
 	 */
 	public function getDefaultBankAccount(string $userId): Account {
-		foreach ($this->mapper->findAll($userId) as $account) {
-			if ($account->getIsBank()) {
-				return $account;
-			}
+		$banks = array_values(array_filter($this->mapper->findAll($userId), static fn (Account $a): bool => (bool)$a->getIsBank()));
+		if ($banks === []) {
+			throw new DoesNotExistException($this->l10n->t('Kein Bankkonto im Kontenrahmen definiert.'));
 		}
-		throw new DoesNotExistException($this->l10n->t('Kein Bankkonto im Kontenrahmen definiert.'));
+		return (new BankAccountMatcher($this->normalizer))->fallback($banks);
 	}
 
 	/**
@@ -619,7 +618,8 @@ class AccountService {
 	 * Umsätze aus der Zeit davor aber nicht – die trügen die Schreibweise der
 	 * Bank ("DE12 3456 …") und würden sonst nie treffen.
 	 *
-	 * Ohne eindeutigen Treffer nimmt die App das erste Bankkonto, solange es
+	 * Ohne eindeutigen Treffer nimmt die App das erste Bankkonto, das keine Kasse
+	 * ist ({@see BankAccountMatcher::fallback()}), solange es
 	 * nichts zu vergleichen gibt: nur ein Bankkonto, kein Konto im Umsatz, oder
 	 * an keinem Geldkonto eine IBAN – so wie der Standard-Kontenrahmen mit
 	 * Bankkonto und Kasse startet. Steht dagegen eine IBAN da und der Umsatz
@@ -657,7 +657,7 @@ class AccountService {
 		}
 		$anyIban = array_filter($banks, fn (Account $a): bool => $this->normalizer->normalizeOwnAccount($a->getIban()) !== null) !== [];
 		if (count($banks) === 1 || !$anyIban || !$matcher->identifiesAccount($ownAccount)) {
-			return $banks[0];
+			return $matcher->fallback($banks);
 		}
 		if ($hits === []) {
 			throw new \InvalidArgumentException($this->l10n->t('Der Umsatz gehört zum Konto %s, das zu keinem Geldkonto passt. Tragen Sie dessen IBAN am richtigen Geldkonto ein (Tab Konten).', [(string)$ownAccount]));
@@ -666,6 +666,59 @@ class AccountService {
 			(string)$ownAccount,
 			implode(', ', array_map(static fn (Account $a): string => $a->getNumber() . ' ' . $a->getName(), $hits)),
 		]));
+	}
+
+	/**
+	 * IBANs eines Auszugs, zu denen der Mensch das Geldkonto nennen soll: es gibt
+	 * mehrere Geldkonten, aber noch an keinem eine IBAN. Bisher landeten solche
+	 * Umsätze ohne Rückfrage auf dem ersten Geldkonto.
+	 *
+	 * @param list<?string> $ownAccounts eigene Konten der Umsätze
+	 * @return array{ibans: list<string>, accounts: list<array{id:int, number:string, name:string}>, suggestedId: int}|null null, wenn nichts zu fragen ist
+	 */
+	public function moneyAccountQuestion(string $userId, array $ownAccounts): ?array {
+		$banks = array_values(array_filter($this->mapper->findAll($userId), static fn (Account $a): bool => $a->getIsBank() && $a->getActive()));
+		foreach ($banks as $bank) {
+			if ($this->normalizer->normalizeOwnAccount($bank->getIban()) !== null) {
+				return null;
+			}
+		}
+		$ibans = [];
+		foreach ($ownAccounts as $ownAccount) {
+			$iban = $this->normalizer->normalizeOwnAccount($ownAccount);
+			if ($iban !== null && IbanValidator::looksLikeIban($iban)) {
+				$ibans[$iban] = true;
+			}
+		}
+		if (count($banks) < 2 || $ibans === []) {
+			return null;
+		}
+		return [
+			'ibans' => array_map('strval', array_keys($ibans)),
+			'accounts' => array_map(static fn (Account $a): array => ['id' => $a->getId(), 'number' => $a->getNumber(), 'name' => $a->getName()], $banks),
+			'suggestedId' => (new BankAccountMatcher($this->normalizer))->fallback($banks)->getId(),
+		];
+	}
+
+	/**
+	 * Trägt die Antworten auf {@see moneyAccountQuestion()} an den Geldkonten ein.
+	 *
+	 * @param array<string, int> $choices IBAN => Geldkonto
+	 * @throws DoesNotExistException wenn ein Konto fehlt
+	 * @throws \InvalidArgumentException wenn eine Antwort nicht (mehr) passt
+	 */
+	public function saveMoneyAccountChoices(string $userId, array $choices): void {
+		if (count(array_unique($choices)) !== count($choices)) {
+			throw new \InvalidArgumentException($this->l10n->t('Jede IBAN braucht ein eigenes Geldkonto.'));
+		}
+		foreach ($choices as $iban => $accountId) {
+			$account = $this->mapper->find($accountId, $userId);
+			$current = $this->normalizer->normalizeOwnAccount($account->getIban());
+			if (!$account->getIsBank() || ($current !== null && $current !== $iban)) {
+				throw new \InvalidArgumentException($this->l10n->t('Am Konto %s lässt sich diese IBAN nicht eintragen. Bitte die Datei erneut wählen.', [$account->getNumber() . ' ' . $account->getName()]));
+			}
+			$this->update($accountId, $userId, ['iban' => $iban]);
+		}
 	}
 
 	/**

@@ -48,7 +48,7 @@ class ImportService {
 	/**
 	 * Analysiert die Datei, ohne etwas zu speichern.
 	 *
-	 * @return array{total:int, new:int, duplicate:int, format:string, skipped:int, sample:array<int, array<string,mixed>>, unresolvedAccounts:array<int, array{ownAccount:string, count:int, message:string}>}
+	 * @return array{total:int, new:int, duplicate:int, format:string, skipped:int, sample:array<int, array<string,mixed>>, unresolvedAccounts:array<int, array{ownAccount:string, count:int, message:string}>, moneyAccountQuestion:array{ibans:list<string>, accounts:list<array{id:int, number:string, name:string}>, suggestedId:int}|null}
 	 */
 	public function preview(string $userId, string $content): array {
 		[$rows, $format] = $this->parsers->parse($content);
@@ -74,6 +74,8 @@ class ImportService {
 			'skipped' => $this->parsers->skipped($content),
 			'sample' => $sample,
 			'unresolvedAccounts' => $this->unresolvedAccounts($userId, $new),
+			// Zu welchem Geldkonto gehört der Auszug? Nur solange an keinem eine IBAN steht.
+			'moneyAccountQuestion' => $this->accounts->moneyAccountQuestion($userId, array_column($new, 'ownAccount')),
 		];
 	}
 
@@ -119,11 +121,19 @@ class ImportService {
 	/**
 	 * Importiert die Datei: nur neue Buchungen werden gespeichert.
 	 *
+	 * @param array<string, int> $moneyAccounts Antworten auf die Frage der Vorschau
+	 *                                          nach dem Geldkonto: IBAN => Konto. Sie werden vor den Regeln
+	 *                                          eingetragen, damit diese schon auf das richtige Konto buchen.
 	 * @return array{total:int, new:int, duplicate:int, autoAssigned:int, ruleFailed:int, sepaReturnsDetected:int}
 	 */
-	public function commit(string $userId, string $content, bool $applyRules = true): array {
+	public function commit(string $userId, string $content, bool $applyRules = true, array $moneyAccounts = []): array {
 		[$rows, $format] = $this->parsers->parse($content);
-		return $this->commitRows($userId, $rows, $format, $applyRules);
+		return $this->transaction->run(function () use ($userId, $rows, $format, $applyRules, $moneyAccounts): array {
+			if ($moneyAccounts !== []) {
+				$this->accounts->saveMoneyAccountChoices($userId, $moneyAccounts);
+			}
+			return $this->commitRows($userId, $rows, $format, $applyRules);
+		});
 	}
 
 	/**

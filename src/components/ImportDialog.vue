@@ -71,7 +71,24 @@
 							</li>
 						</ul>
 					</NcNoteCard>
-					<NcButton variant="primary" :disabled="busy || previewResult.new === 0" @click="commit">
+					<!-- Mehrere Geldkonten, noch keine IBAN: ohne Antwort riete die App, wohin der Auszug gehört. -->
+					<fieldset v-if="question" class="vbh-import-account" data-testid="import-money-account">
+						<legend>{{ t('Zu welchem Geldkonto gehört der Auszug?') }}</legend>
+						<label v-for="iban in question.ibans" :key="iban">
+							<span class="vbh-import-iban">{{ formatIban(iban) }}</span>
+							<select v-model="moneyAccounts[iban]">
+								<option :value="null">{{ t('– Geldkonto wählen –') }}</option>
+								<option v-for="acc in question.accounts" :key="acc.id" :value="acc.id">{{ acc.number }} {{ acc.name }}</option>
+							</select>
+						</label>
+						<p class="vbh-hint">
+							{{ t('Die IBAN wird am gewählten Geldkonto gespeichert. Künftige Auszüge erkennt die App daran von selbst.') }}
+						</p>
+						<p v-if="duplicateAccount" class="vbh-hint vbh-hint--error" role="alert">
+							{{ t('Jede IBAN braucht ein eigenes Geldkonto.') }}
+						</p>
+					</fieldset>
+					<NcButton variant="primary" :disabled="busy || previewResult.new === 0 || !moneyAccountsReady" @click="commit">
 						{{ t('{n} Buchungen importieren', { n: previewResult.new }) }}
 					</NcButton>
 					<p v-if="previewResult.new === 0" class="vbh-hint">
@@ -116,6 +133,8 @@ import NcModal from '@nextcloud/vue/components/NcModal'
 import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
 import api from '../api.js'
 import { errMsg } from '../lib/format.js'
+import { formatIban } from '../lib/iban.js'
+import { initialMoneyAccounts, moneyAccountsState } from '../lib/importMoneyAccount.js'
 
 export default {
 	name: 'ImportDialog',
@@ -135,6 +154,8 @@ export default {
 			selectedFile: null,
 			applyRules: true,
 			previewResult: null,
+			// Antwort auf die Frage nach dem Geldkonto: IBAN => Konto-ID (null = noch offen)
+			moneyAccounts: {},
 			importDragging: false,
 			importDone: null,
 			// Während der Übernahme lässt sich der Dialog nicht schließen: das
@@ -142,6 +163,12 @@ export default {
 			// die App lüde nicht neu und bliebe auf "busy" stehen (#358).
 			committing: false,
 		}
+	},
+
+	computed: {
+		question() { return this.previewResult?.new > 0 ? this.previewResult.moneyAccountQuestion : null },
+		duplicateAccount() { return !!this.question && moneyAccountsState(this.moneyAccounts) === 'duplicate' },
+		moneyAccountsReady() { return !this.question || moneyAccountsState(this.moneyAccounts) === 'ready' },
 	},
 
 	watch: {
@@ -160,6 +187,7 @@ export default {
 
 	methods: {
 		errMsg,
+		formatIban,
 		onImportDrop(e) {
 			this.importDragging = false
 			const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]
@@ -170,7 +198,7 @@ export default {
 		async preview() {
 			if (!this.selectedFile) { return }
 			this.$emit('update:busy', true)
-			try { const fd = new FormData(); fd.append('file', this.selectedFile); const { data } = await api.previewImport(fd); this.previewResult = data } catch (e) { showError(this.errMsg(e, this.t('Vorschau fehlgeschlagen'))) } finally { this.$emit('update:busy', false) }
+			try { const fd = new FormData(); fd.append('file', this.selectedFile); const { data } = await api.previewImport(fd); this.previewResult = data; this.moneyAccounts = initialMoneyAccounts(data.moneyAccountQuestion) } catch (e) { showError(this.errMsg(e, this.t('Vorschau fehlgeschlagen'))) } finally { this.$emit('update:busy', false) }
 		},
 
 		async commit() {
@@ -179,6 +207,7 @@ export default {
 			this.$emit('update:busy', true)
 			try {
 				const fd = new FormData(); fd.append('file', this.selectedFile); fd.append('applyRules', this.applyRules ? '1' : '0')
+				if (this.question) { fd.append('moneyAccounts', JSON.stringify(this.moneyAccounts)) }
 				const { data } = await api.commitImport(fd)
 				showSuccess(this.t('{n} Buchungen importiert ({auto} automatisch zugeordnet).', { n: data.new, auto: data.autoAssigned }))
 				this.importDone = data
@@ -190,3 +219,15 @@ export default {
 	},
 }
 </script>
+
+<style scoped>
+.vbh-import-account { margin: 12px 0; padding: 12px; border: 1px solid var(--color-border-maxcontrast); border-radius: var(--border-radius-large); }
+
+.vbh-import-account legend { padding: 0 4px; font-weight: 600; }
+
+.vbh-import-account label { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-bottom: 8px; }
+
+.vbh-import-iban { font-variant-numeric: tabular-nums; }
+
+.vbh-import-account select { flex: 1 1 200px; min-width: 0; }
+</style>

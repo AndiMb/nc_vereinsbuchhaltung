@@ -24,15 +24,19 @@ sonst `CHANGELOG.en.md`. Für deutschsprachige Konten (`de`, `de_DE`) erzeugt
 
 ## [Unreleased]
 
-**Neu:** **Zusatzfelder für Mitglieder** (#320): In den Einstellungen unter *Zusatzfelder für Mitglieder* legt der Verwalter eigene Felder an, zum Beispiel Status, Funktion, Gruppe oder Lizenz – als Text (ein- oder mehrzeilig), Zahl, Datum, Ja/Nein oder Auswahl (eine oder mehrere). Sie stehen in der Akte, auf Wunsch als Spalte und Filter in der Mitgliederliste, und werden beim Einlesen einer Liste übernommen, wenn die Spalte wie das Feld heißt. Datenübersicht, Anonymisierung und Sicherung umfassen sie.
+**Neu:**
+- **Zusatzfelder für Mitglieder** (#320): In den Einstellungen unter *Zusatzfelder für Mitglieder* legt der Verwalter eigene Felder an, zum Beispiel Status, Funktion, Gruppe oder Lizenz – als Text (ein- oder mehrzeilig), Zahl, Datum, Ja/Nein oder Auswahl (eine oder mehrere). Sie stehen in der Akte, auf Wunsch als Spalte und Filter in der Mitgliederliste, und werden beim Einlesen einer Liste übernommen, wenn die Spalte wie das Feld heißt. Datenübersicht, Anonymisierung und Sicherung umfassen sie.
+- **Geburtstage und Jubiläen** (#320): Mitglieder haben ein Geburtsdatum (auch im CSV-Import, Spalte `Geburtsdatum`). Der Unterreiter *Beiträge → Geburtstage und Jubiläen* zeigt, wer in den nächsten drei Monaten, in diesem oder im nächsten Jahr Geburtstag oder Vereinsjubiläum hat.
+- **Spalten der Mitgliederliste wählen:** Über *Spalten* blenden Sie aus, was Sie nicht brauchen. Die Auswahl merkt sich der Browser.
 
-**Geändert:** **Mitglieder haben eine eigene Seite** statt eines Popups, zum Aufnehmen wie zum Bearbeiten: gegliedert in Abschnitte mit Sprungleiste, mit eigener Adresse (Lesezeichen, Zurück-Taste) und einer Speicherleiste, sobald etwas geändert ist. Nach dem Speichern bleibt die Seite offen; vor dem Verlassen mit ungespeicherten Eingaben fragt die App nach. Die Seite zeigt auch den **Beitrag** (Gruppe, Betrag, Turnus) mit den offenen Forderungen und lässt ihn dort ändern; mit den Pfeilen oben rechts blättern Sie durch die gefilterte Liste.
+**Geändert:**
+- **Mitglieder haben eine eigene Seite** statt eines Popups, zum Aufnehmen wie zum Bearbeiten: gegliedert in Abschnitte mit Sprungleiste, mit eigener Adresse (Lesezeichen, Zurück-Taste) und einer Speicherleiste, sobald etwas geändert ist. Nach dem Speichern bleibt die Seite offen; vor dem Verlassen mit ungespeicherten Eingaben fragt die App nach. Die Seite zeigt auch den **Beitrag** (Gruppe, Betrag, Turnus) mit den offenen Forderungen und lässt ihn dort ändern; mit den Pfeilen oben rechts blättern Sie durch die gefilterte Liste.
+- Beim Aufnehmen eines Mitglieds ist **„Mandat unterschrieben am" nicht mehr mit heute vorbelegt**. Ohne Datum bleibt das Mandat ein Entwurf; bisher galt es als unterschrieben, sobald eine IBAN eingetragen war.
+- **Import fragt nach dem Geldkonto:** Gibt es mehrere Geldkonten, aber noch an keinem eine IBAN, fragt die Vorschau einmal, zu welchem Konto der Auszug gehört, und trägt die IBAN dort ein.
 
-**Neu:** **Geburtstage und Jubiläen** (#320): Mitglieder haben ein Geburtsdatum (auch im CSV-Import, Spalte `Geburtsdatum`). Der Unterreiter *Beiträge → Geburtstage und Jubiläen* zeigt, wer in den nächsten drei Monaten, in diesem oder im nächsten Jahr Geburtstag oder Vereinsjubiläum hat.
-
-**Neu:** **Spalten der Mitgliederliste wählen:** Über *Spalten* blenden Sie aus, was Sie nicht brauchen. Die Auswahl merkt sich der Browser.
-
-**Geändert:** Beim Aufnehmen eines Mitglieds ist **„Mandat unterschrieben am" nicht mehr mit heute vorbelegt**. Ohne Datum bleibt das Mandat ein Entwurf; bisher galt es als unterschrieben, sobald eine IBAN eingetragen war.
+**Behoben:**
+- **Bankumsätze landeten in der Kasse:** Ohne IBAN an den Geldkonten buchte die App importierte Umsätze auf das Geldkonto mit der kleinsten Nummer, im Standard-Kontenrahmen also auf *1000 Kasse* statt auf *1200 Bankkonto*. Kassen kommen dafür jetzt nur noch zum Zug, wenn es kein anderes Geldkonto gibt. Bereits gebuchte Umsätze bleiben, wo sie sind: Steht unter *Konten → Kasse* ein Bankumsatz, buchen Sie ihn dort auf das Bankkonto um.
+- **Beispielverein:** „Blumen für die Dirigentin“ war als Einnahme statt als Ausgabe gebucht.
 
 ## [0.63.0] – 2026-12-23
 

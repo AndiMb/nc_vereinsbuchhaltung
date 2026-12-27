@@ -22,15 +22,19 @@ German-speaking accounts (`de`, `de_DE`), `npm run build` generates
 
 ## [Unreleased]
 
-**New:** **Custom fields for members** (#320): in the settings under *Custom fields for members* the administrator creates the club's own fields, for example status, role, group or licence – as text (single or multiple lines), number, date, yes/no or selection (one or several). They appear in the member record, optionally as a column and filter in the member list, and are taken over when importing a list if the column has the name of the field. The data overview, anonymization and backup include them.
+**New:**
+- **Custom fields for members** (#320): in the settings under *Custom fields for members* the administrator creates the club's own fields, for example status, role, group or licence – as text (single or multiple lines), number, date, yes/no or selection (one or several). They appear in the member record, optionally as a column and filter in the member list, and are taken over when importing a list if the column has the name of the field. The data overview, anonymization and backup include them.
+- **Birthdays and anniversaries** (#320): members have a date of birth (also in the CSV import, column `Date of birth`). The sub-tab *Contributions → Birthdays and anniversaries* shows who has a birthday or membership anniversary in the next three months, this year or next year.
+- **Choose the columns of the member list:** use *Columns* to hide what you don't need. The browser remembers your choice.
 
-**Changed:** **Members have a page of their own** instead of a popup, for adding as well as editing: divided into sections with a jump bar, with its own address (bookmarks, back button) and a save bar as soon as something has changed. The page stays open after saving; the app asks before you leave it with unsaved entries. The page also shows the **fee** (group, amount, interval) with the open claims and lets you change it there; the arrows at the top right take you through the filtered list.
+**Changed:**
+- **Members have a page of their own** instead of a popup, for adding as well as editing: divided into sections with a jump bar, with its own address (bookmarks, back button) and a save bar as soon as something has changed. The page stays open after saving; the app asks before you leave it with unsaved entries. The page also shows the **fee** (group, amount, interval) with the open claims and lets you change it there; the arrows at the top right take you through the filtered list.
+- When adding a member, **"Mandate signed on" is no longer prefilled with today**. Without a date the mandate remains a draft; until now it counted as signed as soon as an IBAN had been entered.
+- **Import asks for the cash account:** if there are several cash accounts but none has an IBAN yet, the preview asks once which account the statement belongs to and enters the IBAN there.
 
-**New:** **Birthdays and anniversaries** (#320): members have a date of birth (also in the CSV import, column `Date of birth`). The sub-tab *Contributions → Birthdays and anniversaries* shows who has a birthday or membership anniversary in the next three months, this year or next year.
-
-**New:** **Choose the columns of the member list:** use *Columns* to hide what you don't need. The browser remembers your choice.
-
-**Changed:** when adding a member, **"Mandate signed on" is no longer prefilled with today**. Without a date the mandate remains a draft; until now it counted as signed as soon as an IBAN had been entered.
+**Fixed:**
+- **Bank transactions ended up in the cash box:** without an IBAN on the cash accounts, the app posted imported transactions to the cash account with the lowest number, which in the default chart of accounts is *1000 Kasse* instead of *1200 Bankkonto*. Cash boxes are now only used if there is no other cash account. Transactions already posted stay where they are: if you find a bank transaction under *Accounts → Kasse*, rebook it there to the bank account.
+- **Sample club:** “Blumen für die Dirigentin” was posted as income instead of an expense.
 
 ## [0.63.0] – 2026-12-23
 
