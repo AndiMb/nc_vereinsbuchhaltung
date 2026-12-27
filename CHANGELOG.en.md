@@ -22,8 +22,10 @@ German-speaking accounts (`de`, `de_DE`), `npm run build` generates
 
 ## [Unreleased]
 
+## [0.64.0] – 2026-12-27
+
 **New:**
-- **AI suggestions for open bank transactions (#5):** under *Bookings → To assign*, a button asks your Nextcloud's AI for accounts for transactions that match neither a rule nor an earlier assignment. Nothing is posted until you accept a suggestion; the app then offers to create a rule. The feature is off by default. Administrators switch it on after a privacy notice under *Nextcloud settings → Vereinsbuchhaltung → AI suggestions* (manual, chapter 4.1).
+- **AI suggestions for open bank transactions (#5, experimental):** under *Bookings → To assign*, a button asks your Nextcloud's AI for accounts for transactions that match neither a rule nor an earlier assignment. Nothing is posted until you accept a suggestion; the app then offers to create a rule. The feature is off by default. Administrators switch it on after a privacy notice under *Nextcloud settings → Vereinsbuchhaltung → AI suggestions* (manual, chapter 4.1). How well the suggestions fit depends on the AI model: check each one before you accept it.
 
 **Changed:**
 - **Import asks for the cash account:** if there are several cash accounts but none has an IBAN yet, the preview asks once which account the statement belongs to and enters the IBAN there.

@@ -222,7 +222,7 @@ bleiben eigenständig – siehe [letzter Abschnitt](#weiterhin-eigenständige-do
 - **Quelle:** `specs/2026-12-12-belegvorbelegung-stufe1-design.md`, `plans/2026-12-12-belegvorbelegung-stufe1.md`, Abschlussberichte der Umsetzung
 
 ### KI-Kontovorschläge für Bankumsätze
-- **Stand:** umgesetzt (Issue #5), noch nicht veröffentlicht.
+- **Stand:** umgesetzt in v0.64.0 (Issue #5), als experimentell gekennzeichnet.
 - **Zweck:** Konten für offene Bankumsätze vorschlagen, zu denen weder Regel noch Historie passt.
 - **Kernentscheidungen:**
   - Nur Nextclouds TaskProcessing (`core:text2text`), keine eigene Modellanbindung.
