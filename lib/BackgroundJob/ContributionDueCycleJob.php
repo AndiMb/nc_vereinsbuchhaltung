@@ -7,6 +7,8 @@ namespace OCA\Vereinsbuchhaltung\BackgroundJob;
 use OCA\Vereinsbuchhaltung\AppInfo\Application;
 use OCA\Vereinsbuchhaltung\Service\ClaimGenerationService;
 use OCA\Vereinsbuchhaltung\Service\ContributionPreNotificationService;
+use OCA\Vereinsbuchhaltung\Service\MemberPauseService;
+use OCA\Vereinsbuchhaltung\Service\ReductionService;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\BackgroundJob\IJob;
 use OCP\BackgroundJob\TimedJob;
@@ -17,7 +19,12 @@ use Psr\Log\LoggerInterface;
  * §3.5/§7, Issue #70) – Nachfolger der Jobs des flachen Alt-Moduls (Beitrags-
  * fälligkeit, Vorankündigung), die Issue #107 entfernt hat.
  *
- * Zwei Schritte, in dieser Reihenfolge, weil eine gerade erst erzeugte
+ * Vorweg die Ermäßigungen ({@see ReductionService::runDaily()}): wer keinen
+ * Nachweis mehr hat, soll schon die nächste Forderung zum normalen Beitrag
+ * bekommen. Dazu die Mail kurz vor dem Ende einer Beitragspause
+ * ({@see MemberPauseService::notifyEnding()}).
+ *
+ * Dann zwei Schritte, in dieser Reihenfolge, weil eine gerade erst erzeugte
  * Periode noch am selben Tag ins Vorabinfo-Fenster fallen kann (kurzer
  * Turnus + knapp bemessene Vorlauffrist):
  *
@@ -41,6 +48,8 @@ class ContributionDueCycleJob extends TimedJob {
 		private ClaimGenerationService $claimGeneration,
 		private ContributionPreNotificationService $preNotification,
 		private LoggerInterface $logger,
+		private ReductionService $reductions,
+		private MemberPauseService $pauses,
 	) {
 		parent::__construct($time);
 		$this->setInterval(86400);
@@ -50,6 +59,21 @@ class ContributionDueCycleJob extends TimedJob {
 	}
 
 	protected function run($argument): void {
+		foreach ([
+			'Ermäßigungen' => fn () => $this->reductions->runDaily(),
+			'Beitragspausen' => fn () => $this->pauses->notifyEnding(),
+		] as $step => $run) {
+			try {
+				$run();
+			} catch (\Throwable $e) {
+				$this->logger->error('Einzugszyklus: Schritt {step} abgebrochen', [
+					'app' => Application::APP_ID,
+					'step' => $step,
+					'exception' => $e,
+				]);
+			}
+		}
+
 		try {
 			$generated = $this->claimGeneration->generateDue();
 		} catch (\Throwable $e) {

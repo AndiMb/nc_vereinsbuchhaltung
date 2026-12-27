@@ -12,6 +12,7 @@ use OCA\Vereinsbuchhaltung\Db\Member;
 use OCA\Vereinsbuchhaltung\Db\MemberMapper;
 use OCA\Vereinsbuchhaltung\Exception\ForbiddenException;
 use OCA\Vereinsbuchhaltung\Exception\UserFacingException;
+use OCA\Vereinsbuchhaltung\Http\UploadedFile;
 use OCA\Vereinsbuchhaltung\Middleware\NoRevisionBump;
 use OCA\Vereinsbuchhaltung\Service\ActorContextService;
 use OCA\Vereinsbuchhaltung\Service\DonationReceipt\DonationReceiptService;
@@ -21,7 +22,9 @@ use OCA\Vereinsbuchhaltung\Service\Export\DatenuebersichtRenderer;
 use OCA\Vereinsbuchhaltung\Service\Export\PrintableReportPage;
 use OCA\Vereinsbuchhaltung\Service\MandateActivationService;
 use OCA\Vereinsbuchhaltung\Service\MandateService;
+use OCA\Vereinsbuchhaltung\Service\MemberPauseService;
 use OCA\Vereinsbuchhaltung\Service\MonthlyAmount;
+use OCA\Vereinsbuchhaltung\Service\ReductionService;
 use OCA\Vereinsbuchhaltung\Service\SelfContactService;
 use OCA\Vereinsbuchhaltung\Service\SelfContributionService;
 use OCA\Vereinsbuchhaltung\Service\SelfReturnedDebitService;
@@ -86,6 +89,8 @@ class SelfController extends Controller {
 		private IL10N $l10n,
 		private ?BeitragsbescheinigungPdfRenderer $certificatePdf = null,
 		private ?DonationReceiptService $donationReceipts = null,
+		private ?ReductionService $reductions = null,
+		private ?MemberPauseService $pauses = null,
 	) {
 		parent::__construct(Application::APP_ID, $request);
 	}
@@ -123,6 +128,7 @@ class SelfController extends Controller {
 		$data['mandate'] = $this->mandateData($this->selfServiceMandate->currentMandate($memberId));
 		$data['openClaimsTotalCents'] = $this->selfServiceMandate->openClaimsTotalCents($memberId);
 		$data['canSwitchToTransfer'] = $this->selfService->canSwitchToTransfer();
+		$data['pause'] = $this->pauses?->currentFor($memberId)?->jsonSerialize();
 		return $data;
 	}
 
@@ -300,6 +306,26 @@ class SelfController extends Controller {
 	public function assignments(): DataResponse {
 		$assignments = $this->contributions->findOwn();
 		return new DataResponse(array_map(fn (Assignment $a) => $this->assignmentData($a), $assignments));
+	}
+
+	/**
+	 * Nachweis für den eigenen ermäßigten Beitrag hochladen. Eine fremde
+	 * Zuweisung sieht aus wie eine, die es nicht gibt (IDOR-Schutz).
+	 */
+	#[NoAdminRequired]
+	#[UserRateLimit(limit: 20, period: 3600)]
+	public function uploadReductionProof(int $id): DataResponse {
+		$own = array_values(array_filter($this->contributions->findOwn(), static fn (Assignment $a): bool => $a->getId() === $id));
+		if ($own === [] || $this->reductions === null) {
+			return new DataResponse(['message' => $this->l10n->t('Zuweisung nicht gefunden')], Http::STATUS_NOT_FOUND);
+		}
+		try {
+			$file = UploadedFile::read($this->request->getUploadedFile('file'), ReductionService::MAX_SIZE, $this->l10n);
+			$this->reductions->upload($id, $file['name'], $file['content'], (string)$this->actorContext->actorUid());
+			return new DataResponse($this->assignmentData($own[0]));
+		} catch (\InvalidArgumentException $e) {
+			return new DataResponse(['message' => $e->getMessage()], Http::STATUS_BAD_REQUEST);
+		}
 	}
 
 	/**
@@ -576,6 +602,8 @@ class SelfController extends Controller {
 			$data['effectiveMinAnnualAmount'] = null;
 			$data['prorate'] = true;
 		}
+		// Ermäßigter Beitrag: Stand des Nachweises, null bei normalen Beiträgen.
+		$data['reduction'] = $this->reductions?->stateOf($assignment);
 		return $data;
 	}
 }

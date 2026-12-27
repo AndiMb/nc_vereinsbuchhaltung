@@ -73,6 +73,7 @@ class ContributionGroupService {
 		$group = new ContributionGroup();
 		$this->applyExtras($group, $extras);
 		$this->applyFields($group, $name, $minAmountCents, $defaultAmountCents, $allowedIntervals, $defaultInterval, $isActive, $amountBasis, $prorate);
+		$this->assertReductionFits($group);
 		$this->applyCostCenter($group, $bookingCostCenterId, $defaults);
 		$group->setCreatedAt($this->now());
 		return $this->transaction->run(function () use ($group): ContributionGroup {
@@ -108,6 +109,7 @@ class ContributionGroupService {
 			throw new \InvalidArgumentException($this->l10n->t('Eine Erhöhung der Untergrenze läuft über die eigene Vorschau-Funktion, nicht über das normale Speichern.'));
 		}
 		$this->applyFields($group, $name, $minAmountCents, $defaultAmountCents, $allowedIntervals, $defaultInterval, $isActive, $amountBasis, $prorate);
+		$this->assertReductionFits($group);
 		$stored = $group->getDefaultsList();
 		$this->applyCostCenter($group, $bookingCostCenterId, $defaults);
 		return $this->transaction->run(function () use ($group, $id, $stored): ContributionGroup {
@@ -131,6 +133,8 @@ class ContributionGroupService {
 	 * - `claimType`: `beitrag` oder `spende` (#406)
 	 * - `accountId`: Erlöskonto einer Spendengruppe, null/0 = Standardkonto für Spenden
 	 * - `prenotification`: `{address, subject, body}`, abweichende Vorabinfo (#405)
+	 * - `fallbackGroupId`: ermäßigter Beitrag – die normale Gruppe, die ohne Nachweis gilt; null/0 = nicht ermäßigt
+	 * - `proofHint`: was als Nachweis gilt, in den Worten des Vereins
 	 *
 	 * @param array<string, mixed> $extras
 	 * @throws \InvalidArgumentException
@@ -152,6 +156,16 @@ class ContributionGroupService {
 			}
 			$group->setAccountId($accountId);
 		}
+		if (array_key_exists('fallbackGroupId', $extras)) {
+			$group->setFallbackGroupId((int)$extras['fallbackGroupId'] ?: null);
+		}
+		if (array_key_exists('proofHint', $extras)) {
+			$hint = trim((string)$extras['proofHint']);
+			if (mb_strlen($hint) > 128) {
+				throw new \InvalidArgumentException($this->l10n->t('Der Hinweis zum Nachweis ist zu lang (höchstens 128 Zeichen).'));
+			}
+			$group->setProofHint($hint !== '' ? $hint : null);
+		}
 		if (is_array($extras['prenotification'] ?? null) && $this->preNotification !== null) {
 			$template = $extras['prenotification'];
 			[$address, $subject, $body] = $this->preNotification->validated((string)($template['address'] ?? ''), (string)($template['subject'] ?? ''), (string)($template['body'] ?? ''));
@@ -161,9 +175,63 @@ class ContributionGroupService {
 		}
 	}
 
-	/** @throws \InvalidArgumentException wenn noch Zuweisungen an dieser Gruppe hängen */
+	/**
+	 * Eine ermäßigte Gruppe und ihre normale Gruppe müssen zusammenpassen, sonst
+	 * scheiterte die Umstellung erst, wenn eine Ermäßigung abläuft. Geprüft
+	 * wird beim Speichern jeder der beiden.
+	 *
+	 * @throws \InvalidArgumentException
+	 */
+	private function assertReductionFits(ContributionGroup $group): void {
+		if ($group->isDonation()) {
+			$group->setFallbackGroupId(null);
+		}
+		if ($group->isReduced()) {
+			if ($group->getFallbackGroupId() === $group->getId()) {
+				throw new \InvalidArgumentException($this->l10n->t('Eine ermäßigte Gruppe braucht eine andere Gruppe als normalen Beitrag.'));
+			}
+			try {
+				$normal = $this->mapper->find((int)$group->getFallbackGroupId());
+			} catch (DoesNotExistException) {
+				throw new \InvalidArgumentException($this->l10n->t('Die Gruppe für den normalen Beitrag gibt es nicht mehr.'));
+			}
+			$this->assertPairFits($group, $normal);
+		}
+		if ($group->getId() !== null) {
+			foreach ($this->reducedGroupsOf((int)$group->getId()) as $reduced) {
+				$this->assertPairFits($reduced, $group);
+			}
+		}
+	}
+
+	private function assertPairFits(ContributionGroup $reduced, ContributionGroup $normal): void {
+		$names = [$reduced->getName(), $normal->getName()];
+		if ($normal->isDonation() || $normal->isReduced()) {
+			throw new \InvalidArgumentException($this->l10n->t('„%2$s“ kann nicht der normale Beitrag zu „%1$s“ sein: Es muss eine Beitragsgruppe ohne Ermäßigung sein.', $names));
+		}
+		if ($normal->basis() !== $reduced->basis()) {
+			throw new \InvalidArgumentException($this->l10n->t('„%1$s“ und „%2$s“ müssen ihre Beträge beide pro Monat oder beide pro Jahr angeben.', $names));
+		}
+		if (array_diff($reduced->getAllowedIntervalsArray(), $normal->getAllowedIntervalsArray()) !== []) {
+			throw new \InvalidArgumentException($this->l10n->t('„%2$s“ muss alle Turnusse erlauben, die „%1$s“ erlaubt. Sonst ließe sich der Beitrag nach Ablauf der Ermäßigung nicht umstellen.', $names));
+		}
+	}
+
+	/** @return list<ContributionGroup> die ermäßigten Gruppen, deren normaler Beitrag diese Gruppe ist */
+	private function reducedGroupsOf(int $normalId): array {
+		return array_values(array_filter(
+			$this->mapper->findAll(),
+			static fn (ContributionGroup $g): bool => $g->isReduced() && $g->getFallbackGroupId() === $normalId && $g->getId() !== $normalId,
+		));
+	}
+
+	/** @throws \InvalidArgumentException wenn noch Zuweisungen oder ermäßigte Gruppen an dieser Gruppe hängen */
 	public function delete(int $id): void {
 		$group = $this->mapper->find($id);
+		$reduced = $this->reducedGroupsOf($id);
+		if ($reduced !== []) {
+			throw new \InvalidArgumentException($this->l10n->t('Diese Gruppe ist der normale Beitrag zur ermäßigten Gruppe „%s“ und kann deshalb nicht gelöscht werden.', [$reduced[0]->getName()]));
+		}
 		if ($this->assignmentMapper->findByGroup($id) !== []) {
 			throw new \InvalidArgumentException($this->l10n->t('Diese Beitragsgruppe hat noch Zuweisungen und kann nicht gelöscht werden. Stattdessen deaktivieren.'));
 		}

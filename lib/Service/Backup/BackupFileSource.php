@@ -7,17 +7,19 @@ namespace OCA\Vereinsbuchhaltung\Service\Backup;
 use OCA\Vereinsbuchhaltung\AppInfo\Application;
 use OCA\Vereinsbuchhaltung\Db\AttachmentMapper;
 use OCA\Vereinsbuchhaltung\Db\MandateMapper;
+use OCA\Vereinsbuchhaltung\Db\ReductionProofMapper;
 use OCA\Vereinsbuchhaltung\Db\ReimbursementFileMapper;
 use OCA\Vereinsbuchhaltung\Service\AttachmentStorageService;
 use OCA\Vereinsbuchhaltung\Service\BrandingService;
 use OCA\Vereinsbuchhaltung\Service\DonationReceipt\DonationReceiptStorage;
 use OCA\Vereinsbuchhaltung\Service\Invoice\InvoiceDocumentStorage;
 use OCA\Vereinsbuchhaltung\Service\MandateDocumentService;
+use OCA\Vereinsbuchhaltung\Service\ReductionProofStorage;
 
 /**
  * Die Dateien, die zu einem Bestand gehören (Issue #111): Buchungsbelege,
- * Belege der Auslagenanträge, Rechnungsdokumente, Mandatsnachweise und das
- * Logo. Gelesen wird über die Dienste, die die Dateien auch sonst ausliefern
+ * Belege der Auslagenanträge, Rechnungsdokumente, Mandats- und
+ * Ermäßigungsnachweise und das Logo. Gelesen wird über die Dienste, die die Dateien auch sonst ausliefern
  * – wo immer sie liegen (app-intern, Nutzerordner, Wächter-Ordner).
  *
  * Jede Datei wird erst beim Aufruf von `read` geladen, damit nie mehr als
@@ -34,6 +36,8 @@ class BackupFileSource {
 		private MandateDocumentService $mandateDocuments,
 		private BrandingService $branding,
 		private ?DonationReceiptStorage $donationReceipts = null,
+		private ?ReductionProofMapper $reductionProofs = null,
+		private ?ReductionProofStorage $reductionProofFiles = null,
 	) {
 	}
 
@@ -71,6 +75,20 @@ class BackupFileSource {
 		if ($receipts !== null) {
 			foreach ($receipts->all() as $receipt) {
 				yield ['kind' => DonationReceiptStorage::APPDATA_FOLDER, 'id' => $receipt->getId(), 'label' => $receipt->getFileName(), 'read' => fn (): ?string => $receipts->readOrNull($receipt)];
+			}
+		}
+		yield from $this->reductionProofFiles();
+	}
+
+	/** @return \Generator<int, array{kind: string, id: int, label: string, read: callable(): ?string}> */
+	private function reductionProofFiles(): \Generator {
+		$storage = $this->reductionProofFiles;
+		if ($storage === null) {
+			return;
+		}
+		foreach ($this->reductionProofs?->findAll() ?? [] as $proof) {
+			if ($proof->hasFile()) {
+				yield ['kind' => ReductionProofStorage::APPDATA_FOLDER, 'id' => (int)$proof->getId(), 'label' => (string)$proof->getFileName(), 'read' => static fn (): ?string => $storage->readOrNull($proof)];
 			}
 		}
 	}

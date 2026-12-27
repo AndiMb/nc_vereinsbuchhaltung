@@ -11,6 +11,7 @@ use OCA\Vereinsbuchhaltung\Db\AssignmentMapper;
 use OCA\Vereinsbuchhaltung\Db\ContributionGroup;
 use OCA\Vereinsbuchhaltung\Db\ContributionGroupMapper;
 use OCA\Vereinsbuchhaltung\Db\MemberMapper;
+use OCA\Vereinsbuchhaltung\Db\MemberPauseMapper;
 use OCA\Vereinsbuchhaltung\Db\OpenItemMapper;
 use OCA\Vereinsbuchhaltung\Db\TransactionRunner;
 use OCP\AppFramework\Db\DoesNotExistException;
@@ -57,6 +58,8 @@ class AssignmentService {
 		?ClubClock $clock = null,
 		// Externe Spender (#406) bekommen keine Beitragsgruppe.
 		private ?MemberMapper $members = null,
+		// In einer Beitragspause wirkt eine Änderung erst danach (Vorschau).
+		private ?MemberPauseMapper $pauses = null,
 	) {
 		$this->clock = $clock ?? new ClubClock($this->time);
 	}
@@ -208,6 +211,8 @@ class AssignmentService {
 					'from' => $assignment->getGroupId(), 'to' => $groupId, 'effectiveFrom' => $effectiveFrom,
 				]);
 				$assignment->setGroupId($groupId);
+				// Frist und Nachweise einer Ermäßigung gehören zur bisherigen Gruppe (ReductionService).
+				$assignment->setProofDue(null);
 				$claimsAffected = true;
 			}
 
@@ -542,6 +547,10 @@ class AssignmentService {
 			// Zuweisung (siehe update()). Ein angekündigter Einzug entfällt dann, die Forderung bleibt
 			// offen, und der tägliche Mahnlauf schickt die Zahlungsaufforderung zur Überweisung.
 			$effectiveFrom = max($this->today(), $assignment->getValidFrom());
+		}
+		if ($this->pauses !== null && ($intervalChanged || $amountChanged || $groupChanged)) {
+			$plan = new PausePlan($this->pauses->findByMember($assignment->getMemberId()));
+			$effectiveFrom = $plan->firstUnpausedDay($effectiveFrom) ?? $effectiveFrom;
 		}
 		if ($groupChanged) {
 			$this->assertNoOverlap($assignment->getMemberId(), $groupId, $effectiveFrom, $assignment->getValidTo(), $assignment->getId());

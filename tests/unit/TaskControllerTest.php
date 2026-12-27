@@ -23,6 +23,7 @@ use OCA\Vereinsbuchhaltung\Service\DunningTaskService;
 use OCA\Vereinsbuchhaltung\Service\MandateActivationService;
 use OCA\Vereinsbuchhaltung\Service\MandateTaskService;
 use OCA\Vereinsbuchhaltung\Service\PermissionService;
+use OCA\Vereinsbuchhaltung\Service\ReductionService;
 use OCA\Vereinsbuchhaltung\Service\TaskService;
 use OCA\Vereinsbuchhaltung\Service\TaskTargetResolver;
 use OCA\Vereinsbuchhaltung\Tests\Unit\Support\ClubCurrencyStub;
@@ -50,6 +51,7 @@ class TaskControllerTest extends TestCase {
 	private ClaimFollowUpTaskService&MockObject $claimFollowUps;
 	private MemberMapper&MockObject $members;
 	private ReadCache $readCache;
+	private ReductionService&MockObject $reductions;
 
 	protected function setUp(): void {
 		$this->persisted = $this->createMock(TaskService::class);
@@ -61,6 +63,7 @@ class TaskControllerTest extends TestCase {
 		$this->claimFollowUps = $this->createMock(ClaimFollowUpTaskService::class);
 		$this->members = $this->createMock(MemberMapper::class);
 		$this->readCache = new ReadCache();
+		$this->reductions = $this->createMock(ReductionService::class);
 	}
 
 	private function controller(): TaskController {
@@ -84,6 +87,7 @@ class TaskControllerTest extends TestCase {
 			$this->claimFollowUps,
 			$targets,
 			$this->readCache,
+			$this->reductions,
 		);
 	}
 
@@ -132,10 +136,14 @@ class TaskControllerTest extends TestCase {
 			['severity' => Task::SEVERITY_HINT, 'message' => 'reif', 'objectType' => 'member', 'objectId' => 9],
 		]);
 
+		$this->reductions->method('findTasks')->willReturn([
+			['severity' => Task::SEVERITY_ACTION_REQUIRED, 'message' => 'Ermäßigung', 'objectType' => 'member', 'objectId' => 7, 'memberId' => 7, 'kind' => 'reduction_review'],
+		]);
+
 		$tasks = $this->controller()->index()->getData();
 
 		$this->assertSame(
-			['NC-Konto gelöscht', 'E-Link', 'Überweiser', 'Entwurf', 'Nachweis', 'Rücklastschrift', 'Freigabe', 'reif'],
+			['NC-Konto gelöscht', 'E-Link', 'Überweiser', 'Entwurf', 'Nachweis', 'Rücklastschrift', 'Freigabe', 'reif', 'Ermäßigung'],
 			array_column($tasks, 'message'),
 		);
 		$ids = array_column($tasks, 'id');
@@ -167,7 +175,7 @@ class TaskControllerTest extends TestCase {
 	}
 
 	public function testQuellenLaufenImLesePufferUndDanachNichtMehr(): void {
-		// Die sieben Quellen teilen sich die Bestände nur während der Abfrage (Issue #252);
+		// Die Quellen teilen sich die Bestände nur während der Abfrage (Issue #252);
 		// danach gehen Zugriffe wieder direkt an die Datenbank.
 		$activeDuring = null;
 		$this->persisted->method('findCurrent')->willReturnCallback(function () use (&$activeDuring): array {

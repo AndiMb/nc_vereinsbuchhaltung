@@ -14,6 +14,8 @@ use OCA\Vereinsbuchhaltung\Db\DunningNoticeMapper;
 use OCA\Vereinsbuchhaltung\Db\Mandate;
 use OCA\Vereinsbuchhaltung\Db\MandateMapper;
 use OCA\Vereinsbuchhaltung\Db\MemberMapper;
+use OCA\Vereinsbuchhaltung\Db\MemberPause;
+use OCA\Vereinsbuchhaltung\Db\MemberPauseMapper;
 use OCA\Vereinsbuchhaltung\Db\OpenItem;
 use OCA\Vereinsbuchhaltung\Db\OpenItemMapper;
 use OCA\Vereinsbuchhaltung\Service\ClaimGenerationService;
@@ -52,6 +54,8 @@ class ClaimGenerationServiceTest extends TestCase {
 	private DunningNoticeMapper&MockObject $dunningNotices;
 	/** @var OpenItem[] */
 	private array $store = [];
+	/** @var list<MemberPause> */
+	private array $pauses = [];
 	/** @var array<string,string> simulierter appconfig-Speicher, fuer Terminplan/Lead-Days */
 	private array $configStore = [];
 
@@ -76,6 +80,10 @@ class ClaimGenerationServiceTest extends TestCase {
 			return $item;
 		});
 		$this->openItems->method('update')->willReturnArgument(0);
+		$this->openItems->method('delete')->willReturnCallback(function (OpenItem $item): OpenItem {
+			$this->store = array_values(array_filter($this->store, static fn (OpenItem $i): bool => $i !== $item));
+			return $item;
+		});
 	}
 
 	/** Ob das Testmitglied ein einzugsfähiges (aktives) Mandat hat. */
@@ -120,7 +128,107 @@ class ClaimGenerationServiceTest extends TestCase {
 			$this->debitItems,
 			$this->dunningNotices,
 			$time,
+			null,
+			null,
+			$this->pauseMapper(),
 		);
+	}
+
+	private function pauseMapper(): MemberPauseMapper {
+		$mapper = $this->createMock(MemberPauseMapper::class);
+		$mapper->method('findAll')->willReturnCallback(fn (): array => $this->pauses);
+		$mapper->method('findByMember')->willReturnCallback(fn (int $id): array => array_values(array_filter($this->pauses, static fn (MemberPause $p): bool => $p->getMemberId() === $id)));
+		return $mapper;
+	}
+
+	private function pause(string $start, ?string $end): MemberPause {
+		$pause = new MemberPause();
+		$pause->setMemberId(7);
+		$pause->setStartMonth($start);
+		$pause->setEndMonth($end);
+		return $this->pauses[] = $pause;
+	}
+
+	/** @return list<array{string, string, int}> Zeitraum und Betrag der erzeugten Forderungen */
+	private function periods(): array {
+		return array_map(static fn (OpenItem $i): array => [$i->getPeriodStart(), $i->getPeriodEnd(), $i->getAmountCents()], $this->store);
+	}
+
+	private function generateDaily(string $from, string $to): void {
+		for ($day = new \DateTimeImmutable($from); $day->format('Y-m-d') <= $to; $day = $day->modify('+1 day')) {
+			$this->service($day->format('Y-m-d'))->generateDue();
+		}
+	}
+
+	public function testPauseTeiltDasJahrUndBerechnetNurDieZahlendenMonate(): void {
+		$this->pause('2026-04', '2026-06');
+		$this->stubSelection($this->assignment());
+		$this->groups->method('find')->willReturn($this->group());
+		$this->setMandateActive(true);
+
+		$this->generateDaily('2025-12-01', '2026-12-31');
+
+		$this->assertSame([
+			['2026-01-01', '2026-03-31', 3000],
+			['2026-07-01', '2026-12-31', 6000],
+			['2027-01-01', '2027-12-31', 12000],
+		], $this->periods());
+	}
+
+	public function testOffenePauseErzeugtNichtsUndLaeuftNachDemEndeWeiter(): void {
+		$pause = $this->pause('2026-04', null);
+		$this->stubSelection($this->assignment(intervalMonths: 1));
+		$this->groups->method('find')->willReturn($this->group());
+		$this->setMandateActive(true);
+
+		$this->generateDaily('2026-01-01', '2026-08-10');
+		$this->assertSame(['2026-01-01', '2026-02-01', '2026-03-01'], array_column($this->periods(), 0));
+
+		$pause->setEndMonth('2026-08');
+		$this->generateDaily('2026-08-11', '2026-09-30');
+		$this->assertSame(['2026-01-01', '2026-02-01', '2026-03-01', '2026-09-01', '2026-10-01'], array_column($this->periods(), 0));
+	}
+
+	public function testNachtraeglichePauseKuerztDieNochNichtAngekuendigteForderung(): void {
+		$this->stubSelection($this->assignment(paymentMethod: Assignment::PAYMENT_METHOD_TRANSFER));
+		$this->assignments->method('findByMember')->willReturn([$this->assignment(paymentMethod: Assignment::PAYMENT_METHOD_TRANSFER)]);
+		$this->groups->method('find')->willReturn($this->group());
+		$this->service('2025-12-14')->generateDue();
+		$this->assertSame([['2026-01-01', '2026-12-31', 12000]], $this->periods());
+
+		$this->pause('2026-05', null);
+		$this->service('2025-12-15')->applyPauses(7);
+
+		$this->assertSame([['2026-01-01', '2026-04-30', 4000]], $this->periods());
+	}
+
+	public function testAngekuendigteForderungBleibtTrotzPause(): void {
+		$this->stubSelection($this->assignment());
+		$this->assignments->method('findByMember')->willReturn([$this->assignment()]);
+		$this->groups->method('find')->willReturn($this->group());
+		$this->setMandateActive(true);
+		$this->service('2025-12-14')->generateDue();
+		$this->store[0]->setPrenotifiedAt('2025-12-15T08:00:00+00:00');
+
+		$this->pause('2026-05', null);
+		$this->service('2025-12-16')->applyPauses(7);
+
+		$this->assertSame([['2026-01-01', '2026-12-31', 12000]], $this->periods());
+	}
+
+	public function testZurueckgenommenePauseStelltDenVollenZeitraumWiederHer(): void {
+		$assignment = $this->assignment(paymentMethod: Assignment::PAYMENT_METHOD_TRANSFER);
+		$this->stubSelection($assignment);
+		$this->assignments->method('findByMember')->willReturn([$assignment]);
+		$this->groups->method('find')->willReturn($this->group());
+		$pause = $this->pause('2026-05', null);
+		$this->service('2025-12-14')->generateDue();
+		$this->assertSame([['2026-01-01', '2026-04-30', 4000]], $this->periods());
+
+		$pause->setEndMonth('2026-04');
+		$this->service('2025-12-15')->applyPauses(7);
+
+		$this->assertSame([['2026-01-01', '2026-12-31', 12000]], $this->periods());
 	}
 
 	private function assignment(

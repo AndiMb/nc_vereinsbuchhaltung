@@ -628,4 +628,57 @@ class ContributionGroupServiceTest extends TestCase {
 		$this->expectException(\InvalidArgumentException::class);
 		$service->create('Jugend 2', 500, 800, [12], 12, true, extras: ['prenotification' => ['subject' => 'Einzug', 'body' => 'ohne Beträge']]);
 	}
+
+	/** @param list<int> $intervals */
+	private function saved(int $id, string $name, array $intervals, ?int $fallback = null): ContributionGroup {
+		$group = $this->group();
+		$group->setId($id);
+		$group->setName($name);
+		$group->setDefaultMonthlyAmountCents(800);
+		$group->setAllowedIntervals(json_encode($intervals));
+		$group->setDefaultInterval($intervals[0]);
+		$group->setFallbackGroupId($fallback);
+		return $group;
+	}
+
+	private function stored(ContributionGroup ...$groups): void {
+		$this->mapper->method('insert')->willReturnArgument(0);
+		$this->mapper->method('findAll')->willReturn($groups);
+		$this->mapper->method('find')->willReturnCallback(static function (int $id) use ($groups): ContributionGroup {
+			foreach ($groups as $group) {
+				if ($group->getId() === $id) {
+					return $group;
+				}
+			}
+			throw new \OCP\AppFramework\Db\DoesNotExistException('');
+		});
+	}
+
+	public function testErmaessigteGruppeNenntIhreNormaleGruppe(): void {
+		$this->stored($this->saved(1, 'Vollbeitrag', [1, 12]));
+		$group = $this->service()->create('Studierende', 500, 800, [12], 12, true, extras: ['fallbackGroupId' => 1, 'proofHint' => ' Immatrikulationsbescheinigung ']);
+		$this->assertTrue($group->isReduced());
+		$this->assertSame('Immatrikulationsbescheinigung', $group->getProofHint());
+	}
+
+	/** @return iterable<string, array{int}> */
+	public static function unpassendeNormaleGruppen(): iterable {
+		yield 'gibt es nicht' => [99];
+		yield 'erlaubt nicht alle Turnusse' => [1];
+		yield 'ist selbst ermäßigt' => [2];
+	}
+
+	#[\PHPUnit\Framework\Attributes\DataProvider('unpassendeNormaleGruppen')]
+	public function testUnpassendeNormaleGruppeWirdAbgelehnt(int $fallback): void {
+		$this->stored($this->saved(1, 'Vollbeitrag', [12]), $this->saved(2, 'Azubis', [1, 12], 3), $this->saved(3, 'Familie', [1, 12]));
+		$this->expectException(\InvalidArgumentException::class);
+		$this->service()->create('Studierende', 500, 800, [1, 12], 12, true, extras: ['fallbackGroupId' => $fallback]);
+	}
+
+	public function testNormaleGruppeEinerErmaessigtenLaesstSichNichtLoeschen(): void {
+		$this->stored($this->saved(1, 'Vollbeitrag', [1, 12]), $this->saved(2, 'Studierende', [12], 1));
+		$this->mapper->expects($this->never())->method('delete');
+		$this->expectException(\InvalidArgumentException::class);
+		$this->service()->delete(1);
+	}
 }

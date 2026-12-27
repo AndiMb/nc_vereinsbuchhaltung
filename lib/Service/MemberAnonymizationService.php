@@ -84,6 +84,8 @@ use OCP\IL10N;
  * - {@see \OCA\Vereinsbuchhaltung\Db\AssignmentEvent} (je Zuweisung): `onBehalfNote`.
  * - Nicht übernommene Mandate und Beiträge des früheren Beitragsmoduls
  *   (Issue #450, {@see LegacyContributionTables}): werden gelöscht.
+ * - {@see \OCA\Vereinsbuchhaltung\Db\ReductionProof} (Nachweise ermäßigter
+ *   Beiträge): werden samt Datei gelöscht.
  *
  * **Bekannte, bewusst nicht adressierte Lücke** (siehe PR-Beschreibung
  * Issue #78): generierte Ereignistexte
@@ -123,6 +125,7 @@ class MemberAnonymizationService {
 		private ?ReimbursementDraftCleaner $drafts = null,
 		private ?DonationReceiptService $donationReceipts = null,
 		private ?LegacyContributionTables $legacyTables = null,
+		private ?ReductionService $reductions = null,
 	) {
 	}
 
@@ -153,6 +156,8 @@ class MemberAnonymizationService {
 			$this->donationReceipts?->deleteForMember($memberId);
 			// Nicht übernommene Mandate und Beiträge des früheren Beitragsmoduls tragen Name und IBAN (#450).
 			$this->legacyTables?->deleteForMember($memberId);
+			// Ermäßigungsnachweise samt Dateien; Beginn und Ende der Beitragspausen bleiben als strukturierte Angaben.
+			$this->reductions?->deleteForMember($memberId);
 			$this->redactAssignments($memberId);
 			$this->redactDebtors($memberId, $now);
 			$this->redactMember($member, $now);

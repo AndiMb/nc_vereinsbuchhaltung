@@ -15,6 +15,7 @@ use OCA\Vereinsbuchhaltung\Service\DunningTaskService;
 use OCA\Vereinsbuchhaltung\Service\MandateActivationService;
 use OCA\Vereinsbuchhaltung\Service\MandateTaskService;
 use OCA\Vereinsbuchhaltung\Service\PermissionService;
+use OCA\Vereinsbuchhaltung\Service\ReductionService;
 use OCA\Vereinsbuchhaltung\Service\TaskService;
 use OCA\Vereinsbuchhaltung\Service\TaskTargetResolver;
 use OCP\AppFramework\Controller;
@@ -64,6 +65,7 @@ class TaskController extends Controller {
 		private ClaimFollowUpTaskService $claimFollowUps,
 		private TaskTargetResolver $targets,
 		private ReadCache $readCache,
+		private ReductionService $reductions,
 	) {
 		parent::__construct(Application::APP_ID, $request);
 	}
@@ -71,7 +73,7 @@ class TaskController extends Controller {
 	#[NoAdminRequired]
 	#[RequiresRole(PermissionService::ROLE_WRITE)]
 	public function index(): DataResponse {
-		// Die sieben Quellen lesen dieselben Bestände (offene Forderungen, Mandate, Zuweisungen,
+		// Die Quellen lesen dieselben Bestände (offene Forderungen, Mandate, Zuweisungen,
 		// Mitglieder) - im Lese-Puffer je einmal statt mehrfach und je Forderung einzeln.
 		return new DataResponse($this->readCache->during(fn (): array => $this->collect()));
 	}
@@ -103,6 +105,9 @@ class TaskController extends Controller {
 		}
 		foreach ($this->anonymizationCandidates->findTasks() as $i => $task) {
 			$tasks[] = $task + ['id' => 'anonymization-' . ($task['objectId'] ?? 'run') . '-' . $i, 'createdAt' => null];
+		}
+		foreach ($this->reductions->findTasks() as $i => $task) {
+			$tasks[] = $task + ['id' => 'reduction-' . $task['objectId'] . '-' . $i, 'createdAt' => null];
 		}
 		return $this->targets->withMemberIds($tasks);
 	}
