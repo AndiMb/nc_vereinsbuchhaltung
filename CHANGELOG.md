@@ -24,6 +24,8 @@ sonst `CHANGELOG.en.md`. Für deutschsprachige Konten (`de`, `de_DE`) erzeugt
 
 ## [Unreleased]
 
+## [0.65.0] – 2026-12-28
+
 **Neu:**
 - **Beitrag pausieren:** In der Akte setzen Sie den Beitrag eines Mitglieds für ganze Monate aus, mit oder ohne festes Ende. Das Mitglied wird per Mail informiert.
 - **Ermäßigte Beiträge mit Nachweis** (freiwillig): Mitglieder beantragen eine Ermäßigung in „Mein Bereich“ und laden den Nachweis hoch, der Verein prüft ihn und legt das Ende fest. Kommt danach kein neuer, gilt automatisch wieder der normale Beitrag (Handbuch, Kapitel 13.4).
