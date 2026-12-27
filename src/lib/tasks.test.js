@@ -46,6 +46,10 @@ describe('taskTarget', () => {
 		expect(taskTarget(task({ objectType: 'assignment', objectId: 9, memberId: 4 }))).toEqual({ kind: 'member', memberId: 4 })
 	})
 
+	it('ein Ermaessigungsnachweis fuehrt direkt zum Beitrag', () => {
+		expect(taskTarget(task({ objectType: 'member', objectId: 4, memberId: 4, kind: 'reduction_review' }))).toEqual({ kind: 'member', memberId: 4, section: 'beitrag' })
+	})
+
 	it('eine Forderung fuehrt in die Akte des Mitglieds, ohne auffindbares Mitglied in den Einzug', () => {
 		expect(taskTarget(task({ objectType: 'claim', objectId: 9, memberId: 4 }))).toEqual({ kind: 'member', memberId: 4 })
 		expect(taskTarget(task({ objectType: 'claim', objectId: 9, memberId: null }))).toEqual({ kind: 'batch' })

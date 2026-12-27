@@ -25,6 +25,9 @@ export function currentPause(pauses, memberId, month = thisMonth()) {
 /** Die Pause in einem Satz. */
 export function pauseSummary(pause, month = thisMonth()) {
 	const start = monthLabel(pause.startMonth)
+	if (pause.endMonth === pause.startMonth) {
+		return t('Pause nur im {start}. Ab {resume} läuft der Beitrag wieder.', { start, resume: monthLabel(addMonths(pause.endMonth, 1)) })
+	}
 	if (pause.endMonth === null) {
 		return hasStarted(pause, month)
 			? t('Pausiert seit {start}, das Ende ist offen.', { start })
@@ -39,5 +42,5 @@ export function pauseSummary(pause, month = thisMonth()) {
 /** Kurzform für die Mitgliederliste; null, solange die Pause nicht läuft. */
 export function pauseLabel(pause, month = thisMonth()) {
 	if (pause === null || !hasStarted(pause, month)) { return null }
-	return pause.endMonth === null ? t('pausiert') : t('pausiert bis {end}', { end: monthLabel(pause.endMonth) })
+	return pause.endMonth === null ? t('pausiert') : t('Pause bis {end}', { end: pause.endMonth.split('-').reverse().join('/') })
 }

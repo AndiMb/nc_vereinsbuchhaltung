@@ -22,6 +22,10 @@ German-speaking accounts (`de`, `de_DE`), `npm run build` generates
 
 ## [Unreleased]
 
+**New:** **Pause a contribution:** in the member record the club enters from which month a member does not pay – with or without an end. The end can be added or changed later, and the pause can be ended from the next month at any time. Whole months count, also for annual contributions. The member is told about the start, changes and the approaching end by email.
+
+**New:** **Reduced contributions with proof** (optional): mark a contribution group as reduced and members upload their proof there, such as a certificate of enrolment. The club looks at it and sets until when the reduction applies. Four weeks before the end the app asks for a new proof; if none arrives, the regular contribution applies automatically and the member is told by email. Step by step in the manual, chapter 13.4.
+
 **New:** **Custom fields for members** (#320): in the settings under *Custom fields for members* the administrator creates the club's own fields, for example status, role, group or licence – as text (single or multiple lines), number, date, yes/no or selection (one or several). They appear in the member record, optionally as a column and filter in the member list, and are taken over when importing a list if the column has the name of the field. The data overview, anonymization and backup include them.
 
 **Changed:** **Members have a page of their own** instead of a popup, for adding as well as editing: divided into sections with a jump bar, with its own address (bookmarks, back button) and a save bar as soon as something has changed. The page stays open after saving; the app asks before you leave it with unsaved entries. The page also shows the **fee** (group, amount, interval) with the open claims and lets you change it there; the arrows at the top right take you through the filtered list.

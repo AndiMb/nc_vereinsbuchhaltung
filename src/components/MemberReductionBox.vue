@@ -15,46 +15,40 @@
 
 		<!-- Prüfen: Dokument ansehen, Ende wählen, bestätigen. Dieselbe Maske ändert später das Ende. -->
 		<div v-if="reviewing" class="vbh-reductionbox-review">
-			<ol class="vbh-reductionbox-steps">
-				<li>
+			<p v-if="reduction.proof" class="vbh-reductionbox-document">
+				<NcButton variant="secondary" :href="documentUrl" target="_blank">
+					{{ t('Dokument ansehen') }}
+				</NcButton>
+				<span class="vbh-hint">{{ reduction.proof.fileName }}</span>
+			</p>
+			<fieldset v-if="!rejecting" class="vbh-fieldset-reset">
+				<legend class="vbh-legend">
+					{{ t('Bis wann gilt die Ermäßigung?') }}
+				</legend>
+				<div class="vbh-reductionbox-actions">
 					<NcButton
-						v-if="reduction.proof"
+						v-for="end in suggestions"
+						:key="end.date"
+						size="small"
 						variant="secondary"
-						:href="documentUrl"
-						target="_blank">
-						{{ t('Dokument ansehen') }}
+						:pressed="!unlimited && validUntil === end.date"
+						@update:pressed="chooseEnd(end.date)">
+						{{ end.label }}
 					</NcButton>
-					<span class="vbh-hint">{{ reduction.proof ? reduction.proof.fileName : '' }}</span>
-				</li>
-				<li>
-					<fieldset class="vbh-fieldset-reset">
-						<legend>{{ t('Bis wann gilt die Ermäßigung?') }}</legend>
-						<div class="vbh-reductionbox-actions">
-							<NcButton
-								v-for="end in suggestions"
-								:key="end.date"
-								size="small"
-								variant="secondary"
-								:pressed="!unlimited && validUntil === end.date"
-								@update:pressed="chooseEnd(end.date)">
-								{{ end.label }}
-							</NcButton>
-						</div>
-						<div class="vbh-form">
-							<label>{{ t('anderes Datum') }}
-								<input
-									v-model="validUntil"
-									type="date"
-									:min="today"
-									:disabled="unlimited">
-							</label>
-							<NcCheckboxRadioSwitch v-model="unlimited" type="switch">
-								{{ t('Gilt ohne Ablauf') }}
-							</NcCheckboxRadioSwitch>
-						</div>
-					</fieldset>
-				</li>
-			</ol>
+				</div>
+				<div class="vbh-form">
+					<label>{{ t('anderes Datum') }}
+						<input
+							v-model="validUntil"
+							type="date"
+							:min="today"
+							:disabled="unlimited">
+					</label>
+					<NcCheckboxRadioSwitch v-model="unlimited" type="switch">
+						{{ t('Gilt ohne Ablauf') }}
+					</NcCheckboxRadioSwitch>
+				</div>
+			</fieldset>
 			<div v-if="!rejecting" class="vbh-reductionbox-actions">
 				<NcButton variant="primary" :disabled="busy || (!unlimited && !validUntil)" @click="approve">
 					{{ t('Ermäßigung bestätigen') }}
@@ -235,18 +229,15 @@ export default {
 	border-radius: var(--border-radius-large, 8px);
 }
 
-.vbh-reductionbox-steps {
-	margin: 0 0 12px;
-	padding-inline-start: 20px;
-	list-style: decimal;
+.vbh-reductionbox-document {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 12px;
 }
 
-.vbh-reductionbox-steps li {
-	margin-bottom: 12px;
-}
-
-.vbh-reductionbox-steps .vbh-form {
-	margin-top: 8px;
+.vbh-reductionbox-review .vbh-form {
+	margin: 8px 0 12px;
 }
 
 .vbh-reductionbox-actions {

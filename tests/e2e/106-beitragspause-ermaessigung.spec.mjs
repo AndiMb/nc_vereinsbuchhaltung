@@ -105,7 +105,7 @@ test.describe.serial('Beitragspause und Ermäßigung', () => {
 		// In der Liste steht die laufende Pause statt „aktiv“
 		await openApp(page, USERS.buchhalter)
 		await switchTab(page, 'Beiträge')
-		await expect(visibleSection(page).locator('.vbh-mlist-table tr', { hasText: pauser.displayName })).toContainText('pausiert bis')
+		await expect(visibleSection(page).locator('.vbh-mlist-table tr', { hasText: pauser.displayName })).toContainText('Pause bis')
 	})
 
 	test('Gruppe als ermäßigt markieren, Mitglied wird um den Nachweis gebeten', async ({ page }) => {

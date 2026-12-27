@@ -24,6 +24,10 @@ sonst `CHANGELOG.en.md`. Für deutschsprachige Konten (`de`, `de_DE`) erzeugt
 
 ## [Unreleased]
 
+**Neu:** **Beitrag pausieren:** In der Akte trägt der Verein ein, ab welchem Monat ein Mitglied nicht zahlt – mit oder ohne Ende. Das Ende lässt sich nachtragen oder ändern, und die Pause jederzeit zum nächsten Monat beenden. Gerechnet wird in ganzen Monaten, auch bei Jahresbeiträgen. Das Mitglied erfährt Beginn, Änderungen und das nahende Ende per Mail.
+
+**Neu:** **Ermäßigte Beiträge mit Nachweis** (freiwillig): Markieren Sie eine Beitragsgruppe als ermäßigt, laden Mitglieder dort ihren Nachweis hoch, etwa eine Immatrikulationsbescheinigung. Der Verein sieht ihn sich an und legt fest, bis wann die Ermäßigung gilt. Vier Wochen vor dem Ende bittet die App um einen neuen Nachweis; kommt keiner, gilt automatisch der normale Beitrag, und das Mitglied erfährt es per Mail. Schritt für Schritt im Handbuch, Kapitel 13.4.
+
 **Neu:** **Zusatzfelder für Mitglieder** (#320): In den Einstellungen unter *Zusatzfelder für Mitglieder* legt der Verwalter eigene Felder an, zum Beispiel Status, Funktion, Gruppe oder Lizenz – als Text (ein- oder mehrzeilig), Zahl, Datum, Ja/Nein oder Auswahl (eine oder mehrere). Sie stehen in der Akte, auf Wunsch als Spalte und Filter in der Mitgliederliste, und werden beim Einlesen einer Liste übernommen, wenn die Spalte wie das Feld heißt. Datenübersicht, Anonymisierung und Sicherung umfassen sie.
 
 **Geändert:** **Mitglieder haben eine eigene Seite** statt eines Popups, zum Aufnehmen wie zum Bearbeiten: gegliedert in Abschnitte mit Sprungleiste, mit eigener Adresse (Lesezeichen, Zurück-Taste) und einer Speicherleiste, sobald etwas geändert ist. Nach dem Speichern bleibt die Seite offen; vor dem Verlassen mit ungespeicherten Eingaben fragt die App nach. Die Seite zeigt auch den **Beitrag** (Gruppe, Betrag, Turnus) mit den offenen Forderungen und lässt ihn dort ändern; mit den Pfeilen oben rechts blättern Sie durch die gefilterte Liste.
