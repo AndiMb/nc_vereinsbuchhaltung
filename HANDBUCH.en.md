@@ -237,8 +237,10 @@ Every account has:
   instead of the IBAN (MT940, some CSV files) – both are part of the IBAN.
   Once a cash account has an IBAN, a transaction that matches no cash account
   or several is refused with an explanation instead of a guess; the import
-  preview points this out beforehand. Without any IBAN, everything ends up on
-  the first bank account. Spaces don't matter, the app stores it
+  preview points this out beforehand. While no cash account has an IBAN yet,
+  the import asks for the account and enters the IBAN itself (chapter 3.2).
+  Without any IBAN, everything ends up on the first cash account that is not a
+  cash box. Spaces don't matter, the app stores it
   consistently. Removing the bank-account flag again also removes the IBAN,
 - for cash accounts, the **"Counts towards the funds shown in the header"**
   flag (default: on). It only governs the single figure above the interface –
@@ -508,7 +510,13 @@ their headers – that works with the common banks, but not with certainty.
 > carries the IBAN, MT940 often only "bank code/account number", and CSV
 > depending on the bank; the app matches account number and bank code
 > against the IBAN on the cash account. A statement without any account
-> details ends up on the first bank account – when in doubt, use CAMT.053.
+> details ends up on the first cash account that is not a cash box – when in
+> doubt, use CAMT.053.
+>
+> **At the first import the app asks:** if there are several cash accounts but
+> no IBAN yet, the preview shows *"Which cash account does the statement belong
+> to?"*. The app enters the IBAN from the file on the chosen account and does
+> not ask again.
 
 - **Duplicate check:** postings already imported are automatically
   recognized – also against those previously imported via xbuc, and **also

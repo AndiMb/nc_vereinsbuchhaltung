@@ -242,8 +242,10 @@ Jedes Konto hat:
   nennen (MT940, manche CSV) – beides steckt in der IBAN. Steht an einem
   Geldkonto eine IBAN und passt ein Umsatz zu keinem oder zu mehreren
   Geldkonten, lehnt die App die Zuordnung mit einer Erklärung ab, statt zu
-  raten; die Import-Vorschau weist vorab darauf hin. Ohne jede IBAN landet
-  alles auf dem ersten Bankkonto. Leerzeichen spielen keine Rolle, die App speichert sie einheitlich.
+  raten; die Import-Vorschau weist vorab darauf hin. Steht noch an keinem
+  Geldkonto eine IBAN, fragt der Import nach dem Konto und trägt die IBAN
+  selbst ein (Kapitel 3.2). Ohne jede IBAN landet alles auf dem ersten
+  Geldkonto, das keine Kasse ist. Leerzeichen spielen keine Rolle, die App speichert sie einheitlich.
   Wird das Bankkonto-Kennzeichen wieder entfernt, verschwindet auch die IBAN,
 - bei Geldkonten das Kennzeichen **„Zählt in den Geldbestand oben in der
   Kopfzeile"** (Vorgabe: an). Es steuert allein die eine Zahl über der
@@ -524,7 +526,12 @@ Instituten, aber eben nicht mit Sicherheit.
 > CAMT.053 führt die IBAN immer, MT940 häufig nur „BLZ/Kontonummer", die CSV
 > je nach Institut; Kontonummer und BLZ gleicht die App mit der IBAN am
 > Geldkonto ab. Ein Auszug ganz ohne Kontoangabe landet auf dem ersten
-> Bankkonto – im Zweifel CAMT.053 nehmen.
+> Geldkonto, das keine Kasse ist – im Zweifel CAMT.053 nehmen.
+>
+> **Beim ersten Import fragt die App selbst:** Gibt es mehrere Geldkonten,
+> aber noch keine IBAN, erscheint in der Vorschau *„Zu welchem Geldkonto
+> gehört der Auszug?"*. Die App trägt die IBAN aus der Datei am gewählten
+> Konto ein, danach fragt sie nicht mehr.
 
 - **Dublettenprüfung:** bereits importierte Buchungen werden automatisch
   erkannt – auch gegen zuvor per xbuc importierte und **auch über

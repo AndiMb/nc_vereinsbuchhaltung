@@ -27,6 +27,13 @@ sonst `CHANGELOG.en.md`. Für deutschsprachige Konten (`de`, `de_DE`) erzeugt
 **Neu:**
 - **KI-Vorschläge für offene Bankumsätze (#5):** Unter *Buchungen → Zuzuordnen* fragt ein Knopf die KI Ihrer Nextcloud nach Konten für Umsätze, zu denen weder eine Regel noch eine frühere Zuordnung passt. Gebucht wird erst, wenn Sie einen Vorschlag übernehmen; danach bietet die App eine Regel an. Die Funktion ist ab Werk aus. Verwalter schalten sie nach einem Datenschutzhinweis unter *Nextcloud-Einstellungen → Vereinsbuchhaltung → KI-Vorschläge* ein (Handbuch Kapitel 4.1).
 
+**Geändert:**
+- **Import fragt nach dem Geldkonto:** Gibt es mehrere Geldkonten, aber noch an keinem eine IBAN, fragt die Vorschau einmal, zu welchem Konto der Auszug gehört, und trägt die IBAN dort ein.
+
+**Behoben:**
+- **Bankumsätze landeten in der Kasse:** Ohne IBAN an den Geldkonten buchte die App importierte Umsätze auf das Geldkonto mit der kleinsten Nummer, im Standard-Kontenrahmen also auf *1000 Kasse* statt auf *1200 Bankkonto*. Kassen kommen dafür jetzt nur noch zum Zug, wenn es kein anderes Geldkonto gibt. Bereits gebuchte Umsätze bleiben, wo sie sind: Steht unter *Konten → Kasse* ein Bankumsatz, buchen Sie ihn dort auf das Bankkonto um.
+- **Beispielverein:** „Blumen für die Dirigentin“ war als Einnahme statt als Ausgabe gebucht.
+
 ## [0.63.0] – 2026-12-23
 
 **Neu:**

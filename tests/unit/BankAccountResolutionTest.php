@@ -21,6 +21,7 @@ use OCA\Vereinsbuchhaltung\Service\Statement\BankAccountMatcher;
 use OCA\Vereinsbuchhaltung\Service\Statement\RowNormalizer;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\IL10N;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -116,6 +117,60 @@ class BankAccountResolutionTest extends TestCase {
 		$this->assertSame($bank, $service->resolveBankAccount('book', '0648489890'));
 	}
 
+	/** Die Kasse (1000) steht nach Nummer vor dem Bankkonto (1200); ein Auszug kommt nie aus der Kasse. */
+	public function testOhneIbanLandetNichtsInDerKasse(): void {
+		$service = $this->service($this->named(1, 'Kasse'), $bank = $this->named(2, 'Bankkonto'));
+
+		$this->assertSame($bank, $service->resolveBankAccount('book', self::GIRO_IBAN));
+		$this->assertSame($bank, $service->resolveBankAccount('book', null));
+	}
+
+	#[DataProvider('names')]
+	public function testKasseWirdAmNamenErkannt(string $name, bool $isCash): void {
+		$service = $this->service($first = $this->named(1, $name), $second = $this->named(2, 'Zweites'));
+
+		$this->assertSame($isCash ? $second : $first, $service->resolveBankAccount('book', null));
+	}
+
+	/** @return list<array{string, bool}> */
+	public static function names(): array {
+		return [['Barkasse', true], ['Handkasse Jugend', true], ['Kassen', true], ['Cash', true], ['Kreissparkasse', false], ['Sparkasse Girokonto', false], ['Volkskasse', false]];
+	}
+
+	public function testGibtEsNurKassenBleibtEsBeiDerErsten(): void {
+		$service = $this->service($first = $this->named(1, 'Kasse'), $this->named(2, 'Barkasse'));
+
+		$this->assertSame($first, $service->resolveBankAccount('book', null));
+	}
+
+	public function testPayPalKontoOhneIbanIstKeinRueckfall(): void {
+		$service = $this->service($this->paypal(1, 'kasse@example.org'), $giro = $this->bank(2, null));
+
+		$this->assertSame($giro, $service->resolveBankAccount('book', null));
+	}
+
+	public function testFragtNachDemGeldkontoSolangeKeinesEineIbanHat(): void {
+		$service = $this->service($this->named(1, 'Kasse'), $this->named(2, 'Bankkonto'));
+
+		$question = $service->moneyAccountQuestion('book', ['DE12 5001 0517 0648 4898 90', self::GIRO_IBAN, null, '0648489890', 'PAYPALKASSEEXAMPLEORG']);
+
+		$this->assertSame([self::GIRO_IBAN], $question['ibans']);
+		$this->assertSame([1, 2], array_column($question['accounts'], 'id'));
+		$this->assertSame(2, $question['suggestedId']);
+	}
+
+	public function testFragtNichtWennEsNichtsZuKlaerenGibt(): void {
+		$iban = [self::GIRO_IBAN];
+		$this->assertNull($this->service($this->bank(1, null))->moneyAccountQuestion('book', $iban), 'nur ein Geldkonto');
+		$this->assertNull($this->service($this->bank(1, null), $this->bank(2, self::TAGESGELD_IBAN))->moneyAccountQuestion('book', $iban), 'IBAN schon gepflegt');
+		$this->assertNull($this->service($this->bank(1, null), $this->bank(2, null))->moneyAccountQuestion('book', ['0648489890', null]), 'keine IBAN im Auszug');
+	}
+
+	public function testEinKontoFuerZweiIbansWirdAbgelehnt(): void {
+		$this->expectException(\InvalidArgumentException::class);
+		$this->service($this->bank(1, null), $this->bank(2, null))->saveMoneyAccountChoices('book', [self::GIRO_IBAN => 1, self::TAGESGELD_IBAN => 1]);
+	}
+
 	public function testGeldkontoOhneIbanIstKeinKandidat(): void {
 		$service = $this->service($this->bank(1, null), $giro = $this->bank(2, self::GIRO_IBAN));
 
@@ -192,6 +247,12 @@ class BankAccountResolutionTest extends TestCase {
 		$account->setName('Bank ' . $id);
 		$account->setIsBank(true);
 		$account->setIban($iban);
+		return $account;
+	}
+
+	private function named(int $id, string $name): Account {
+		$account = $this->bank($id, null);
+		$account->setName($name);
 		return $account;
 	}
 
