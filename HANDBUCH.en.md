@@ -667,6 +667,24 @@ posting is created automatically from the assignment:
 - **Assignment suggestions:** The app suggests a counter-account as soon as
   there's a matching rule or a previous assignment for this payment
   partner. One click on "✓ apply suggestion" is enough.
+- **AI suggestions (optional):** For transactions that match neither a rule
+  nor an earlier assignment, the **"Get AI suggestions"** button asks your
+  Nextcloud's AI. The answers appear after a short while as "✓ AI
+  suggestion"; nothing is posted until you accept one. Check each of them: an
+  AI can be wrong even about transactions that sound clear. Afterwards the app
+  offers to create a rule for the payment partner. A rule posts without asking
+  at the next import, so it is only created when you click.
+  - *Switching it on (administrator):* *Nextcloud settings →
+    Vereinsbuchhaltung → AI suggestions*. This requires an AI provider for
+    text, set up by a Nextcloud administrator. The feature is off by default.
+  - *Data protection:* the provider receives payment partner, purpose, amount
+    and the list of accounts – these often contain names of members. The app
+    removes IBANs beforehand. If the provider does not run on your own
+    systems, the club needs a legal basis and a data processing agreement
+    (Art. 28 GDPR). The app deletes its requests from Nextcloud as soon as all
+    transactions in them are assigned, after about two weeks at the latest,
+    and immediately when you switch the feature off. It has no influence on
+    what the provider itself stores.
 - **Auto-assignment rules:** Recurring postings (e.g. "rent, landlord
   Müller → 5100 Rent") can be automated. A rule can be created directly
   from an already-posted transaction via the **lightning-bolt button**, or

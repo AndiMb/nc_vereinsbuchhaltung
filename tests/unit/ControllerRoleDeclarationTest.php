@@ -45,6 +45,7 @@ class ControllerRoleDeclarationTest extends TestCase {
 	 * ausdrücklicher Rolle; ebenso die interne Vorschlagsliste der Oberfläche.
 	 */
 	private const MODULE_CONTROLLERS = [
+		'AiSuggestionController',
 		'AssignmentController',
 		'BackupController',
 		'BankReconciliationController',

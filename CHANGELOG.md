@@ -24,6 +24,9 @@ sonst `CHANGELOG.en.md`. Für deutschsprachige Konten (`de`, `de_DE`) erzeugt
 
 ## [Unreleased]
 
+**Neu:**
+- **KI-Vorschläge für offene Bankumsätze (#5):** Unter *Buchungen → Zuzuordnen* fragt ein Knopf die KI Ihrer Nextcloud nach Konten für Umsätze, zu denen weder eine Regel noch eine frühere Zuordnung passt. Gebucht wird erst, wenn Sie einen Vorschlag übernehmen; danach bietet die App eine Regel an. Die Funktion ist ab Werk aus. Verwalter schalten sie nach einem Datenschutzhinweis unter *Nextcloud-Einstellungen → Vereinsbuchhaltung → KI-Vorschläge* ein (Handbuch Kapitel 4.1).
+
 ## [0.63.0] – 2026-12-23
 
 **Neu:**

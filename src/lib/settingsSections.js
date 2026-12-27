@@ -30,6 +30,7 @@ export function settingsSections() {
 		{ id: 'berechtigungen', group: 'basics', name: t('Berechtigungen'), help: 'section-2-1' },
 		{ id: 'belege', group: 'basics', name: t('Belege'), help: 'section-2-4' },
 		{ id: 'bankdaten', group: 'basics', name: t('Kontoauszüge automatisch einlesen'), help: 'section-3-3' },
+		{ id: 'ki-vorschlaege', group: 'basics', name: t('KI-Vorschläge'), help: 'section-4-1' },
 		{ id: 'geschaeftsjahr', group: 'basics', name: t('Geschäftsjahr'), help: 'section-8-1' },
 		{ id: 'darstellung', group: 'display', name: t('Darstellung'), help: 'section-2' },
 		{ id: 'ampel', group: 'display', name: t('Ampel im Gliederungsbericht'), help: 'section-7-5' },

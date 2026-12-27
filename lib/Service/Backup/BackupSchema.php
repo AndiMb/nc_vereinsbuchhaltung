@@ -190,6 +190,8 @@ final class BackupSchema {
 			'data_revision',
 			// Zugang zum Rechnungspostfach (#402): siehe MailInboxSettings.
 			'mail_inbox_account', 'mail_inbox_password', 'mail_inbox_state',
+			// Freigabe der KI-Vorschläge (#5): siehe AiSuggestionSettings.
+			'ai_suggestions_consent',
 		];
 	}
 
