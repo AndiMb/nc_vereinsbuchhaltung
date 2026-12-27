@@ -267,7 +267,7 @@ export default {
 			const intervals = this.annual ? [12] : this.form.allowedIntervals
 			return this.groups.filter((g) => g.id !== this.groupEditId
 				&& !isDonationGroup(g)
-				&& (!g.fallbackGroupId || g.id === this.form.fallbackGroupId)
+				&& !g.fallbackGroupId
 				&& isAnnualGroup(g) === this.annual
 				&& (g.isActive || g.id === this.form.fallbackGroupId)
 				&& intervals.every((n) => g.allowedIntervals.includes(n)))
@@ -356,7 +356,7 @@ export default {
 			// Eine Spendengruppe hat keine Betragsangabe; der Server setzt sie selbst.
 			const fields = {
 				...common,
-				...(this.donation ? { fallbackGroupId: null } : { amountBasis }),
+				...(this.donation ? {} : { amountBasis }),
 				...(this.template ? { prenotification: this.preNotificationPayload() } : {}),
 			}
 			// Die Beträge gehen unter dem Namen ihrer Betragsangabe raus; ein Jahresbetrag wird nur jährlich eingezogen.

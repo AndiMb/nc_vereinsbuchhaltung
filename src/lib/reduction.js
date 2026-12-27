@@ -2,9 +2,8 @@
 // (ReductionService::describe()).
 import { clubToday } from './clubTime.js'
 import { formatDate } from './format.js'
+import { addDays } from './invoices.js'
 import { t } from './l10n.js'
-
-export const PROOF_ACCEPT = 'application/pdf,image/jpeg,image/png,image/gif,image/webp'
 
 /** Zustand in Worten, mit dem Ton des Statuspunkts (`vbh-status--<ton>`). */
 export function reductionStatus(reduction) {
@@ -30,9 +29,7 @@ export function reductionStatus(reduction) {
  */
 export function endSuggestions(today = clubToday()) {
 	const year = Number(today.slice(0, 4))
-	const earliest = new Date(`${today}T00:00:00Z`)
-	earliest.setUTCDate(earliest.getUTCDate() + 28)
-	const from = earliest.toISOString().slice(0, 10)
+	const from = addDays(today, 28)
 	const upcoming = (ends) => ends.filter((end) => end.date > from).sort((a, b) => a.date.localeCompare(b.date))
 	const years = [year, year + 1, year + 2]
 	return [

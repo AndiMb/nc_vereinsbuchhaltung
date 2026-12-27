@@ -59,38 +59,20 @@ class ContributionDueCycleJob extends TimedJob {
 	}
 
 	protected function run($argument): void {
-		foreach ([
-			'Ermäßigungen' => fn () => $this->reductions->runDaily(),
-			'Beitragspausen' => fn () => $this->pauses->notifyEnding(),
-		] as $step => $run) {
-			try {
-				$run();
-			} catch (\Throwable $e) {
-				$this->logger->error('Einzugszyklus: Schritt {step} abgebrochen', [
-					'app' => Application::APP_ID,
-					'step' => $step,
-					'exception' => $e,
-				]);
-			}
-		}
-
-		try {
-			$generated = $this->claimGeneration->generateDue();
-		} catch (\Throwable $e) {
-			$generated = ['created' => 0, 'blocked' => 0, 'failed' => 0];
-			$this->logger->error('Einzugszyklus: Forderungserzeugung abgebrochen', [
+		$reductions = $this->step('Ermäßigungen', fn (): array => $this->reductions->runDaily());
+		$pauseMails = $this->step('Beitragspausen', fn (): int => $this->pauses->notifyEnding());
+		if (array_sum($reductions ?? []) + (int)$pauseMails > 0) {
+			$this->logger->info('Einzugszyklus: {requested} Nachweis(e) angefordert, {switched} Ermäßigung(en) beendet, {failed} fehlgeschlagen, Pausenende an {pauses} Mitglied(er) gemeldet', [
 				'app' => Application::APP_ID,
-				'exception' => $e,
+				...($reductions ?? ['requested' => 0, 'switched' => 0, 'failed' => 0]),
+				'pauses' => (int)$pauseMails,
 			]);
 		}
 
-		try {
-			$notified = $this->preNotification->sendDue();
-		} catch (\Throwable $e) {
-			$this->logger->error('Einzugszyklus: Vorabinfo-Versand abgebrochen', [
-				'app' => Application::APP_ID,
-				'exception' => $e,
-			]);
+		$generated = $this->step('Forderungserzeugung', fn (): array => $this->claimGeneration->generateDue())
+			?? ['created' => 0, 'blocked' => 0, 'failed' => 0];
+		$notified = $this->step('Vorabinfo-Versand', fn (): array => $this->preNotification->sendDue());
+		if ($notified === null) {
 			return;
 		}
 
@@ -104,6 +86,26 @@ class ContributionDueCycleJob extends TimedJob {
 				'skipped' => $notified['skipped'],
 				'failed' => $notified['failed'],
 			]);
+		}
+	}
+
+	/**
+	 * Ein Schritt für sich: ein Fehler wird protokolliert und hält die übrigen nicht auf.
+	 *
+	 * @template T
+	 * @param callable(): T $run
+	 * @return T|null null, wenn der Schritt abbrach
+	 */
+	private function step(string $name, callable $run): mixed {
+		try {
+			return $run();
+		} catch (\Throwable $e) {
+			$this->logger->error('Einzugszyklus: Schritt {step} abgebrochen', [
+				'app' => Application::APP_ID,
+				'step' => $name,
+				'exception' => $e,
+			]);
+			return null;
 		}
 	}
 }

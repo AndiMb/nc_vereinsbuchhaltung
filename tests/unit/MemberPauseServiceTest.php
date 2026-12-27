@@ -176,7 +176,7 @@ class MemberPauseServiceTest extends TestCase {
 		$service = $this->service('2026-03-28');
 		$pause = $service->create(7, '2026-04', null)['pause'];
 
-		$this->assertSame([3], array_column($service->keptClaims($pause), 'id'));
+		$this->assertSame([['description' => 'Basisbeitrag', 'amountCents' => 1000, 'paid' => false]], $service->keptClaims($pause));
 		$this->assertStringContainsString('Basisbeitrag, 10,00 €', $this->mails[0]['text']);
 	}
 }

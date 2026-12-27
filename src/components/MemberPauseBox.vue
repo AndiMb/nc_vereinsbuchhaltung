@@ -76,13 +76,14 @@
 </template>
 
 <script>
-import { showError, showSuccess, showWarning } from '@nextcloud/dialogs'
+import { showError } from '@nextcloud/dialogs'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import api from '../api.js'
 import { useConfirm } from '../composables/useConfirm.js'
 import { useFeeStatus } from '../composables/useFeeStatus.js'
 import { clubToday } from '../lib/clubTime.js'
 import { errMsg, formatMoney } from '../lib/format.js'
+import { showMailOutcome } from '../lib/mailOutcome.js'
 import { currentPause, hasStarted, pauseSummary } from '../lib/memberPause.js'
 import { addMonths, monthLabel, monthOptions } from '../lib/months.js'
 
@@ -110,7 +111,7 @@ export default {
 	},
 
 	computed: {
-		pause() { return currentPause(this.feeStatus.pauses, this.memberId) },
+		pause() { return currentPause(this.feeStatus.pauses.filter((p) => p.memberId === this.memberId)) },
 
 		thisMonth() { return clubToday().slice(0, 7) },
 
@@ -187,13 +188,7 @@ export default {
 				await this.loadFeeStatus({ force: true })
 				this.editing = false
 				this.$emit('changed')
-				if (data.mail === 'no_email') {
-					showWarning(this.t('{result} Das Mitglied hat keine E-Mail-Adresse, bitte selbst Bescheid geben.', { result: success }))
-				} else if (data.mail === 'failed') {
-					showWarning(this.t('{result} Die Mail an das Mitglied konnte nicht verschickt werden, bitte selbst Bescheid geben.', { result: success }))
-				} else {
-					showSuccess(data.mail === 'sent' ? this.t('{result} Das Mitglied hat eine Mail bekommen.', { result: success }) : success)
-				}
+				showMailOutcome(data.mail, success)
 			} catch (e) {
 				showError(errMsg(e, this.t('Die Pause konnte nicht gespeichert werden')))
 			} finally {

@@ -167,6 +167,9 @@ export default {
 			if (p.amountCents === 0) {
 				return this.t('Wirkt ab {from} · beitragsfrei: es wird nichts eingezogen.', { from: formatDate(p.effectiveFrom) })
 			}
+			if (p.firstDueDate === null) {
+				return this.t('Wirkt ab {from} · während der Beitragspause wird nichts eingezogen.', { from: formatDate(p.effectiveFrom) })
+			}
 			const params = { from: formatDate(p.effectiveFrom), due: formatDate(p.firstDueDate), amount: this.euro(p.amountCents) }
 			return this.form.paymentMethod === 'ueberweisung'
 				? this.t('Wirkt ab {from} · fällig am {due} · Betrag {amount}', params)

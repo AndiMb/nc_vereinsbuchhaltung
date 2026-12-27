@@ -315,14 +315,13 @@ class SelfController extends Controller {
 	#[NoAdminRequired]
 	#[UserRateLimit(limit: 20, period: 3600)]
 	public function uploadReductionProof(int $id): DataResponse {
-		$own = array_values(array_filter($this->contributions->findOwn(), static fn (Assignment $a): bool => $a->getId() === $id));
-		if ($own === [] || $this->reductions === null) {
-			return new DataResponse(['message' => $this->l10n->t('Zuweisung nicht gefunden')], Http::STATUS_NOT_FOUND);
-		}
 		try {
-			$file = UploadedFile::read($this->request->getUploadedFile('file'), ReductionService::MAX_SIZE, $this->l10n);
-			$this->reductions->upload($id, $file['name'], $file['content'], (string)$this->actorContext->actorUid());
-			return new DataResponse($this->assignmentData($own[0]));
+			$assignment = $this->contributions->assertOwnership($id);
+			$file = UploadedFile::read($this->request->getUploadedFile('file'), $this->l10n);
+			$this->reductions?->upload($id, $file['name'], $file['content'], (string)$this->actorContext->actorUid());
+			return new DataResponse($this->assignmentData($assignment));
+		} catch (DoesNotExistException) {
+			return new DataResponse(['message' => $this->l10n->t('Zuweisung nicht gefunden')], Http::STATUS_NOT_FOUND);
 		} catch (\InvalidArgumentException $e) {
 			return new DataResponse(['message' => $e->getMessage()], Http::STATUS_BAD_REQUEST);
 		}
@@ -595,15 +594,16 @@ class SelfController extends Controller {
 			// Gruppen mit Jahresbetrag (Issue #270): die Untergrenze als Jahreswert und ob ein angebrochenes Jahr anteilig zählt.
 			$data['effectiveMinAnnualAmount'] = $group->isAnnual() ? $assignment->effectiveMinAmountCents($group) / 100 : null;
 			$data['prorate'] = $group->prorates();
+			// Ermäßigter Beitrag: Stand des Nachweises, null bei normalen Beiträgen.
+			$data['reduction'] = $this->reductions?->stateOf($assignment, $group);
 		} catch (DoesNotExistException) {
 			$data['groupName'] = null;
 			$data['allowedIntervals'] = [];
 			$data['effectiveMinMonthlyAmount'] = null;
 			$data['effectiveMinAnnualAmount'] = null;
 			$data['prorate'] = true;
+			$data['reduction'] = null;
 		}
-		// Ermäßigter Beitrag: Stand des Nachweises, null bei normalen Beiträgen.
-		$data['reduction'] = $this->reductions?->stateOf($assignment);
 		return $data;
 	}
 }

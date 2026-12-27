@@ -50,7 +50,7 @@ class ReductionController extends Controller {
 	#[RequiresRole(PermissionService::ROLE_WRITE)]
 	public function upload(int $assignmentId): DataResponse {
 		return $this->guarded(function () use ($assignmentId): array {
-			$file = UploadedFile::read($this->request->getUploadedFile('file'), ReductionService::MAX_SIZE, $this->l10n);
+			$file = UploadedFile::read($this->request->getUploadedFile('file'), $this->l10n);
 			$this->service->upload($assignmentId, $file['name'], $file['content'], (string)$this->actorUid());
 			return [];
 		});

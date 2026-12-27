@@ -500,7 +500,7 @@ class AssignmentService {
 	 * auseinanderlaufen - ruft dafür bewusst dieselben privaten
 	 * Prüfmethoden auf.
 	 *
-	 * @return array{effectiveFrom:string, periodStart:string, periodEnd:string, firstDueDate:string, amountCents:int}
+	 * @return array{effectiveFrom:string, periodStart:string, periodEnd:string, firstDueDate:?string, amountCents:int} firstDueDate null = Beitragspause ohne Ende
 	 * @throws \InvalidArgumentException bei ungültigen Werten
 	 * @throws DoesNotExistException wenn es die Zuweisung/Gruppe nicht gibt
 	 */
@@ -548,25 +548,26 @@ class AssignmentService {
 			// offen, und der tägliche Mahnlauf schickt die Zahlungsaufforderung zur Überweisung.
 			$effectiveFrom = max($this->today(), $assignment->getValidFrom());
 		}
-		if ($this->pauses !== null && ($intervalChanged || $amountChanged || $groupChanged)) {
-			$plan = new PausePlan($this->pauses->findByMember($assignment->getMemberId()));
-			$effectiveFrom = $plan->firstUnpausedDay($effectiveFrom) ?? $effectiveFrom;
-		}
 		if ($groupChanged) {
 			$this->assertNoOverlap($assignment->getMemberId(), $groupId, $effectiveFrom, $assignment->getValidTo(), $assignment->getId());
 		}
 
-		[$periodStart, $periodEnd] = $this->contributionYear->periodContaining($effectiveIntervalMonths, $effectiveFrom);
-		$from = max($periodStart, $effectiveFrom);
+		// Ab wann die Änderung gilt, ist eine Frage der Vorabinfo; ab wann danach gezahlt wird, eine der Beitragspause.
+		$plan = new PausePlan($this->pauses?->findByMember($assignment->getMemberId()) ?? []);
+		$payingFrom = $plan->firstUnpausedDay($effectiveFrom);
+		[$periodStart, $periodEnd] = $this->contributionYear->periodContaining($effectiveIntervalMonths, $payingFrom ?? $effectiveFrom);
+		$from = max($periodStart, $payingFrom ?? $effectiveFrom);
+		$to = $plan->lastUnpausedDay($from, $periodEnd);
+		$prorate = $group->prorates() || $plan->cuts($from, $to, $periodStart, $periodEnd);
 
 		return [
 			'effectiveFrom' => $effectiveFrom,
 			'periodStart' => $periodStart,
-			'periodEnd' => $periodEnd,
-			'firstDueDate' => $this->dueDateSchedule->dueDateForPeriod($effectiveIntervalMonths, $from),
+			'periodEnd' => $to,
+			'firstDueDate' => $payingFrom !== null ? $this->dueDateSchedule->dueDateForPeriod($effectiveIntervalMonths, $from) : null,
 			'amountCents' => $annual
-				? ContributionAmount::cents(0, $effectiveAmountCents, $group->prorates(), $from, $periodEnd)
-				: ContributionAmount::cents($effectiveAmountCents, null, true, $from, $periodEnd),
+				? ContributionAmount::cents(0, $effectiveAmountCents, $prorate, $from, $to)
+				: ContributionAmount::cents($effectiveAmountCents, null, true, $from, $to),
 		];
 	}
 

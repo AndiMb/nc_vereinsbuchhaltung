@@ -54,6 +54,18 @@ final class PausePlan {
 		return $day;
 	}
 
+	/** Letzter Tag ab `$from` vor der nächsten Pause, spätestens `$end`. */
+	public function lastUnpausedDay(string $from, string $end): string {
+		$pauseStart = $this->nextPauseStart($from, $end);
+		return $pauseStart !== null ? PeriodRule::previousDay($pauseStart) : $end;
+	}
+
+	/** Beginnt oder endet der Zeitraum `$from`–`$to` wegen einer Pause mitten in `$naturalStart`–`$naturalEnd`? */
+	public function cuts(string $from, string $to, string $naturalStart, string $naturalEnd): bool {
+		return ($from > $naturalStart && $this->isBoundary($from))
+			|| ($to < $naturalEnd && $this->startsOn(PeriodRule::nextDay($to)));
+	}
+
 	/** Beginn der ersten Pause, die nach `$from` und bis einschließlich `$to` anfängt. */
 	public function nextPauseStart(string $from, string $to): ?string {
 		$first = null;

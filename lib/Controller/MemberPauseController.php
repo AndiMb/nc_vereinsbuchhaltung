@@ -37,18 +37,18 @@ class MemberPauseController extends Controller {
 		return new DataResponse(array_map($this->decorate(...), $this->service->findAll()));
 	}
 
-	/** @param string|null $endMonth letzter Pausenmonat (JJJJ-MM), leer = offen */
+	/** @param string|null $endMonth letzter Pausenmonat (JJJJ-MM), null = offen */
 	#[NoAdminRequired]
 	#[RequiresRole(PermissionService::ROLE_WRITE)]
 	public function create(int $memberId, string $startMonth, ?string $endMonth = null): DataResponse {
-		return $this->guarded(fn (): array => $this->service->create($memberId, $startMonth, $endMonth !== '' ? $endMonth : null), true);
+		return $this->guarded(fn (): array => $this->service->create($memberId, $startMonth, $endMonth), true);
 	}
 
-	/** @param string|null $endMonth letzter Pausenmonat (JJJJ-MM), leer = offen */
+	/** @param string|null $endMonth letzter Pausenmonat (JJJJ-MM), null = offen */
 	#[NoAdminRequired]
 	#[RequiresRole(PermissionService::ROLE_WRITE)]
 	public function update(int $id, ?string $endMonth = null): DataResponse {
-		return $this->guarded(fn (): array => $this->service->setEnd($id, $endMonth !== '' ? $endMonth : null));
+		return $this->guarded(fn (): array => $this->service->setEnd($id, $endMonth));
 	}
 
 	/** Nimmt eine Pause zurück, die noch nicht begonnen hat. */

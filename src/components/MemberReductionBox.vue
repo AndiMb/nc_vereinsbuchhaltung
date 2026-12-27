@@ -100,7 +100,7 @@
 </template>
 
 <script>
-import { showError, showSuccess, showWarning } from '@nextcloud/dialogs'
+import { showError } from '@nextcloud/dialogs'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
 import ProofUploadButton from './ProofUploadButton.vue'
@@ -109,6 +109,7 @@ import { useFeeStatus } from '../composables/useFeeStatus.js'
 import { amountWithUnit } from '../lib/amountBasis.js'
 import { clubToday } from '../lib/clubTime.js'
 import { errMsg, formatDate, formatMoney } from '../lib/format.js'
+import { showMailOutcome } from '../lib/mailOutcome.js'
 import { endSuggestions, reductionStatus } from '../lib/reduction.js'
 
 /** Der Ermäßigungsnachweis auf der Mitglieder-Seite: prüfen, Ende setzen, ablehnen, für das Mitglied hochladen. */
@@ -187,11 +188,7 @@ export default {
 				const { data } = await request()
 				await this.reload()
 				this.reset()
-				if (data.mail === 'sent') {
-					showSuccess(this.t('{result} Das Mitglied hat eine Mail bekommen.', { result: success }))
-				} else {
-					showWarning(this.t('{result} Das Mitglied hat keine Mail bekommen, bitte selbst Bescheid geben.', { result: success }))
-				}
+				showMailOutcome(data.mail, success)
 			} catch (e) {
 				showError(errMsg(e, this.t('Das konnte nicht gespeichert werden')))
 			} finally {

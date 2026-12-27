@@ -221,7 +221,7 @@ class ContributionGroupService {
 	private function reducedGroupsOf(int $normalId): array {
 		return array_values(array_filter(
 			$this->mapper->findAll(),
-			static fn (ContributionGroup $g): bool => $g->isReduced() && $g->getFallbackGroupId() === $normalId && $g->getId() !== $normalId,
+			static fn (ContributionGroup $g): bool => $g->isReduced() && $g->getFallbackGroupId() === $normalId,
 		));
 	}
 

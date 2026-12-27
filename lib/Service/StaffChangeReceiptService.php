@@ -58,7 +58,7 @@ class StaffChangeReceiptService {
 
 	/**
 	 * @param array{amountCents:int, intervalMonths:int, groupId:int, paymentMethod:string} $before der Stand vor der Änderung
-	 * @param array{effectiveFrom:string, firstDueDate:string} $preview Ergebnis von AssignmentService::previewChange() für dieselbe Änderung
+	 * @param array{effectiveFrom:string, firstDueDate:?string} $preview Ergebnis von AssignmentService::previewChange() für dieselbe Änderung
 	 * @return string eine der Konstanten SENT, NO_EMAIL, FAILED, NOT_NEEDED
 	 */
 	public function send(Assignment $after, array $before, array $preview): string {

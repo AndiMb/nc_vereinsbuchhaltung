@@ -9,7 +9,7 @@ function thisMonth() {
 }
 
 /** Läuft die Pause noch oder kommt sie erst? */
-export function isCurrentPause(pause, month = thisMonth()) {
+function isCurrentPause(pause, month = thisMonth()) {
 	return pause.endMonth === null || pause.endMonth >= month
 }
 
@@ -17,9 +17,9 @@ export function hasStarted(pause, month = thisMonth()) {
 	return pause.startMonth <= month
 }
 
-/** Die laufende oder geplante Pause eines Mitglieds, höchstens eine. */
-export function currentPause(pauses, memberId, month = thisMonth()) {
-	return pauses.find((p) => p.memberId === memberId && isCurrentPause(p, month)) ?? null
+/** Die laufende oder geplante unter den Pausen eines Mitglieds, höchstens eine. */
+export function currentPause(pauses, month = thisMonth()) {
+	return pauses.find((p) => isCurrentPause(p, month)) ?? null
 }
 
 /** Die Pause in einem Satz. */
@@ -39,7 +39,7 @@ export function pauseSummary(pause, month = thisMonth()) {
 		: t('Pause von {start} bis einschließlich {end}. Ab {resume} läuft der Beitrag wieder.', params)
 }
 
-/** Kurzform für die Mitgliederliste; null, solange die Pause nicht läuft. */
+/** Kurzform für den Zustand eines Beitrags; null, solange die Pause nicht läuft. */
 export function pauseLabel(pause, month = thisMonth()) {
 	if (pause === null || !hasStarted(pause, month)) { return null }
 	return pause.endMonth === null ? t('pausiert') : t('Pause bis {end}', { end: pause.endMonth.split('-').reverse().join('/') })

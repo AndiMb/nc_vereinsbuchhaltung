@@ -16,11 +16,12 @@ export function addMonths(month, count) {
 
 /**
  * @param {string} month JJJJ-MM
- * @return {string} „April 2027“ in der Sprache der Oberfläche
+ * @param {string} locale sonst die der Oberfläche
+ * @return {string} „April 2027“
  */
-export function monthLabel(month) {
+export function monthLabel(month, locale = getCanonicalLocale()) {
 	const [year, number] = month.split('-').map(Number)
-	return new Intl.DateTimeFormat(getCanonicalLocale(), { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(Date.UTC(year, number - 1, 1)))
+	return new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(Date.UTC(year, number - 1, 1)))
 }
 
 /**

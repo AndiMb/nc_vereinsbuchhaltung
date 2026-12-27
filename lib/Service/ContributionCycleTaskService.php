@@ -154,7 +154,7 @@ class ContributionCycleTaskService {
 			if ($assignment->getMonthlyAmountCents() === 0) {
 				continue;
 			}
-			if (isset($explained[$assignment->getMemberId()]) || isset($paused[$assignment->getMemberId()])) {
+			if (isset($explained[$assignment->getMemberId()]) || (!$assignment->isDonation() && isset($paused[$assignment->getMemberId()]))) {
 				continue;
 			}
 			if ($this->eligibility->hasCollectibleMandate($assignment->getMemberId())) {

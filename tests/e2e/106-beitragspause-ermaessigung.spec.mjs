@@ -35,9 +35,7 @@ async function runDueCycle() {
 }
 
 async function postJson(request, path, data) {
-	const resp = await api.raw(request, 'POST', path, { data })
-	expect(resp.ok(), `${path}: ${await resp.text()}`).toBeTruthy()
-	return resp.json()
+	return (await api.raw(request, 'POST', path, { data, expectOk: true })).json()
 }
 
 test.describe.serial('Beitragspause und Ermäßigung', () => {
@@ -168,11 +166,11 @@ test.describe.serial('Beitragspause und Ermäßigung', () => {
 	})
 
 	test('Fremde Zuweisungen und Dokumente bleiben für das Mitglied unerreichbar', async ({ request }) => {
-		const others = await (await api.raw(request, 'GET', '/assignments')).json()
+		const others = await api.getJson(request, '/assignments')
 		const foreign = others.find((a) => a.memberId === pauser.id)
 		const upload = await api.raw(request, 'POST', `/self/assignments/${foreign.id}/reduction-proof`, { user: USERS.ohneRolle, data: {} })
 		expect(upload.status()).toBe(404)
-		const [state] = await (await api.raw(request, 'GET', '/reductions')).json()
+		const [state] = await api.getJson(request, '/reductions')
 		const view = await api.raw(request, 'GET', `/reduction-proofs/${state.proof.id}/view`, { user: USERS.ohneRolle })
 		expect(view.status()).toBe(403)
 	})
@@ -191,12 +189,12 @@ echo 'VBH-RESULT ' . json_encode(['ok' => true]);
 `, [String(assignmentId)])
 		await runDueCycle()
 
-		const after = (await (await api.raw(request, 'GET', '/assignments')).json()).find((a) => a.id === assignmentId)
+		const after = (await api.getJson(request, '/assignments')).find((a) => a.id === assignmentId)
 		expect(after.groupId).toBe(normalGroup.id)
 		expect(after.monthlyAmountCents).toBe(2000)
 		const mails = await waitForMailsTo(STUDENT.email, { count: 4 })
 		expect(mails[3].subject).toContain('Beitrag wurde umgestellt')
 		expect(mails[3].text).toContain(NORMAL)
-		expect(await (await api.raw(request, 'GET', '/reductions')).json()).toEqual([])
+		expect(await api.getJson(request, '/reductions')).toEqual([])
 	})
 })

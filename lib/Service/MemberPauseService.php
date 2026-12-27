@@ -196,11 +196,15 @@ class MemberPauseService {
 
 	/**
 	 * Beiträge, die trotz Pause bestehen: ihr Zeitraum reicht in die Pause, sie
-	 * waren aber schon angekündigt, fällig oder bezahlt.
+	 * waren aber schon angekündigt, fällig oder bezahlt. Bei einer vergangenen
+	 * Pause leer: dort fragt niemand mehr danach.
 	 *
-	 * @return list<array{id:int, description:string, periodStart:string, periodEnd:string, amountCents:int, paid:bool}>
+	 * @return list<array{description:string, amountCents:int, paid:bool}>
 	 */
 	public function keptClaims(MemberPause $pause): array {
+		if (!$pause->isCurrentAt($this->currentMonth())) {
+			return [];
+		}
 		$claims = [];
 		foreach ($this->openItems->findByMember($pause->getMemberId()) as $item) {
 			$from = $item->getPeriodStart();
@@ -214,10 +218,7 @@ class MemberPauseService {
 				continue;
 			}
 			$claims[] = [
-				'id' => (int)$item->getId(),
 				'description' => (string)$item->getDescription(),
-				'periodStart' => $from,
-				'periodEnd' => $to,
 				'amountCents' => $item->getAmountCents(),
 				'paid' => $state === ClaimStateResolver::STATE_SETTLED,
 			];

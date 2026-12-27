@@ -201,13 +201,15 @@ import { useBookingCostCenters } from '../composables/useBookingCostCenters.js'
 import { useConfirm } from '../composables/useConfirm.js'
 import { useContributionGroups } from '../composables/useContributionGroups.js'
 import { useDimensions } from '../composables/useDimensions.js'
+import { useFeeStatus } from '../composables/useFeeStatus.js'
 import { useMembers } from '../composables/useMembers.js'
 import { amountWithUnit, assignmentAmountCents, groupDefaultAmount, groupMinCents, isAnnualGroup, isDonationGroup } from '../lib/amountBasis.js'
 import { clubToday } from '../lib/clubTime.js'
 import { defaultsCodes, defaultsColumnTitle } from '../lib/dimensionDefaults.js'
 import { errMsg, formatCurrency, formatDate } from '../lib/format.js'
 import { intervalLabel } from '../lib/frequency.js'
-import { assignmentStatusLabel, assignmentStatusTone, isLiveAssignment } from '../lib/memberRow.js'
+import { currentPause } from '../lib/memberPause.js'
+import { assignmentStatusLabel, assignmentStatusTone, groupByMember, isLiveAssignment } from '../lib/memberRow.js'
 import { hasOwnPreNotification } from '../lib/preNotification.js'
 import { isAnnual } from '../lib/prorata.js'
 
@@ -227,6 +229,7 @@ export default {
 		const groups = useContributionGroups()
 		const assignments = useAssignments()
 		const members = useMembers()
+		const feeStatus = useFeeStatus()
 		const { askConfirm } = useConfirm()
 		const costCenters = useBookingCostCenters()
 		return {
@@ -241,6 +244,8 @@ export default {
 			// warf beim ersten Rendern einen Vue-Fehler und der ganze Reiter blieb leer.
 			...toRefs(members.state),
 			loadMembers: members.loadMembers,
+			feeStatus: feeStatus.state,
+			loadFeeStatus: feeStatus.load,
 			askConfirm,
 		}
 	},
@@ -267,6 +272,8 @@ export default {
 	},
 
 	computed: {
+		pausesByMember() { return groupByMember(this.feeStatus.pauses) },
+
 		/** „Kostenstelle“, bei mehreren Dimensionen „Vorgaben“. */
 		defaultsLabel() { return defaultsColumnTitle(this.dimensions, this.t('Kostenstelle')) },
 
@@ -288,7 +295,7 @@ export default {
 	},
 
 	async mounted() {
-		await Promise.all([this.loadMembers(), this.loadContributionGroups(), this.loadAssignments()])
+		await Promise.all([this.loadMembers(), this.loadContributionGroups(), this.loadAssignments(), this.loadFeeStatus()])
 	},
 
 	methods: {
@@ -300,8 +307,14 @@ export default {
 		formatDate,
 		intervalLabel,
 		isLive: (a) => isLiveAssignment(a),
-		statusLabel: (a) => assignmentStatusLabel(a),
-		statusTone: (a) => assignmentStatusTone(a),
+		statusLabel(a) { return assignmentStatusLabel(a, clubToday(), this.pauseOf(a)) },
+		statusTone(a) { return assignmentStatusTone(a, clubToday(), this.pauseOf(a)) },
+
+		/** Die Beitragspause des Mitglieds; eine regelmäßige Spende läuft in der Pause weiter. */
+		pauseOf(a) {
+			return isDonationGroup(this.groups.find((g) => g.id === a.groupId)) ? null : currentPause(this.pausesByMember.get(a.memberId) ?? [])
+		},
+
 		today: () => clubToday(),
 
 		openChange(assignment, mode = 'fee') {

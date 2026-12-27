@@ -45,8 +45,6 @@ use Psr\Log\LoggerInterface;
  */
 class ReductionService {
 
-	public const MAX_SIZE = 20 * 1024 * 1024;
-
 	/** So viele Tage vor dem Ende wird um einen neuen Nachweis gebeten. */
 	public const REQUEST_DAYS = 28;
 	/** So viele Tage hat das Mitglied nach einer Mail mindestens. */
@@ -85,7 +83,8 @@ class ReductionService {
 
 	/** @return list<array<string, mixed>> Stand aller ermäßigten Zuweisungen, siehe {@see describe()} */
 	public function findAll(): array {
-		$groups = $this->reducedGroups();
+		$all = $this->groupsById();
+		$groups = self::reducedOnly($all);
 		if ($groups === []) {
 			return [];
 		}
@@ -95,20 +94,17 @@ class ReductionService {
 		}
 		$states = [];
 		foreach ($this->liveAssignments($groups) as $assignment) {
-			$states[] = $this->describe($assignment, $groups[$assignment->getGroupId()], $proofs[$assignment->getId()] ?? []);
+			$group = $groups[$assignment->getGroupId()];
+			$normal = $all[(int)$group->getFallbackGroupId()] ?? $this->normalGroup($group);
+			$states[] = $this->describe($assignment, $group, $normal, $proofs[$assignment->getId()] ?? []);
 		}
 		return $states;
 	}
 
 	/** @return array<string, mixed>|null Stand einer Zuweisung; null, wenn sie nicht ermäßigt ist */
-	public function stateOf(Assignment $assignment): ?array {
-		try {
-			$group = $this->groups->find($assignment->getGroupId());
-		} catch (DoesNotExistException) {
-			return null;
-		}
+	public function stateOf(Assignment $assignment, ContributionGroup $group): ?array {
 		return $group->isReduced() && $this->isLive($assignment)
-			? $this->describe($assignment, $group, $this->proofs->findByAssignment((int)$assignment->getId()))
+			? $this->describe($assignment, $group, $this->normalGroup($group), $this->proofs->findByAssignment((int)$assignment->getId()))
 			: null;
 	}
 
@@ -124,16 +120,7 @@ class ReductionService {
 		if (!$this->groups->find($assignment->getGroupId())->isReduced() || !$this->isLive($assignment)) {
 			throw new \InvalidArgumentException($this->l10n->t('Für diesen Beitrag ist kein Nachweis nötig.'));
 		}
-		if ($content === '') {
-			throw new \InvalidArgumentException($this->l10n->t('Die Datei ist leer.'));
-		}
-		if (strlen($content) > self::MAX_SIZE) {
-			throw new \InvalidArgumentException($this->l10n->t('Datei zu groß (max. 20 MB)'));
-		}
-		$mime = (new \finfo(FILEINFO_MIME_TYPE))->buffer($content);
-		if ($mime === false || !AttachmentWatchFolderService::isReceipt($mime)) {
-			throw new \InvalidArgumentException($this->l10n->t('Nur Bilder (JPG/PNG/GIF/WebP) und PDFs erlaubt'));
-		}
+		$mime = ReceiptFile::assertValid($content, $this->l10n);
 		$fileName = mb_substr(basename(trim($name)), 0, 255);
 
 		return $this->transaction->run(function () use ($assignment, $fileName, $mime, $content, $uploadedBy): ReductionProof {
@@ -251,7 +238,7 @@ class ReductionService {
 	 */
 	public function runDaily(): array {
 		$result = ['requested' => 0, 'switched' => 0, 'failed' => 0];
-		$groups = $this->reducedGroups();
+		$groups = self::reducedOnly($this->groupsById());
 		$assignments = $groups !== [] ? $this->liveAssignments($groups) : [];
 		$this->dropOrphans($assignments);
 		foreach ($assignments as $assignment) {
@@ -282,7 +269,7 @@ class ReductionService {
 			return null;
 		}
 		$proofs = $this->proofs->findByAssignment((int)$assignment->getId());
-		if ($this->submitted($assignment, $proofs) !== null) {
+		if ($this->latest($assignment, $proofs, ReductionProof::STATUS_SUBMITTED) !== null) {
 			return null;
 		}
 		$approved = $this->latestApproved($assignment, $proofs);
@@ -393,15 +380,15 @@ class ReductionService {
 
 	/**
 	 * @param list<ReductionProof> $proofs
-	 * @return array{assignmentId:int, memberId:int, groupId:int, groupName:string, proofHint:string, state:string, validUntil:?string, unlimited:bool, deadline:?string, normalGroupName:string, normalAmountCents:int, annual:bool, rejectReason:?string, proof:?array{id:int, fileName:string, uploadedAt:string}}
+	 * @return array{assignmentId:int, memberId:int, groupName:string, proofHint:string, state:string, validUntil:?string, unlimited:bool, deadline:?string, normalGroupName:string, normalAmountCents:int, annual:bool, rejectReason:?string, proof:?array{id:int, fileName:string}}
 	 */
-	private function describe(Assignment $assignment, ContributionGroup $group, array $proofs): array {
-		$submitted = $this->submitted($assignment, $proofs);
+	private function describe(Assignment $assignment, ContributionGroup $group, ContributionGroup $normal, array $proofs): array {
+		$newest = $this->latest($assignment, $proofs);
+		// Ein ungeprüfter Nachweis ist immer der jüngste: upload() ersetzt ältere.
+		$submitted = $newest?->getStatus() === ReductionProof::STATUS_SUBMITTED ? $newest : null;
+		$rejected = $newest?->getStatus() === ReductionProof::STATUS_REJECTED ? $newest : null;
 		$approved = $this->latestApproved($assignment, $proofs);
 		$valid = $approved?->isValidOn($this->clock->today()) === true;
-		$latest = array_values(array_filter($proofs, static fn (ReductionProof $p): bool => $p->getGroupId() === $assignment->getGroupId()));
-		$latest = $latest !== [] ? $latest[count($latest) - 1] : null;
-		$rejected = $latest?->getStatus() === ReductionProof::STATUS_REJECTED ? $latest : null;
 		$state = match (true) {
 			$submitted !== null => self::STATE_REVIEW,
 			$rejected !== null => self::STATE_REJECTED,
@@ -409,12 +396,10 @@ class ReductionService {
 			$valid => self::STATE_APPROVED,
 			default => self::STATE_MISSING,
 		};
-		$normal = $this->normalGroup($group);
 		$shown = $submitted ?? $approved;
 		return [
 			'assignmentId' => (int)$assignment->getId(),
 			'memberId' => $assignment->getMemberId(),
-			'groupId' => $assignment->getGroupId(),
 			'groupName' => (string)$group->getName(),
 			'proofHint' => (string)$group->getProofHint(),
 			'state' => $state,
@@ -428,7 +413,6 @@ class ReductionService {
 			'proof' => $shown !== null && $shown->hasFile() ? [
 				'id' => (int)$shown->getId(),
 				'fileName' => (string)$shown->getFileName(),
-				'uploadedAt' => ClubClock::localDate($shown->getUploadedAt()),
 			] : null,
 		];
 	}
@@ -463,19 +447,14 @@ class ReductionService {
 	}
 
 	/** @param list<ReductionProof> $proofs */
-	private function submitted(Assignment $assignment, array $proofs): ?ReductionProof {
-		return $this->latest($assignment, $proofs, ReductionProof::STATUS_SUBMITTED);
-	}
-
-	/** @param list<ReductionProof> $proofs */
 	private function latestApproved(Assignment $assignment, array $proofs): ?ReductionProof {
 		return $this->latest($assignment, $proofs, ReductionProof::STATUS_APPROVED);
 	}
 
 	/** @param list<ReductionProof> $proofs */
-	private function latest(Assignment $assignment, array $proofs, string $status): ?ReductionProof {
+	private function latest(Assignment $assignment, array $proofs, ?string $status = null): ?ReductionProof {
 		foreach (array_reverse($proofs) as $proof) {
-			if ($proof->getStatus() === $status && $proof->getGroupId() === $assignment->getGroupId()) {
+			if (($status === null || $proof->getStatus() === $status) && $proof->getGroupId() === $assignment->getGroupId()) {
 				return $proof;
 			}
 		}
@@ -541,14 +520,20 @@ class ReductionService {
 	}
 
 	/** @return array<int, ContributionGroup> */
-	private function reducedGroups(): array {
+	private function groupsById(): array {
 		$groups = [];
 		foreach ($this->groups->findAll() as $group) {
-			if ($group->isReduced()) {
-				$groups[(int)$group->getId()] = $group;
-			}
+			$groups[(int)$group->getId()] = $group;
 		}
 		return $groups;
+	}
+
+	/**
+	 * @param array<int, ContributionGroup> $groups
+	 * @return array<int, ContributionGroup>
+	 */
+	private static function reducedOnly(array $groups): array {
+		return array_filter($groups, static fn (ContributionGroup $group): bool => $group->isReduced());
 	}
 
 	/**

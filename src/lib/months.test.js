@@ -11,6 +11,7 @@ describe('Kalendermonate', () => {
 	})
 	it('benennt den Monat unabhängig von der Zeitzone', () => {
 		expect(monthLabel('2027-04')).toBe('April 2027')
+		expect(monthLabel('2026-10', 'en')).toBe('October 2026')
 	})
 	it('nimmt einen gespeicherten Monat jenseits der Liste mit auf', () => {
 		expect(monthOptions('2026-11', 2).map((o) => o.value)).toEqual(['2026-11', '2026-12'])

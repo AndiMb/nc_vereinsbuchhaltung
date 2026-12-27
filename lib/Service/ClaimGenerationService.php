@@ -337,16 +337,14 @@ class ClaimGenerationService {
 			return null;
 		}
 
+		$next = $latestPeriodEnd === null ? $assignment->getValidFrom() : PeriodRule::nextDay($latestPeriodEnd);
 		if ($assignment->isDonation()) {
 			// Eigenes Raster ab Beginn der Spende; ein neuer Turnus setzt schlicht am nächsten Tag an.
-			$isFirst = $latestPeriodEnd === null;
-			[$periodStart, $periodEnd] = DonationPeriod::from($isFirst ? $assignment->getValidFrom() : PeriodRule::nextDay($latestPeriodEnd), $assignment->getIntervalMonths(), $assignment->getValidFrom());
-			$from = $isFirst ? max($periodStart, $assignment->getValidFrom()) : $periodStart;
+			[$from, $periodEnd] = DonationPeriod::from($next, $assignment->getIntervalMonths(), $assignment->getValidFrom());
 			return $this->clippedPeriod($assignment, $from, $periodEnd, $periodEnd, false);
 		}
 
 		$plan = $this->planFor($assignment);
-		$next = $latestPeriodEnd === null ? $assignment->getValidFrom() : PeriodRule::nextDay($latestPeriodEnd);
 		$from = $plan->firstUnpausedDay($next);
 		if ($from === null) {
 			return null; // Pause ohne Ende: was danach kommt, entscheidet sich mit ihrem Ende.
@@ -375,8 +373,7 @@ class ClaimGenerationService {
 			}
 			$from = $periodStart;
 		}
-		$pauseStart = $plan->nextPauseStart($from, $periodEnd);
-		$to = $pauseStart !== null ? PeriodRule::previousDay($pauseStart) : $periodEnd;
+		$to = $plan->lastUnpausedDay($from, $periodEnd);
 		return $this->clippedPeriod($assignment, $from, $to, $periodEnd, $this->isCutByPause($assignment, $plan, $from, $to));
 	}
 
@@ -391,12 +388,8 @@ class ClaimGenerationService {
 
 	/** Beginnt oder endet dieser Zeitraum wegen einer Pause mitten im Raster des Turnus? */
 	private function isCutByPause(Assignment $assignment, PausePlan $plan, string $from, string $to): bool {
-		if ($plan->isEmpty()) {
-			return false;
-		}
-		[$naturalStart, $naturalEnd] = $this->contributionYear->periodContaining($assignment->getIntervalMonths(), $from);
-		return ($from > $naturalStart && $plan->isBoundary($from))
-			|| ($to < $naturalEnd && $plan->startsOn(PeriodRule::nextDay($to)));
+		return !$plan->isEmpty()
+			&& $plan->cuts($from, $to, ...$this->contributionYear->periodContaining($assignment->getIntervalMonths(), $from));
 	}
 
 	private function planFor(Assignment $assignment): PausePlan {
@@ -426,12 +419,9 @@ class ClaimGenerationService {
 	 *
 	 * Entfernt statt storniert: eine stornierte Forderung gälte als erledigter
 	 * Zeitraum und würde nach dem Ende der Pause nie nachgeholt.
-	 *
-	 * @return int Anzahl der entfernten Beiträge
 	 */
-	public function applyPauses(int $memberId): int {
+	public function applyPauses(int $memberId): void {
 		$today = $this->today();
-		$removed = 0;
 		foreach ($this->assignments->findByMember($memberId) as $assignment) {
 			if ($assignment->isDonation()) {
 				continue;
@@ -441,11 +431,9 @@ class ClaimGenerationService {
 				$this->openItems->delete($item);
 			}
 			if ($stale !== []) {
-				$removed += count($stale);
 				$this->generateForAssignment($assignment, $today, $this->settings->warningHorizon($today));
 			}
 		}
-		return $removed;
 	}
 
 	/**

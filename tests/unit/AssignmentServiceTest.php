@@ -15,6 +15,8 @@ use OCA\Vereinsbuchhaltung\Db\DunningNoticeMapper;
 use OCA\Vereinsbuchhaltung\Db\MandateMapper;
 use OCA\Vereinsbuchhaltung\Db\MemberMapper;
 use OCA\Vereinsbuchhaltung\Db\OpenItem;
+use OCA\Vereinsbuchhaltung\Db\MemberPause;
+use OCA\Vereinsbuchhaltung\Db\MemberPauseMapper;
 use OCA\Vereinsbuchhaltung\Db\OpenItemMapper;
 use OCA\Vereinsbuchhaltung\Db\TransactionRunner;
 use OCA\Vereinsbuchhaltung\Service\AssignmentService;
@@ -53,6 +55,9 @@ class AssignmentServiceTest extends TestCase {
 	private ClaimService&MockObject $claims;
 	/** @var array<int, list<OpenItem>> assignmentId => Perioden, siehe findByAssignment()-Stub */
 	private array $openItemsByAssignment = [];
+
+	/** @var list<MemberPause> */
+	private array $pauses = [];
 
 	protected function setUp(): void {
 		$this->mapper = $this->createMock(AssignmentMapper::class);
@@ -124,7 +129,9 @@ class AssignmentServiceTest extends TestCase {
 			$this->createMock(DunningNoticeMapper::class),
 			$time,
 		);
-		return new AssignmentService($this->mapper, $this->eventMapper, $this->groupMapper, $this->openItemMapper, $contributionYear, $dueDateSchedule, $time, $l10n, ClubCurrencyStub::of($this, $this->currencyCode), $this->runner, $claimGeneration, $this->claims);
+		$pauses = $this->createMock(MemberPauseMapper::class);
+		$pauses->method('findByMember')->willReturnCallback(fn (): array => $this->pauses);
+		return new AssignmentService($this->mapper, $this->eventMapper, $this->groupMapper, $this->openItemMapper, $contributionYear, $dueDateSchedule, $time, $l10n, ClubCurrencyStub::of($this, $this->currencyCode), $this->runner, $claimGeneration, $this->claims, pauses: $this->pauses !== [] ? $pauses : null);
 	}
 
 	public function testCreateLegtDieZuweisungAnUndLogtEinEreignis(): void {
@@ -501,6 +508,25 @@ class AssignmentServiceTest extends TestCase {
 		$preview = $this->service('2026-06-15')->previewChange(5, 1500, null);
 
 		$this->assertSame('2027-01-01', $preview['effectiveFrom']);
+	}
+
+	/** Die Pause verschiebt den ersten Einzug, nicht den Tag, ab dem die Änderung gilt: der steht für das Sperrfenster (Self-Service). */
+	public function testVorschauInDerPauseNenntDenErstenEinzugDanach(): void {
+		$this->mapper->method('find')->willReturn($this->assignmentInGroup1());
+		$this->groupMapper->method('find')->willReturn($this->group());
+		$pause = new MemberPause();
+		$pause->setStartMonth('2026-06');
+		$pause->setEndMonth('2026-08');
+		$this->pauses = [$pause];
+
+		$preview = $this->service('2026-06-15')->previewChange(5, 1500, 1);
+		$this->assertSame('2026-06-15', $preview['effectiveFrom']);
+		$this->assertStringStartsWith('2026-09', (string)$preview['firstDueDate']);
+
+		$pause->setEndMonth(null);
+		$preview = $this->service('2026-06-15')->previewChange(5, 1500, 1);
+		$this->assertSame('2026-06-15', $preview['effectiveFrom']);
+		$this->assertNull($preview['firstDueDate']);
 	}
 
 	public function testUpdateGruppenwechselLogtEreignisUndBehaeltBetragUndTurnus(): void {

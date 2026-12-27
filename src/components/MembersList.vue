@@ -359,6 +359,8 @@ export default {
 		/** Das Mitglied der offenen Seite; null bei der Aufnahme und solange die Liste lädt. */
 		openedMember() { return this.members.find((m) => m.id === this.memberPage.target) ?? null },
 
+		pausesByMember() { return groupByMember(this.feeStatus.pauses) },
+
 		/** Ein Mitglied ist die Zeile; sein Mandat/Beitrag (falls vorhanden) hängt sich daran. */
 		rows() {
 			const dueDates = nextDueDates(this.claimOverview.claims)
@@ -366,7 +368,8 @@ export default {
 			const mandates = groupByMember(this.mandates)
 			const assignments = groupByMember(this.assignments)
 			const reductions = groupByMember(this.feeStatus.reductions)
-			const pauses = groupByMember(this.feeStatus.pauses)
+			// Einmal bestimmt: der Tag des Vereins kostet je Aufruf eine Zeitzonen-Umrechnung.
+			const today = clubToday()
 			return this.members
 				.filter((member) => this.withDonors || !member.donorOnly)
 				.map((member) => {
@@ -374,7 +377,8 @@ export default {
 						nextDueDates: dueDates,
 						mandates: mandates.get(member.id) ?? [],
 						assignments: assignments.get(member.id) ?? [],
-						pause: currentPause(pauses.get(member.id) ?? [], member.id),
+						pause: currentPause(this.pausesByMember.get(member.id) ?? [], today.slice(0, 7)),
+						today,
 						reductions: reductions.get(member.id) ?? [],
 					})
 					const fieldTexts = Object.fromEntries(this.memberFields.map((field) => [field.id, memberFieldText(field, member)]))
@@ -433,8 +437,7 @@ export default {
 			const zeitraum = this.selectedPeriod ?? nextTwelveMonths(clubToday())
 			// Ob ein angebrochenes Jahr anteilig zählt, steht an der Beitragsgruppe (nur bei Jahresbeträgen von Belang, Issue #270).
 			const prorate = (a) => this.groups.find((g) => g.id === a.groupId)?.prorate ?? true
-			const pauses = groupByMember(this.feeStatus.pauses)
-			return this.assignments.reduce((summe, a) => summe + periodAmount(a, zeitraum, prorate(a), pauses.get(a.memberId)), 0)
+			return this.assignments.reduce((summe, a) => summe + periodAmount(a, zeitraum, prorate(a), this.pausesByMember.get(a.memberId)), 0)
 		},
 
 		summaryText() {
@@ -591,9 +594,9 @@ export default {
 			}
 		},
 
-		/** Was der Verwalter sehen sollte: fehlende Adresse, Lastschrift ohne einzugsfähiges Mandat (auch ein Entwurf oder ausgesetztes Mandat zieht nicht ein). */
+		/** Was der Verwalter sehen sollte: fehlende Adresse, Lastschrift ohne einzugsfähiges Mandat (auch ein Entwurf oder ausgesetztes Mandat zieht nicht ein; in einer Beitragspause fehlt keines). */
 		hasProblem(row) {
-			if (row.fee && row.fee.active && row.fee.needsMandate && (!row.mandate || row.mandate.statusTag)) { return true }
+			if (row.fee && row.fee.active && !row.fee.paused && row.fee.needsMandate && (!row.mandate || row.mandate.statusTag)) { return true }
 			return !row.email
 		},
 

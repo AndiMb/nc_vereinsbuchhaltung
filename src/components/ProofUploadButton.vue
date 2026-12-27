@@ -10,7 +10,7 @@
 		<input
 			ref="input"
 			type="file"
-			:accept="PROOF_ACCEPT"
+			:accept="RECEIPT_ACCEPT"
 			:aria-label="label"
 			hidden
 			@change="onSelected">
@@ -24,7 +24,7 @@ import NcButton from '@nextcloud/vue/components/NcButton'
 import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import { errMsg } from '../lib/format.js'
-import { PROOF_ACCEPT } from '../lib/reduction.js'
+import { RECEIPT_ACCEPT } from '../lib/reimbursementFiles.js'
 
 /** Ein Klick, eine Datei: lädt den Nachweis sofort hoch. */
 export default {
@@ -40,7 +40,7 @@ export default {
 	emits: ['uploaded'],
 
 	data() {
-		return { busy: false, mdiUpload, PROOF_ACCEPT }
+		return { busy: false, mdiUpload, RECEIPT_ACCEPT }
 	},
 
 	methods: {

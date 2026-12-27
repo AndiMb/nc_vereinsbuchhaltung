@@ -182,6 +182,13 @@ describe('buildMemberRow – Pause und Ermäßigung', () => {
 		expect(build({ assignments, pause: { startMonth: '2099-01', endMonth: null } }).fee.statusLabel).toBe('aktiv')
 	})
 
+	it('eine Pause überdeckt weder einen künftigen noch einen beendeten Beitrag', () => {
+		const pause = { startMonth: '2020-01', endMonth: null }
+		const ended = { active: false, validFrom: '2020-01-01', validTo: '2025-12-31' }
+		expect(assignmentStatusLabel(ended, TODAY, pause)).toBe('beendet 31.12.2025')
+		expect(assignmentStatusTone(ended, TODAY, pause)).toBe('muted')
+	})
+
 	it('ein eingereichter Nachweis fällt auf', () => {
 		expect(build({ reductions: [{ state: 'pruefen' }] }).proofToReview).toBe(true)
 		expect(build({ reductions: [{ state: 'anerkannt' }] }).proofToReview).toBe(false)

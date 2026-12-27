@@ -76,7 +76,6 @@ class MemberPause extends Entity implements \JsonSerializable {
 			'memberId' => $this->memberId,
 			'startMonth' => $this->startMonth,
 			'endMonth' => $this->endMonth,
-			'resumeDay' => $this->resumeDay(),
 		];
 	}
 }
