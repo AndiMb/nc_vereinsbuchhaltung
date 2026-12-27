@@ -2387,6 +2387,17 @@ Bewusst *nicht* umgestellt sind drei Dinge:
 nicht der falsche Zeitraum erwischt wird. Der Zeitraum ist danach mit einem
 🔒 in der Auswahl in der Kopfzeile markiert.
 
+**Vorher prüft die App, was noch offen ist**, und nennt es im Dialog:
+
+- **Bankumsätze ohne Zuordnung.** Sie fehlen im Kassenbericht und lassen sich
+  nach dem Abschluss nicht mehr zuordnen. Ein Link führt zu *Zuzuordnen*.
+- **Der Zeitraum läuft noch.** Buchungen bis zum letzten Tag wären danach
+  nicht mehr möglich.
+- **Buchungen ohne Beleg** – nur ein Hinweis, denn nicht jede Buchung braucht
+  einen. Eröffnungsbuchungen zählen nicht mit.
+
+Die Hinweise sperren nichts. Wer gute Gründe hat, wählt „Trotzdem abschließen".
+
 **Kassenbericht ablegen.** In derselben Einstellung, Karte *Kassenbericht
 ablegen*, legt der Schalter **„Beim Abschließen den Kassenbericht als PDF
 ablegen"** beim Abschluss den Kassenbericht (Kapitel 7.2) als PDF ab – im

@@ -2320,6 +2320,19 @@ Three things are deliberately *not* switched over:
 wrong period doesn't get caught. The period is then marked with a 🔒 in the
 selector in the header.
 
+**Beforehand the app checks what is still open** and lists it in the dialog:
+
+- **Bank transactions without an assignment.** They are missing from the
+  treasurer's report and can no longer be assigned after closing. A link leads
+  to *To assign*.
+- **The period is still running.** Postings up to its last day would no longer
+  be possible.
+- **Postings without a receipt** – only a note, since not every posting needs
+  one. Opening balances don't count.
+
+The notes don't block anything. If you have good reasons, choose "Close
+anyway".
+
 **Filing the treasurer's report.** In the same settings, card *File the
 treasurer's report*, the switch **"Save the treasurer's report as a PDF when
 closing"** files the treasurer's report (chapter 7.2) as a PDF on closing – in

@@ -50,6 +50,7 @@ export default {
 	createPeriod: (position = 'after') => axios.post(url('/periods'), { position }),
 	updatePeriod: (id, data) => axios.put(url(`/periods/${id}`), data),
 	deletePeriod: (id) => axios.delete(url(`/periods/${id}`)),
+	periodCloseCheck: (id) => axios.get(url(`/periods/${id}/close-check`)),
 	closePeriod: (id) => axios.post(url(`/periods/${id}/close`)),
 	reopenPeriod: (id) => axios.delete(url(`/periods/${id}/close`)),
 

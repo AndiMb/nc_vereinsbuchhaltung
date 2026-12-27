@@ -26,6 +26,7 @@ sonst `CHANGELOG.en.md`. Für deutschsprachige Konten (`de`, `de_DE`) erzeugt
 
 **Geändert:**
 - **Import fragt nach dem Geldkonto:** Gibt es mehrere Geldkonten, aber noch an keinem eine IBAN, fragt die Vorschau einmal, zu welchem Konto der Auszug gehört, und trägt die IBAN dort ein.
+- **Jahresabschluss nennt, was noch offen ist:** Vor dem Abschließen eines Zeitraums zeigt der Dialog Bankumsätze ohne Zuordnung, Buchungen ohne Beleg und ob der Zeitraum noch läuft. Abschließen bleibt möglich.
 
 **Behoben:**
 - **Bankumsätze landeten in der Kasse:** Ohne IBAN an den Geldkonten buchte die App importierte Umsätze auf das Geldkonto mit der kleinsten Nummer, im Standard-Kontenrahmen also auf *1000 Kasse* statt auf *1200 Bankkonto*. Kassen kommen dafür jetzt nur noch zum Zug, wenn es kein anderes Geldkonto gibt. Bereits gebuchte Umsätze bleiben, wo sie sind: Steht unter *Konten → Kasse* ein Bankumsatz, buchen Sie ihn dort auf das Bankkonto um.
