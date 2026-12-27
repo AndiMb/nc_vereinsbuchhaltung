@@ -98,6 +98,29 @@ class BankAccountMatcher {
 	}
 
 	/**
+	 * Das Geldkonto für Umsätze, deren eigenes Konto sich mit nichts vergleichen
+	 * lässt. Ein Kontoauszug kommt nie aus der Kasse, die im Standard-
+	 * Kontenrahmen aber die kleinste Nummer hat (1000 vor 1200): Kassen und
+	 * PayPal-Konten kommen deshalb nur zum Zug, wenn es nichts anderes gibt.
+	 *
+	 * @param non-empty-list<Account> $bankAccounts nach Kontonummer
+	 */
+	public function fallback(array $bankAccounts): Account {
+		foreach ($bankAccounts as $account) {
+			if (!$this->isCash($account) && ($account->getPaypalEmail() === null || $this->iban($account) !== null)) {
+				return $account;
+			}
+		}
+		return $bankAccounts[0];
+	}
+
+	/** Eine Kasse erkennt nur der Name; „Sparkasse“ und „Volkskasse“ sind keine. */
+	private function isCash(Account $account): bool {
+		return $this->iban($account) === null
+			&& preg_match('/(?<!\p{L})(?:(?:bar|hand|haupt|neben|vereins|getränke|abend)?kassen?|bargeld|cash|kas)(?!\p{L})/iu', (string)$account->getName()) === 1;
+	}
+
+	/**
 	 * Die Kontonummer aus einem rein numerischen Wert; ein angehängtes
 	 * Währungskürzel ("0648489890EUR") wird abgeschnitten.
 	 */

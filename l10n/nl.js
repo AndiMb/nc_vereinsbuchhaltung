@@ -1,4 +1,9 @@
 OC.L10N.register("vereinsbuchhaltung", {
+	"Zu welchem Geldkonto gehört der Auszug?": "Bij welke geldrekening hoort het afschrift?",
+	"Die IBAN wird am gewählten Geldkonto gespeichert. Künftige Auszüge erkennt die App daran von selbst.": "De IBAN wordt bij de gekozen geldrekening opgeslagen. Volgende afschriften herkent de app daaraan vanzelf.",
+	"Jede IBAN braucht ein eigenes Geldkonto.": "Elke IBAN heeft een eigen geldrekening nodig.",
+	"Ungültige Angabe zum Geldkonto.": "Ongeldige geldrekening.",
+	"Am Konto %s lässt sich diese IBAN nicht eintragen. Bitte die Datei erneut wählen.": "Deze IBAN kan niet bij rekening %s worden ingevuld. Kies het bestand opnieuw.",
 	"Zeile %1$d: Der Betrag „%2$s“ ist nicht lesbar.": "Regel %1$d: het bedrag “%2$s” is niet leesbaar.",
 	"Buchung %1$d der XBUC-Datei: Der Betrag „%2$s“ ist nicht lesbar.": "Boeking %1$d van het XBUC-bestand: het bedrag “%2$s” is niet leesbaar.",
 	"Buchung %d der CAMT-Datei hat keinen Betrag.": "Boeking %d van het CAMT-bestand heeft geen bedrag.",
