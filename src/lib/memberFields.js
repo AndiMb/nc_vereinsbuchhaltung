@@ -71,6 +71,20 @@ export function memberFieldInputs(fields, member) {
 }
 
 /**
+ * Die Felder nach Bereichen, in der Reihenfolge des jeweils ersten Felds.
+ *
+ * @param {Array<object>} fields
+ * @return {{sections: Array<{title: string, fields: Array<object>}>, rest: Array<object>}} rest = ohne Bereich
+ */
+export function memberFieldSections(fields) {
+	const titles = [...new Set(fields.map((field) => field.section).filter(Boolean))]
+	return {
+		sections: titles.map((title) => ({ title, fields: fields.filter((field) => field.section === title) })),
+		rest: fields.filter((field) => !field.section),
+	}
+}
+
+/**
  * Ein Filter je Feld mit festen Werten, das in der Liste steht. Freie Texte,
  * Zahlen und Datumsangaben findet die Suche.
  *

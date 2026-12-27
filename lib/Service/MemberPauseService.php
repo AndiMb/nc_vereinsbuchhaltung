@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace OCA\Vereinsbuchhaltung\Service;
 
-use OCA\Vereinsbuchhaltung\Db\Member;
 use OCA\Vereinsbuchhaltung\Db\MemberMapper;
 use OCA\Vereinsbuchhaltung\Db\MemberPause;
 use OCA\Vereinsbuchhaltung\Db\MemberPauseMapper;

@@ -63,7 +63,7 @@ class MemberFieldService {
 	 * @param array<mixed> $options Liste von {label}
 	 * @throws \InvalidArgumentException bei ungültigen Eingaben
 	 */
-	public function create(string $name, string $type, array $options = [], bool $showInList = false): MemberField {
+	public function create(string $name, string $type, array $options = [], bool $showInList = false, string $section = ''): MemberField {
 		$existing = $this->mapper->findAll();
 		if (count($existing) >= self::MAX_FIELDS) {
 			throw new \InvalidArgumentException($this->l10n->t('Mehr als %d Zusatzfelder sind nicht möglich.', [self::MAX_FIELDS]));
@@ -73,6 +73,7 @@ class MemberFieldService {
 		$field->setType($this->requireType($type));
 		$field->setOptionLabels($this->normalizeOptions($field, $options));
 		$field->setShowInList($showInList ? 1 : 0);
+		$field->setSection($this->normalizeSection($section, null, $existing));
 		$field->setSortOrder($existing === [] ? 0 : max(array_map(static fn (MemberField $f): int => (int)$f->getSortOrder(), $existing)) + 1);
 		$field = $this->mapper->insert($field);
 		$this->audit->log('Zusatzfeld angelegt', 'member_field', (int)$field->getId(), ['name' => $field->getName()]);
@@ -87,11 +88,13 @@ class MemberFieldService {
 	 * @throws DoesNotExistException
 	 * @throws \InvalidArgumentException bei ungültigen Eingaben
 	 */
-	public function update(int $id, string $name, string $type, array $options = [], bool $showInList = false): MemberField {
-		return $this->transaction->run(function () use ($id, $name, $type, $options, $showInList): MemberField {
+	public function update(int $id, string $name, string $type, array $options = [], bool $showInList = false, string $section = ''): MemberField {
+		return $this->transaction->run(function () use ($id, $name, $type, $options, $showInList, $section): MemberField {
 			$field = $this->mapper->find($id);
 			$before = $field->getName();
-			$field->setName($this->normalizeName($name, $id, $this->mapper->findAll()));
+			$existing = $this->mapper->findAll();
+			$field->setName($this->normalizeName($name, $id, $existing));
+			$field->setSection($this->normalizeSection($section, $id, $existing));
 			$values = $this->valuesOf($id);
 
 			$typeChanged = $this->requireType($type) !== $field->getType();
@@ -235,7 +238,7 @@ class MemberFieldService {
 		}
 	}
 
-	/** @return list<array{name: string, text: string}> die ausgefüllten Zusatzfelder in lesbarer Form */
+	/** @return list<array{name: string, text: string, section: string|null}> die ausgefüllten Zusatzfelder in lesbarer Form */
 	public function describeValues(Member $member): array {
 		$values = $member->customFieldValues();
 		if ($values === []) {
@@ -248,7 +251,7 @@ class MemberFieldService {
 				continue;
 			}
 			$labels = $field->optionLabels();
-			$result[] = ['name' => $field->getName(), 'text' => match ($field->getType()) {
+			$result[] = ['name' => $field->getName(), 'section' => $field->getSection(), 'text' => match ($field->getType()) {
 				MemberField::TYPE_NUMBER => str_replace('.', ',', (string)$value),
 				MemberField::TYPE_DATE => GermanDate::format((string)$value),
 				MemberField::TYPE_BOOLEAN => $value ? $this->l10n->t('Ja') : $this->l10n->t('Nein'),
@@ -357,6 +360,28 @@ class MemberFieldService {
 			}
 		}
 		return $name;
+	}
+
+	/**
+	 * Ein Bereich entsteht dadurch, dass ein Feld ihn nennt. Damit „graduierungen“
+	 * nicht neben „Graduierungen“ steht, gilt die Schreibweise der übrigen Felder.
+	 *
+	 * @param list<MemberField> $existing
+	 */
+	private function normalizeSection(string $section, ?int $ownId, array $existing): ?string {
+		$section = trim($section);
+		if ($section === '') {
+			return null;
+		}
+		if (mb_strlen($section) > self::MAX_NAME_LENGTH) {
+			throw new \InvalidArgumentException($this->l10n->t('Der Bereich ist zu lang (höchstens %d Zeichen).', [self::MAX_NAME_LENGTH]));
+		}
+		foreach ($existing as $field) {
+			if ((int)$field->getId() !== $ownId && mb_strtolower((string)$field->getSection()) === mb_strtolower($section)) {
+				return $field->getSection();
+			}
+		}
+		return $section;
 	}
 
 	private function requireType(string $type): string {

@@ -144,6 +144,14 @@
 						</div>
 					</section>
 
+					<!-- Bereiche der Zusatzfelder; Felder ohne Bereich stehen unter „Weitere Angaben“. -->
+					<section v-for="area in fieldSections.sections" :key="area.title" class="vbh-akte-section">
+						<h3 class="vbh-modal-subtitle">
+							{{ area.title }}
+						</h3>
+						<MemberCustomFields v-model="form.customFields" :fields="area.fields" :disabled="isRedacted" />
+					</section>
+
 					<section class="vbh-akte-section">
 						<div class="vbh-memberpage-cardhead">
 							<h3 class="vbh-modal-subtitle">
@@ -153,9 +161,9 @@
 							<a v-if="fieldSettingsUrl" class="vbh-memberpage-settings" :href="fieldSettingsUrl">{{ t('Zusatzfelder verwalten') }}</a>
 						</div>
 						<MemberCustomFields
-							v-if="memberFields.length"
+							v-if="fieldSections.rest.length"
 							v-model="form.customFields"
-							:fields="memberFields"
+							:fields="fieldSections.rest"
 							:disabled="isRedacted" />
 						<div class="vbh-fieldgrid">
 							<label class="vbh-span-6">{{ t('Interne Notiz') }}
@@ -608,7 +616,7 @@ import { defaultCountry } from '../lib/countryDefault.js'
 import { errMsg, formatCurrency, formatDate } from '../lib/format.js'
 import { intervalLabel } from '../lib/frequency.js'
 import { linkConfirmText, linkedAccountText, linkMailMessage, pendingAccountText } from '../lib/memberAccount.js'
-import { memberFieldInputs } from '../lib/memberFields.js'
+import { memberFieldInputs, memberFieldSections } from '../lib/memberFields.js'
 import { settingsUrl } from '../lib/settingsUrl.js'
 
 function emptyForm(member, donorOnly = false, memberFields = []) {
@@ -813,6 +821,8 @@ export default {
 				this.member.leftAt ? this.t('Austritt zum {datum}', { datum: formatDate(this.member.leftAt) }) : '',
 			].filter(Boolean)
 		},
+
+		fieldSections() { return memberFieldSections(this.memberFields) },
 
 		/** Die Abschnitte der Seite für die Navigation am Rand, in der Reihenfolge des Templates. */
 		sections() {

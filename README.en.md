@@ -258,7 +258,7 @@ vereinsbuchhaltung/
 | `vbh_periods` | fiscal years (label, from/to) including finalization (when, by whom) |
 | `vbh_audit_log` | change log (timestamp, user, action, object, details) |
 | `vbh_members` | members (person or organization, contact details, member number, join/leave dates, optional link to a Nextcloud account) |
-| `vbh_member_fields` | custom member fields (name, type, options); the values are stored with the member |
+| `vbh_member_fields` | custom member fields (name, type, section, options); the values are stored with the member |
 | `vbh_mandates` (+ `vbh_mandate_amendments`, `_events`, `_legal_text_versions`, `_activation_tokens`) | SEPA direct debit mandates with a lifecycle (draft, active, suspended, ended), bank-detail amendments, event history, legal-text versions and one-time links |
 | `vbh_contribution_groups`, `vbh_assignments` (+ `vbh_assignment_events`) | contribution groups and the members' assignments (monthly fee, interval, payment method, validity) |
 | `vbh_debit_batches`, `vbh_debit_items` | direct debit runs (released, submitted, discarded) and their items, frozen at release – kept as history even after a run is discarded |

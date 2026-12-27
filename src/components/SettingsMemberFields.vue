@@ -75,6 +75,21 @@
 					</select>
 				</label>
 			</div>
+			<div class="vbh-form">
+				<label class="vbh-grow">{{ t('Bereich') }}
+					<input
+						v-model="form.section"
+						maxlength="64"
+						list="vbh-memberfield-sections"
+						:placeholder="t('Weitere Angaben')">
+				</label>
+				<datalist id="vbh-memberfield-sections">
+					<option v-for="section in knownSections" :key="section" :value="section" />
+				</datalist>
+			</div>
+			<p class="vbh-hint">
+				{{ t('Felder mit demselben Bereich stehen auf der Seite des Mitglieds zusammen unter dieser Überschrift, zum Beispiel „Graduierungen“. Ohne Bereich stehen sie unter „Weitere Angaben“.') }}
+			</p>
 			<p v-if="typeLocked" class="vbh-hint">
 				{{ t('Der Typ steht fest, weil das Feld schon bei Mitgliedern ausgefüllt ist.') }}
 			</p>
@@ -132,7 +147,7 @@ import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
 import api from '../api.js'
 import { useConfirm } from '../composables/useConfirm.js'
 import { errMsg } from '../lib/format.js'
-import { hasOptions, memberFieldTypes } from '../lib/memberFields.js'
+import { hasOptions, memberFieldSections, memberFieldTypes } from '../lib/memberFields.js'
 import { moved } from '../lib/reportDefinition.js'
 
 /** Zählt die Zeilen der Auswahlmöglichkeiten durch: neue haben noch keine ID vom Server. */
@@ -162,7 +177,7 @@ export default {
 			editing: false,
 			/** Das bearbeitete Feld; null = neu. */
 			current: null,
-			form: { name: '', type: 'text', options: [], showInList: false },
+			form: { name: '', type: 'text', section: '', options: [], showInList: false },
 			saving: false,
 		}
 	},
@@ -171,6 +186,8 @@ export default {
 		typeLocked() { return !!this.current && this.current.usageCount > 0 },
 
 		withOptions() { return hasOptions(this.form.type) },
+
+		knownSections() { return memberFieldSections(this.memberFields).sections.map((section) => section.title) },
 
 		canSave() {
 			return this.form.name.trim() !== ''
@@ -212,6 +229,7 @@ export default {
 			return [
 				this.types.find((type) => type.id === field.type)?.label,
 				field.options.map((o) => o.label).join(', '),
+				field.section ? this.tRaw('Bereich „{name}“', { name: field.section }) : '',
 				field.showInList ? this.t('in der Liste') : '',
 				this.n('bei %n Mitglied ausgefüllt', 'bei %n Mitgliedern ausgefüllt', field.usageCount),
 			].filter(Boolean).join(' · ')
@@ -222,6 +240,7 @@ export default {
 			this.form = {
 				name: field?.name ?? '',
 				type: field?.type ?? 'text',
+				section: field?.section ?? '',
 				options: (field?.options ?? []).map((o) => ({ ...o, key: ++optionKey })),
 				showInList: field?.showInList ?? true,
 			}
@@ -239,6 +258,7 @@ export default {
 			const data = {
 				name: this.form.name.trim(),
 				type: this.form.type,
+				section: this.form.section.trim(),
 				options: this.withOptions
 					? this.form.options.filter((o) => o.label.trim() !== '').map(({ id, label }) => ({ id, label: label.trim() }))
 					: [],

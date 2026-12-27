@@ -3142,7 +3142,9 @@ takes you there). Every field has a name and a type:
 | Selection (several) | Role: board, youth, coach |
 
 Bookkeepers and administrators fill in the fields when adding a member and in the
-record, in the *More details* section. **"Show in the
+record, in the *More details* section. The **Section** setting (*Bereich*) creates sections of
+your own: fields with the same section, for example "Grades", appear there together under
+that heading, and in the data overview too. **"Show in the
 member list"** turns a field into a column of the list; yes/no and selection fields
 also get a filter above it (including "not specified"). The search covers the
 contents of all custom fields. The arrows change the order.
