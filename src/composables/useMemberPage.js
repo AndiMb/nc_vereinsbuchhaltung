@@ -23,14 +23,19 @@ const state = reactive({
 	dirty: false,
 })
 
-async function mayLeave() {
-	if (!state.dirty) { return true }
+function confirmLeave() {
 	return useConfirm().askConfirm(
 		t('Änderungen verwerfen?'),
 		t('Die Eingaben zu diesem Mitglied sind noch nicht gespeichert.'),
 		t('Verwerfen'),
 	)
 }
+
+/*
+ * Ohne ungespeicherte Eingaben ändern openMember() und closeMember() den Zustand sofort, nicht erst
+ * nach einem await: Aufrufer wechseln im selben Zug den Reiter, und App.vue darf dazwischen keine
+ * halbe Adresse bilden (die Ansicht liefe sonst der Adresse hinterher und umgekehrt, ohne Ende).
+ */
 
 /**
  * Öffnet die Seite; liegen dort ungespeicherte Eingaben zu jemand anderem, nach Rückfrage.
@@ -41,7 +46,7 @@ async function mayLeave() {
  */
 async function openMember(target, section = '') {
 	if (target !== state.target) {
-		if (!await mayLeave()) { return false }
+		if (state.dirty && !await confirmLeave()) { return false }
 		state.dirty = false
 	}
 	state.target = target
@@ -58,7 +63,7 @@ async function openMember(target, section = '') {
  */
 async function closeMember({ force = false } = {}) {
 	if (state.target === null) { return true }
-	if (!force && !await mayLeave()) { return false }
+	if (!force && state.dirty && !await confirmLeave()) { return false }
 	state.dirty = false
 	state.target = null
 	state.section = ''

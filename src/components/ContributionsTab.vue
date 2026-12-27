@@ -115,8 +115,8 @@ export default {
 		 * mit ungespeicherten Eingaben bleibt sie im Hintergrund stehen, und erst
 		 * „Mitglieder“ auf der Seite selbst fragt nach.
 		 */
-		async showView(view) {
-			if (view === this.contribView || !this.memberPage.dirty) { await this.closeMember() }
+		showView(view) {
+			if (view === this.contribView || !this.memberPage.dirty) { this.closeMember() }
 			this.$emit('update:contrib-view', view)
 		},
 	},

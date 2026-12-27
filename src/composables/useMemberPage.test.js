@@ -22,6 +22,13 @@ describe('useMemberPage', () => {
 		expect(askConfirm).not.toHaveBeenCalled()
 	})
 
+	it('ändert den Zustand ohne Rückfrage sofort, nicht erst nach einem await', () => {
+		openMember(7)
+		expect(state.target).toBe(7)
+		closeMember()
+		expect(state.target).toBe(null)
+	})
+
 	it('behält ungespeicherte Eingaben, wenn die Rückfrage verneint wird', async () => {
 		await openMember(7)
 		state.dirty = true
