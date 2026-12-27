@@ -63,6 +63,14 @@ async function createClaim(request, memberId, dueDate, { amount = 12.5, label = 
 	return resp.json()
 }
 
+/**
+ * Ein Termin im laufenden Beitragsjahr: Ohne einen solchen zeigt die App statt des Zeitstrahls (samt
+ * HEUTE) nur einen Hinweis. Ende Dezember liegt der Termin des Tests selbst schon im Folgejahr.
+ */
+async function createClaimToday(request, memberId) {
+	await createClaim(request, memberId, plusDays(0), { label: 'Testbeitrag heute' })
+}
+
 async function ensureGroup(request) {
 	const groups = await api.getJson(request, '/contribution-groups')
 	return groups.find((g) => g.name === GROUP_NAME) ?? (await api.raw(request, 'POST', '/contribution-groups', {
@@ -126,6 +134,7 @@ test.describe('Einzug-Unterreiter: Zeitstrahl, Geisterkarte und Läufe', () => {
 		const dueDate = plusDays(10)
 		const member = await ensureMemberWithMandate(request, 'Zeitstrahl', 'Geisterkarte')
 		await createClaim(request, member.id, dueDate)
+		await createClaimToday(request, member.id)
 
 		await openEinzug(page)
 		const section = visibleSection(page)
@@ -315,6 +324,7 @@ test.describe('Einzug-Unterreiter auf dem Handy', () => {
 		const dueDate = plusDays(10)
 		const member = await ensureMemberWithMandate(request, 'Zeitstrahl', 'Handy')
 		await createClaim(request, member.id, dueDate)
+		await createClaimToday(request, member.id)
 
 		await openApp(page, USERS.buchhalter)
 		await page.locator('.vbh-bottomnav').getByRole('button', { name: 'Beiträge' }).click()
