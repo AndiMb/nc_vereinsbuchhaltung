@@ -236,7 +236,7 @@ test.describe('Übersetzungen (Issue #106)', () => {
 		const row = section.locator('tr', { hasText: shown })
 		await row.getByRole('button', { name: 'Actions' }).click()
 		await page.getByRole('menuitem', { name: 'Manage mandate' }).click()
-		const akte = page.getByRole('dialog', { name: `Member: ${shown}` })
+		const akte = page.getByRole('region', { name: `Member: ${shown}` })
 		await expect(akte).toBeVisible()
 
 		// Bankverbindungs-Dialog: „Mandat {referenz} von {inhaber}, bisherige IBAN {iban}."
