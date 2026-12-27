@@ -1,11 +1,22 @@
 <template>
-	<span>
-		<NcButton :variant="variant" :disabled="busy" @click="$refs.input.click()">
+	<span class="vbh-proofupload">
+		<span v-if="file" class="vbh-proofupload-file">{{ tRaw('Ausgewählt: {file}', { file: file.name }) }}</span>
+		<NcButton
+			v-if="file"
+			variant="primary"
+			:disabled="busy"
+			@click="send(file)">
+			<template v-if="busy" #icon>
+				<NcLoadingIcon :size="20" />
+			</template>
+			{{ confirmLabel }}
+		</NcButton>
+		<NcButton :variant="file ? 'secondary' : variant" :disabled="busy" @click="$refs.input.click()">
 			<template #icon>
-				<NcLoadingIcon v-if="busy" :size="20" />
+				<NcLoadingIcon v-if="busy && !file" :size="20" />
 				<NcIconSvgWrapper v-else :path="mdiUpload" :size="20" />
 			</template>
-			{{ label }}
+			{{ file ? t('Andere Datei wählen') : label }}
 		</NcButton>
 		<input
 			ref="input"
@@ -26,13 +37,15 @@ import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import { errMsg } from '../lib/format.js'
 import { RECEIPT_ACCEPT } from '../lib/reimbursementFiles.js'
 
-/** Ein Klick, eine Datei: lädt den Nachweis sofort hoch. */
+/** Lädt den Nachweis sofort nach der Auswahl hoch, mit `confirmLabel` erst nach einem zweiten Klick. */
 export default {
 	name: 'ProofUploadButton',
 	components: { NcButton, NcIconSvgWrapper, NcLoadingIcon },
 	props: {
 		label: { type: String, required: true },
 		variant: { type: String, default: 'secondary' },
+		/** Beschriftung des Knopfs, der die ausgewählte Datei absendet. */
+		confirmLabel: { type: String, default: '' },
 		/** Lädt die FormData hoch und liefert die Antwort des Servers. */
 		upload: { type: Function, required: true },
 	},
@@ -40,15 +53,24 @@ export default {
 	emits: ['uploaded'],
 
 	data() {
-		return { busy: false, mdiUpload, RECEIPT_ACCEPT }
+		return { busy: false, file: null, mdiUpload, RECEIPT_ACCEPT }
 	},
 
 	methods: {
-		async onSelected(event) {
+		onSelected(event) {
 			const file = event.target.files?.[0]
 			// Zurücksetzen, sonst löst dieselbe Datei beim zweiten Versuch kein Ereignis aus.
 			event.target.value = ''
 			if (!file) { return }
+			if (this.confirmLabel) {
+				this.file = file
+			} else {
+				this.send(file)
+			}
+		},
+
+		async send(file) {
+			if (this.busy) { return }
 			this.busy = true
 			try {
 				const form = new FormData()
@@ -65,3 +87,16 @@ export default {
 	},
 }
 </script>
+
+<style scoped>
+.vbh-proofupload {
+	display: inline-flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+
+.vbh-proofupload-file {
+	flex-basis: 100%;
+	overflow-wrap: anywhere;
+}
+</style>

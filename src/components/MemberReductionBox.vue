@@ -56,8 +56,11 @@
 					</NcCheckboxRadioSwitch>
 				</div>
 			</fieldset>
+			<p v-if="!rejecting && !endChosen" class="vbh-hint">
+				{{ t('Bitte erst wählen, bis wann die Ermäßigung gilt.') }}
+			</p>
 			<div v-if="!rejecting" class="vbh-reductionbox-actions">
-				<NcButton variant="primary" :disabled="busy || (!unlimited && !validUntil)" @click="approve">
+				<NcButton variant="primary" :disabled="busy || !endChosen" @click="approve">
 					{{ t('Ermäßigung bestätigen') }}
 				</NcButton>
 				<NcButton v-if="pending" variant="tertiary" @click="rejecting = true">
@@ -157,6 +160,8 @@ export default {
 		normalAmount() { return amountWithUnit(formatMoney(this.reduction.normalAmountCents / 100), this.reduction.annual) },
 
 		reducedAmount() { return amountWithUnit(formatMoney(this.reduction.reducedAmountCents / 100), this.reduction.annual) },
+
+		endChosen() { return this.unlimited || !!this.validUntil },
 
 		suggestions() { return endSuggestions() },
 

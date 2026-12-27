@@ -3444,8 +3444,8 @@ contribution. A check that is left lying around never costs the member.
 
 1. Click the task (**"To the record"**) or open the member, section **Contribution**.
 2. **"View document"**.
-3. Set **until when** the reduction applies: one click on *End of winter semester*,
-   *End of summer semester* or *End of year*, or a date of your own. For permanent
+3. Set **until when** the reduction applies: one click on *In 6 months*,
+   *In 12 months*, *End of year* or the end of a semester, or a date of your own. For permanent
    reductions there is **"Does not expire"**.
 4. **"Confirm reduction"**.
 
@@ -3461,9 +3461,9 @@ applies from the next collection that has not been announced yet.
 they do not have to write to the board first:
 
 1. In **"My area"**, under *My contribution*, the member clicks **"Request a
-   reduction"**. They see the reductions with amount and required proof, choose one
-   and upload the proof.
-2. You get a **task**. The record states from which to which group the member would
+   reduction"**. They see the reductions with amount and required proof, choose one,
+   choose the file with the proof and click **"Send request"**.
+2. You get a **task**, and the list shows the label **"Reduction requested"**. The record states from which to which group the member would
    like to move, what they would then pay and from when.
 3. Check the proof as described above and click **"Confirm reduction"**. The app
    changes the contribution group and sends the member an email. Nothing else to do.

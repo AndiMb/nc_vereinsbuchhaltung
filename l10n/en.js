@@ -5731,7 +5731,6 @@ OC.L10N.register("vereinsbuchhaltung", {
 	"Ohne gültigen Nachweis gilt": "Without a valid proof, this applies",
 	"Was ist ein Nachweis?": "What counts as proof?",
 	"z. B. Immatrikulationsbescheinigung": "e.g. certificate of enrolment",
-	"Das Mitglied lädt den Nachweis unter „Mein Bereich“ hoch, Sie prüfen ihn und legen fest, bis wann er gilt. Vier Wochen vor dem Ende bittet die App per Mail um einen neuen. Kommt keiner, wechselt das Mitglied automatisch in den normalen Beitrag und erfährt es per Mail.": "The member uploads the proof under \"My area\"; you check it and set how long it is valid. Four weeks before that date the app asks for a new one by email. If none arrives, the member automatically moves to the regular contribution and is told by email.",
 	"_In dieser Gruppe ist schon %n Mitglied. Es wird ab morgen per Mail um einen Nachweis gebeten und hat dafür vier Wochen Zeit._::_In dieser Gruppe sind schon %n Mitglieder. Sie werden ab morgen per Mail um einen Nachweis gebeten und haben dafür vier Wochen Zeit._": [
 		"%n member is already in this group. From tomorrow they will be asked for a proof by email and have four weeks to provide it.",
 		"%n members are already in this group. From tomorrow they will be asked for a proof by email and have four weeks to provide it."
@@ -5890,7 +5889,6 @@ OC.L10N.register("vereinsbuchhaltung", {
 	"Ermäßigung beantragen": "Request a reduction",
 	"Was trifft auf Sie zu?": "What applies to you?",
 	"PDF oder Foto, höchstens 20 MB. Der Vorstand prüft den Nachweis, erst danach ändert sich Ihr Beitrag.": "PDF or photo, at most 20 MB. The board checks the proof; only then does your contribution change.",
-	"Nachweis hochladen und beantragen": "Upload proof and request",
 	"Neuen Nachweis hochladen": "Upload new proof",
 	"Sie müssen nichts tun. Rechtzeitig vorher bekommen Sie eine Mail. Haben Sie schon einen neuen Nachweis, können Sie ihn jederzeit hochladen.": "You do not need to do anything. You will receive an email in good time. If you already have a new proof, you can upload it at any time.",
 	"Antrag auf Ermäßigung": "Request for a reduction",
@@ -5900,5 +5898,12 @@ OC.L10N.register("vereinsbuchhaltung", {
 	"Antrag ablehnen": "Reject request",
 	"Ermäßigung beantragt": "Reduction requested",
 	"Mitglieder können diese Ermäßigung selbst beantragen": "Members can request this reduction themselves",
-	"Wer den normalen Beitrag zahlt, sieht in „Mein Bereich“ den Knopf „Ermäßigung beantragen“ und lädt den Nachweis gleich mit hoch. Der Beitrag ändert sich erst, wenn Sie bestätigen.": "Anyone paying the regular contribution sees the button “Request a reduction” in “My area” and uploads the proof at the same time. The contribution only changes when you confirm."
+	"Nachweis auswählen": "Choose proof",
+	"Antrag absenden": "Send request",
+	"Andere Datei wählen": "Choose a different file",
+	"Ausgewählt: {file}": "Selected: {file}",
+	"In {count} Monaten ({date})": "In {count} months ({date})",
+	"Bitte erst wählen, bis wann die Ermäßigung gilt.": "Please first choose until when the reduction applies.",
+	"Sie prüfen den Nachweis und legen fest, bis wann er gilt; kommt danach kein neuer, gilt automatisch wieder der normale Beitrag.": "You check the proof and set until when it is valid; if no new one arrives after that, the regular contribution automatically applies again.",
+	"Der Beitrag ändert sich erst, wenn Sie den Antrag bestätigen.": "The contribution only changes when you confirm the request."
 }, "nplurals=2; plural=(n != 1);");

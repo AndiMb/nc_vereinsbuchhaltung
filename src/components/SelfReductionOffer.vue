@@ -13,7 +13,7 @@
 				<p><strong>{{ t('Ihr Nachweis für die Ermäßigung reicht leider nicht aus.') }}</strong></p>
 				<p>{{ tRaw('Grund: {reason}', { reason: offer.rejectReason }) }}</p>
 			</div>
-			<NcButton v-if="!open" variant="tertiary" @click="open = true">
+			<NcButton v-if="!open" variant="secondary" @click="open = true">
 				{{ t('Ermäßigung beantragen') }}
 			</NcButton>
 			<div v-else class="vbh-selfoffer-form">
@@ -47,7 +47,8 @@
 					<ProofUploadButton
 						v-if="chosen"
 						variant="primary"
-						:label="t('Nachweis hochladen und beantragen')"
+						:label="t('Nachweis auswählen')"
+						:confirmLabel="t('Antrag absenden')"
 						:upload="(form) => upload(form, chosen.groupId)"
 						@uploaded="onUploaded" />
 					<NcButton variant="tertiary" @click="open = false">
@@ -67,7 +68,7 @@ import api from '../api.js'
 import { amountWithUnit } from '../lib/amountBasis.js'
 import { formatMoney } from '../lib/format.js'
 
-/** „Mein Beitrag“ ohne Ermäßigung: eine beantragen, mit dem Nachweis in einem Schritt. */
+/** „Mein Beitrag“ ohne Ermäßigung: eine beantragen, den Nachweis auswählen und absenden. */
 export default {
 	name: 'SelfReductionOffer',
 	components: { NcButton, NcCheckboxRadioSwitch, ProofUploadButton },

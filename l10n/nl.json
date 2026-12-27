@@ -5711,7 +5711,6 @@
         "Ohne gültigen Nachweis gilt": "Zonder geldig bewijs geldt",
         "Was ist ein Nachweis?": "Wat geldt als bewijs?",
         "z. B. Immatrikulationsbescheinigung": "bijv. bewijs van inschrijving",
-        "Das Mitglied lädt den Nachweis unter „Mein Bereich“ hoch, Sie prüfen ihn und legen fest, bis wann er gilt. Vier Wochen vor dem Ende bittet die App per Mail um einen neuen. Kommt keiner, wechselt das Mitglied automatisch in den normalen Beitrag und erfährt es per Mail.": "Het lid uploadt het bewijs onder “Mijn omgeving”; u controleert het en bepaalt tot wanneer het geldt. Vier weken voor die datum vraagt de app per e-mail om een nieuw bewijs. Komt er geen, dan gaat het lid automatisch over naar de normale contributie en krijgt daarover een e-mail.",
         "_In dieser Gruppe ist schon %n Mitglied. Es wird ab morgen per Mail um einen Nachweis gebeten und hat dafür vier Wochen Zeit._::_In dieser Gruppe sind schon %n Mitglieder. Sie werden ab morgen per Mail um einen Nachweis gebeten und haben dafür vier Wochen Zeit._": ["In deze groep zit al %n lid. Dit lid wordt vanaf morgen per e-mail om een bewijs gevraagd en heeft daarvoor vier weken de tijd.", "In deze groep zitten al %n leden. Zij worden vanaf morgen per e-mail om een bewijs gevraagd en hebben daarvoor vier weken de tijd."],
         "ermäßigt, mit Nachweis": "gereduceerd, met bewijs",
         "Nachweis prüfen": "Bewijs controleren",
@@ -5867,7 +5866,6 @@
         "Ermäßigung beantragen": "Reductie aanvragen",
         "Was trifft auf Sie zu?": "Wat is op u van toepassing?",
         "PDF oder Foto, höchstens 20 MB. Der Vorstand prüft den Nachweis, erst danach ändert sich Ihr Beitrag.": "PDF of foto, maximaal 20 MB. Het bestuur controleert het bewijs; pas daarna verandert uw contributie.",
-        "Nachweis hochladen und beantragen": "Bewijs uploaden en aanvragen",
         "Neuen Nachweis hochladen": "Nieuw bewijs uploaden",
         "Sie müssen nichts tun. Rechtzeitig vorher bekommen Sie eine Mail. Haben Sie schon einen neuen Nachweis, können Sie ihn jederzeit hochladen.": "U hoeft niets te doen. U ontvangt ruim van tevoren een e-mail. Hebt u al een nieuw bewijs, dan kunt u het op elk moment uploaden.",
         "Antrag auf Ermäßigung": "Aanvraag voor reductie",
@@ -5877,7 +5875,14 @@
         "Antrag ablehnen": "Aanvraag afwijzen",
         "Ermäßigung beantragt": "Reductie aangevraagd",
         "Mitglieder können diese Ermäßigung selbst beantragen": "Leden kunnen deze reductie zelf aanvragen",
-        "Wer den normalen Beitrag zahlt, sieht in „Mein Bereich“ den Knopf „Ermäßigung beantragen“ und lädt den Nachweis gleich mit hoch. Der Beitrag ändert sich erst, wenn Sie bestätigen.": "Wie de normale contributie betaalt, ziet onder “Mijn omgeving” de knop “Reductie aanvragen” en uploadt het bewijs meteen. De contributie verandert pas als u bevestigt."
+        "Nachweis auswählen": "Bewijs kiezen",
+        "Antrag absenden": "Aanvraag versturen",
+        "Andere Datei wählen": "Ander bestand kiezen",
+        "Ausgewählt: {file}": "Gekozen: {file}",
+        "In {count} Monaten ({date})": "Over {count} maanden ({date})",
+        "Bitte erst wählen, bis wann die Ermäßigung gilt.": "Kies eerst tot wanneer de reductie geldt.",
+        "Sie prüfen den Nachweis und legen fest, bis wann er gilt; kommt danach kein neuer, gilt automatisch wieder der normale Beitrag.": "U controleert het bewijs en bepaalt tot wanneer het geldt; komt er daarna geen nieuw bewijs, dan geldt automatisch weer de normale contributie.",
+        "Der Beitrag ändert sich erst, wenn Sie den Antrag bestätigen.": "De contributie verandert pas als u de aanvraag bevestigt."
     },
     "pluralForm": "nplurals=2; plural=(n != 1);"
 }

@@ -210,6 +210,9 @@ echo 'VBH-RESULT ' . json_encode(['ok' => true]);
 		await expect(offer).toContainText('8,00')
 		await expect(offer).toContainText('Als Nachweis gilt: Immatrikulationsbescheinigung')
 		await offer.locator('input[type="file"]').setInputFiles({ name: 'antrag.png', mimeType: 'image/png', buffer: BELEG_PNG })
+		// Erst der zweite Klick stellt den Antrag.
+		await expect(offer).toContainText('Ausgewählt: antrag.png')
+		await offer.getByRole('button', { name: 'Antrag absenden' }).click()
 		await expect(offer).toContainText('Antrag ist angekommen')
 		expect((await api.getJson(request, '/assignments')).find((a) => a.id === assignmentId).groupId).toBe(normalGroup.id)
 
@@ -217,9 +220,15 @@ echo 'VBH-RESULT ' . json_encode(['ok' => true]);
 		const box = memberPage(page, student.displayName).getByTestId('member-reduction')
 		await expect(box.getByText('Ermäßigung beantragt')).toBeVisible()
 		await expect(box).toContainText(`von „${NORMAL}“ zu „${REDUCED}“`)
+		const badge = page.locator('.vbh-tasks-anchor')
+		await expect(badge).toHaveText(/\d/)
+		const openTasks = await badge.innerText()
+		await expect(box).toContainText('Bitte erst wählen, bis wann die Ermäßigung gilt.')
 		await box.getByRole('button', { name: /^Ende Wintersemester/ }).click()
 		await box.getByRole('button', { name: 'Ermäßigung bestätigen' }).click()
 		await expect(box.getByText(/anerkannt bis 31\.03\.\d{4}/)).toBeVisible()
+		// Die erledigte Aufgabe verschwindet gleich, nicht erst beim nächsten Abgleich.
+		await expect(badge).not.toHaveText(openTasks, { timeout: 10000 })
 		await expect(memberPage(page, student.displayName).locator('.vbh-memberfee-facts')).toContainText(REDUCED)
 
 		const after = (await api.getJson(request, '/assignments')).find((a) => a.id === assignmentId)

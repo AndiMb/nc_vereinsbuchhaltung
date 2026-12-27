@@ -3527,8 +3527,8 @@ Eine Prüfung, die liegen bleibt, geht also nie zulasten des Mitglieds.
 1. Aufgabe anklicken (**„Zur Akte"**) oder das Mitglied öffnen, Abschnitt
    **Beitrag**.
 2. **„Dokument ansehen"**.
-3. Festlegen, **bis wann** die Ermäßigung gilt: ein Klick auf *Ende
-   Wintersemester*, *Ende Sommersemester* oder *Jahresende*, oder ein eigenes
+3. Festlegen, **bis wann** die Ermäßigung gilt: ein Klick auf *In 6
+   Monaten*, *In 12 Monaten*, *Jahresende* oder ein Semesterende, oder ein eigenes
    Datum. Für dauerhafte Ermäßigungen gibt es **„Gilt ohne Ablauf"**.
 4. **„Ermäßigung bestätigen"**.
 
@@ -3546,8 +3546,9 @@ muss der Vorstand nicht erst angeschrieben werden:
 
 1. Das Mitglied klickt in **„Mein Bereich"** bei *Mein Beitrag* auf **„Ermäßigung
    beantragen"**. Es sieht die Ermäßigungen mit Betrag und nötigem Nachweis, wählt
-   eine aus und lädt den Nachweis hoch.
-2. Sie bekommen eine **Aufgabe**. In der Akte steht, von welcher in welche Gruppe
+   eine aus, wählt die Datei mit dem Nachweis und klickt auf **„Antrag absenden"**.
+2. Sie bekommen eine **Aufgabe**, in der Liste steht die Marke **„Ermäßigung
+   beantragt"**. In der Akte steht, von welcher in welche Gruppe
    das Mitglied wechseln möchte, was es dann zahlt und ab wann.
 3. Sie prüfen wie oben und klicken auf **„Ermäßigung bestätigen"**. Die App wechselt
    die Beitragsgruppe und schickt dem Mitglied eine Mail. Mehr ist nicht zu tun.

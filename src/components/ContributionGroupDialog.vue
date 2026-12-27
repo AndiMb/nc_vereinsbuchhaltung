@@ -132,13 +132,13 @@
 						</label>
 					</div>
 					<p class="vbh-hint">
-						{{ t('Das Mitglied lädt den Nachweis unter „Mein Bereich“ hoch, Sie prüfen ihn und legen fest, bis wann er gilt. Vier Wochen vor dem Ende bittet die App per Mail um einen neuen. Kommt keiner, wechselt das Mitglied automatisch in den normalen Beitrag und erfährt es per Mail.') }}
+						{{ t('Sie prüfen den Nachweis und legen fest, bis wann er gilt; kommt danach kein neuer, gilt automatisch wieder der normale Beitrag.') }}
 					</p>
 					<NcCheckboxRadioSwitch v-model="form.selfApply" type="switch">
 						{{ t('Mitglieder können diese Ermäßigung selbst beantragen') }}
 					</NcCheckboxRadioSwitch>
 					<p v-if="form.selfApply" class="vbh-hint">
-						{{ t('Wer den normalen Beitrag zahlt, sieht in „Mein Bereich“ den Knopf „Ermäßigung beantragen“ und lädt den Nachweis gleich mit hoch. Der Beitrag ändert sich erst, wenn Sie bestätigen.') }}
+						{{ t('Der Beitrag ändert sich erst, wenn Sie den Antrag bestätigen.') }}
 					</p>
 					<p v-if="memberCount && !initialForm.fallbackGroupId" class="vbh-hint vbh-hint--warning">
 						{{ n('In dieser Gruppe ist schon %n Mitglied. Es wird ab morgen per Mail um einen Nachweis gebeten und hat dafür vier Wochen Zeit.', 'In dieser Gruppe sind schon %n Mitglieder. Sie werden ab morgen per Mail um einen Nachweis gebeten und haben dafür vier Wochen Zeit.', memberCount) }}
