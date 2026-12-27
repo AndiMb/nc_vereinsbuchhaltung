@@ -689,6 +689,25 @@ der Zuordnung entsteht automatisch der Buchungssatz:
 - **Zuordnungs-Vorschläge:** Die App schlägt ein Gegenkonto vor, sobald es
   eine passende Regel oder eine bisherige Zuordnung an diesen
   Zahlungspartner gibt. Ein Klick auf „✓ Vorschlag übernehmen" genügt.
+- **KI-Vorschläge (optional, experimentell):** Für Umsätze, zu denen weder eine Regel noch
+  eine frühere Zuordnung passt, fragt der Knopf **„KI-Vorschläge holen"** die
+  KI Ihrer Nextcloud. Die Antworten erscheinen nach kurzer Zeit als
+  „✓ KI-Vorschlag"; gebucht wird erst, wenn Sie einen übernehmen. Prüfen Sie
+  jeden: Eine KI irrt sich auch bei eindeutig klingenden Umsätzen. Danach
+  bietet die App an, für den Zahlungspartner eine Regel anzulegen. Eine Regel
+  bucht beim nächsten Import ohne Rückfrage, deshalb entsteht sie nur auf
+  Ihren Klick.
+  - *Einschalten (Verwalter):* *Nextcloud-Einstellungen → Vereinsbuchhaltung →
+    KI-Vorschläge*. Voraussetzung ist ein KI-Anbieter für Texte, den ein
+    Nextcloud-Administrator einrichtet. Ab Werk ist die Funktion aus.
+  - *Datenschutz:* An den Anbieter gehen Zahlungspartner, Verwendungszweck,
+    Betrag und die Kontenliste – darin stehen oft Namen von Mitgliedern. IBANs
+    entfernt die App vorher. Läuft der Anbieter nicht auf eigener Technik,
+    braucht der Verein eine Rechtsgrundlage und einen Vertrag zur
+    Auftragsverarbeitung (Art. 28 DSGVO). Die App löscht ihre Anfragen aus
+    Nextcloud, sobald alle Umsätze darin zugeordnet sind, spätestens nach etwa
+    zwei Wochen und beim Ausschalten sofort. Was der Anbieter selbst
+    speichert, kann sie nicht beeinflussen.
 - **Auto-Zuordnungsregeln:** Wiederkehrende Buchungen (z. B. „Miete
   Vermieter Müller → 5100 Miete") lassen sich automatisieren. Eine Regel
   kann direkt aus einer bereits gebuchten Transaktion per **Blitz-Button**
@@ -2386,6 +2405,17 @@ Bewusst *nicht* umgestellt sind drei Dinge:
 „Abschließen" bestätigen; der Dialog nennt Bezeichnung und Von–Bis, damit
 nicht der falsche Zeitraum erwischt wird. Der Zeitraum ist danach mit einem
 🔒 in der Auswahl in der Kopfzeile markiert.
+
+**Vorher prüft die App, was noch offen ist**, und nennt es im Dialog:
+
+- **Bankumsätze ohne Zuordnung.** Sie fehlen im Kassenbericht und lassen sich
+  nach dem Abschluss nicht mehr zuordnen. Ein Link führt zu *Zuzuordnen*.
+- **Der Zeitraum läuft noch.** Buchungen bis zum letzten Tag wären danach
+  nicht mehr möglich.
+- **Buchungen ohne Beleg** – nur ein Hinweis, denn nicht jede Buchung braucht
+  einen. Eröffnungsbuchungen zählen nicht mit.
+
+Die Hinweise sperren nichts. Wer gute Gründe hat, wählt „Trotzdem abschließen".
 
 **Kassenbericht ablegen.** In derselben Einstellung, Karte *Kassenbericht
 ablegen*, legt der Schalter **„Beim Abschließen den Kassenbericht als PDF

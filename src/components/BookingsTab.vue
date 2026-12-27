@@ -430,6 +430,11 @@
 						<div class="vbh-progress-fill" :style="{ width: assignProgress.pct + '%' }" />
 					</div>
 				</div>
+				<AiSuggestionBar
+					v-if="canWrite"
+					:askable="aiAskable"
+					:accountLabel="accountLabel"
+					:createRuleFromTx="createRuleFromTx" />
 				<div v-if="currentTransactions.length && isMobile" class="vbh-cardlist">
 					<div class="vbh-tablecount">
 						{{ t('{n} Buchungen', { n: currentTransactions.length }) }}
@@ -499,7 +504,7 @@
 							:title="proposalChipDetails(tx, '\n')"
 							:aria-describedby="proposalChipDetails(tx) ? `vbh-chip-desc-card-${tx.id}` : null"
 							@click="applySuggestion(tx)">
-							{{ tRaw('✓ Vorschlag übernehmen: {label}', { label: suggestionsById[tx.id].label }) }}
+							{{ suggestionsById[tx.id].source === 'ai' ? tRaw('✓ KI-Vorschlag übernehmen: {label}', { label: suggestionsById[tx.id].label }) : tRaw('✓ Vorschlag übernehmen: {label}', { label: suggestionsById[tx.id].label }) }}
 						</button>
 						<span
 							v-if="canWrite && !isSplitAssigned(tx) && !tx.contraAccountId && proposalChipDetails(tx) && !isDateClosed(tx.bookingDate)"
@@ -667,7 +672,7 @@
 												:title="[tRaw('Vorschlag übernehmen: {label}', { label: suggestionsById[tx.id].label }), proposalChipDetails(tx, '\n')].filter(Boolean).join('\n')"
 												:aria-describedby="proposalChipDetails(tx) ? `vbh-chip-desc-row-${tx.id}` : null"
 												@click="applySuggestion(tx)">
-												{{ tRaw('✓ Vorschlag: {label}', { label: suggestionsById[tx.id].label }) }}
+												{{ suggestionsById[tx.id].source === 'ai' ? tRaw('✓ KI-Vorschlag: {label}', { label: suggestionsById[tx.id].label }) : tRaw('✓ Vorschlag: {label}', { label: suggestionsById[tx.id].label }) }}
 											</button>
 											<span
 												v-if="canWrite && !tx.contraAccountId && proposalChipDetails(tx) && !isDateClosed(tx.bookingDate)"
@@ -931,6 +936,7 @@ import NcEllipsisedOption from '@nextcloud/vue/components/NcEllipsisedOption'
 import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
 import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
 import NcSelect from '@nextcloud/vue/components/NcSelect'
+import AiSuggestionBar from './AiSuggestionBar.vue'
 import AllocationBadge from './AllocationBadge.vue'
 import AmountInput from './AmountInput.vue'
 import BookingCard from './BookingCard.vue'
@@ -968,7 +974,7 @@ const JOURNAL_PAGE = 200
 
 export default {
 	name: 'BookingsTab',
-	components: { NcButton, NcActions, NcActionButton, NcActionLink, NcSelect, NcEllipsisedOption, NcEmptyContent, NcIconSvgWrapper, AllocationBadge, AmountInput, BookingCard, CommentMark, DonationsPanel, ProposalSection, ReceiptSuggestionConfirmDialog, ReimbursementAssignDialog, ReimbursementsPanel, RulesPanel },
+	components: { NcButton, NcActions, NcActionButton, NcActionLink, NcSelect, NcEllipsisedOption, NcEmptyContent, NcIconSvgWrapper, AiSuggestionBar, AllocationBadge, AmountInput, BookingCard, CommentMark, DonationsPanel, ProposalSection, ReceiptSuggestionConfirmDialog, ReimbursementAssignDialog, ReimbursementsPanel, RulesPanel },
 	props: {
 		isMobile: { type: Boolean, required: true },
 		// 'plain' | 'signed': Vorzeichen und Farbe am Betrag, siehe lib/flow.js
@@ -984,6 +990,8 @@ export default {
 		// suggestionsById bleibt in App.vue berechnet (wird auch vom
 		// AccountPickerSheet-Flow dort gebraucht), hier nur als Prop gelesen.
 		suggestionsById: { type: Object, required: true },
+		// Umsätze ohne Vorschlag, zu denen sich die KI fragen lässt (Issue #5)
+		aiAskable: { type: Object, required: true },
 		openImport: { type: Function, required: true },
 		clickPaperclip: { type: Function, required: true },
 		openBookingCard: { type: Function, required: true },

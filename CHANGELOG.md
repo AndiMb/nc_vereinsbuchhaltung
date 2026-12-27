@@ -34,7 +34,15 @@ sonst `CHANGELOG.en.md`. Für deutschsprachige Konten (`de`, `de_DE`) erzeugt
 **Geändert:**
 - **Mitglieder haben eine eigene Seite** statt eines Popups, zum Aufnehmen wie zum Bearbeiten: gegliedert in Abschnitte mit Sprungleiste, mit eigener Adresse (Lesezeichen, Zurück-Taste) und einer Speicherleiste, sobald etwas geändert ist. Nach dem Speichern bleibt die Seite offen; vor dem Verlassen mit ungespeicherten Eingaben fragt die App nach. Die Seite zeigt auch den **Beitrag** (Gruppe, Betrag, Turnus) mit den offenen Forderungen und lässt ihn dort ändern; mit den Pfeilen oben rechts blättern Sie durch die gefilterte Liste.
 - Beim Aufnehmen eines Mitglieds ist **„Mandat unterschrieben am" nicht mehr mit heute vorbelegt**. Ohne Datum bleibt das Mandat ein Entwurf; bisher galt es als unterschrieben, sobald eine IBAN eingetragen war.
+
+## [0.64.0] – 2026-12-27
+
+**Neu:**
+- **KI-Vorschläge für offene Bankumsätze (#5, experimentell):** Unter *Buchungen → Zuzuordnen* fragt ein Knopf die KI Ihrer Nextcloud nach Konten für Umsätze, zu denen weder eine Regel noch eine frühere Zuordnung passt. Gebucht wird erst, wenn Sie einen Vorschlag übernehmen; danach bietet die App eine Regel an. Die Funktion ist ab Werk aus. Verwalter schalten sie nach einem Datenschutzhinweis unter *Nextcloud-Einstellungen → Vereinsbuchhaltung → KI-Vorschläge* ein (Handbuch Kapitel 4.1). Wie gut die Vorschläge passen, hängt vom KI-Modell ab: Prüfen Sie jeden, bevor Sie ihn übernehmen.
+
+**Geändert:**
 - **Import fragt nach dem Geldkonto:** Gibt es mehrere Geldkonten, aber noch an keinem eine IBAN, fragt die Vorschau einmal, zu welchem Konto der Auszug gehört, und trägt die IBAN dort ein.
+- **Jahresabschluss nennt, was noch offen ist:** Vor dem Abschließen eines Zeitraums zeigt der Dialog Bankumsätze ohne Zuordnung, Buchungen ohne Beleg und ob der Zeitraum noch läuft. Abschließen bleibt möglich.
 
 **Behoben:**
 - **Bankumsätze landeten in der Kasse:** Ohne IBAN an den Geldkonten buchte die App importierte Umsätze auf das Geldkonto mit der kleinsten Nummer, im Standard-Kontenrahmen also auf *1000 Kasse* statt auf *1200 Bankkonto*. Kassen kommen dafür jetzt nur noch zum Zug, wenn es kein anderes Geldkonto gibt. Bereits gebuchte Umsätze bleiben, wo sie sind: Steht unter *Konten → Kasse* ein Bankumsatz, buchen Sie ihn dort auf das Bankkonto um.

@@ -171,6 +171,7 @@
 					:onAssign="startAssign"
 					:openSplitAssign="openSplitAssign"
 					:applySuggestion="applySuggestion"
+					:aiAskable="aiAskable"
 					:bookProposal="createBookingFromProposal"
 					:dismissProposal="dismissProposal"
 					:watchMode="watchMode"
@@ -502,6 +503,7 @@ import SplitAssignDialog from './components/SplitAssignDialog.vue'
 import TasksFlyout from './components/TasksFlyout.vue'
 import api from './api.js'
 import { buildAccountOptions, useAccounts } from './composables/useAccounts.js'
+import { useAiSuggestions } from './composables/useAiSuggestions.js'
 import { useAttachmentInbox } from './composables/useAttachmentInbox.js'
 import { useAuth } from './composables/useAuth.js'
 import { useBalances } from './composables/useBalances.js'
@@ -521,6 +523,7 @@ import { useSync } from './composables/useSync.js'
 import { useTasks } from './composables/useTasks.js'
 import { buildWhatsNewEntries, filterWhatsNewEntries, whatsNewBootAction } from './data/whatsNew.js'
 import { accountLabel, accountOption } from './lib/accountLabel.js'
+import { askableTransactions, canOfferRule } from './lib/aiSuggestions.js'
 import { allocationError, allocationErrorDimension, bookingLines, carryingLines, defaultAllocation, firstAllocationError, firstRequiredGap, toPayload, withAllocations } from './lib/allocation.js'
 import { needsAssignDialog } from './lib/assignFlow.js'
 import { takeBootState } from './lib/bootState.js'
@@ -657,6 +660,7 @@ export default {
 		const accounts = useAccounts()
 		const balances = useBalances()
 		const journal = useJournal()
+		const aiSuggestions = useAiSuggestions()
 		const permissions = usePermissions()
 		const sync = useSync()
 		const openItems = useOpenItems()
@@ -727,6 +731,9 @@ export default {
 			// Zusatzlogik (Beleg-Zähler nachladen) behalten kann.
 			journalLoad: journal.loadJournal,
 			loadTransactions: journal.loadTransactions,
+			// KI-Kontovorschläge (Issue #5)
+			ai: aiSuggestions.state,
+			loadAiSuggestions: aiSuggestions.loadAiSuggestions,
 			...toRefs(permissions.state),
 			loadPermissions: permissions.loadPermissions,
 			...toRefs(sync.state),
@@ -1182,10 +1189,15 @@ export default {
 			const matches = matchProposalsForRows(open, this.proposals, this.accountsById)
 			for (const tx of open) {
 				const match = matches[tx.id]
-				const s = match ? proposalSuggestion(match) : this.computeSuggestion(tx)
+				const s = match ? proposalSuggestion(match) : (this.computeSuggestion(tx) ?? this.aiSuggestion(tx))
 				if (s) { out[tx.id] = s }
 			}
 			return out
+		},
+
+		/** Umsätze, zu denen der Knopf die KI fragt (Issue #5). */
+		aiAskable() {
+			return askableTransactions(this.transactions, this.suggestionsById, this.ai, this.isDateClosed)
 		},
 
 		// assignProgress ist jetzt Teil von BookingsTab.vue.
@@ -1338,7 +1350,14 @@ export default {
 		// DashboardTab.vue (eigener Watcher auf sein eigenes journalData).
 		// bookingSearch-Reset bei bookingView-Wechsel ist jetzt Teil von
 		// BookingsTab.vue (eigener Watcher auf sein bookingView-Prop).
-		transactions() { this.pruneTxPendingFiles() },
+		transactions() {
+			this.pruneTxPendingFiles()
+			// Nach jedem Nachladen: neue Antworten holen, und der Server räumt
+			// Anfragen zu inzwischen zugeordneten Umsätzen weg. Ist die Funktion
+			// aus, bleibt es bei der einen Abfrage je Seitenaufruf.
+			if (this.canWrite && this.ai.active !== false) { this.loadAiSuggestions() }
+		},
+
 		// Wie auch immer der Ordner-Dialog zugeht (Abbrechen, Esc, daneben
 		// geklickt): die wartende Mehrfachauswahl erfährt, dass nichts kam.
 		'folderDialog.open': function(open) { if (!open) { this.settleFolderPick(false) } },
@@ -2664,6 +2683,12 @@ export default {
 			return null
 		},
 
+		/** Letzte Quelle, wenn weder Regel noch Historie passt: die Antwort der KI (Issue #5). */
+		aiSuggestion(tx) {
+			const acc = this.ai.active ? this.accountsById[this.ai.suggestions[tx.id]] : null
+			return acc?.active ? { accountId: acc.id, label: accountLabel(acc), source: 'ai' } : null
+		},
+
 		/**
 		 * Vorschlag aus einer Regel mit festen Anteilen (Issue #163). null, wenn
 		 * der Umsatz nicht fuer alle Anteile reicht oder ein Konto inaktiv ist –
@@ -2686,9 +2711,16 @@ export default {
 			}
 		},
 
-		applySuggestion(tx) {
+		async applySuggestion(tx) {
 			const s = this.suggestionsById[tx.id]
 			if (!s) { return }
+			if (s.source === 'ai') {
+				// Ohne Bestätigung entsteht nie eine Regel: sie wird nur angeboten.
+				if (await this.startAssign(tx, s.accountId) && canOfferRule(tx, this.rules)) {
+					this.ai.ruleOffer = { ...tx, contraAccountId: s.accountId }
+				}
+				return
+			}
 			// Buchungsvorschläge anderer Apps (#321): ihre IDs reisen mit der
 			// Zuordnung, damit die Vorschläge als gebucht gelten. Die Anteile je
 			// Kostenstelle kommen aus den Vorschlägen, nicht aus einer Regel.

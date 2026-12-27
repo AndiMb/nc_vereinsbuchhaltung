@@ -25,6 +25,16 @@ import { compareVersions, isNewerVersion } from '../lib/version.js'
 export function buildWhatsNewEntries() {
 	return [
 		{
+			version: '0.64.0',
+			roles: ['verwalter', 'buchhalter'],
+			items: [
+				t('Behoben: Ohne IBAN an den Geldkonten landeten importierte Bankumsätze in der Kasse. Bitte sehen Sie unter Konten → Kasse nach, ob dort Bankumsätze stehen, und buchen Sie sie auf das Bankkonto um.'),
+				t('Neu: Beim ersten Kontoauszug fragt die App, zu welchem Geldkonto er gehört, und merkt sich die IBAN.'),
+				t('Neu: Vor dem Abschließen eines Zeitraums nennt der Dialog offene Bankumsätze und Buchungen ohne Beleg.'),
+				t('Neu, experimentell: Unter „Zuzuordnen“ kann die KI Ihrer Nextcloud Konten vorschlagen, wenn ein Verwalter das einschaltet. Gebucht wird erst, wenn Sie einen Vorschlag übernehmen.'),
+			],
+		},
+		{
 			version: '0.63.0',
 			roles: ['verwalter', 'buchhalter'],
 			items: [

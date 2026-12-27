@@ -225,7 +225,7 @@ Existing data from "zero Buchhaltung" can be taken over via its xbuc files.
 
 Full manual in German and English: see documentation.
 	]]></description>
-	<version>0.63.0</version>
+	<version>0.64.0</version>
 	<licence>agpl</licence>
 	<author mail="hauffe.andreas@googlemail.com">Andreas Hauffe</author>
 	<namespace>Vereinsbuchhaltung</namespace>
@@ -270,6 +270,7 @@ Full manual in German and English: see documentation.
 		<job>OCA\Vereinsbuchhaltung\BackgroundJob\DunningLadderJob</job>
 		<job>OCA\Vereinsbuchhaltung\BackgroundJob\InvoiceDunningJob</job>
 		<job>OCA\Vereinsbuchhaltung\BackgroundJob\InvoicePlanJob</job>
+		<job>OCA\Vereinsbuchhaltung\BackgroundJob\AiSuggestionCleanupJob</job>
 	</background-jobs>
 	<!-- Dieselbe Section-Klasse fuer admin-section und personal-section: die
 	     Registrierung ist intern nach Typ getrennt (siehe Settings\Section).
