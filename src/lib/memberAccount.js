@@ -1,4 +1,4 @@
-// Sätze der Mitglieder-Akte, in die Nutzerdaten gehören (MemberDialog.vue).
+// Sätze der Mitglieder-Akte, in die Nutzerdaten gehören (MemberPage.vue).
 //
 // Ein Nextcloud-Benutzername darf Zeichen wie „'" und „&" enthalten; als
 // Variable in t() würde @nextcloud/l10n sie als HTML escapen und die Anzeige

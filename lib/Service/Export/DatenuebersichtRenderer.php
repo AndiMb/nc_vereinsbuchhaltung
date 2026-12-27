@@ -84,7 +84,7 @@ class DatenuebersichtRenderer {
 	}
 
 	private function row(string $label, string $value): string {
-		return '<tr><th>' . PrintableReportPage::escape($label) . '</th><td>' . PrintableReportPage::escape($value) . '</td></tr>';
+		return '<tr><th>' . PrintableReportPage::escape($label) . '</th><td>' . nl2br(PrintableReportPage::escape($value)) . '</td></tr>';
 	}
 
 	private function memberSection(Member $member): string {

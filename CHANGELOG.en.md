@@ -22,7 +22,9 @@ German-speaking accounts (`de`, `de_DE`), `npm run build` generates
 
 ## [Unreleased]
 
-**New:** **Custom fields for members** (#320): under *Contributions → Members → Custom fields* the club creates its own fields, for example status, role, group or licence – as text, number, date, yes/no or selection (one or several). They appear in the member record, optionally as a column and filter in the member list, and are taken over when importing a list if the column has the name of the field. The data overview, anonymization and backup include them.
+**New:** **Custom fields for members** (#320): in the settings under *Custom fields for members* the administrator creates the club's own fields, for example status, role, group or licence – as text (single or multiple lines), number, date, yes/no or selection (one or several). They appear in the member record, optionally as a column and filter in the member list, and are taken over when importing a list if the column has the name of the field. The data overview, anonymization and backup include them.
+
+**Changed:** **Members have a page of their own** instead of a popup, for adding as well as editing: divided into sections with a jump bar, with its own address (bookmarks, back button) and a save bar as soon as something has changed. The page stays open after saving; the app asks before you leave it with unsaved entries.
 
 ## [0.63.0] – 2026-12-23
 

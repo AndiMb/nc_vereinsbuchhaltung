@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
-import { api, openApp, switchTab, USERS, visibleSection } from './fixtures/nextcloud.mjs'
+import { api, openApp, openSettingsPage, switchTab, USERS, visibleSection } from './fixtures/nextcloud.mjs'
 
-// Zusatzfelder der Mitglieder (Issue #320): anlegen, in der Akte ausfüllen, in
+// Zusatzfelder der Mitglieder (Issue #320): in den Einstellungen anlegen, auf der Mitglieder-Seite ausfüllen, in
 // der Liste sehen und filtern, per CSV einlesen, in der Datenübersicht
 // wiederfinden und samt Werten löschen.
 //
@@ -25,18 +25,21 @@ async function openMembers(page) {
 	await switchTab(page, 'Beiträge')
 }
 
-/** Legt im offenen Dialog „Zusatzfelder“ ein Feld an. */
-async function createField(page, name, type, options = []) {
-	await page.getByRole('dialog', { name: 'Zusatzfelder' }).getByRole('button', { name: 'Zusatzfeld anlegen' }).click()
-	const form = page.getByRole('dialog', { name: 'Zusatzfeld anlegen' })
-	await form.getByLabel('Bezeichnung').fill(name)
-	await form.getByRole('combobox', { name: 'Typ', exact: true }).selectOption({ label: type })
+async function openFieldSettings(page) {
+	await openSettingsPage(page, USERS.admin)
+	return page.locator('#settings-section_zusatzfelder')
+}
+
+async function createField(section, name, type, options = []) {
+	await section.getByRole('button', { name: 'Zusatzfeld anlegen' }).click()
+	await section.getByLabel('Bezeichnung').fill(name)
+	await section.getByRole('combobox', { name: 'Typ', exact: true }).selectOption({ label: type })
 	for (const [index, option] of options.entries()) {
-		if (index > 0) { await form.getByRole('button', { name: 'Auswahlmöglichkeit hinzufügen' }).click() }
-		await form.getByRole('textbox', { name: `Auswahlmöglichkeit ${index + 1}`, exact: true }).fill(option)
+		if (index > 0) { await section.getByRole('button', { name: 'Auswahlmöglichkeit hinzufügen' }).click() }
+		await section.getByRole('textbox', { name: `Auswahlmöglichkeit ${index + 1}`, exact: true }).fill(option)
 	}
-	await form.getByRole('button', { name: 'Anlegen', exact: true }).click()
-	await expect(page.getByRole('dialog', { name: 'Zusatzfelder' }).getByText(name, { exact: true })).toBeVisible()
+	await section.getByRole('button', { name: 'Anlegen', exact: true }).click()
+	await expect(section.getByText(name, { exact: true })).toBeVisible()
 }
 
 test.describe('Zusatzfelder der Mitglieder', () => {
@@ -55,18 +58,18 @@ test.describe('Zusatzfelder der Mitglieder', () => {
 		const anna = await api.createMember(request, { firstName: 'Zusanne', lastName: `Feldgefuellt-${suffix}` })
 		const paul = await api.createMember(request, { firstName: 'Zusemil', lastName: `Feldleer-${suffix}` })
 
-		await openMembers(page)
-		await visibleSection(page).getByRole('button', { name: 'Zusatzfelder' }).click()
-		await createField(page, 'Status', 'Auswahl (eine)', ['aktiv', 'passiv'])
-		await createField(page, 'Funktion', 'Auswahl (mehrere)', ['Vorstand', 'Jugend', 'Trainer'])
-		await createField(page, 'Prüfung am', 'Datum')
-		await createField(page, 'Fotofreigabe', 'Ja/Nein')
-		const list = page.getByRole('dialog', { name: 'Zusatzfelder' })
-		await list.getByRole('button', { name: 'Schließen' }).last().click()
+		const settings = await openFieldSettings(page)
+		await createField(settings, 'Status', 'Auswahl (eine)', ['aktiv', 'passiv'])
+		await createField(settings, 'Funktion', 'Auswahl (mehrere)', ['Vorstand', 'Jugend', 'Trainer'])
+		await createField(settings, 'Prüfung am', 'Datum')
+		await createField(settings, 'Fotofreigabe', 'Ja/Nein')
+		await createField(settings, 'Werdegang', 'Text (mehrzeilig)')
 
 		// Akte ausfüllen
+		await openMembers(page)
+		await expect(visibleSection(page).getByRole('button', { name: 'Zusatzfelder' })).toHaveCount(0)
 		await memberRow(page, anna.displayName).getByRole('button', { name: 'Akte öffnen' }).click()
-		const akte = page.getByRole('dialog', { name: `Mitglied: ${anna.displayName}` })
+		const akte = page.getByRole('region', { name: `Mitglied: ${anna.displayName}` })
 		await akte.getByRole('combobox', { name: 'Status', exact: true }).selectOption({ label: 'aktiv' })
 		const functions = akte.getByRole('combobox', { name: 'Funktion' })
 		await functions.click()
@@ -75,15 +78,27 @@ test.describe('Zusatzfelder der Mitglieder', () => {
 		await functions.press('Escape')
 		await akte.getByLabel('Prüfung am').fill('2026-03-01')
 		await akte.getByRole('combobox', { name: 'Fotofreigabe', exact: true }).selectOption({ label: 'Nein' })
-		await akte.getByRole('button', { name: 'Speichern', exact: true }).first().click()
+		await akte.getByLabel('Werdegang').fill('2019 Jugend\n2024 Vorstand')
+		await expect(akte.getByText('Nicht gespeicherte Änderungen')).toBeVisible()
+		await akte.getByRole('button', { name: 'Speichern', exact: true }).click()
+		// Gespeichert: die Seite bleibt offen, die Speicherleiste verschwindet.
+		await expect(akte.getByText('Nicht gespeicherte Änderungen')).toBeHidden()
+		await expect(akte).toBeVisible()
 
 		await expect.poll(async () => {
 			const stored = (await api.listMembers(request)).find((m) => m.id === anna.id)
 			return Object.values(stored.customFields)
-		}).toEqual([1, [1, 3], '2026-03-01', false])
+		}).toEqual([1, [1, 3], '2026-03-01', false, '2019 Jugend\n2024 Vorstand'])
+
+		// Die Adresse der Seite führt nach dem Neuladen wieder dorthin
+		await expect(page).toHaveURL(new RegExp(`/contributions/members/${anna.id}`))
+		await page.reload()
+		await expect(akte.getByLabel('Werdegang')).toHaveValue('2019 Jugend\n2024 Vorstand')
+		await expect(akte.getByText('Nicht gespeicherte Änderungen')).toBeHidden()
+		await akte.getByRole('button', { name: 'Zur Mitgliederliste' }).click()
+		await expect(akte).toBeHidden()
 
 		// Liste und Filter
-		await openMembers(page)
 		const row = memberRow(page, anna.displayName)
 		for (const text of ['aktiv', 'Vorstand, Trainer', '01.03.2026', 'Nein']) {
 			await expect(row.getByRole('cell', { name: text, exact: true }).first()).toBeVisible()
@@ -115,19 +130,24 @@ test.describe('Zusatzfelder der Mitglieder', () => {
 		expect(await overview.text()).toContain('Vorstand, Trainer')
 
 		// Löschen nennt die Zahl der betroffenen Mitglieder und nimmt die Werte mit
-		await openMembers(page)
-		await visibleSection(page).getByRole('button', { name: 'Zusatzfelder' }).click()
-		await list.getByRole('button', { name: 'Status löschen' }).click()
+		await openFieldSettings(page)
+		await settings.getByRole('button', { name: 'Status löschen' }).click()
 		const confirm = page.getByRole('dialog', { name: 'Zusatzfeld löschen' })
 		await expect(confirm.getByText('Die Einträge bei 2 Mitgliedern gehen dabei endgültig verloren.')).toBeVisible()
 		await confirm.getByRole('button', { name: /löschen/i }).click()
-		await expect(list.getByText('Status', { exact: true })).toHaveCount(0)
+		await expect(settings.getByText('Status', { exact: true })).toHaveCount(0)
 		const stored = (await api.listMembers(request)).find((m) => m.id === anna.id)
-		expect(Object.values(stored.customFields)).toEqual([[1, 3], '2026-03-01', false])
+		expect(Object.values(stored.customFields)).toEqual([[1, 3], '2026-03-01', false, '2019 Jugend\n2024 Vorstand'])
 	})
 
 	test('Revisor kommt nicht an die Zusatzfelder', async ({ request }) => {
 		const response = await api.raw(request, 'GET', '/member-fields', { user: USERS.revisor })
+		expect(response.status()).toBe(403)
+	})
+
+	test('Buchhalter liest die Zusatzfelder, festlegen darf sie nur der Verwalter', async ({ request }) => {
+		expect((await api.raw(request, 'GET', '/member-fields', { user: USERS.buchhalter })).status()).toBe(200)
+		const response = await api.raw(request, 'POST', '/member-fields', { user: USERS.buchhalter, data: { name: 'Hobby', type: 'text' } })
 		expect(response.status()).toBe(403)
 	})
 })

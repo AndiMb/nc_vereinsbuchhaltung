@@ -144,7 +144,7 @@ test.describe.serial('Vorabinfo-Vorlage und regelmäßige Spenden (#405, #406)',
 		const section = visibleSection(page)
 		await section.getByRole('button', { name: 'Spenden', exact: true }).click()
 		await section.getByRole('button', { name: '+ Externer Spender' }).click()
-		const admit = page.getByRole('dialog', { name: 'Externen Spender aufnehmen' })
+		const admit = page.getByRole('region', { name: 'Externen Spender aufnehmen' })
 		await expect(admit.getByText('Beitrag (optional)')).toHaveCount(0)
 		await admit.getByLabel('Vorname').fill('Dora')
 		await admit.getByLabel('Nachname').fill(`Spenderin${tag}`)

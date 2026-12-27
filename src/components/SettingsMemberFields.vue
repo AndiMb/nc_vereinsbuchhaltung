@@ -1,137 +1,126 @@
 <template>
-	<NcModal
-		:show="true"
-		labelId="vbh-modal-title-memberfields"
-		size="normal"
-		:closeOnClickOutside="!editing && !saving"
-		@close="$emit('close')">
-		<div class="vbh-modal-inner">
-			<h2 id="vbh-modal-title-memberfields" class="vbh-modal-title">
-				{{ title }}
-			</h2>
-
-			<template v-if="!editing">
-				<p class="vbh-hint">
-					{{ t('Eigene Angaben zu den Mitgliedern, zum Beispiel Status, Funktion, Gruppe oder Lizenz. Sie stehen in der Akte und lassen sich mit der Mitgliederliste einlesen.') }}
-				</p>
-				<p class="vbh-hint">
-					{{ t('Mitglieder sehen ihre Zusatzfelder in der Datenübersicht (Art. 15 DSGVO). Erfassen Sie nur, was der Verein wirklich braucht.') }}
-				</p>
-				<ul v-if="memberFields.length" class="vbh-memberfields">
-					<li v-for="(field, index) in memberFields" :key="field.id">
-						<div class="vbh-memberfields-text">
-							<strong>{{ field.name }}</strong>
-							<span class="vbh-hint">{{ describe(field) }}</span>
-						</div>
-						<NcButton
-							variant="tertiary"
-							:disabled="saving || index === 0"
-							:aria-label="tRaw('{name} nach oben', { name: field.name })"
-							@click="move(index, -1)">
-							<template #icon>
-								<NcIconSvgWrapper :path="mdiArrowUp" :size="20" />
-							</template>
-						</NcButton>
-						<NcButton
-							variant="tertiary"
-							:disabled="saving || index === memberFields.length - 1"
-							:aria-label="tRaw('{name} nach unten', { name: field.name })"
-							@click="move(index, 1)">
-							<template #icon>
-								<NcIconSvgWrapper :path="mdiArrowDown" :size="20" />
-							</template>
-						</NcButton>
-						<NcButton
-							variant="tertiary"
-							:disabled="saving"
-							:aria-label="tRaw('{name} bearbeiten', { name: field.name })"
-							@click="edit(field)">
-							<template #icon>
-								<NcIconSvgWrapper :path="mdiPencil" :size="20" />
-							</template>
-						</NcButton>
-						<NcButton
-							variant="tertiary"
-							:disabled="saving"
-							:aria-label="tRaw('{name} löschen', { name: field.name })"
-							@click="remove(field)">
-							<template #icon>
-								<NcIconSvgWrapper :path="mdiDelete" :size="20" />
-							</template>
-						</NcButton>
-					</li>
-				</ul>
-				<p v-else>
-					{{ t('Noch kein Zusatzfeld angelegt.') }}
-				</p>
-				<div class="vbh-modal-actions">
-					<NcButton variant="tertiary" @click="$emit('close')">
-						{{ t('Schließen') }}
-					</NcButton>
-					<NcButton variant="primary" :disabled="saving" @click="edit(null)">
-						{{ t('Zusatzfeld anlegen') }}
-					</NcButton>
-				</div>
-			</template>
-
-			<form v-else @submit.prevent="save">
-				<div class="vbh-form">
-					<label class="vbh-grow">{{ t('Bezeichnung') }}
-						<input ref="name" v-model="form.name" maxlength="64">
-					</label>
-					<label>{{ t('Typ') }}
-						<select v-model="form.type" :disabled="typeLocked">
-							<option v-for="type in types" :key="type.id" :value="type.id">{{ type.label }}</option>
-						</select>
-					</label>
-				</div>
-				<p v-if="typeLocked" class="vbh-hint">
-					{{ t('Der Typ steht fest, weil das Feld schon bei Mitgliedern ausgefüllt ist.') }}
-				</p>
-
-				<fieldset v-if="withOptions" class="vbh-fieldset-reset vbh-memberfields-options">
-					<legend class="vbh-legend">
-						{{ t('Auswahlmöglichkeiten') }}
-					</legend>
-					<div v-for="(option, index) in form.options" :key="option.key" class="vbh-inputgroup">
-						<input
-							ref="optionInputs"
-							v-model="option.label"
-							maxlength="64"
-							:aria-label="t('Auswahlmöglichkeit {nummer}', { nummer: index + 1 })"
-							@keydown.enter.prevent="addOption">
-						<NcButton
-							variant="tertiary"
-							:aria-label="t('Auswahlmöglichkeit {nummer} entfernen', { nummer: index + 1 })"
-							@click="form.options.splice(index, 1)">
-							<template #icon>
-								<NcIconSvgWrapper :path="mdiDelete" :size="20" />
-							</template>
-						</NcButton>
+	<div class="vbh-card">
+		<template v-if="!editing">
+			<p class="vbh-hint">
+				{{ t('Eigene Angaben zu den Mitgliedern, zum Beispiel Status, Funktion, Gruppe oder Lizenz. Sie stehen in der Akte und lassen sich mit der Mitgliederliste einlesen.') }}
+			</p>
+			<p class="vbh-hint">
+				{{ t('Mitglieder sehen ihre Zusatzfelder in der Datenübersicht (Art. 15 DSGVO). Erfassen Sie nur, was der Verein wirklich braucht.') }}
+			</p>
+			<ul v-if="memberFields.length" class="vbh-memberfields">
+				<li v-for="(field, index) in memberFields" :key="field.id">
+					<div class="vbh-memberfields-text">
+						<strong>{{ field.name }}</strong>
+						<span class="vbh-hint">{{ describe(field) }}</span>
 					</div>
-					<NcButton variant="secondary" @click="addOption">
-						{{ t('Auswahlmöglichkeit hinzufügen') }}
+					<NcButton
+						variant="tertiary"
+						:disabled="saving || index === 0"
+						:aria-label="tRaw('{name} nach oben', { name: field.name })"
+						@click="move(index, -1)">
+						<template #icon>
+							<NcIconSvgWrapper :path="mdiArrowUp" :size="20" />
+						</template>
 					</NcButton>
-				</fieldset>
-
-				<NcCheckboxRadioSwitch v-model="form.showInList" type="switch">
-					{{ t('In der Mitgliederliste zeigen') }}
-				</NcCheckboxRadioSwitch>
-				<p class="vbh-hint">
-					{{ t('Als eigene Spalte; bei Ja/Nein und Auswahl zusätzlich als Filter.') }}
-				</p>
-
-				<div class="vbh-modal-actions">
-					<NcButton variant="tertiary" :disabled="saving" @click="editing = false">
-						{{ t('Abbrechen') }}
+					<NcButton
+						variant="tertiary"
+						:disabled="saving || index === memberFields.length - 1"
+						:aria-label="tRaw('{name} nach unten', { name: field.name })"
+						@click="move(index, 1)">
+						<template #icon>
+							<NcIconSvgWrapper :path="mdiArrowDown" :size="20" />
+						</template>
 					</NcButton>
-					<NcButton variant="primary" type="submit" :disabled="!canSave || saving">
-						{{ current ? t('Speichern') : t('Anlegen') }}
+					<NcButton
+						variant="tertiary"
+						:disabled="saving"
+						:aria-label="tRaw('{name} bearbeiten', { name: field.name })"
+						@click="edit(field)">
+						<template #icon>
+							<NcIconSvgWrapper :path="mdiPencil" :size="20" />
+						</template>
+					</NcButton>
+					<NcButton
+						variant="tertiary"
+						:disabled="saving"
+						:aria-label="tRaw('{name} löschen', { name: field.name })"
+						@click="remove(field)">
+						<template #icon>
+							<NcIconSvgWrapper :path="mdiDelete" :size="20" />
+						</template>
+					</NcButton>
+				</li>
+			</ul>
+			<p v-else>
+				{{ t('Noch kein Zusatzfeld angelegt.') }}
+			</p>
+			<div class="vbh-form">
+				<NcButton variant="primary" :disabled="saving" @click="edit(null)">
+					{{ t('Zusatzfeld anlegen') }}
+				</NcButton>
+			</div>
+		</template>
+
+		<form v-else @submit.prevent="save">
+			<h4 class="vbh-memberfields-title">
+				{{ current ? t('Zusatzfeld bearbeiten') : t('Zusatzfeld anlegen') }}
+			</h4>
+			<div class="vbh-form">
+				<label class="vbh-grow">{{ t('Bezeichnung') }}
+					<input ref="name" v-model="form.name" maxlength="64">
+				</label>
+				<label>{{ t('Typ') }}
+					<select v-model="form.type" :disabled="typeLocked">
+						<option v-for="type in types" :key="type.id" :value="type.id">{{ type.label }}</option>
+					</select>
+				</label>
+			</div>
+			<p v-if="typeLocked" class="vbh-hint">
+				{{ t('Der Typ steht fest, weil das Feld schon bei Mitgliedern ausgefüllt ist.') }}
+			</p>
+
+			<fieldset v-if="withOptions" class="vbh-fieldset-reset vbh-memberfields-options">
+				<legend class="vbh-legend">
+					{{ t('Auswahlmöglichkeiten') }}
+				</legend>
+				<div v-for="(option, index) in form.options" :key="option.key" class="vbh-inputgroup">
+					<input
+						ref="optionInputs"
+						v-model="option.label"
+						maxlength="64"
+						:aria-label="t('Auswahlmöglichkeit {nummer}', { nummer: index + 1 })"
+						@keydown.enter.prevent="addOption">
+					<NcButton
+						variant="tertiary"
+						:aria-label="t('Auswahlmöglichkeit {nummer} entfernen', { nummer: index + 1 })"
+						@click="form.options.splice(index, 1)">
+						<template #icon>
+							<NcIconSvgWrapper :path="mdiDelete" :size="20" />
+						</template>
 					</NcButton>
 				</div>
-			</form>
-		</div>
-	</NcModal>
+				<NcButton variant="secondary" @click="addOption">
+					{{ t('Auswahlmöglichkeit hinzufügen') }}
+				</NcButton>
+			</fieldset>
+
+			<NcCheckboxRadioSwitch v-model="form.showInList" type="switch">
+				{{ t('In der Mitgliederliste zeigen') }}
+			</NcCheckboxRadioSwitch>
+			<p class="vbh-hint">
+				{{ t('Als eigene Spalte; bei Ja/Nein und Auswahl zusätzlich als Filter.') }}
+			</p>
+
+			<div class="vbh-form">
+				<NcButton variant="tertiary" :disabled="saving" @click="editing = false">
+					{{ t('Abbrechen') }}
+				</NcButton>
+				<NcButton variant="primary" type="submit" :disabled="!canSave || saving">
+					{{ current ? t('Speichern') : t('Anlegen') }}
+				</NcButton>
+			</div>
+		</form>
+	</div>
 </template>
 
 <script>
@@ -141,7 +130,6 @@ import { toRefs } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
 import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
-import NcModal from '@nextcloud/vue/components/NcModal'
 import api from '../api.js'
 import { useConfirm } from '../composables/useConfirm.js'
 import { useMemberFields } from '../composables/useMemberFields.js'
@@ -152,15 +140,12 @@ import { hasOptions, memberFieldTypes } from '../lib/memberFields.js'
 let optionKey = 0
 
 /**
- * Zusatzfelder der Mitglieder festlegen (#320): Liste und Formular in einem
- * Dialog. Eingehängt wird er per v-if. `changed` meldet, dass sich Werte an
- * den Mitgliedern geändert haben (gelöschtes Feld).
+ * Zusatzfelder der Mitglieder festlegen (#320): Liste und Formular in einer
+ * Karte. Ausgefüllt werden sie auf der Mitglieder-Seite (MemberCustomFields.vue).
  */
 export default {
-	name: 'MemberFieldsDialog',
-	components: { NcButton, NcCheckboxRadioSwitch, NcIconSvgWrapper, NcModal },
-
-	emits: ['close', 'changed'],
+	name: 'SettingsMemberFields',
+	components: { NcButton, NcCheckboxRadioSwitch, NcIconSvgWrapper },
 
 	setup() {
 		const fields = useMemberFields()
@@ -183,11 +168,6 @@ export default {
 	},
 
 	computed: {
-		title() {
-			if (!this.editing) { return this.t('Zusatzfelder') }
-			return this.current ? this.t('Zusatzfeld bearbeiten') : this.t('Zusatzfeld anlegen')
-		},
-
 		typeLocked() { return !!this.current && this.current.usageCount > 0 },
 
 		withOptions() { return hasOptions(this.form.type) },
@@ -290,7 +270,6 @@ export default {
 			try {
 				await api.deleteMemberField(field.id)
 				await this.loadMemberFields({ force: true })
-				this.$emit('changed')
 				showSuccess(this.t('Zusatzfeld gelöscht.'))
 			} catch (e) {
 				showError(errMsg(e, this.t('Zusatzfeld konnte nicht gelöscht werden')))
@@ -303,6 +282,10 @@ export default {
 </script>
 
 <style scoped>
+.vbh-memberfields-title {
+	margin: 0 0 12px;
+}
+
 .vbh-memberfields {
 	margin: 12px 0;
 	padding: 0;

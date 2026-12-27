@@ -77,7 +77,7 @@ async function openMandate(page, name) {
 	const row = visibleSection(page).locator('tr', { hasText: name })
 	await row.getByRole('button', { name: 'Aktionen' }).click()
 	await page.getByRole('menuitem', { name: 'Mandat verwalten' }).click()
-	const dialog = page.getByRole('dialog', { name: `Mitglied: ${name}` })
+	const dialog = page.getByRole('region', { name: `Mitglied: ${name}` })
 	await expect(dialog).toBeVisible()
 	return dialog
 }
@@ -570,7 +570,7 @@ test.describe('Entwurf-Mandat auf dem Handy', () => {
 		const card = visibleSection(page).locator('.vbh-membercard', { hasText: member.displayName })
 		await card.getByRole('button', { name: 'Aktionen' }).click()
 		await page.getByRole('menuitem', { name: 'Mandat verwalten' }).click()
-		const dialog = page.getByRole('dialog', { name: `Mitglied: ${member.displayName}` })
+		const dialog = page.getByRole('region', { name: `Mitglied: ${member.displayName}` })
 		await expect(status(dialog)).toHaveText('Entwurf')
 
 		const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)

@@ -295,7 +295,7 @@ export default {
 	listTasks: () => axios.get(url('/tasks')),
 
 	// SEPA-Mandate, voller Lifecycle (Issue #66/#67); genutzt vom
-	// Aufnahme-Assistenten (MemberDialog.vue, Issue #69), für die Zeilen der
+	// Aufnahme-Assistenten (MemberPage.vue, Issue #69), für die Zeilen der
 	// Mitgliederliste (MembersList.vue) und die Mandat-Verwaltung in der Akte.
 	listMandates: () => axios.get(url('/mandates')),
 	createMandate: (data) => axios.post(url('/mandates'), data),

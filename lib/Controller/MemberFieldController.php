@@ -18,8 +18,8 @@ use OCP\IRequest;
 
 /**
  * Zusatzfelder der Mitglieder festlegen (#320), siehe {@see MemberFieldService}.
- * Rechte wie bei den Mitgliedern selbst ({@see MemberController}): ab
- * Buchhalter, auch das Lesen.
+ * Festgelegt werden sie in den Einstellungen, also nur vom Verwalter; lesen
+ * darf sie, wer Mitglieder bearbeitet ({@see MemberController}): ab Buchhalter.
  */
 class MemberFieldController extends Controller {
 
@@ -38,7 +38,7 @@ class MemberFieldController extends Controller {
 	}
 
 	#[NoAdminRequired]
-	#[RequiresRole(PermissionService::ROLE_WRITE)]
+	#[RequiresRole(PermissionService::ROLE_ADMIN)]
 	public function create(string $name = '', string $type = '', array $options = [], bool $showInList = false): DataResponse {
 		try {
 			return new DataResponse($this->service->create($name, $type, $options, $showInList), Http::STATUS_CREATED);
@@ -48,7 +48,7 @@ class MemberFieldController extends Controller {
 	}
 
 	#[NoAdminRequired]
-	#[RequiresRole(PermissionService::ROLE_WRITE)]
+	#[RequiresRole(PermissionService::ROLE_ADMIN)]
 	public function update(int $id, string $name = '', string $type = '', array $options = [], bool $showInList = false): DataResponse {
 		try {
 			return new DataResponse($this->service->update($id, $name, $type, $options, $showInList));
@@ -61,14 +61,14 @@ class MemberFieldController extends Controller {
 
 	/** @param array<int> $ids alle Feld-IDs in der gewünschten Reihenfolge */
 	#[NoAdminRequired]
-	#[RequiresRole(PermissionService::ROLE_WRITE)]
+	#[RequiresRole(PermissionService::ROLE_ADMIN)]
 	public function reorder(array $ids = []): DataResponse {
 		$this->service->reorder($ids);
 		return new DataResponse($this->service->listWithUsage());
 	}
 
 	#[NoAdminRequired]
-	#[RequiresRole(PermissionService::ROLE_WRITE)]
+	#[RequiresRole(PermissionService::ROLE_ADMIN)]
 	public function destroy(int $id): DataResponse {
 		try {
 			$this->service->delete($id);

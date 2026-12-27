@@ -62,7 +62,7 @@ async function openMandate(page, name) {
 	const row = visibleSection(page).locator('tr', { hasText: name })
 	await row.getByRole('button', { name: 'Aktionen' }).click()
 	await page.getByRole('menuitem', { name: 'Mandat verwalten' }).click()
-	const dialog = page.getByRole('dialog', { name: `Mitglied: ${name}` })
+	const dialog = page.getByRole('region', { name: `Mitglied: ${name}` })
 	await expect(dialog).toBeVisible()
 	await expectScrolledToMandate(dialog)
 	return dialog
@@ -369,7 +369,7 @@ test.describe('Mandat-Verwaltung auf dem Handy', () => {
 		await card.getByRole('button', { name: 'Aktionen' }).click()
 		await page.getByRole('menuitem', { name: 'Mandat verwalten' }).click()
 
-		const dialog = page.getByRole('dialog', { name: `Mitglied: ${member.displayName}` })
+		const dialog = page.getByRole('region', { name: `Mitglied: ${member.displayName}` })
 		await expect(status(dialog)).toHaveText('Aktiv')
 		await expect(field(dialog, 'IBAN')).toHaveText(IBAN_GROUPED)
 		await expect(panel(dialog).getByRole('button', { name: 'Mandat widerrufen' })).toBeVisible()

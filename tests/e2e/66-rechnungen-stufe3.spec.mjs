@@ -248,7 +248,7 @@ test.describe.serial('Rechnungen Stufe 3', () => {
 		await api.updateSettings(request, { membership_enabled: '1' })
 		await openApp(page, USERS.verwalter)
 		await neuAnlegen(page, 'Mitglied')
-		await expect(page.getByRole('dialog', { name: 'Mitglied aufnehmen' })).toBeVisible()
+		await expect(page.getByRole('region', { name: 'Mitglied aufnehmen' })).toBeVisible()
 	})
 
 	test('Prüfhinweise: ein Spendenkonto als Position ist nur ein Hinweis, „e. V.“ fehlt im Namen', async ({ request }) => {

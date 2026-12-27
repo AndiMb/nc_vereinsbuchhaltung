@@ -469,14 +469,23 @@ bleiben eigenständig – siehe [letzter Abschnitt](#weiterhin-eigenständige-do
 - **Zweck:** Vereine halten eigene Angaben zu Mitgliedern fest (Status, Funktion, Gruppe, Lizenz), ohne dass die App für jede ein festes Feld bekommt; Umsteiger bringen ihre Benutzerfelder mit.
 - **Kernentscheidungen:**
   - Festlegungen in `vbh_member_fields`, Werte als JSON am Mitglied (`custom_values`, Feld-ID → Wert) statt in einer eigenen Wertetabelle: Löschen, Anonymisierung und Sicherung erfassen sie so ohne eigenen Code je Weg. Gefiltert wird ohnehin im Browser.
-  - Sechs Typen: Text, Zahl, Datum, Ja/Nein, Auswahl (eine/mehrere). Ja/Nein kennt „keine Angabe“.
+  - Sieben Typen: Text (ein- und mehrzeilig), Zahl, Datum, Ja/Nein, Auswahl (eine/mehrere). Ja/Nein kennt „keine Angabe“.
   - Auswahlmöglichkeiten haben feste IDs: Umbenennen wirkt überall, Entfernen geht nur unbenutzt. Der Typ steht fest, sobald ein Wert existiert.
   - Import nach Bezeichnung der Spalte. Hauptnamen fester Spalten sind als Feldname gesperrt; bloße Zweitnamen (z. B. „Gruppe“ für die Beitragsgruppe) nicht, dort gewinnt das Zusatzfeld.
-  - Rechte wie bei den Mitgliedern (Buchhalter und Verwalter). Im Self-Service nur über die Datenübersicht, weil Art. 15 DSGVO sie einschließt.
+  - Festgelegt werden die Felder in den Einstellungen, nur vom Verwalter; ausgefüllt von allen, die Mitglieder bearbeiten (ab Buchhalter). Im Self-Service nur über die Datenübersicht, weil Art. 15 DSGVO sie einschließt.
 - **Bewusst ausgeklammert / offen:**
   - Rechte je Feld, Pflichtfelder, Bearbeiten durch das Mitglied.
   - Aus demselben Issue: Geburtstags- und Jubiläumslisten, Mitglieder als eigener Hauptreiter.
 - **Quelle:** Issue #320 (keine Spec)
+
+### Mitglieder-Seite statt Dialog
+- **Stand:** umgesetzt (noch nicht veröffentlicht).
+- **Zweck:** Aufnahme und Akte waren ein langes Popup; als Seite haben sie Platz für Abschnitte, eine Adresse und eine Zurück-Taste.
+- **Kernentscheidungen:**
+  - Die Seite tritt im Unterreiter „Mitglieder“ an die Stelle der Liste (`/contributions/members/<id>`, `…/new`, `…/new-donor`). Die Liste bleibt im Hintergrund stehen, damit Suche, Filter und Rollposition erhalten bleiben.
+  - Welche Seite offen ist und ob es ungespeicherte Eingaben gibt, hält `useMemberPage.js`; alle Wege dorthin (Aufgaben, Forderungen, Spenden) gehen darüber.
+  - Stammdaten brauchen „Speichern“ (Leiste unten), alles andere wirkt sofort wie zuvor. Nach dem Speichern bleibt die Seite offen.
+  - Beim Wechsel in einen anderen Reiter bleibt ein Entwurf stehen; nachgefragt wird erst, wenn er verloren ginge.
 
 ## Reviews
 

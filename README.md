@@ -203,7 +203,7 @@ vereinsbuchhaltung/
 │   │                  ContributionsTab), Dialoge (BookingDialog/
 │   │                  SplitAssignDialog/AccountDialog/ImportDialog/
 │   │                  BudgetSnapshotModal/HelpModal/SetupWizard),
-│   │                  Beiträge & SEPA (MembersList/MemberDialog/
+│   │                  Beiträge & SEPA (MembersList/MemberPage/
 │   │                  MemberImportDialog/MemberCard/MandatePanel/
 │   │                  ContributionGroupsPanel/EinzugPanel), Berichte-Pflege
 │   │                  (RulesPanel/CostCenterPanel/SphereAssignPanel),

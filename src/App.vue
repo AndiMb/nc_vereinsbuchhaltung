@@ -308,8 +308,6 @@
 					:contribView="contribView"
 					:isMobile="isMobile"
 					:canWrite="canWrite"
-					:newMemberRequest="memberRequest"
-					@requestHandled="memberRequest = { n: 0 }"
 					@update:contribView="contribView = $event" />
 			</section>
 
@@ -332,7 +330,7 @@
 			:tabs="visibleTabs"
 			:activeTab="activeTab"
 			:unassignedCount="unassignedCount"
-			:canWrite="canWrite && !(activeTab === 'invoices' && invoiceEditing)"
+			:canWrite="canWrite && !(activeTab === 'invoices' && invoiceEditing) && !(activeTab === 'contributions' && contribView === 'members' && memberPage.target !== null)"
 			:invoicesActive="invoicesActive"
 			:membershipActive="membershipActive"
 			@select="id => { activeTab = id }"
@@ -514,7 +512,7 @@ import { useCostCenters } from './composables/useCostCenters.js'
 import { useDimensions } from './composables/useDimensions.js'
 import { useEinzugRequest } from './composables/useEinzugRequest.js'
 import { useJournal } from './composables/useJournal.js'
-import { useMemberAkteRequest } from './composables/useMemberAkteRequest.js'
+import { NEW_DONOR, NEW_MEMBER, useMemberPage } from './composables/useMemberPage.js'
 import { useOpenItems } from './composables/useOpenItems.js'
 import { usePeriods } from './composables/usePeriods.js'
 import { usePermissions } from './composables/usePermissions.js'
@@ -603,6 +601,9 @@ const ROUTE_META = {
 	'reports-structure': { tab: 'reports', reportView: 'structure' },
 	'reports-audit': { tab: 'reports', reportView: 'audit' },
 	contributions: { tab: 'contributions', contribView: 'members' },
+	'contributions-member-new': { tab: 'contributions', contribView: 'members', memberTarget: NEW_MEMBER },
+	'contributions-donor-new': { tab: 'contributions', contribView: 'members', memberTarget: NEW_DONOR },
+	'contributions-member': { tab: 'contributions', contribView: 'members', hasMemberId: true },
 	'contributions-batch': { tab: 'contributions', contribView: 'batch' },
 	'contributions-groups': { tab: 'contributions', contribView: 'groups' },
 	'contributions-donations': { tab: 'contributions', contribView: 'donations' },
@@ -662,7 +663,7 @@ export default {
 		const costCenters = useCostCenters()
 		const bookingCostCenters = useBookingCostCenters()
 		const rulesC = useRules()
-		const memberAkteRequest = useMemberAkteRequest()
+		const memberPage = useMemberPage()
 		const einzugRequest = useEinzugRequest()
 		const tasks = useTasks()
 		return {
@@ -687,7 +688,9 @@ export default {
 			// EinzugPanel.vue laden ihre Daten selbst beim eigenen mounted().
 			...toRefs(attachmentInbox.state),
 			loadInboxSummary: attachmentInbox.loadInboxSummary,
-			requestMemberAkte: memberAkteRequest.requestMemberAkte,
+			memberPage: memberPage.state,
+			openMember: memberPage.openMember,
+			closeMember: memberPage.closeMember,
 			requestEinzugClaims: einzugRequest.requestClaims,
 			// Aufgaben-Flyout (TasksFlyout.vue): hier nur fuer refreshAfterRemoteChange().
 			loadTasks: tasks.loadTasks,
@@ -910,7 +913,6 @@ export default {
 			invoicesReloadKey: 0,
 			invoiceRequest: { kind: null, n: 0 },
 			invoiceEditing: false,
-			memberRequest: { n: 0 },
 			// Hilfe-Modal (HelpModal.vue): Kapitel folgt standardmäßig dem aktiven Tab,
 			// kann aber gezielt überschrieben werden (z. B. Links aus Leerzuständen).
 			showHelp: false,
@@ -1299,6 +1301,11 @@ export default {
 				return { name: names[this.reportView] || 'reports', query }
 			}
 			if (this.activeTab === 'contributions') {
+				if (this.contribView === 'members' && this.canWrite && this.memberPage.target !== null) {
+					if (this.memberPage.target === NEW_MEMBER) { return { name: 'contributions-member-new', query } }
+					if (this.memberPage.target === NEW_DONOR) { return { name: 'contributions-donor-new', query } }
+					return { name: 'contributions-member', params: { memberId: this.memberPage.target }, query }
+				}
 				const contribNames = { batch: 'contributions-batch', groups: 'contributions-groups', donations: 'contributions-donations' }
 				return { name: contribNames[this.contribView] || 'contributions', query }
 			}
@@ -1327,6 +1334,12 @@ export default {
 		// Wie auch immer der Ordner-Dialog zugeht (Abbrechen, Esc, daneben
 		// geklickt): die wartende Mehrfachauswahl erfährt, dass nichts kam.
 		'folderDialog.open': function(open) { if (!open) { this.settleFolderPick(false) } },
+
+		// Wer die Mitglieder-Seite öffnet, von wo auch immer, landet dort.
+		'memberPage.openings': function() {
+			this.activeTab = 'contributions'
+			this.contribView = 'members'
+		},
 
 		bookingView(v) {
 			if (v === 'journal') { this.loadJournal() }
@@ -1611,6 +1624,14 @@ export default {
 			}
 			if (tab === 'reports' && this.reportView !== meta.reportView) { this.reportView = meta.reportView }
 			if (tab === 'contributions' && this.contribView !== meta.contribView) { this.contribView = meta.contribView }
+			if (tab === 'contributions' && meta.contribView === 'members' && this.canWrite) {
+				const target = meta.memberTarget ?? (meta.hasMemberId ? Number(route.params.memberId) : null)
+				if (this.memberPage.target !== target && !await (target === null ? this.closeMember() : this.openMember(target))) {
+					// Zurück im Browser, aber die Eingaben sollen bleiben: die Adresse wieder auf die offene Seite stellen.
+					this.$router.push(this.vbhRouteLocation)
+					return
+				}
+			}
 			if (tab === 'self' && this.selfView !== meta.selfView) { this.selfView = meta.selfView }
 
 			if (tab === 'invoices') {
@@ -1819,7 +1840,7 @@ export default {
 		onTaskNavigate(target) {
 			this.activeTab = 'contributions'
 			this.contribView = target.kind === 'batch' ? 'batch' : 'members'
-			if (target.kind === 'member') { this.requestMemberAkte(target.memberId) }
+			if (target.kind === 'member') { this.openMember(target.memberId) }
 		},
 
 		goToUnassigned() {
@@ -3036,11 +3057,9 @@ export default {
 			if (id === 'booking') { this.openNewBooking() } else if (id === 'member') { this.requestNewMember() } else if (id === 'invoice') { this.requestNewInvoice('invoice') }
 		},
 
-		/** „+ → Mitglied“: zu Beiträge → Mitglieder wechseln und dort den Aufnahme-Dialog öffnen. */
+		/** „+ → Mitglied“: zu Beiträge → Mitglieder wechseln und dort die Aufnahme-Seite öffnen. */
 		requestNewMember() {
-			this.activeTab = 'contributions'
-			this.contribView = 'members'
-			this.memberRequest = { n: this.memberRequest.n + 1 }
+			this.openMember(NEW_MEMBER)
 		},
 
 		/** „+ → Rechnung“: zum Reiter wechseln und dort den Editor öffnen. */

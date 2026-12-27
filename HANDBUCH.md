@@ -87,7 +87,7 @@ Abschnitte stehen in dieser Reihenfolge:
 |---|---|
 | Grundlagen | Verein mit Vereinsname, Vereinswährung, Corporate Design und Angaben des Vereins (2.5, 2.6) · Berechtigungen (2.1) · Belege (2.4) · Kontoauszüge automatisch einlesen (3.3) · Geschäftsjahr (8.1) |
 | Listen und Berichte | Darstellung – Beträge in den Buchungslisten neutral oder mit Vorzeichen und Farbe, für alle Nutzer gleich; Hinweise auf neue Versionen (12.0) · Ampel im Gliederungsbericht (7.5) |
-| Module | Beiträge & SEPA (13.1) · Mandats-Rechtstext (13.2) · Willkommens-Mail (13.2) · Vorabinfo zum Einzug (13.5) · Zuwendungsbestätigungen (13.12) · Rechnungen (15.1) · Auslagenerstattung (4.6) · Kostenstellen (5.8) |
+| Module | Beiträge & SEPA (13.1) · Zusatzfelder für Mitglieder (13.2) · Mandats-Rechtstext (13.2) · Willkommens-Mail (13.2) · Vorabinfo zum Einzug (13.5) · Zuwendungsbestätigungen (13.12) · Rechnungen (15.1) · Auslagenerstattung (4.6) · Kostenstellen (5.8) |
 | Daten und Sicherung | Datenübernahme aus „zero Buchhaltung" (3.1) · Sicherung und Umzug (12.3) · Zurücksetzen mit *Alle Daten löschen* (12.1) |
 
 **Ausgeschaltete Module** zeigen nur ihren Schalter und einen Hinweis; ihre
@@ -2984,8 +2984,8 @@ nachzutragen:
 
 **Die IBAN steht am Mandat, nicht am Mitglied** – ein Mitglied ohne Mandat hat
 in der App schlicht keine Bankverbindung. Der Knopf **„＋ Mitglied"** (Reiter
-„Beiträge" → Mitglieder) öffnet den dreistufigen **Aufnahme-Assistenten**:
-Stammdaten → Mandat → Beitrag. Die Schritte 2 und 3 lassen sich überspringen und
+„Beiträge" → Mitglieder) öffnet die Seite **„Mitglied aufnehmen"** (den **Aufnahme-Assistenten**):
+Stammdaten → Mandat → Beitrag. Mandat und Beitrag lassen sich überspringen und
 später nachholen – das Mandat in der Personenakte (Menü ⋯ → **„Mandat
 verwalten"**), den Beitrag im Reiter *Beitragsgruppen* (13.4):
 
@@ -3002,6 +3002,15 @@ verwalten"**), den Beitrag im Reiter *Beitragsgruppen* (13.4):
 > Adresse darauf hin; über *nur Auffälligkeiten* sehen Sie alle auf einmal. Ohne
 > Adresse lässt sich keine Lastschrift anlegen: der Assistent stellt die
 > Zahlungsart dann auf *Überweisung*.
+
+**Die Seite eines Mitglieds (Akte).** Ein Klick auf den Namen öffnet sie anstelle
+der Liste. Links – auf schmalen Bildschirmen oben – springen Sie zu den Abschnitten.
+Ändern Sie etwas an den Stammdaten, erscheint unten eine Leiste mit **„Speichern"**
+und **„Verwerfen"**; alles andere (Mandat, Nextcloud-Konto, Austritt …) wirkt sofort
+und braucht kein Speichern. **„Zur Mitgliederliste"** führt zurück, Suche und Filter
+sind noch da. Bei ungespeicherten Eingaben fragt die App vorher nach. Jede Seite hat
+eine eigene Adresse: Sie lässt sich als Lesezeichen ablegen, und die Zurück-Taste
+des Browsers funktioniert.
 
 **Sammelmail an die Mitglieder.** Der Knopf **„E-Mail-Adressen kopieren"** über
 der Liste legt die Adressen der gerade gezeigten Mitglieder in die
@@ -3142,19 +3151,22 @@ weiter spenden, legen Sie danach eine neue Spende an.
 
 **Zusatzfelder.** Was der Verein über seine Mitglieder noch festhalten will –
 Status aktiv/passiv, Funktion, Gruppe, Lizenz, Prüfungsdatum –, legen Sie selbst
-als Feld an: *Beiträge → Mitglieder* → **„Zusatzfelder"** (Buchhalter und
-Verwalter). Jedes Feld hat eine Bezeichnung und einen Typ:
+als Feld an: *Nextcloud-Einstellungen → Vereinsbuchhaltung* → **„Zusatzfelder für
+Mitglieder"** (nur Verwalter; der Link *Zusatzfelder verwalten* auf der Seite eines
+Mitglieds führt dorthin). Jedes Feld hat eine Bezeichnung und einen Typ:
 
 | Typ | Beispiel |
 |---|---|
-| Text (bis 500 Zeichen) | Lizenznummer |
+| Text, einzeilig (bis 500 Zeichen) | Lizenznummer |
+| Text, mehrzeilig (bis 5000 Zeichen) | Werdegang |
 | Zahl | Handicap |
 | Datum | Prüfung am |
 | Ja/Nein | Fotofreigabe – „keine Angabe" bleibt davon unterschieden |
 | Auswahl (eine) | Status: aktiv, passiv |
 | Auswahl (mehrere) | Funktion: Vorstand, Jugend, Trainer |
 
-Ausgefüllt werden die Felder beim Aufnehmen und in der Akte. Mit **„In der
+Ausgefüllt werden die Felder von Buchhaltern und Verwaltern beim Aufnehmen und in
+der Akte, im Abschnitt *Weitere Angaben*. Mit **„In der
 Mitgliederliste zeigen"** wird das Feld zur Spalte der Liste; bei Ja/Nein und
 Auswahl steht zusätzlich ein Filter darüber (mit „ohne Angabe"). Die Suche findet
 die Inhalte aller Zusatzfelder. Die Pfeile ändern die Reihenfolge.
@@ -4149,7 +4161,7 @@ den **Einzug**; was darüber hinausgeht, steht hier:
 | Freigeben, Einreichen, Verwerfen, Termin verschieben, Forderungen bearbeiten, Bankabgleich beurteilen und verbuchen, anonymisieren | – | ✓ | ✓ |
 | Einzugstage im Terminplan ändern (Terminverschiebung) | – | ✓ | ✓ |
 | Aufgaben in der Kopfzeile (13.9) | – | ✓ | ✓ |
-| Vorwarnfenster und Vorabinfo-Vorlauf, alle Einstellungen (13.1), Mandats-Rechtstext | – | – | ✓ |
+| Vorwarnfenster und Vorabinfo-Vorlauf, alle Einstellungen (13.1), Zusatzfelder festlegen (13.2), Mandats-Rechtstext | – | – | ✓ |
 | „Mein Beitrag" (13.11) | unabhängig von der Rolle: Kontoverknüpfung und der Schalter der Verwaltung entscheiden | | |
 
 ### 14.2 Kontotypen und ihre Bedeutung

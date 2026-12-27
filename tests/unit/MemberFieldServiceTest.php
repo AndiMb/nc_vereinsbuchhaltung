@@ -93,6 +93,14 @@ class MemberFieldServiceTest extends TestCase {
 		$this->assertSame([$select => 2], $member->customFieldValues());
 	}
 
+	public function testMehrzeiligerTextBehaeltSeineZeilen(): void {
+		$service = $this->service();
+		$id = $service->create('Werdegang', 'textarea')->getId();
+		$member = new Member();
+		$service->applyValues($member, [$id => "  2019 Jugend\n2024 Vorstand\n"]);
+		$this->assertSame([$id => "2019 Jugend\n2024 Vorstand"], $member->customFieldValues());
+	}
+
 	/** Ohne Werte muss ein Objekt ankommen, sonst schriebe die Oberfläche in eine Liste. */
 	public function testJsonDerWerteIstImmerEinObjekt(): void {
 		$member = new Member();
@@ -113,6 +121,7 @@ class MemberFieldServiceTest extends TestCase {
 			'unbekannte Mehrfachauswahl' => ['multiselect', [1, 9]],
 			'Liste statt Text' => ['text', ['a']],
 			'zu langer Text' => ['text', str_repeat('ä', 501)],
+			'zu langer mehrzeiliger Text' => ['textarea', str_repeat('ä', 5001)],
 		];
 	}
 

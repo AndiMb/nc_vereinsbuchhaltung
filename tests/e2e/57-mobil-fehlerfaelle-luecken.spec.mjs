@@ -115,35 +115,31 @@ async function mitEscapeSchliessen(page, dialog) {
 // ---------------------------------------------------------------------------
 
 test.describe('Tastatur und Namen', () => {
-	test('15.5 · „Mitglied aufnehmen“ schließt mit Escape, ohne zu speichern', async ({ page, request }) => {
-		const nachname = `Escape-${suffix()}`
+	test('15.5 · „Mitglied aufnehmen“: Abbrechen und Browser-Zurück fragen nach, solange etwas eingetragen ist', async ({ page, request }) => {
+		const nachname = `Abbruch-${suffix()}`
 
 		await openApp(page, USERS.buchhalter)
 		await switchTab(page, 'Beiträge')
 		await neuAnlegen(page, 'Mitglied')
-		const dialog = page.getByRole('dialog', { name: 'Mitglied aufnehmen' })
-		await expect(dialog).toBeVisible()
-		await dialog.getByRole('textbox', { name: 'Nachname', exact: true }).fill(nachname)
+		const seite = page.getByRole('region', { name: 'Mitglied aufnehmen' })
+		await expect(seite.getByRole('textbox', { name: 'Vorname', exact: true })).toBeFocused()
+		await expect(page).toHaveURL(/\/contributions\/members\/new/)
+		await expect(seite.getByText('Es fehlt noch der Nachname.')).toBeVisible()
+		const feld = seite.getByRole('textbox', { name: 'Nachname', exact: true })
+		await feld.fill(nachname)
 
-		// Escape zählt, wo der Fokus auf einem Knopf steht (nach Tab durch das Formular) – siehe den Verdachtstest darunter für das Textfeld.
-		await dialog.getByRole('button', { name: 'Abbrechen' }).focus()
-		await mitEscapeSchliessen(page, dialog)
+		// Zurück im Browser, Rückfrage verneint: Eingabe und Adresse bleiben.
+		const rueckfrage = page.getByRole('dialog', { name: 'Änderungen verwerfen?' })
+		await page.goBack()
+		await rueckfrage.getByRole('button', { name: 'Abbrechen' }).click()
+		await expect(feld).toHaveValue(nachname)
+		await expect(page).toHaveURL(/\/contributions\/members\/new/)
 
+		await seite.getByRole('button', { name: 'Abbrechen' }).click()
+		await rueckfrage.getByRole('button', { name: 'Verwerfen' }).click()
+		await expect(seite).toBeHidden()
+		await expect(visibleSection(page).getByRole('button', { name: 'Liste einlesen', exact: true })).toBeVisible()
 		expect((await api.listMembers(request)).some((m) => m.displayName.includes(nachname))).toBe(false)
-	})
-
-	// NcModal (@nextcloud/vue 9.11) ignoriert Escape, solange der Fokus in einem <input>, <textarea> oder <select> steht
-	// (useHotKey/shouldIgnoreEvent). „Mitglied aufnehmen“ öffnet aber mit dem Cursor im Feld „Vorname“; die Brücke in
-	// src/lib/modalEscape.js klickt dann den Schließen-Knopf des Dialogs. Am laufenden System bestätigt (Testprotokoll 15.5).
-	test('15.5 · Escape schließt „Mitglied aufnehmen“ auch mit dem Cursor im Feld „Vorname“', async ({ page }) => {
-		await openApp(page, USERS.buchhalter)
-		await switchTab(page, 'Beiträge')
-		await neuAnlegen(page, 'Mitglied')
-		const dialog = page.getByRole('dialog', { name: 'Mitglied aufnehmen' })
-		await expect(dialog.getByRole('textbox', { name: 'Vorname', exact: true })).toBeFocused()
-
-		await page.keyboard.press('Escape')
-		await expect(dialog).toBeHidden()
 	})
 
 	test('15.5 · „Mitgliederliste einlesen“ schließt mit Escape', async ({ page }) => {

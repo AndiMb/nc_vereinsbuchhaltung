@@ -24,7 +24,9 @@ sonst `CHANGELOG.en.md`. Für deutschsprachige Konten (`de`, `de_DE`) erzeugt
 
 ## [Unreleased]
 
-**Neu:** **Zusatzfelder für Mitglieder** (#320): Unter *Beiträge → Mitglieder → Zusatzfelder* legt der Verein eigene Felder an, zum Beispiel Status, Funktion, Gruppe oder Lizenz – als Text, Zahl, Datum, Ja/Nein oder Auswahl (eine oder mehrere). Sie stehen in der Akte, auf Wunsch als Spalte und Filter in der Mitgliederliste, und werden beim Einlesen einer Liste übernommen, wenn die Spalte wie das Feld heißt. Datenübersicht, Anonymisierung und Sicherung umfassen sie.
+**Neu:** **Zusatzfelder für Mitglieder** (#320): In den Einstellungen unter *Zusatzfelder für Mitglieder* legt der Verwalter eigene Felder an, zum Beispiel Status, Funktion, Gruppe oder Lizenz – als Text (ein- oder mehrzeilig), Zahl, Datum, Ja/Nein oder Auswahl (eine oder mehrere). Sie stehen in der Akte, auf Wunsch als Spalte und Filter in der Mitgliederliste, und werden beim Einlesen einer Liste übernommen, wenn die Spalte wie das Feld heißt. Datenübersicht, Anonymisierung und Sicherung umfassen sie.
+
+**Geändert:** **Mitglieder haben eine eigene Seite** statt eines Popups, zum Aufnehmen wie zum Bearbeiten: gegliedert in Abschnitte mit Sprungleiste, mit eigener Adresse (Lesezeichen, Zurück-Taste) und einer Speicherleiste, sobald etwas geändert ist. Nach dem Speichern bleibt die Seite offen; vor dem Verlassen mit ungespeicherten Eingaben fragt die App nach.
 
 ## [0.63.0] – 2026-12-23
 

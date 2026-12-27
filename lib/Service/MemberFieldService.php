@@ -29,6 +29,7 @@ class MemberFieldService {
 	private const MAX_OPTIONS = 100;
 	private const MAX_NAME_LENGTH = 64;
 	private const MAX_TEXT_LENGTH = 500;
+	private const MAX_TEXTAREA_LENGTH = 5000;
 
 	public function __construct(
 		private MemberFieldMapper $mapper,
@@ -283,11 +284,13 @@ class MemberFieldService {
 		}
 		switch ($field->getType()) {
 			case MemberField::TYPE_TEXT:
+			case MemberField::TYPE_TEXTAREA:
 				if (!is_string($value) && !is_int($value) && !is_float($value)) {
 					throw $this->invalid($field, $value);
 				}
-				if (mb_strlen((string)$value) > self::MAX_TEXT_LENGTH) {
-					throw new \InvalidArgumentException($this->l10n->t('%1$s ist zu lang (höchstens %2$d Zeichen).', [$field->getName(), self::MAX_TEXT_LENGTH]));
+				$max = $field->getType() === MemberField::TYPE_TEXTAREA ? self::MAX_TEXTAREA_LENGTH : self::MAX_TEXT_LENGTH;
+				if (mb_strlen((string)$value) > $max) {
+					throw new \InvalidArgumentException($this->l10n->t('%1$s ist zu lang (höchstens %2$d Zeichen).', [$field->getName(), $max]));
 				}
 				return (string)$value;
 			case MemberField::TYPE_NUMBER:

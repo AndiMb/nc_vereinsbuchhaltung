@@ -10,7 +10,8 @@ export const FILTER_EMPTY = 'empty'
 
 export function memberFieldTypes() {
 	return [
-		{ id: 'text', label: t('Text') },
+		{ id: 'text', label: t('Text (einzeilig)') },
+		{ id: 'textarea', label: t('Text (mehrzeilig)') },
 		{ id: 'number', label: t('Zahl') },
 		{ id: 'date', label: t('Datum') },
 		{ id: 'boolean', label: t('Ja/Nein') },

@@ -1,20 +1,30 @@
 <template>
-	<div class="vbh-form">
+	<div class="vbh-fieldgrid">
 		<template v-for="field in fields" :key="field.id">
-			<NcSelect
-				v-if="field.type === 'multiselect'"
-				class="vbh-grow vbh-customfield"
-				:modelValue="modelValue[field.id] ?? []"
-				:options="field.options"
-				:multiple="true"
-				:keepOpen="true"
-				:disabled="disabled"
-				:reduce="(option) => option.id"
-				label="label"
-				:inputLabel="field.name"
-				:placeholder="t('Auswählen …')"
-				@update:modelValue="set(field, $event)" />
-			<label v-else class="vbh-customfield" :class="{ 'vbh-grow': field.type === 'text' }">{{ field.name }}
+			<!-- Ein NcSelect bringt sein Eingabefeld selbst mit, deshalb eine verknüpfte statt einer umschließenden Beschriftung. -->
+			<div v-if="field.type === 'multiselect'" class="vbh-field">
+				<label :for="'vbh-customfield-' + field.id">{{ field.name }}</label>
+				<NcSelect
+					:inputId="'vbh-customfield-' + field.id"
+					:labelOutside="true"
+					:modelValue="modelValue[field.id] ?? []"
+					:options="field.options"
+					:multiple="true"
+					:keepOpen="true"
+					:disabled="disabled"
+					:reduce="(option) => option.id"
+					label="label"
+					:placeholder="t('Auswählen …')"
+					@update:modelValue="set(field, $event)" />
+			</div>
+			<label v-else-if="field.type === 'textarea'" class="vbh-span-6">{{ field.name }}
+				<textarea
+					:value="modelValue[field.id] ?? ''"
+					rows="3"
+					maxlength="5000"
+					@input="set(field, $event.target.value)" />
+			</label>
+			<label v-else>{{ field.name }}
 				<select v-if="field.type === 'select' || field.type === 'boolean'" :value="modelValue[field.id] ?? ''" @change="set(field, chosen(field, $event.target.value))">
 					<option value="">
 						{{ t('– keine Angabe –') }}
@@ -44,7 +54,7 @@
 <script>
 import NcSelect from '@nextcloud/vue/components/NcSelect'
 
-/** Eingabefelder der Zusatzfelder (#320) in der Mitglieds-Akte; Werte wie in lib/memberFields.js. */
+/** Eingabefelder der Zusatzfelder (#320) auf der Mitglieder-Seite; Werte wie in lib/memberFields.js. */
 export default {
 	name: 'MemberCustomFields',
 	components: { NcSelect },
@@ -70,7 +80,3 @@ export default {
 	},
 }
 </script>
-
-<style scoped>
-.vbh-customfield { min-width: 160px; }
-</style>

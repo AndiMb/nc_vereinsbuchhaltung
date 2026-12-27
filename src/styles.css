@@ -1034,7 +1034,7 @@ span.vbh-attachment-name.vbh-attachment-name { font-size: 0.9em; color: var(--co
 /* Feld mit Knopf am Eingabefeld (FolderPathField.vue): wie ein label gebaut, weil ein Knopf nicht in ein label gehoert */
 .vbh-form .vbh-field { display: flex; flex-direction: column; gap: 3px; }
 
-/* Gruppiert mehrere .vbh-form-Zeilen hinter einem gemeinsamen disabled-Schalter (z.B. MemberDialog.vue nach einer DSGVO-Anonymisierung), ohne den Browser-Rahmen/-Innenabstand eines <fieldset> */
+/* Gruppiert mehrere .vbh-form-Zeilen hinter einem gemeinsamen disabled-Schalter (z.B. MemberPage.vue nach einer DSGVO-Anonymisierung), ohne den Browser-Rahmen/-Innenabstand eines <fieldset> */
 .vbh-fieldset-reset { border: 0; padding: 0; margin: 0; min-width: 0; }
 /* Eine Reihe NcCheckboxRadioSwitch-Häkchen mit Legende, z.B. die erlaubten Turnusse einer Beitragsgruppe: wie die Feldbeschriftungen der .vbh-form, die Häkchen umbrechen auf schmalen Schirmen. */
 .vbh-legend { font-size: 0.85em; padding: 0; margin-bottom: 2px; }
@@ -1239,7 +1239,7 @@ span.vbh-attachment-name.vbh-attachment-name { font-size: 0.9em; color: var(--co
    mit der Box (siehe deren eigene Kommentare). */
 .vbh-modal-title { margin: 0 44px 14px 0; }
 
-/* Zwischenüberschriften in der Mitglied-Akte (MemberDialog.vue): NC-Konto,
+/* Zwischenüberschriften in der Mitglied-Akte (MemberPage.vue): NC-Konto,
    Austritt, Löschen - eigene Abschnitte im selben Formular-Dialog statt
    separater Modals, siehe Kommentar dort. */
 .vbh-modal-subtitle { margin: 20px 0 8px; font-size: 15px; font-weight: bold; }
@@ -2126,12 +2126,98 @@ button.vbh-dirtree-label.vbh-dirtree-label.is-selected { background-color: var(-
    dreifach, weil Nextclouds eigene Knopffarbe an .button-vue--tertiary hängt. */
 .vbh-btn-danger.vbh-btn-danger.vbh-btn-danger { color: var(--color-error-text); }
 
-/* Abschnitt in der Akte: Trennlinie statt Kasten, gleiche Überschrift überall. */
-.vbh-akte-section { margin-top: calc(var(--default-grid-baseline, 4px) * 5); padding-top: calc(var(--default-grid-baseline, 4px) * 4); border-top: 1px solid var(--color-border); }
+/* Mitglieder-Seite (MemberPage.vue): Kopf, Abschnittsleiste und je Thema eine Karte.
+   .vbh-akte-section tragen auch MandatePanel.vue und DonationReceiptSection.vue. */
+.vbh-memberpage { max-width: 1120px; margin: 0 auto; }
 
-.vbh-akte-section > .vbh-modal-subtitle { margin: 0 0 calc(var(--default-grid-baseline, 4px) * 2); }
+.vbh-memberpage-head { margin-bottom: 16px; }
+
+.vbh-memberpage-title { display: flex; align-items: center; gap: 14px; margin-top: 8px; }
+
+.vbh-memberpage-title h2 { margin: 0; font-size: 1.5em; line-height: 1.25; overflow-wrap: anywhere; }
+/* Den Fokus bekommt die Überschrift nur beim Öffnen, für Vorleseprogramme. */
+.vbh-memberpage-title h2:focus { outline: none; }
+
+.vbh-memberpage-icon { display: flex; flex: 0 0 auto; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: 50%; background-color: var(--color-primary-element-light); color: var(--color-primary-element-light-text); }
+
+.vbh-memberpage-facts { display: flex; flex-wrap: wrap; gap: 2px 16px; margin: 2px 0 0; color: var(--color-text-maxcontrast); }
+
+.vbh-memberpage-layout { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 24px; align-items: start; }
+
+.vbh-memberpage-nav { position: sticky; top: 0; display: flex; flex-direction: column; gap: 2px; }
+
+.vbh-memberpage-nav a { padding: 8px 12px; border-inline-start: 3px solid transparent; border-radius: 0 var(--border-radius-element, 8px) var(--border-radius-element, 8px) 0; color: var(--color-main-text); white-space: nowrap; }
+
+.vbh-memberpage-nav a:hover { background-color: var(--color-background-hover); }
+
+.vbh-memberpage-nav a.active { border-inline-start-color: var(--color-primary-element); background-color: var(--color-background-hover); font-weight: 600; }
+
+.vbh-memberpage-main,
+.vbh-memberpage-group { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+
+.vbh-memberpage-main [id^="vbh-member-"] { scroll-margin-top: 8px; }
+
+.vbh-akte-section { padding: 18px 20px 20px; border: 1px solid var(--color-border); border-radius: var(--border-radius-large, 12px); background-color: var(--color-main-background); }
+
+.vbh-akte-section > .vbh-modal-subtitle,
+.vbh-memberpage-cardhead > .vbh-modal-subtitle { margin: 0 0 12px; font-size: 1.1em; }
 
 .vbh-akte-section > .vbh-hint { margin: 0 0 calc(var(--default-grid-baseline, 4px) * 2); }
+
+.vbh-memberpage-cardhead { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 16px; }
+
+.vbh-memberpage-settings { color: var(--color-primary-element); text-decoration: underline; }
+
+/* Der negative Abstand gleicht das untere Innenmaß von .vbh-sectionbody aus, sonst schwebte die Leiste im Formular. */
+.vbh-memberpage-savebar { position: sticky; bottom: -36px; z-index: 3; display: flex; align-items: center; justify-content: flex-end; gap: 12px; padding: 12px 16px; border: 1px solid var(--color-border); border-radius: var(--border-radius-large, 12px); background-color: var(--color-main-background); box-shadow: 0 -2px 12px var(--color-box-shadow); }
+
+.vbh-memberpage-savebar .button-vue { flex: 0 0 auto; }
+
+.vbh-memberpage-savehint { flex: 1 1 auto; min-width: 0; color: var(--color-text-maxcontrast); }
+
+/* Formularraster aus sechs Spalten; ohne Angabe nimmt ein Feld die Hälfte. */
+.vbh-fieldgrid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px 16px; align-items: start; }
+
+.vbh-fieldgrid + .vbh-fieldgrid { margin-top: 14px; }
+
+.vbh-fieldgrid > * { grid-column: span 3; }
+
+.vbh-fieldgrid > label,
+.vbh-fieldgrid > .vbh-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; font-size: 0.9em; }
+
+.vbh-fieldgrid > .vbh-span-1 { grid-column: span 1; }
+
+.vbh-fieldgrid > .vbh-span-2 { grid-column: span 2; }
+
+.vbh-fieldgrid > .vbh-span-4 { grid-column: span 4; }
+
+.vbh-fieldgrid > .vbh-span-6 { grid-column: 1 / -1; }
+
+.vbh-fieldgrid :is(input, select, textarea) { width: 100%; margin: 0; }
+
+.vbh-fieldgrid .v-select.select { width: 100%; min-width: 0; margin: 0; }
+
+.vbh-akte-section > .checkbox-radio-switch { margin-inline-start: -10px; }
+
+.vbh-fieldgrid + .checkbox-radio-switch { margin-top: 10px; }
+
+@media (max-width: 1024px) {
+	/* Die Abschnitte rücken als waagerechte Leiste über das Formular. */
+	.vbh-memberpage-layout { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+	.vbh-memberpage-nav { z-index: 2; flex-direction: row; overflow-x: auto; scrollbar-width: thin; padding: 4px 0; background-color: var(--color-main-background); }
+	.vbh-memberpage-nav a { border-inline-start: 0; border-bottom: 3px solid transparent; border-radius: var(--border-radius-element, 8px) var(--border-radius-element, 8px) 0 0; }
+	.vbh-memberpage-nav a.active { border-bottom-color: var(--color-primary-element); }
+	.vbh-memberpage-main [id^="vbh-member-"] { scroll-margin-top: 56px; }
+}
+
+@media (max-width: 640px) {
+	.vbh-akte-section { padding: 14px; }
+	.vbh-fieldgrid > *:not(.vbh-span-keep) { grid-column: 1 / -1; }
+	.vbh-fieldgrid > .vbh-span-1.vbh-span-keep { grid-column: span 2; }
+	.vbh-fieldgrid > .vbh-span-3.vbh-span-keep { grid-column: span 4; }
+	.vbh-memberpage-savebar { bottom: -80px; gap: 4px; padding: 8px 10px; }
+	.vbh-memberpage-savehint { font-size: 0.85em; line-height: 1.3; }
+}
 
 /* Aktionsspalte mit einem Symbolknopf und einem Menü (Mitgliederliste): muss nach
    `th:empty { width: 160px }` stehen (gleiche Spezifität, die Reihenfolge entscheidet). */

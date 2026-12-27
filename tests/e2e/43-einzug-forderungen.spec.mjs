@@ -315,7 +315,7 @@ test.describe('Einzug-Unterreiter: Segment „Forderungen“', () => {
 
 		// Sprung in die Akte: derselbe Mechanismus wie im Aufgaben-Flyout
 		await detail.getByRole('button', { name: 'Mitglieder-Akte öffnen' }).click()
-		await expect(page.getByRole('dialog').getByRole('heading', { name: 'Mitglied: Forderungen Stoerfall' })).toBeVisible()
+		await expect(page.getByRole('region', { name: 'Mitglied: Forderungen Stoerfall' }).getByRole('heading', { name: 'Forderungen Stoerfall', exact: true })).toBeVisible()
 	})
 
 	test('Einzelforderung anlegen: die vorhandene Erfassung aus den Beitragsgruppen', async ({ page, request }) => {

@@ -72,7 +72,7 @@ export default {
 	},
 
 	watch: {
-		// immediate: MemberDialog hängt den Dialog erst beim Öffnen ein (v-if), show ist dann schon true.
+		// immediate: MemberPage hängt den Dialog erst beim Öffnen ein (v-if), show ist dann schon true.
 		show: {
 			immediate: true,
 			handler: 'load',

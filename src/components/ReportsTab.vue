@@ -1018,7 +1018,7 @@
 
 		<!-- Pflege-Modals: v-if statt nur :show, damit die teils langen
 		     Konten-Tabellen erst beim Oeffnen mounten (siehe MembersList.vue
-		     fuer dasselbe Muster bei MemberDialog/MemberImportDialog). -->
+		     fuer dasselbe Muster bei MemberImportDialog). -->
 		<NcModal
 			v-if="canWrite && ccPanelOpen"
 			labelId="vbh-modal-title-costcenters"

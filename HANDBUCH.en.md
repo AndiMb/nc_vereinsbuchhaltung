@@ -84,7 +84,7 @@ opens the matching chapter of this handbook. The sections come in this order:
 |---|---|
 | Basics | Club with club name, club currency, corporate design and club details (2.5, 2.6) · Permissions (2.1) · Receipts (2.4) · Automatically import bank statements (3.3) · Fiscal year (8.1) |
 | Lists and reports | Display – amounts in the posting lists neutral or with sign and color, the same for all users; notices about new versions (12.0) · Status in the structured report (7.5) |
-| Modules | Fees & SEPA (13.1) · Mandate legal text (13.2) · Welcome email (13.2) · Collection pre-notification (13.5) · Donation receipts (13.12) · Invoices (15.1) · Expense reimbursement (4.6) · Cost centres (5.8) |
+| Modules | Fees & SEPA (13.1) · Custom fields for members (13.2) · Mandate legal text (13.2) · Welcome email (13.2) · Collection pre-notification (13.5) · Donation receipts (13.12) · Invoices (15.1) · Expense reimbursement (4.6) · Cost centres (5.8) |
 | Data and backup | Data import from "zero Buchhaltung" (3.1) · Backup and migration (12.3) · Reset with *Delete all data* (12.1) |
 
 **Modules that are switched off** only show their switch and a note; their
@@ -2901,8 +2901,8 @@ possible to add at any time:
 
 **The IBAN lives on the mandate, not on the member** – a member without a
 mandate simply has no bank details in the app. The **"+ Member"**
-(*＋ Mitglied*) button ("Contributions" tab → Members) opens the three-step
-**intake wizard**: master data → mandate → contribution. Steps 2 and 3 can
+(*＋ Mitglied*) button ("Contributions" tab → Members) opens the page
+**"Add member"** (the **intake wizard**): master data → mandate → contribution. Mandate and contribution can
 be skipped and added later – the mandate in the member's record (menu ⋯ →
 **"Manage mandate"** (*Mandat verwalten*)), the contribution in the *Contribution
 groups* tab (13.4):
@@ -2919,6 +2919,15 @@ groups* tab (13.4):
 > yourself. The list flags every row without an address; via *problems only*
 > you see them all at once. A direct debit cannot be set up without an
 > address: the wizard then sets the payment method to *Bank transfer*.
+
+**The page of a member (record).** Click the name to open it in place of the list. On
+the left – at the top on narrow screens – you jump to the sections. When you change
+the master data, a bar with **"Save"** and **"Discard"** appears at the bottom;
+everything else (mandate, Nextcloud account, leaving …) takes effect immediately and
+needs no saving. **"To the member list"** (*Zur Mitgliederliste*) takes you back, with
+search and filters still in place. If there are unsaved entries, the app asks first.
+Every page has its own address: you can bookmark it, and the browser's back button
+works.
 
 **Bulk email to the members.** The **"Copy email addresses"** button above the
 list puts the addresses of the members currently shown on the clipboard,
@@ -3064,19 +3073,22 @@ afterwards.
 
 **Custom fields** (*Zusatzfelder*). Whatever else the club wants to record about
 its members – status active/passive, role, group, licence, exam date – you create
-as a field yourself: *Contributions → Members* → **"Custom fields"** (bookkeepers
-and administrators). Every field has a name and a type:
+as a field yourself: *Nextcloud settings → Vereinsbuchhaltung* → **"Custom fields for
+members"** (administrators only; the link *Manage custom fields* on a member's page
+takes you there). Every field has a name and a type:
 
 | Type | Example |
 |---|---|
-| Text (up to 500 characters) | Licence number |
+| Text, single line (up to 500 characters) | Licence number |
+| Text, multiple lines (up to 5000 characters) | Background |
 | Number | Handicap |
 | Date | Exam on |
 | Yes/No | Photo consent – "not specified" stays distinct |
 | Selection (one) | Status: active, passive |
 | Selection (several) | Role: board, youth, coach |
 
-The fields are filled in when adding a member and in the record. **"Show in the
+Bookkeepers and administrators fill in the fields when adding a member and in the
+record, in the *More details* section. **"Show in the
 member list"** turns a field into a column of the list; yes/no and selection fields
 also get a filter above it (including "not specified"). The search covers the
 contents of all custom fields. The arrows change the order.
@@ -4077,7 +4089,7 @@ there to the **collection** only; what goes beyond it is listed here:
 | Release, submit, discard, reschedule, edit claims, judge and post in the bank reconciliation, anonymize | – | ✓ | ✓ |
 | Change collection days in the schedule (rescheduling) | – | ✓ | ✓ |
 | Tasks in the header (13.9) | – | ✓ | ✓ |
-| Warning window and pre-notification lead time, all settings (13.1), mandate legal text | – | – | ✓ |
+| Warning window and pre-notification lead time, all settings (13.1), defining custom fields (13.2), mandate legal text | – | – | ✓ |
 | "My contribution" (13.11) | independent of the role: the account link and the administration's toggle decide | | |
 
 ### 14.2 Account types and what they mean

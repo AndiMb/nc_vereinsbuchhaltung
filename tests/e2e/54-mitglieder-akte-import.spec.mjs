@@ -96,7 +96,7 @@ async function openAkte(page, member) {
 	await openApp(page, USERS.buchhalter)
 	await switchTab(page, 'Beiträge')
 	await memberRow(page, member.displayName).getByRole('button', { name: 'Akte öffnen' }).click()
-	const dialog = page.getByRole('dialog', { name: `Mitglied: ${member.displayName}` })
+	const dialog = page.getByRole('region', { name: `Mitglied: ${member.displayName}` })
 	await expect(dialog).toBeVisible()
 	return dialog
 }
@@ -119,7 +119,7 @@ test.describe('Mitglieder: Aufnahme-Dialog, Liste, Akte und CSV-Import', () => {
 		await switchTab(page, 'Beiträge')
 		await neuAnlegen(page, 'Mitglied')
 
-		const dialog = page.getByRole('dialog', { name: 'Mitglied aufnehmen' })
+		const dialog = page.getByRole('region', { name: 'Mitglied aufnehmen' })
 		await expect(dialog).toBeVisible()
 
 		await expect(dialog.getByRole('heading', { name: 'SEPA-Mandat (optional)', exact: true })).toBeVisible()
@@ -144,7 +144,7 @@ test.describe('Mitglieder: Aufnahme-Dialog, Liste, Akte und CSV-Import', () => {
 		await openApp(page, USERS.buchhalter)
 		await switchTab(page, 'Beiträge')
 		await neuAnlegen(page, 'Mitglied')
-		const dialog = page.getByRole('dialog', { name: 'Mitglied aufnehmen' })
+		const dialog = page.getByRole('region', { name: 'Mitglied aufnehmen' })
 		await expect(dialog).toBeVisible()
 
 		// Ein neues Mitglied beginnt im Land der Person, die die App bedient (nie leer).
@@ -224,7 +224,7 @@ test.describe('Mitglieder: Aufnahme-Dialog, Liste, Akte und CSV-Import', () => {
 
 		// Austritt erklären: die Akte nennt das Datum deutsch, nicht als JJJJ-MM-TT.
 		await row.getByRole('button', { name: 'Akte öffnen' }).click()
-		const dialog = page.getByRole('dialog', { name: `Mitglied: ${member.displayName}` })
+		const dialog = page.getByRole('region', { name: `Mitglied: ${member.displayName}` })
 		await expect(dialog).toBeVisible()
 		await dialog.getByLabel('Austrittsdatum').fill(leaveDate)
 		await dialog.getByRole('button', { name: 'Austritt erklären' }).click()

@@ -1,195 +1,194 @@
 <template>
 	<div>
-		<div class="vbh-memberfilter">
-			<label class="vbh-memberfilter-search">{{ t('Suchen') }}
-				<!-- Bewusst ohne v-model: gefiltert wird erst über das entprellte search (onSearchInput). -->
-				<input type="search" :placeholder="memberFields.length ? t('Name, IBAN, Mitgliedsnummer, E-Mail oder Zusatzfeld') : t('Name, IBAN, Mitgliedsnummer oder E-Mail')" @input="onSearchInput">
-			</label>
-			<!-- Zusatzfelder (#320) mit festen Werten, z. B. Status oder Gruppe. -->
-			<label v-for="filter in fieldFilters" :key="filter.field.id" class="vbh-memberfilter-field">{{ filter.field.name }}
-				<select v-model="fieldFilterValues[filter.field.id]">
-					<option :value="undefined">{{ t('alle') }}</option>
-					<option v-for="choice in filter.choices" :key="String(choice.value)" :value="choice.value">{{ choice.label }}</option>
-				</select>
-			</label>
-			<NcCheckboxRadioSwitch v-model="onlyProblems">
-				{{ t('nur Auffälligkeiten') }}
-			</NcCheckboxRadioSwitch>
-			<NcCheckboxRadioSwitch v-if="donorCount > 0" v-model="withDonors">
-				{{ t('auch externe Spender ({anzahl})', { anzahl: donorCount }) }}
-			</NcCheckboxRadioSwitch>
-			<!-- Für Sammelmails: die Adressen der gerade gezeigten Mitglieder, also auch nur die Treffer der Suche. -->
-			<NcButton
-				variant="secondary"
-				:disabled="!mailList.addresses.length"
-				:title="t('Adressen der angezeigten Mitglieder (ohne ausgetretene), durch Semikolon getrennt – für eine Sammelmail am besten ins Feld „Bcc“ einfügen')"
-				@click="copyEmails">
-				<template #icon>
-					<NcIconSvgWrapper :path="mdiContentCopy" :size="20" />
-				</template>
-				{{ t('E-Mail-Adressen kopieren') }}
-			</NcButton>
-		</div>
+		<template v-if="memberPage.target !== null">
+			<MemberPage
+				v-if="openedMember || typeof memberPage.target !== 'number'"
+				:key="memberPage.target"
+				:member="openedMember"
+				:donorPreset="memberPage.target === NEW_DONOR"
+				:section="memberPage.section"
+				:save="saveMember"
+				@close="closeMember"
+				@changed="reload" />
+			<NcLoadingIcon v-else :size="36" :name="t('Mitglied wird geladen')" />
+		</template>
 
-		<p v-if="rows.length" class="vbh-hint vbh-membersummary">
-			{{ summaryText }}
-		</p>
+		<!-- v-show: Suche, Filter und Position der Liste bleiben stehen, solange die Seite offen ist. -->
+		<div v-show="memberPage.target === null">
+			<div class="vbh-memberfilter">
+				<label class="vbh-memberfilter-search">{{ t('Suchen') }}
+					<!-- Bewusst ohne v-model: gefiltert wird erst über das entprellte search (onSearchInput). -->
+					<input type="search" :placeholder="memberFields.length ? t('Name, IBAN, Mitgliedsnummer, E-Mail oder Zusatzfeld') : t('Name, IBAN, Mitgliedsnummer oder E-Mail')" @input="onSearchInput">
+				</label>
+				<!-- Zusatzfelder (#320) mit festen Werten, z. B. Status oder Gruppe. -->
+				<label v-for="filter in fieldFilters" :key="filter.field.id" class="vbh-memberfilter-field">{{ filter.field.name }}
+					<select v-model="fieldFilterValues[filter.field.id]">
+						<option :value="undefined">{{ t('alle') }}</option>
+						<option v-for="choice in filter.choices" :key="String(choice.value)" :value="choice.value">{{ choice.label }}</option>
+					</select>
+				</label>
+				<NcCheckboxRadioSwitch v-model="onlyProblems">
+					{{ t('nur Auffälligkeiten') }}
+				</NcCheckboxRadioSwitch>
+				<NcCheckboxRadioSwitch v-if="donorCount > 0" v-model="withDonors">
+					{{ t('auch externe Spender ({anzahl})', { anzahl: donorCount }) }}
+				</NcCheckboxRadioSwitch>
+				<!-- Für Sammelmails: die Adressen der gerade gezeigten Mitglieder, also auch nur die Treffer der Suche. -->
+				<NcButton
+					variant="secondary"
+					:disabled="!mailList.addresses.length"
+					:title="t('Adressen der angezeigten Mitglieder (ohne ausgetretene), durch Semikolon getrennt – für eine Sammelmail am besten ins Feld „Bcc“ einfügen')"
+					@click="copyEmails">
+					<template #icon>
+						<NcIconSvgWrapper :path="mdiContentCopy" :size="20" />
+					</template>
+					{{ t('E-Mail-Adressen kopieren') }}
+				</NcButton>
+			</div>
 
-		<div v-if="filteredRows.length && isMobile" class="vbh-cardlist">
-			<MemberCard
-				v-for="row in filteredRows"
-				:key="row.key"
-				:row="row"
-				:fields="listFields"
-				:suggestions="linkSuggestions[row.member.id] || []"
-				:linkingMemberId="linkingMemberId"
-				@manageAssignments="(mode) => manageFee(row.member, mode)"
-				@linkAccount="linkSuggestedAccount(row.member)"
-				@openMember="(section) => openMemberAkte(row.member, section)" />
-		</div>
-		<div v-else-if="filteredRows.length" class="vbh-tablecard">
-			<table class="vbh-table vbh-table--wide vbh-mlist-table" :style="tableStyle">
-				<thead>
-					<tr>
-						<th>{{ t('Mitglied') }}</th>
-						<th v-for="field in listFields" :key="field.id" class="vbh-mlist-col-custom">
-							{{ field.name }}
-						</th>
-						<th class="vbh-mlist-col-bank">
-							{{ t('Bankverbindung') }}
-						</th>
-						<th class="num">
-							{{ t('Betrag') }}
-						</th>
-						<th class="vbh-mlist-col-freq">
-							{{ t('Frequenz') }}
-						</th>
-						<th class="vbh-mlist-col-due">
-							{{ t('Nächste Fälligkeit') }}
-						</th>
-						<th class="vbh-mlist-col-state">
-							{{ t('Zuweisung') }}
-						</th>
-						<th class="vbh-mlist-col-account">
-							{{ t('Nextcloud-Konto?') }}
-						</th>
-						<th class="vbh-col-rowactions" />
-					</tr>
-				</thead>
-				<tbody>
-					<tr v-for="row in filteredRows" :key="row.key">
-						<td>
-							<div class="vbh-namecell">
-								<!-- Der Name öffnet die Akte: der eine Weg dorthin. Das Zeilenmenü führt nur zum Mandat. -->
-								<button
-									type="button"
-									class="vbh-linkbtn"
-									:aria-label="`${t('Akte öffnen')}: ${row.displayName}`"
-									@click="openMemberAkte(row.member)">
-									{{ row.displayName }}
-								</button>
-								<span v-if="row.member.memberNumber" class="vbh-hint">#{{ row.member.memberNumber }}</span>
-								<span v-if="row.member.donorOnly" class="vbh-pill vbh-pill--quiet">{{ t('Spender') }}</span>
-								<span v-if="!row.member.active" class="vbh-pill vbh-pill--muted">{{ t('ausgetreten') }}</span>
-								<span v-if="!row.email" class="vbh-pill vbh-pill--quiet" :title="t('keine E-Mail – keine Vorankündigung möglich')">
-									<NcIconSvgWrapper :path="mdiEmailOffOutline" :size="14" inline />
-									{{ t('keine E-Mail') }}
+			<p v-if="rows.length" class="vbh-hint vbh-membersummary">
+				{{ summaryText }}
+			</p>
+
+			<div v-if="filteredRows.length && isMobile" class="vbh-cardlist">
+				<MemberCard
+					v-for="row in filteredRows"
+					:key="row.key"
+					:row="row"
+					:fields="listFields"
+					:suggestions="linkSuggestions[row.member.id] || []"
+					:linkingMemberId="linkingMemberId"
+					@manageAssignments="(mode) => manageFee(row.member, mode)"
+					@linkAccount="linkSuggestedAccount(row.member)"
+					@openMember="(section) => openMember(row.member.id, section)" />
+			</div>
+			<div v-else-if="filteredRows.length" class="vbh-tablecard">
+				<table class="vbh-table vbh-table--wide vbh-mlist-table" :style="tableStyle">
+					<thead>
+						<tr>
+							<th>{{ t('Mitglied') }}</th>
+							<th v-for="field in listFields" :key="field.id" class="vbh-mlist-col-custom">
+								{{ field.name }}
+							</th>
+							<th class="vbh-mlist-col-bank">
+								{{ t('Bankverbindung') }}
+							</th>
+							<th class="num">
+								{{ t('Betrag') }}
+							</th>
+							<th class="vbh-mlist-col-freq">
+								{{ t('Frequenz') }}
+							</th>
+							<th class="vbh-mlist-col-due">
+								{{ t('Nächste Fälligkeit') }}
+							</th>
+							<th class="vbh-mlist-col-state">
+								{{ t('Zuweisung') }}
+							</th>
+							<th class="vbh-mlist-col-account">
+								{{ t('Nextcloud-Konto?') }}
+							</th>
+							<th class="vbh-col-rowactions" />
+						</tr>
+					</thead>
+					<tbody>
+						<tr v-for="row in filteredRows" :key="row.key">
+							<td>
+								<div class="vbh-namecell">
+									<!-- Der Name öffnet die Akte: der eine Weg dorthin. Das Zeilenmenü führt nur zum Mandat. -->
+									<button
+										type="button"
+										class="vbh-linkbtn"
+										:aria-label="`${t('Akte öffnen')}: ${row.displayName}`"
+										@click="openMember(row.member.id)">
+										{{ row.displayName }}
+									</button>
+									<span v-if="row.member.memberNumber" class="vbh-hint">#{{ row.member.memberNumber }}</span>
+									<span v-if="row.member.donorOnly" class="vbh-pill vbh-pill--quiet">{{ t('Spender') }}</span>
+									<span v-if="!row.member.active" class="vbh-pill vbh-pill--muted">{{ t('ausgetreten') }}</span>
+									<span v-if="!row.email" class="vbh-pill vbh-pill--quiet" :title="t('keine E-Mail – keine Vorankündigung möglich')">
+										<NcIconSvgWrapper :path="mdiEmailOffOutline" :size="14" inline />
+										{{ t('keine E-Mail') }}
+									</span>
+								</div>
+							</td>
+							<td v-for="field in listFields" :key="field.id">
+								<span class="vbh-mlist-clamp" :title="memberFieldText(field, row.member)">{{ memberFieldText(field, row.member) || '–' }}</span>
+							</td>
+							<td>
+								<template v-if="row.mandate">
+									<!-- Die IBAN steht ungekürzt: eine mit … abgeschnittene Nummer ist keine. Die Marke bricht darunter um. -->
+									<span class="vbh-iban">{{ row.mandate.iban }}</span>
+									<span v-if="row.mandate.statusTag" class="vbh-pill vbh-pill--warning">{{ row.mandate.statusTag }}</span>
+								</template>
+								<span v-else-if="row.fee && row.fee.free" class="vbh-hint">–</span>
+								<span v-else-if="row.fee && !row.fee.needsMandate" class="vbh-hint">{{ t('Überweisung') }}</span>
+								<span v-else class="vbh-hint">{{ t('kein Mandat') }}</span>
+							</td>
+							<td class="num nowrap">
+								{{ row.fee ? (row.fee.free ? t('beitragsfrei') : formatMoney(row.fee.amount)) : '–' }}
+							</td>
+							<td>
+								{{ row.fee ? row.fee.frequencyLabel : '–' }}
+								<span v-if="row.moreFees > 0" class="vbh-hint">
+									{{ n('+ %n weitere Zuweisung', '+ %n weitere Zuweisungen', row.moreFees) }}
 								</span>
-							</div>
-						</td>
-						<td v-for="field in listFields" :key="field.id">
-							{{ memberFieldText(field, row.member) || '–' }}
-						</td>
-						<td>
-							<template v-if="row.mandate">
-								<!-- Die IBAN steht ungekürzt: eine mit … abgeschnittene Nummer ist keine. Die Marke bricht darunter um. -->
-								<span class="vbh-iban">{{ row.mandate.iban }}</span>
-								<span v-if="row.mandate.statusTag" class="vbh-pill vbh-pill--warning">{{ row.mandate.statusTag }}</span>
-							</template>
-							<span v-else-if="row.fee && row.fee.free" class="vbh-hint">–</span>
-							<span v-else-if="row.fee && !row.fee.needsMandate" class="vbh-hint">{{ t('Überweisung') }}</span>
-							<span v-else class="vbh-hint">{{ t('kein Mandat') }}</span>
-						</td>
-						<td class="num nowrap">
-							{{ row.fee ? (row.fee.free ? t('beitragsfrei') : formatMoney(row.fee.amount)) : '–' }}
-						</td>
-						<td>
-							{{ row.fee ? row.fee.frequencyLabel : '–' }}
-							<span v-if="row.moreFees > 0" class="vbh-hint">
-								{{ n('+ %n weitere Zuweisung', '+ %n weitere Zuweisungen', row.moreFees) }}
-							</span>
-						</td>
-						<td class="nowrap">
-							{{ row.nextDueDate ? formatDate(row.nextDueDate) : '–' }}
-						</td>
-						<td>
-							<span v-if="row.fee" class="vbh-status" :class="`vbh-status--${row.fee.statusTone}`">{{ row.fee.statusLabel }}</span>
-							<span v-else>–</span>
-						</td>
-						<td>
-							<MemberAccountCell
-								:member="row.member"
-								:suggestions="linkSuggestions[row.member.id] || []"
-								:busy="linkingMemberId === row.member.id"
-								@link="linkSuggestedAccount(row.member)"
-								@open="openMemberAkte(row.member)" />
-						</td>
-						<td class="nowrap right">
-							<!-- Alles Weitere zu einem Mitglied steht im Menü (⋯), mit Namen: Mitglied, Mandat, Beitrag.
+							</td>
+							<td class="nowrap">
+								{{ row.nextDueDate ? formatDate(row.nextDueDate) : '–' }}
+							</td>
+							<td>
+								<span v-if="row.fee" class="vbh-status" :class="`vbh-status--${row.fee.statusTone}`">{{ row.fee.statusLabel }}</span>
+								<span v-else>–</span>
+							</td>
+							<td>
+								<MemberAccountCell
+									:member="row.member"
+									:suggestions="linkSuggestions[row.member.id] || []"
+									:busy="linkingMemberId === row.member.id"
+									@link="linkSuggestedAccount(row.member)"
+									@open="openMember(row.member.id)" />
+							</td>
+							<td class="nowrap right">
+								<!-- Alles Weitere zu einem Mitglied steht im Menü (⋯), mit Namen: Mitglied, Mandat, Beitrag.
 								Zuweisungen werden nicht inline bearbeitet, ihre Stelle sind die Beitragsgruppen. -->
-							<MemberRowMenu
-								:row="row"
-								@openMember="(section) => openMemberAkte(row.member, section)"
-								@manageAssignments="(mode) => manageFee(row.member, mode)" />
-						</td>
-					</tr>
-				</tbody>
-			</table>
+								<MemberRowMenu
+									:row="row"
+									@openMember="(section) => openMember(row.member.id, section)"
+									@manageAssignments="(mode) => manageFee(row.member, mode)" />
+							</td>
+						</tr>
+					</tbody>
+				</table>
+			</div>
+			<NcEmptyContent
+				v-if="!filteredRows.length"
+				:name="rows.length ? t('Kein Eintrag passt zur Suche.') : t('Noch kein Mitglied aufgenommen.')"
+				:description="rows.length ? '' : t('Mit „＋ Mitglied“ oben ein erstes Mitglied anlegen, oder eine Liste als CSV einlesen.')" />
+
+			<!-- „Beitrag verwalten“ im Zeilenmenü: hier, ohne den Reiter zu wechseln. -->
+			<AssignmentChangeDialog
+				:show="changeDialogOpen"
+				:assignment="changeAssignment"
+				:groups="feeGroups"
+				:memberName="changeMemberName"
+				:mode="changeMode"
+				@close="changeDialogOpen = false"
+				@update:show="changeDialogOpen = $event"
+				@saved="onFeeChanged" />
+			<AssignmentDialog
+				:show="assignDialogOpen"
+				:presetMemberId="presetMemberId"
+				@close="assignDialogOpen = false"
+				@update:show="assignDialogOpen = $event"
+				@save="saveNewAssignment" />
+
+			<MemberImportDialog
+				:show="importDialogOpen"
+				@update:show="importDialogOpen = $event"
+				@close="importDialogOpen = false"
+				@imported="reload" />
 		</div>
-		<NcEmptyContent
-			v-if="!filteredRows.length"
-			:name="rows.length ? t('Kein Eintrag passt zur Suche.') : t('Noch kein Mitglied aufgenommen.')"
-			:description="rows.length ? '' : t('Mit „＋ Mitglied“ oben ein erstes Mitglied anlegen, oder eine Liste als CSV einlesen.')" />
-
-		<!-- „Beitrag verwalten“ im Zeilenmenü: hier, ohne den Reiter zu wechseln. -->
-		<AssignmentChangeDialog
-			:show="changeDialogOpen"
-			:assignment="changeAssignment"
-			:groups="feeGroups"
-			:memberName="changeMemberName"
-			:mode="changeMode"
-			@close="changeDialogOpen = false"
-			@update:show="changeDialogOpen = $event"
-			@saved="onFeeChanged" />
-		<AssignmentDialog
-			:show="assignDialogOpen"
-			:presetMemberId="presetMemberId"
-			@close="assignDialogOpen = false"
-			@update:show="assignDialogOpen = $event"
-			@save="saveNewAssignment" />
-
-		<MemberDialog
-			v-if="memberDialogOpen"
-			:show="memberDialogOpen"
-			:saving="saving"
-			:member="editingMember"
-			:section="akteSection"
-			:donorPreset="donorPreset"
-			@update:show="memberDialogOpen = $event"
-			@close="memberDialogOpen = false"
-			@save="saveMember"
-			@changed="reload" />
-
-		<MemberImportDialog
-			:show="importDialogOpen"
-			@update:show="importDialogOpen = $event"
-			@close="importDialogOpen = false"
-			@imported="reload" />
-
-		<MemberFieldsDialog
-			v-if="fieldsDialogOpen"
-			@close="fieldsDialogOpen = false"
-			@changed="loadMembers({ force: true })" />
 	</div>
 </template>
 
@@ -201,11 +200,11 @@ import NcButton from '@nextcloud/vue/components/NcButton'
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
 import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
 import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
+import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import AssignmentChangeDialog from './AssignmentChangeDialog.vue'
 import AssignmentDialog from './AssignmentDialog.vue'
 import MemberAccountCell from './MemberAccountCell.vue'
 import MemberCard from './MemberCard.vue'
-import MemberFieldsDialog from './MemberFieldsDialog.vue'
 import MemberRowMenu from './MemberRowMenu.vue'
 import api from '../api.js'
 import { useAssignments } from '../composables/useAssignments.js'
@@ -213,8 +212,8 @@ import { useClaimOverview } from '../composables/useClaimOverview.js'
 import { useConfirm } from '../composables/useConfirm.js'
 import { useContributionGroups } from '../composables/useContributionGroups.js'
 import { useMandates } from '../composables/useMandates.js'
-import { useMemberAkteRequest } from '../composables/useMemberAkteRequest.js'
 import { useMemberFields } from '../composables/useMemberFields.js'
+import { NEW_DONOR, useMemberPage } from '../composables/useMemberPage.js'
 import { useMembers } from '../composables/useMembers.js'
 import { usePeriods } from '../composables/usePeriods.js'
 import { copyText } from '../lib/clipboard.js'
@@ -229,10 +228,10 @@ import { buildMemberRow, isLiveAssignment, nextDueDates } from '../lib/memberRow
 import { confirmAccountCreation, createAndLinkAccount } from '../lib/nextcloudAccount.js'
 import { nextTwelveMonths, periodAmount } from '../lib/prorata.js'
 
-// Die beiden grossen Dialoge sind eigene Chunks. MemberDialog haengt per v-if erst beim
+// Seite und Import sind eigene Chunks. MemberPage haengt per v-if erst beim
 // Oeffnen ein; MemberImportDialog bewusst nicht (v-if dort liess beim Aushaengen eine
 // NcModal-Fokusfalle zurueck: der naechste Dialog meldete "fallbackFocus ... not a node").
-const MemberDialog = defineAsyncComponent(() => import(/* webpackChunkName: "vbh-memberdialog" */ './MemberDialog.vue'))
+const MemberPage = defineAsyncComponent(() => import(/* webpackChunkName: "vbh-memberpage" */ './MemberPage.vue'))
 const MemberImportDialog = defineAsyncComponent(() => import(/* webpackChunkName: "vbh-memberimportdialog" */ './MemberImportDialog.vue'))
 
 /**
@@ -252,9 +251,8 @@ const MemberImportDialog = defineAsyncComponent(() => import(/* webpackChunkName
  *
  * Frueher SettingsMembers.vue im Einstellungen-Modal, jetzt Unterreiter
  * „Mitglieder" von ContributionsTab.vue, siehe NAVIGATION-KONZEPT.md
- * Abschnitt 4. Die Formulare leben in eigenen Dialogen (MemberDialog.vue,
- * MemberImportDialog.vue), die per $refs von der Kopfzeile in
- * ContributionsTab.vue geoeffnet werden.
+ * Abschnitt 4. Aufnahme und Akte sind eine eigene Seite (MemberPage.vue), die
+ * an die Stelle der Liste tritt; welche offen ist, haelt useMemberPage.js.
  *
  * Erreichbar ab Rolle Buchhalter (siehe MemberController) – anders als der
  * Einzug-Unterreiter *nicht* ab Revisor, weil hier unmaskierte Kontaktdaten
@@ -262,7 +260,7 @@ const MemberImportDialog = defineAsyncComponent(() => import(/* webpackChunkName
  */
 export default {
 	name: 'MembersList',
-	components: { NcButton, NcCheckboxRadioSwitch, NcEmptyContent, NcIconSvgWrapper, AssignmentChangeDialog, AssignmentDialog, MemberAccountCell, MemberDialog, MemberImportDialog, MemberCard, MemberFieldsDialog, MemberRowMenu },
+	components: { NcButton, NcCheckboxRadioSwitch, NcEmptyContent, NcIconSvgWrapper, NcLoadingIcon, AssignmentChangeDialog, AssignmentDialog, MemberAccountCell, MemberPage, MemberImportDialog, MemberCard, MemberRowMenu },
 	props: {
 		isMobile: { type: Boolean, default: false },
 	},
@@ -275,7 +273,7 @@ export default {
 		const members = useMembers()
 		const memberFields = useMemberFields()
 		const claimOverview = useClaimOverview()
-		const akteRequest = useMemberAkteRequest()
+		const memberPage = useMemberPage()
 		const groups = useContributionGroups()
 		return {
 			...toRefs(groups.state),
@@ -291,27 +289,23 @@ export default {
 			loadMandates: mandates.loadMandates,
 			loadAssignments: assignments.loadAssignments,
 			loadMembers: members.loadMembers,
-			akteRequest: akteRequest.request,
-			takeMemberAkteRequest: akteRequest.takeMemberAkteRequest,
+			memberPage: memberPage.state,
+			openMember: memberPage.openMember,
+			closeMember: memberPage.closeMember,
+			NEW_DONOR,
 			askConfirm: useConfirm().askConfirm,
 		}
 	},
 
 	data() {
 		return {
-			saving: false,
 			search: '',
 			onlyProblems: false,
 			/** Externe Spender (#406) sind keine Mitglieder; ihre Akte öffnet sonst der Unterreiter „Spenden“. */
 			withDonors: false,
-			memberDialogOpen: false,
-			editingMember: null,
-			/** Abschnitt, zu dem die Akte beim Öffnen scrollt ('mandate' oder leer). */
-			akteSection: '',
-			/** Aufnahme als externer Spender (#406), aus dem Unterreiter „Spenden“. */
-			donorPreset: false,
+			/** Rollposition der Liste, zu der „Zurück“ führt. */
+			listScrollTop: 0,
 			importDialogOpen: false,
-			fieldsDialogOpen: false,
 			/** Zusatzfeld-ID => gewählter Filterwert (lib/memberFields.js); fehlt = alle. */
 			fieldFilterValues: {},
 			changeDialogOpen: false,
@@ -331,6 +325,9 @@ export default {
 	},
 
 	computed: {
+		/** Das Mitglied der offenen Seite; null bei der Aufnahme und solange die Liste lädt. */
+		openedMember() { return this.members.find((m) => m.id === this.memberPage.target) ?? null },
+
 		/** Ein Mitglied ist die Zeile; sein Mandat/Beitrag (falls vorhanden) hängt sich daran. */
 		rows() {
 			const sources = {
@@ -397,11 +394,16 @@ export default {
 	},
 
 	watch: {
-		// Sprung aus dem Aufgaben-Flyout (App.vue::onTaskNavigate): die Anfrage
-		// kann vor dem ersten Rendern dieser Liste da sein, daher immediate.
-		'akteRequest.memberId': {
+		// Die Seite kann schon vor dem ersten Rendern dieser Liste verlangt sein (Link, Aufgaben-Flyout), daher immediate.
+		'memberPage.target': {
 			immediate: true,
-			handler(memberId) { if (memberId) { this.openRequestedAkte() } },
+			handler(target, previous) {
+				this.ensureMember(target)
+				const scroller = this.$el?.closest('.vbh-sectionbody')
+				if (!scroller) { return }
+				if (previous === null) { this.listScrollTop = scroller.scrollTop }
+				this.$nextTick(() => { scroller.scrollTop = target === null ? this.listScrollTop : 0 })
+			},
 		},
 	},
 
@@ -437,8 +439,6 @@ export default {
 
 		formatMoney,
 		/** Von der Kopfzeile in ContributionsTab.vue per $refs aufgerufen. */
-		openMemberDialog({ donorOnly = false } = {}) { this.donorPreset = donorOnly; this.editingMember = null; this.akteSection = ''; this.memberDialogOpen = true },
-		openFieldsDialog() { this.fieldsDialogOpen = true },
 		openImportDialog() { this.importDialogOpen = true },
 
 		/**
@@ -496,22 +496,18 @@ export default {
 				: copied)
 		},
 
-		openMemberAkte(member, section = '') { this.editingMember = member; this.akteSection = section; this.memberDialogOpen = true },
 		/**
-		 * Öffnet die Akte, um die das Aufgaben-Flyout gebeten hat. Fehlt das
-		 * Mitglied in der geladenen Liste (jemand hat es eben erst angelegt,
-		 * oder die Liste lädt noch), wird einmal frisch geladen - findet es sich
-		 * auch dann nicht, ist es weg, und das wird gesagt statt still nichts zu tun.
+		 * Lädt einmal frisch, wenn die offene Seite ein Mitglied meint, das in der Liste fehlt
+		 * (eben erst angelegt, oder die Liste lädt noch). Fehlt es auch dann, ist es weg, und das
+		 * wird gesagt statt still nichts zu tun.
 		 */
-		async openRequestedAkte() {
-			const memberId = this.takeMemberAkteRequest()
-			if (!memberId) { return }
-			let member = this.members.find((m) => m.id === memberId)
-			if (!member) {
-				await this.loadMembers({ force: true })
-				member = this.members.find((m) => m.id === memberId)
+		async ensureMember(target) {
+			if (typeof target !== 'number' || this.openedMember) { return }
+			await this.loadMembers({ force: true })
+			if (this.memberPage.target === target && !this.openedMember) {
+				this.closeMember({ force: true })
+				showError(this.t('Das Mitglied wurde nicht gefunden – vielleicht wurde es inzwischen gelöscht.'))
 			}
-			if (member) { this.openMemberAkte(member) } else { showError(this.t('Das Mitglied wurde nicht gefunden – vielleicht wurde es inzwischen gelöscht.')) }
 		},
 
 		/** Was der Verwalter sehen sollte: fehlende Adresse, Lastschrift ohne einzugsfähiges Mandat (auch ein Entwurf oder ausgesetztes Mandat zieht nicht ein). */
@@ -539,19 +535,13 @@ export default {
 				this.loadClaimOverview(),
 				this.loadLinkSuggestions(),
 			])
-			// Die offene Akte zeigt sonst weiter den Stand von vor dem Neuladen -
-			// nach @changed (verknuepft/geloest/Austritt) muss sie den frischen
-			// Datensatz bekommen, sonst wirkt z.B. "Verknuepfen" folgenlos.
-			if (this.editingMember) {
-				this.editingMember = this.members.find((m) => m.id === this.editingMember.id) ?? null
-			}
 		},
 
 		/**
 		 * Stammdaten anlegen/ändern, dazu beim Anlegen optional ein SEPA-Mandat
 		 * (papier oder elektronisch, Issue #66/#67) und eine Zuweisung zu einer
 		 * Beitragsgruppe (Issue #68) in einem Zug – der dreistufige
-		 * Aufnahme-Assistent aus Spec §3.1 (MemberDialog.vue: Stammdaten → Mandat
+		 * Aufnahme-Assistent aus Spec §3.1 (MemberPage.vue: Stammdaten → Mandat
 		 * → Beitrag, Schritt 2/3 überspringbar). Schlägt eine spätere Stufe fehl,
 		 * bleibt stehen, was schon entstanden ist – die Meldung sagt ausdrücklich,
 		 * was das war, statt nur „fehlgeschlagen".
@@ -559,19 +549,24 @@ export default {
 		 * Nextcloud-Konto und Willkommens-Mail sind Zusätze: scheitern sie, wird trotzdem
 		 * Mandat und Beitrag angelegt, und am Ende steht, was nicht geklappt hat (beides
 		 * lässt sich in der Akte nachholen).
+		 *
+		 * @param {object} payload Eingaben der Seite
+		 * @return {Promise<boolean>} true, wenn gespeichert wurde
 		 */
 		async saveMember(payload) {
 			// Das Passwort fragt Nextcloud fürs Konto ab (Issue #150) – vor dem ersten
 			// Speichern, damit ein Abbruch keine Akte ohne das gewünschte Konto hinterlässt.
-			if (!this.editingMember && payload.account && !await confirmAccountCreation()) { return }
-			this.saving = true
+			const edited = this.openedMember
+			if (!edited && payload.account && !await confirmAccountCreation()) { return false }
+			let createdId = null
 			let stage = 'member'
 			const problems = []
 			try {
-				if (this.editingMember) {
-					await api.updateMember(this.editingMember.id, payload.stammdaten)
+				if (edited) {
+					await api.updateMember(edited.id, payload.stammdaten)
 				} else {
 					const { data: member } = await api.createMember(payload.stammdaten)
+					createdId = member.id
 					if (payload.account) {
 						try {
 							await createAndLinkAccount(member.id, payload.account, payload.accountInvite ?? {})
@@ -605,23 +600,36 @@ export default {
 						}
 					}
 				}
-				this.memberDialogOpen = false
+				if (edited) {
+					await this.reload()
+					showSuccess(this.t('Mitglied gespeichert.'))
+					return true
+				}
+				await this.closeMember({ force: true })
 				await this.reload()
-				if (!this.editingMember && payload.stammdaten.donorOnly) {
+				if (payload.stammdaten.donorOnly) {
 					showSuccess(this.t('Spender aufgenommen.'))
 					this.$emit('donor-created')
-					return
+				} else {
+					showSuccess(this.t('Mitglied aufgenommen.'))
 				}
-				showSuccess(this.editingMember ? this.t('Mitglied gespeichert.') : this.t('Mitglied aufgenommen.'))
+				return true
 			} catch (e) {
-				await this.reload()
+				// Das Mitglied steht schon: weiter geht es in seiner Akte, ein zweites „Aufnehmen“ legte es doppelt an.
+				if (createdId !== null) {
+					await this.closeMember({ force: true })
+					await this.reload()
+					await this.openMember(createdId, stage === 'mandate' ? 'mandate' : '')
+				} else {
+					await this.reload()
+				}
 				showError(this.errMsg(e, {
 					member: this.t('Mitglied konnte nicht gespeichert werden'),
 					mandate: this.t('Das Mitglied wurde angelegt, das Mandat nicht'),
 					assignment: this.t('Mitglied und Mandat wurden angelegt, der Beitrag nicht'),
 				}[stage]))
+				return false
 			} finally {
-				this.saving = false
 				this.reportProblems(problems)
 			}
 		},
@@ -708,6 +716,16 @@ export default {
  */
 .vbh-tablecard > .vbh-table.vbh-mlist-table {
 	min-width: 1260px;
+}
+
+/* Lange Texte eines Zusatzfelds: drei Zeilen, der Rest steht im Tooltip und auf der Seite. */
+.vbh-mlist-clamp {
+	display: -webkit-box;
+	overflow: hidden;
+	overflow-wrap: anywhere;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 3;
+	line-clamp: 3;
 }
 
 .vbh-table thead th.vbh-mlist-col-custom {
