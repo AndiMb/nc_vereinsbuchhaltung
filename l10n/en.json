@@ -1,5 +1,9 @@
 {
     "translations": {
+        "Behoben: Ohne IBAN an den Geldkonten landeten importierte Bankumsätze in der Kasse. Bitte sehen Sie unter Konten → Kasse nach, ob dort Bankumsätze stehen, und buchen Sie sie auf das Bankkonto um.": "Fixed: without an IBAN on the cash accounts, imported bank transactions ended up in the cash box. Please check under Accounts → Kasse whether there are any bank transactions and rebook them to the bank account.",
+        "Neu: Beim ersten Kontoauszug fragt die App, zu welchem Geldkonto er gehört, und merkt sich die IBAN.": "New: at the first bank statement, the app asks which cash account it belongs to and remembers the IBAN.",
+        "Neu: Vor dem Abschließen eines Zeitraums nennt der Dialog offene Bankumsätze und Buchungen ohne Beleg.": "New: before you close a period, the dialog lists open bank transactions and entries without a receipt.",
+        "Neu, experimentell: Unter „Zuzuordnen“ kann die KI Ihrer Nextcloud Konten vorschlagen, wenn ein Verwalter das einschaltet. Gebucht wird erst, wenn Sie einen Vorschlag übernehmen.": "New, experimental: under “To assign”, your Nextcloud’s AI can suggest accounts if an administrator switches this on. Nothing is posted until you accept a suggestion.",
         "✓ KI-Vorschlag übernehmen: {label}": "✓ Use AI suggestion: {label}",
         "Schickt Zahlungspartner, Verwendungszweck, Betrag und die Kontenliste an den KI-Anbieter dieser Nextcloud. IBANs gehen nicht mit.": "Sends payment partner, purpose, amount and the list of accounts to this Nextcloud’s AI provider. IBANs are not sent.",
         "Umsätze mit „{partner}“ künftig beim Import sofort auf {account} buchen?": "In future, post transactions with “{partner}” to {account} right at import?",
@@ -12,7 +16,7 @@
         "_Für %n Umsatz fand die KI kein passendes Konto._::_Für %n Umsätze fand die KI kein passendes Konto._": ["The AI found no matching account for %n transaction.", "The AI found no matching account for %n transactions."],
         "✓ KI-Vorschlag: {label}": "✓ AI suggestion: {label}",
         "Kontovorschläge für Bankumsätze": "Account suggestions for bank transactions",
-        "KI nach Konten fragen": "Ask AI for accounts",
+        "KI nach Konten fragen (experimentell)": "Ask AI for accounts (experimental)",
         "Unter „Zuzuordnen“ erscheint ein Knopf, der die KI nach Konten für Umsätze fragt, zu denen weder eine Regel noch eine frühere Zuordnung passt. Gefragt wird nur auf Knopfdruck, und gebucht wird erst, wenn jemand den Vorschlag übernimmt.": "A button appears under “To assign” that asks the AI for accounts for transactions that match neither a rule nor an earlier assignment. The AI is only asked when someone presses the button, and nothing is posted until someone accepts the suggestion.",
         "In dieser Nextcloud ist kein KI-Anbieter für Texte eingerichtet. Das erledigt ein Nextcloud-Administrator unter Verwaltungseinstellungen → Künstliche Intelligenz.": "No AI provider for text is set up in this Nextcloud. A Nextcloud administrator does that under Administration settings → Artificial intelligence.",
         "Eingeschaltet und Datenschutzhinweis bestätigt von {user} am {date}.": "Switched on and privacy notice confirmed by {user} on {date}.",

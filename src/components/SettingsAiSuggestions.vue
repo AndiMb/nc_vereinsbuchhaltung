@@ -4,7 +4,7 @@
 		<SettingsToggle
 			:modelValue="settings.enabled"
 			:disabled="!loaded || saving || (!settings.available && !settings.enabled)"
-			:label="t('KI nach Konten fragen')"
+			:label="t('KI nach Konten fragen (experimentell)')"
 			@update:modelValue="toggle">
 			{{ t('Unter „Zuzuordnen“ erscheint ein Knopf, der die KI nach Konten für Umsätze fragt, zu denen weder eine Regel noch eine frühere Zuordnung passt. Gefragt wird nur auf Knopfdruck, und gebucht wird erst, wenn jemand den Vorschlag übernimmt.') }}
 		</SettingsToggle>

@@ -1,4 +1,8 @@
 OC.L10N.register("vereinsbuchhaltung", {
+	"Behoben: Ohne IBAN an den Geldkonten landeten importierte Bankumsätze in der Kasse. Bitte sehen Sie unter Konten → Kasse nach, ob dort Bankumsätze stehen, und buchen Sie sie auf das Bankkonto um.": "Opgelost: zonder IBAN bij de geldrekeningen kwamen geïmporteerde banktransacties in de kas terecht. Controleer onder Rekeningen → Kasse of daar banktransacties staan en boek ze over naar de bankrekening.",
+	"Neu: Beim ersten Kontoauszug fragt die App, zu welchem Geldkonto er gehört, und merkt sich die IBAN.": "Nieuw: bij het eerste bankafschrift vraagt de app bij welke geldrekening het hoort en onthoudt de IBAN.",
+	"Neu: Vor dem Abschließen eines Zeitraums nennt der Dialog offene Bankumsätze und Buchungen ohne Beleg.": "Nieuw: vóór het afsluiten van een periode noemt het dialoogvenster openstaande banktransacties en boekingen zonder bewijsstuk.",
+	"Neu, experimentell: Unter „Zuzuordnen“ kann die KI Ihrer Nextcloud Konten vorschlagen, wenn ein Verwalter das einschaltet. Gebucht wird erst, wenn Sie einen Vorschlag übernehmen.": "Nieuw, experimenteel: onder ‘Toe te wijzen’ kan de AI van uw Nextcloud rekeningen voorstellen als een beheerder dit inschakelt. Er wordt pas geboekt wanneer u een suggestie overneemt.",
 	"✓ KI-Vorschlag übernehmen: {label}": "✓ AI-suggestie overnemen: {label}",
 	"Schickt Zahlungspartner, Verwendungszweck, Betrag und die Kontenliste an den KI-Anbieter dieser Nextcloud. IBANs gehen nicht mit.": "Stuurt betalingspartner, omschrijving, bedrag en de lijst met rekeningen naar de AI-aanbieder van deze Nextcloud. IBAN's gaan niet mee.",
 	"Umsätze mit „{partner}“ künftig beim Import sofort auf {account} buchen?": "Transacties met “{partner}” voortaan bij het importeren meteen op {account} boeken?",
@@ -26,7 +30,7 @@ OC.L10N.register("vereinsbuchhaltung", {
 	],
 	"✓ KI-Vorschlag: {label}": "✓ AI-suggestie: {label}",
 	"Kontovorschläge für Bankumsätze": "Rekeningsuggesties voor banktransacties",
-	"KI nach Konten fragen": "AI naar rekeningen vragen",
+	"KI nach Konten fragen (experimentell)": "AI naar rekeningen vragen (experimenteel)",
 	"Unter „Zuzuordnen“ erscheint ein Knopf, der die KI nach Konten für Umsätze fragt, zu denen weder eine Regel noch eine frühere Zuordnung passt. Gefragt wird nur auf Knopfdruck, und gebucht wird erst, wenn jemand den Vorschlag übernimmt.": "Onder ‘Toe te wijzen’ verschijnt een knop die de AI naar rekeningen vraagt voor transacties waarbij geen regel en geen eerdere toewijzing past. Er wordt alleen gevraagd wanneer iemand op de knop drukt, en er wordt pas geboekt wanneer iemand de suggestie overneemt.",
 	"In dieser Nextcloud ist kein KI-Anbieter für Texte eingerichtet. Das erledigt ein Nextcloud-Administrator unter Verwaltungseinstellungen → Künstliche Intelligenz.": "In deze Nextcloud is geen AI-aanbieder voor tekst ingesteld. Een Nextcloud-beheerder doet dat onder Beheerinstellingen → Kunstmatige intelligentie.",
 	"Eingeschaltet und Datenschutzhinweis bestätigt von {user} am {date}.": "Ingeschakeld en privacyverklaring bevestigd door {user} op {date}.",

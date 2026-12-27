@@ -689,7 +689,7 @@ der Zuordnung entsteht automatisch der Buchungssatz:
 - **Zuordnungs-Vorschläge:** Die App schlägt ein Gegenkonto vor, sobald es
   eine passende Regel oder eine bisherige Zuordnung an diesen
   Zahlungspartner gibt. Ein Klick auf „✓ Vorschlag übernehmen" genügt.
-- **KI-Vorschläge (optional):** Für Umsätze, zu denen weder eine Regel noch
+- **KI-Vorschläge (optional, experimentell):** Für Umsätze, zu denen weder eine Regel noch
   eine frühere Zuordnung passt, fragt der Knopf **„KI-Vorschläge holen"** die
   KI Ihrer Nextcloud. Die Antworten erscheinen nach kurzer Zeit als
   „✓ KI-Vorschlag"; gebucht wird erst, wenn Sie einen übernehmen. Prüfen Sie
