@@ -1,4 +1,45 @@
 OC.L10N.register("vereinsbuchhaltung", {
+	"✓ KI-Vorschlag übernehmen: {label}": "✓ Use AI suggestion: {label}",
+	"Schickt Zahlungspartner, Verwendungszweck, Betrag und die Kontenliste an den KI-Anbieter dieser Nextcloud. IBANs gehen nicht mit.": "Sends payment partner, purpose, amount and the list of accounts to this Nextcloud’s AI provider. IBANs are not sent.",
+	"Umsätze mit „{partner}“ künftig beim Import sofort auf {account} buchen?": "In future, post transactions with “{partner}” to {account} right at import?",
+	"Nein danke": "No thanks",
+	"_KI erneut fragen (%n Umsatz)_::_KI erneut fragen (%n Umsätze)_": [
+		"Ask AI again (%n transaction)",
+		"Ask AI again (%n transactions)"
+	],
+	"_KI-Vorschlag holen (%n Umsatz)_::_KI-Vorschläge holen (%n Umsätze)_": [
+		"Get AI suggestion (%n transaction)",
+		"Get AI suggestions (%n transactions)"
+	],
+	"_KI prüft %n Umsatz …_::_KI prüft %n Umsätze …_": [
+		"AI is checking %n transaction …",
+		"AI is checking %n transactions …"
+	],
+	"Das dauert ungewöhnlich lange. Bitte später neu laden oder den Administrator nach den Hintergrundaufgaben fragen.": "This is taking unusually long. Please reload later or ask the administrator about the background jobs.",
+	"_Für %n Umsatz kam keine brauchbare Antwort._::_Für %n Umsätze kam keine brauchbare Antwort._": [
+		"No usable answer for %n transaction.",
+		"No usable answer for %n transactions."
+	],
+	"_Für %n Umsatz fand die KI kein passendes Konto._::_Für %n Umsätze fand die KI kein passendes Konto._": [
+		"The AI found no matching account for %n transaction.",
+		"The AI found no matching account for %n transactions."
+	],
+	"✓ KI-Vorschlag: {label}": "✓ AI suggestion: {label}",
+	"Kontovorschläge für Bankumsätze": "Account suggestions for bank transactions",
+	"KI nach Konten fragen": "Ask AI for accounts",
+	"Unter „Zuzuordnen“ erscheint ein Knopf, der die KI nach Konten für Umsätze fragt, zu denen weder eine Regel noch eine frühere Zuordnung passt. Gefragt wird nur auf Knopfdruck, und gebucht wird erst, wenn jemand den Vorschlag übernimmt.": "A button appears under “To assign” that asks the AI for accounts for transactions that match neither a rule nor an earlier assignment. The AI is only asked when someone presses the button, and nothing is posted until someone accepts the suggestion.",
+	"In dieser Nextcloud ist kein KI-Anbieter für Texte eingerichtet. Das erledigt ein Nextcloud-Administrator unter Verwaltungseinstellungen → Künstliche Intelligenz.": "No AI provider for text is set up in this Nextcloud. A Nextcloud administrator does that under Administration settings → Artificial intelligence.",
+	"Eingeschaltet und Datenschutzhinweis bestätigt von {user} am {date}.": "Switched on and privacy notice confirmed by {user} on {date}.",
+	"An den KI-Anbieter gehen Zahlungspartner, Verwendungszweck, Betrag und die Kontenliste. Darin stehen oft Namen von Mitgliedern. IBANs entfernt die App vorher. Ob der Anbieter lokal läuft oder extern ist, bestimmt der Nextcloud-Administrator. Bei einem externen Anbieter braucht der Verein eine Rechtsgrundlage und einen Vertrag zur Auftragsverarbeitung (Art. 28 DSGVO).": "The AI provider receives payment partner, purpose, amount and the list of accounts. These often contain names of members. The app removes IBANs beforehand. Whether the provider runs locally or is external is decided by the Nextcloud administrator. With an external provider, the club needs a legal basis and a data processing agreement (Art. 28 GDPR).",
+	"KI-Kontovorschläge einschalten?": "Switch on AI account suggestions?",
+	"Bestätigen und einschalten": "Confirm and switch on",
+	"Es gibt nichts zu fragen: Die Umsätze sind schon zugeordnet, warten bereits auf eine Antwort, oder es fehlen passende Konten.": "There is nothing to ask: the transactions are already assigned or waiting for an answer, or there are no suitable accounts.",
+	"Die KI konnte nicht gefragt werden.": "The AI could not be asked.",
+	"KI-Vorschläge": "AI suggestions",
+	"Keine Umsätze ausgewählt.": "No transactions selected.",
+	"KI-Vorschläge sind ausgeschaltet, oder in Nextcloud ist kein KI-Anbieter eingerichtet.": "AI suggestions are switched off, or no AI provider is set up in Nextcloud.",
+	"Bitte bestätigen Sie zuerst den Datenschutzhinweis.": "Please confirm the privacy notice first.",
+	"Die KI-Schnittstelle von Nextcloud meldet einen Fehler. Näheres steht im Nextcloud-Protokoll.": "Nextcloud’s AI interface reports an error. See the Nextcloud log for details.",
 	"Wird geprüft…": "Checking…",
 	"Ob noch etwas offen ist, ließ sich nicht prüfen. Bitte sehen Sie vor dem Abschließen selbst nach.": "Could not check whether anything is still open. Please look for yourself before closing.",
 	"_%n Bankumsatz ist noch nicht zugeordnet und fehlt im Kassenbericht. Nach dem Abschluss lässt er sich nicht mehr zuordnen._::_%n Bankumsätze sind noch nicht zugeordnet und fehlen im Kassenbericht. Nach dem Abschluss lassen sie sich nicht mehr zuordnen._": [

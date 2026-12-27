@@ -28,6 +28,11 @@ return [
 		['name' => 'transaction#assign', 'url' => '/api/transactions/{id}/assign', 'verb' => 'POST'],
 		['name' => 'transaction#unassign', 'url' => '/api/transactions/{id}/assign', 'verb' => 'DELETE'],
 		['name' => 'transaction#destroy', 'url' => '/api/transactions/{id}', 'verb' => 'DELETE'],
+		// KI-Kontovorschläge für offene Bankumsätze (#5)
+		['name' => 'aiSuggestion#index', 'url' => '/api/ai-suggestions', 'verb' => 'GET'],
+		['name' => 'aiSuggestion#create', 'url' => '/api/ai-suggestions', 'verb' => 'POST'],
+		['name' => 'aiSuggestion#settings', 'url' => '/api/ai-suggestions/settings', 'verb' => 'GET'],
+		['name' => 'aiSuggestion#saveSettings', 'url' => '/api/ai-suggestions/settings', 'verb' => 'PUT'],
 		['name' => 'proposal#index', 'url' => '/api/proposals', 'verb' => 'GET'],
 		['name' => 'proposal#dismiss', 'url' => '/api/proposals/{id}/dismiss', 'verb' => 'POST'],
 

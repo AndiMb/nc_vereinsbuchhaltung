@@ -101,6 +101,14 @@ muss:
   Bildinhalt über `fixtures/girocode.mjs`). Nach dem Umschalten wartet
   `startMailCapture()` kurz, weil Apache `config.php` über opcache liest.
 
+## KI-Vorschläge prüfen
+
+`fixtures/fake-ai.mjs` legt mit `startFakeAi()` eine kleine App in den Container,
+die sich als Textanbieter bei Nextclouds TaskProcessing anmeldet und fest
+antwortet. `runAiTasks()` arbeitet wartende Aufgaben ab, `lastPrompt()` liefert,
+was der Anbieter zu sehen bekam. `stopFakeAi()` in `afterAll` räumt auf.
+Beispiel: 103-ki-kontovorschlaege.
+
 ## Einzug, Kontoauszug und Rücklastschrift seeden
 
 Der Weg „Einzug → Kontoauszug → Zuordnung → Verbuchung“ lässt sich ohne

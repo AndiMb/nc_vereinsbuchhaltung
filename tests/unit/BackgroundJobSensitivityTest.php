@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OCA\Vereinsbuchhaltung\Tests\Unit;
 
+use OCA\Vereinsbuchhaltung\BackgroundJob\AiSuggestionCleanupJob;
 use OCA\Vereinsbuchhaltung\BackgroundJob\ContributionDueCycleJob;
 use OCA\Vereinsbuchhaltung\BackgroundJob\DunningLadderJob;
 use OCA\Vereinsbuchhaltung\BackgroundJob\InvoiceDunningJob;
@@ -25,6 +26,7 @@ class BackgroundJobSensitivityTest extends TestCase {
 	/** @return array<string, array{class-string<TimedJob>}> */
 	public static function dailyJobs(): array {
 		return [
+			'KI-Anfragen aufräumen' => [AiSuggestionCleanupJob::class],
 			'Beitragsfälligkeiten' => [ContributionDueCycleJob::class],
 			'Mahnstufen Beiträge' => [DunningLadderJob::class],
 			'Mahnstufen Rechnungen' => [InvoiceDunningJob::class],

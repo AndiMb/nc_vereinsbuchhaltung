@@ -551,6 +551,12 @@ export default {
 	receiptSuggestions: (period) => axios.get(url('/attachments/suggestions'), { params: { period: period || undefined } }),
 	linkSuggestedReceipts: (pairs) => axios.post(url('/attachments/link-suggested'), { pairs }),
 
+	// KI-Kontovorschläge für offene Bankumsätze (#5)
+	aiSuggestions: () => axios.get(url('/ai-suggestions')),
+	requestAiSuggestions: (transactionIds) => axios.post(url('/ai-suggestions'), { transactionIds }),
+	aiSuggestionSettings: () => axios.get(url('/ai-suggestions/settings')),
+	saveAiSuggestionSettings: (data) => axios.put(url('/ai-suggestions/settings'), data),
+
 	// Einstellungen (Belegablage)
 	getSettings: (params) => axios.get(url('/settings'), { params }),
 	saveSettings: (data) => axios.post(url('/settings'), data),

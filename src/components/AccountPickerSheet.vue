@@ -30,7 +30,7 @@
 				type="button"
 				class="vbh-suggest-chip vbh-suggest-chip--big vbh-sheet-suggest"
 				@click="$emit('suggest')">
-				{{ tRaw('✓ Vorschlag übernehmen: {label}', { label: suggestion.label }) }}
+				{{ suggestion.source === 'ai' ? tRaw('✓ KI-Vorschlag übernehmen: {label}', { label: suggestion.label }) : tRaw('✓ Vorschlag übernehmen: {label}', { label: suggestion.label }) }}
 			</button>
 			<input
 				v-model="search"
