@@ -481,7 +481,7 @@ bleiben eigenständig – siehe [letzter Abschnitt](#weiterhin-eigenständige-do
 ## Mitglieder
 
 ### Zusatzfelder für Mitglieder
-- **Stand:** umgesetzt (Issue #320, noch nicht veröffentlicht).
+- **Stand:** umgesetzt in v0.65.0 (Issue #320).
 - **Zweck:** Vereine halten eigene Angaben zu Mitgliedern fest (Status, Funktion, Gruppe, Lizenz), ohne dass die App für jede ein festes Feld bekommt; Umsteiger bringen ihre Benutzerfelder mit.
 - **Kernentscheidungen:**
   - Festlegungen in `vbh_member_fields`, Werte als JSON am Mitglied (`custom_values`, Feld-ID → Wert) statt in einer eigenen Wertetabelle: Löschen, Anonymisierung und Sicherung erfassen sie so ohne eigenen Code je Weg. Gefiltert wird ohnehin im Browser.
@@ -496,7 +496,7 @@ bleiben eigenständig – siehe [letzter Abschnitt](#weiterhin-eigenständige-do
 - **Quelle:** Issue #320 (keine Spec)
 
 ### Mitglieder-Seite statt Dialog
-- **Stand:** umgesetzt (noch nicht veröffentlicht).
+- **Stand:** umgesetzt in v0.65.0.
 - **Zweck:** Aufnahme und Akte waren ein langes Popup; als Seite haben sie Platz für Abschnitte, eine Adresse und eine Zurück-Taste.
 - **Kernentscheidungen:**
   - Die Seite tritt im Unterreiter „Mitglieder“ an die Stelle der Liste (`/contributions/members/<id>`, `…/new`, `…/new-donor`). Die Liste bleibt im Hintergrund stehen, damit Suche, Filter und Rollposition erhalten bleiben.
@@ -508,7 +508,7 @@ bleiben eigenständig – siehe [letzter Abschnitt](#weiterhin-eigenständige-do
   - Das Unterschriftsdatum des Mandats ist bei der Aufnahme nicht vorbelegt: Sonst entstünde allein durch die IBAN ein aktives Mandat ohne belegte Unterschrift.
 
 ### Beitragspausen
-- **Stand:** umgesetzt (noch nicht veröffentlicht).
+- **Stand:** umgesetzt in v0.65.0.
 - **Zweck:** Ein Mitglied zahlt eine Zeit lang nicht, ohne Austritt und ohne Umweg über eine Gruppe „Ruhend“.
 - **Kernentscheidungen:**
   - Eigene Tabelle `vbh_member_pauses` mit Start- und optionalem Endmonat **je Mitglied**, nicht je Zuweisung: So übersteht die Pause einen Gruppenwechsel.
@@ -520,7 +520,7 @@ bleiben eigenständig – siehe [letzter Abschnitt](#weiterhin-eigenständige-do
   - Pause durch das Mitglied beantragen. Regelmäßige Spenden laufen weiter.
 
 ### Ermäßigte Beiträge mit Nachweis
-- **Stand:** umgesetzt (noch nicht veröffentlicht).
+- **Stand:** umgesetzt in v0.65.0.
 - **Zweck:** Ermäßigungen gelten nur so lange, wie ein geprüfter Nachweis vorliegt – ohne dass der Verein Fristen im Kopf behält.
 - **Kernentscheidungen:**
   - Kein eigener Schalter in den Einstellungen: „ermäßigt“ ist eine Beitragsgruppe mit Rückfallgruppe (`fallback_group_id`). Ohne eine solche Gruppe ist nirgends etwas davon zu sehen.
@@ -536,7 +536,7 @@ bleiben eigenständig – siehe [letzter Abschnitt](#weiterhin-eigenständige-do
   - Rückwirkende Ermäßigung bei verspätetem Nachweis.
 
 ### Geburtstage und Jubiläen
-- **Stand:** umgesetzt (Issue #320, noch nicht veröffentlicht).
+- **Stand:** umgesetzt in v0.65.0 (Issue #320).
 - **Zweck:** Der Vorstand sieht rechtzeitig, wem zu gratulieren und wer zu ehren ist.
 - **Kernentscheidungen:**
   - Das Geburtsdatum ist ein festes Feld (`birth_date`), kein Zusatzfeld: Nur so weiß die App, was sie auswerten soll. Es wird anonymisiert und steht in der Datenübersicht.

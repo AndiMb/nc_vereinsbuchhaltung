@@ -22,6 +22,8 @@ German-speaking accounts (`de`, `de_DE`), `npm run build` generates
 
 ## [Unreleased]
 
+## [0.65.0] – 2026-12-28
+
 **New:**
 - **Pause a contribution:** in the member record you suspend a member's contribution for whole months, with or without a fixed end. The member is informed by email.
 - **Reduced contributions with proof** (optional): members request a reduction in “My area” and upload the proof, the club checks it and sets the end. If no new proof arrives after that, the regular contribution automatically applies again (manual, chapter 13.4).
