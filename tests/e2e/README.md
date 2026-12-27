@@ -50,11 +50,11 @@ jedem Testlauf zurück, die Tests selbst starten also immer vom selben Stand.
   alle Nutzer teilen sich EINEN Buchungsbestand (`Application::BOOK`).
   Parallele Specs auf derselben Instanz würden sich gegenseitig die Daten
   unter den Füßen wegändern. Schnell wird es in der CI trotzdem: dort läuft
-  die Suite in vier Teilen (`playwright test --shard=N/4`) auf getrennten
+  die Suite in acht Teilen (`playwright test --shard=N/8`) auf getrennten
   Runnern, jeder mit eigener Docker-Nextcloud und eigenem Bestand. Verteilt
   wird nach Spec-Dateien, deshalb darf sich keine Datei auf eine andere
   verlassen (siehe die nächste Regel). Lokal gilt weiter: ein Server, ein
-  Lauf; einen Teil nachspielen geht mit `npx playwright test --shard=2/4`.
+  Lauf; einen Teil nachspielen geht mit `npx playwright test --shard=2/8`.
 - **Jede Spec-Datei setzt sich ihren Bestand selbst auf**: `api.resetBook()`
   im `beforeAll`, dann eigenes Seeding über die API-Helfer aus
   `fixtures/nextcloud.mjs`. Geprüft wird in der Oberfläche, aufgebaut über
@@ -65,7 +65,7 @@ jedem Testlauf zurück, die Tests selbst starten also immer vom selben Stand.
   Spec mit eigenen Namen an (find-or-create) bzw. stellt sie selbst wieder her.
 - **Eine Spec legt ihre Voraussetzungen selbst an.** Rund um Mitglieder, Mandate und Einzug
   ist das `api.enableMembership(request)` (Konten, Geldkonto, Gläubiger-ID,
-  Mitgliederverwaltung). Die CI teilt die Specs nach Anzahl der Tests auf vier Teile auf;
+  Mitgliederverwaltung). Die CI teilt die Specs nach Anzahl der Tests auf acht Teile auf;
   jede neue Spec verschiebt diese Grenzen, und eine Spec, die sich auf eine Vorgängerin
   verlassen hat, scheitert dann in einem anderen Teil (so geschehen bei 57).
 - **Kein Test verlässt sich stillschweigend auf seine Vorgänger**: schlägt

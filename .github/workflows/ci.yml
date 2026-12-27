@@ -15,7 +15,7 @@ on:
 
 # Ein neuer Push auf einen offenen Pull Request macht den laufenden Lauf fuer
 # den alten Stand wertlos: er wird abgebrochen, statt Compute-Minuten zu
-# verbrauchen (vor allem die vier E2E-Teile). Pushes auf main und der Aufruf aus
+# verbrauchen (vor allem die E2E-Teile). Pushes auf main und der Aufruf aus
 # dem Release-Workflow bekommen je Lauf eine eigene Gruppe (run_id) und laufen
 # damit wie bisher vollstaendig durch, ohne zu warten oder abgebrochen zu werden.
 concurrency:
@@ -225,19 +225,20 @@ jobs:
         run: .php-cs-fixer/vendor/bin/php-cs-fixer fix --dry-run --diff
 
   e2e-shard:
-    # Die Suite laeuft in vier Teilen gleichzeitig: Jeder Teil bekommt einen
+    # Die Suite laeuft in acht Teilen gleichzeitig: Jeder Teil bekommt einen
     # EIGENEN Runner mit eigener Docker-Nextcloud und eigenem "init"-Snapshot,
     # also auch einen eigenen Buchungsbestand. Innerhalb eines Runners bleibt
     # es bei einem Worker (siehe playwright.config.mjs); verteilt wird nach
     # Spec-Dateien. Jede Spec setzt ihren Bestand selbst auf und verlaesst sich
     # nicht auf Vorgaenger (tests/e2e/README.md), deshalb ist die Aufteilung
-    # sicher.
-    name: E2E-Teil ${{ matrix.shard }} von 4
+    # sicher. Die Zahl der Teile steht nur in der Matrix. Mehr Teile lohnen
+    # kaum: Aufbau und Testserver kosten jeden Teil gut drei Minuten.
+    name: E2E-Teil ${{ matrix.shard }} von ${{ strategy.job-total }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@v7
 
@@ -290,8 +291,8 @@ jobs:
         # "init"-Snapshot angelegt ist - ein eigener Warteschritt entfaellt.
         run: npm run test:e2e:server
 
-      - name: E2E-Tests (Teil ${{ matrix.shard }} von 4)
-        run: npx playwright test --shard=${{ matrix.shard }}/4
+      - name: E2E-Tests (Teil ${{ matrix.shard }} von ${{ strategy.job-total }})
+        run: npx playwright test --shard=${{ matrix.shard }}/${{ strategy.job-total }}
 
       - name: Testbericht hochladen
         if: always()
