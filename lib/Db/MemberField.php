@@ -21,6 +21,8 @@ use OCP\AppFramework\Db\Entity;
  * @method void setOptions(?string $options)
  * @method int getShowInList()
  * @method void setShowInList(int $showInList)
+ * @method string|null getSection()
+ * @method void setSection(?string $section)
  * @method int getSortOrder()
  * @method void setSortOrder(int $sortOrder)
  */
@@ -41,6 +43,8 @@ class MemberField extends Entity implements \JsonSerializable {
 	protected $type;
 	protected $options;
 	protected $showInList = 0;
+	/** Überschrift in der Akte; null = „Weitere Angaben“ */
+	protected $section;
 	protected $sortOrder = 0;
 
 	public function __construct() {
@@ -77,6 +81,7 @@ class MemberField extends Entity implements \JsonSerializable {
 			'type' => $this->type,
 			'options' => json_decode((string)$this->options, true) ?: [],
 			'showInList' => (int)$this->showInList === 1,
+			'section' => $this->section,
 			'sortOrder' => (int)$this->sortOrder,
 		];
 	}

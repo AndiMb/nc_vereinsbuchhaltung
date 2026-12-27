@@ -256,7 +256,7 @@ vereinsbuchhaltung/
 | `vbh_periods` | Geschäftsjahre (Bezeichnung, Von/Bis) samt Festschreibung (wann, von wem) |
 | `vbh_audit_log` | Änderungsprotokoll (Zeitpunkt, Nutzer, Aktion, Objekt, Details) |
 | `vbh_members` | Mitglieder (Person oder Organisation, Kontaktdaten, Mitgliedsnummer, Ein-/Austritt, optionale Verknüpfung mit einem Nextcloud-Konto) |
-| `vbh_member_fields` | Zusatzfelder der Mitglieder (Bezeichnung, Typ, Auswahlmöglichkeiten); die Werte stehen am Mitglied |
+| `vbh_member_fields` | Zusatzfelder der Mitglieder (Bezeichnung, Typ, Bereich, Auswahlmöglichkeiten); die Werte stehen am Mitglied |
 | `vbh_mandates` (+ `vbh_mandate_amendments`, `_events`, `_legal_text_versions`, `_activation_tokens`) | SEPA-Lastschriftmandate mit Lebenszyklus (Entwurf, aktiv, ausgesetzt, erloschen), Änderungen der Bankverbindung, Ereignisverlauf, Rechtstext-Fassungen und Einmal-Links |
 | `vbh_contribution_groups`, `vbh_assignments` (+ `vbh_assignment_events`) | Beitragsgruppen und die Zuweisungen der Mitglieder (Monatsbeitrag, Turnus, Zahlungsart, Gültigkeit) |
 | `vbh_debit_batches`, `vbh_debit_items` | Lastschriftläufe (freigegeben, eingereicht, verworfen) und ihre bei der Freigabe eingefrorenen Posten – bleiben auch nach einem Verwerfen als Historie bestehen |

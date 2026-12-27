@@ -80,12 +80,12 @@ class MemberFieldServiceTest extends TestCase {
 
 		$this->assertSame([$text => 'Kalle', $number => '12.5', $date => '2026-02-28', $bool => false, $select => 2, $multi => [1, 3]], $member->customFieldValues());
 		$this->assertSame([
-			['name' => 'Spitzname', 'text' => 'Kalle'],
-			['name' => 'Handicap', 'text' => '12,5'],
-			['name' => 'Prüfung', 'text' => '28.02.2026'],
-			['name' => 'Fotofreigabe', 'text' => 'Nein'],
-			['name' => 'Status', 'text' => 'passiv'],
-			['name' => 'Gruppe', 'text' => 'Jugend, Tanz'],
+			['name' => 'Spitzname', 'section' => null, 'text' => 'Kalle'],
+			['name' => 'Handicap', 'section' => null, 'text' => '12,5'],
+			['name' => 'Prüfung', 'section' => null, 'text' => '28.02.2026'],
+			['name' => 'Fotofreigabe', 'section' => null, 'text' => 'Nein'],
+			['name' => 'Status', 'section' => null, 'text' => 'passiv'],
+			['name' => 'Gruppe', 'section' => null, 'text' => 'Jugend, Tanz'],
 		], $service->describeValues($member));
 
 		// Nicht genannte Felder bleiben, leere entfallen.
@@ -197,6 +197,27 @@ class MemberFieldServiceTest extends TestCase {
 		$this->assertSame([$kept => 'b'], $both->customFieldValues());
 		$this->assertSame(['Neu'], array_column($service->listWithUsage(), 'name'));
 		$this->assertSame(2, $service->listWithUsage()[0]['usageCount']);
+	}
+
+	public function testBereichUebernimmtDieSchreibweiseDerUebrigenFelder(): void {
+		$service = $this->service();
+		$judo = $service->create('Judo', 'text', [], false, ' Graduierungen ');
+		$karate = $service->create('Karate', 'text', [], false, 'graduierungen');
+		$this->assertSame(['Graduierungen', 'Graduierungen'], [$judo->getSection(), $karate->getSection()]);
+		$this->assertNull($service->create('Hobby', 'text')->getSection());
+
+		$member = new Member();
+		$service->applyValues($member, [$judo->getId() => '1. Dan']);
+		$this->assertSame([['name' => 'Judo', 'section' => 'Graduierungen', 'text' => '1. Dan']], $service->describeValues($member));
+
+		// Das eigene Feld zählt nicht mit: sonst ließe sich die Schreibweise nie ändern.
+		$service->update($karate->getId(), 'Karate', 'text');
+		$this->assertSame('GRADUIERUNGEN', $service->update($judo->getId(), 'Judo', 'text', [], false, 'GRADUIERUNGEN')->getSection());
+	}
+
+	public function testZuLangerBereichWirdAbgelehnt(): void {
+		$this->expectException(\InvalidArgumentException::class);
+		$this->service()->create('Judo', 'text', [], false, str_repeat('x', 65));
 	}
 
 	public function testReihenfolge(): void {

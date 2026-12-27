@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { FILTER_EMPTY, matchesMemberField, memberFieldFilters, memberFieldInputs, memberFieldText } from './memberFields.js'
+import { FILTER_EMPTY, matchesMemberField, memberFieldFilters, memberFieldInputs, memberFieldSections, memberFieldText } from './memberFields.js'
 
 vi.mock('./l10n.js', () => ({ t: (text) => text }))
 
@@ -27,6 +27,17 @@ describe('memberFieldInputs', () => {
 		expect(inputs).toEqual({ 1: 'Kalle', 2: '12,5', 3: false, 4: 2, 5: [1, 2] })
 		expect(inputs[5]).not.toBe(MEMBER.customFields[5])
 		expect(memberFieldInputs(Object.values(FIELDS), null)).toEqual({ 1: '', 2: '', 3: '', 4: '', 5: [] })
+	})
+})
+
+describe('memberFieldSections', () => {
+	it('fasst Bereiche in der Reihenfolge ihres ersten Felds zusammen, der Rest bleibt ohne', () => {
+		const [a, b, c, d] = [{ id: 1, section: 'Sport' }, { id: 2, section: null }, { id: 3, section: 'Ehrenamt' }, { id: 4, section: 'Sport' }]
+		expect(memberFieldSections([a, b, c, d])).toEqual({
+			sections: [{ title: 'Sport', fields: [a, d] }, { title: 'Ehrenamt', fields: [c] }],
+			rest: [b],
+		})
+		expect(memberFieldSections([])).toEqual({ sections: [], rest: [] })
 	})
 })
 

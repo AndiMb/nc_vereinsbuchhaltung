@@ -40,9 +40,9 @@ class MemberFieldController extends Controller {
 
 	#[NoAdminRequired]
 	#[RequiresRole(PermissionService::ROLE_ADMIN)]
-	public function create(string $name = '', string $type = '', array $options = [], bool $showInList = false): DataResponse {
+	public function create(string $name = '', string $type = '', array $options = [], bool $showInList = false, string $section = ''): DataResponse {
 		try {
-			return new DataResponse($this->service->create($name, $type, $options, $showInList), Http::STATUS_CREATED);
+			return new DataResponse($this->service->create($name, $type, $options, $showInList, $section), Http::STATUS_CREATED);
 		} catch (\InvalidArgumentException $e) {
 			return new DataResponse(['message' => $e->getMessage()], Http::STATUS_BAD_REQUEST);
 		}
@@ -50,9 +50,9 @@ class MemberFieldController extends Controller {
 
 	#[NoAdminRequired]
 	#[RequiresRole(PermissionService::ROLE_ADMIN)]
-	public function update(int $id, string $name = '', string $type = '', array $options = [], bool $showInList = false): DataResponse {
+	public function update(int $id, string $name = '', string $type = '', array $options = [], bool $showInList = false, string $section = ''): DataResponse {
 		try {
-			return new DataResponse($this->service->update($id, $name, $type, $options, $showInList));
+			return new DataResponse($this->service->update($id, $name, $type, $options, $showInList, $section));
 		} catch (\InvalidArgumentException $e) {
 			return new DataResponse(['message' => $e->getMessage()], Http::STATUS_BAD_REQUEST);
 		} catch (DoesNotExistException) {

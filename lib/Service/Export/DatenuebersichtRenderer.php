@@ -118,10 +118,20 @@ class DatenuebersichtRenderer {
 		if ($member->getLeftAt() !== null) {
 			$h .= $this->row($this->l10n->t('Austritt zum'), ReportFormat::date($member->getLeftAt()));
 		}
+		$sections = [];
 		foreach ($this->memberFields->describeValues($member) as $custom) {
-			$h .= $this->row($custom['name'], $custom['text']);
+			$row = $this->row($custom['name'], $custom['text']);
+			if ($custom['section'] === null) {
+				$h .= $row;
+			} else {
+				$sections[$custom['section']] = ($sections[$custom['section']] ?? '') . $row;
+			}
 		}
-		return $h . '</table></section>';
+		$h .= '</table>';
+		foreach ($sections as $title => $rows) {
+			$h .= '<h3>' . PrintableReportPage::escape((string)$title) . '</h3><table>' . $rows . '</table>';
+		}
+		return $h . '</section>';
 	}
 
 	/** @return list<Mandate> */

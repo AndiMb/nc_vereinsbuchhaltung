@@ -488,10 +488,10 @@ bleiben eigenständig – siehe [letzter Abschnitt](#weiterhin-eigenständige-do
   - Sieben Typen: Text (ein- und mehrzeilig), Zahl, Datum, Ja/Nein, Auswahl (eine/mehrere). Ja/Nein kennt „keine Angabe“.
   - Auswahlmöglichkeiten haben feste IDs: Umbenennen wirkt überall, Entfernen geht nur unbenutzt. Der Typ steht fest, sobald ein Wert existiert.
   - Import nach Bezeichnung der Spalte. Hauptnamen fester Spalten sind als Feldname gesperrt; bloße Zweitnamen (z. B. „Gruppe“ für die Beitragsgruppe) nicht, dort gewinnt das Zusatzfeld.
+  - Bereiche (eigene Überschriften in Akte und Datenübersicht) sind bloßer Text am Feld (`section`), keine eigene Tabelle: Einen Bereich gibt es, solange ein Feld ihn nennt; die Reihenfolge folgt den Feldern.
   - Festgelegt werden die Felder in den Einstellungen, nur vom Verwalter; ausgefüllt von allen, die Mitglieder bearbeiten (ab Buchhalter). Im Self-Service nur über die Datenübersicht, weil Art. 15 DSGVO sie einschließt.
 - **Bewusst ausgeklammert / offen:**
   - Rechte je Feld, Pflichtfelder, Bearbeiten durch das Mitglied.
-  - Gruppieren der Felder unter eigenen Überschriften.
   - Aus demselben Issue: Mitglieder als eigener Hauptreiter.
 - **Quelle:** Issue #320 (keine Spec)
 

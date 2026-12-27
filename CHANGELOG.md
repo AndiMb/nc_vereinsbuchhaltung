@@ -25,7 +25,7 @@ sonst `CHANGELOG.en.md`. Für deutschsprachige Konten (`de`, `de_DE`) erzeugt
 ## [Unreleased]
 
 **Neu:**
-- **Zusatzfelder für Mitglieder** (#320): In den Einstellungen unter *Zusatzfelder für Mitglieder* legt der Verwalter eigene Felder an, zum Beispiel Status, Funktion, Gruppe oder Lizenz – als Text (ein- oder mehrzeilig), Zahl, Datum, Ja/Nein oder Auswahl (eine oder mehrere). Sie stehen in der Akte, auf Wunsch als Spalte und Filter in der Mitgliederliste, und werden beim Einlesen einer Liste übernommen, wenn die Spalte wie das Feld heißt. Datenübersicht, Anonymisierung und Sicherung umfassen sie.
+- **Zusatzfelder für Mitglieder** (#320): In den Einstellungen unter *Zusatzfelder für Mitglieder* legt der Verwalter eigene Felder an, zum Beispiel Status, Funktion, Gruppe oder Lizenz – als Text (ein- oder mehrzeilig), Zahl, Datum, Ja/Nein oder Auswahl (eine oder mehrere). Sie stehen in der Akte, auf Wunsch nach eigenen Bereichen gegliedert (z. B. „Graduierungen“) und als Spalte und Filter in der Mitgliederliste, und werden beim Einlesen einer Liste übernommen, wenn die Spalte wie das Feld heißt. Datenübersicht, Anonymisierung und Sicherung umfassen sie.
 - **Geburtstage und Jubiläen** (#320): Mitglieder haben ein Geburtsdatum (auch im CSV-Import, Spalte `Geburtsdatum`). Der Unterreiter *Beiträge → Geburtstage und Jubiläen* zeigt, wer in den nächsten drei Monaten, in diesem oder im nächsten Jahr Geburtstag oder Vereinsjubiläum hat.
 - **Spalten der Mitgliederliste wählen:** Über *Spalten* blenden Sie aus, was Sie nicht brauchen. Die Auswahl merkt sich der Browser.
 

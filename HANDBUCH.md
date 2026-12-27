@@ -3219,7 +3219,9 @@ Mitglieds führt dorthin). Jedes Feld hat eine Bezeichnung und einen Typ:
 | Auswahl (mehrere) | Funktion: Vorstand, Jugend, Trainer |
 
 Ausgefüllt werden die Felder von Buchhaltern und Verwaltern beim Aufnehmen und in
-der Akte, im Abschnitt *Weitere Angaben*. Mit **„In der
+der Akte, im Abschnitt *Weitere Angaben*. Eigene Abschnitte entstehen über den
+**Bereich**: Felder mit demselben Bereich, zum Beispiel „Graduierungen“, stehen dort
+zusammen unter dieser Überschrift, ebenso in der Datenübersicht. Mit **„In der
 Mitgliederliste zeigen"** wird das Feld zur Spalte der Liste; bei Ja/Nein und
 Auswahl steht zusätzlich ein Filter darüber (mit „ohne Angabe"). Die Suche findet
 die Inhalte aller Zusatzfelder. Die Pfeile ändern die Reihenfolge.

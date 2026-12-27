@@ -24,10 +24,11 @@ async function openFieldSettings(page) {
 	return page.locator('#settings-section_zusatzfelder')
 }
 
-async function createField(section, name, type, options = []) {
+async function createField(section, name, type, options = [], area = '') {
 	await section.getByRole('button', { name: 'Zusatzfeld anlegen' }).click()
 	await section.getByLabel('Bezeichnung').fill(name)
 	await section.getByRole('combobox', { name: 'Typ', exact: true }).selectOption({ label: type })
+	await section.getByLabel('Bereich').fill(area)
 	for (const [index, option] of options.entries()) {
 		if (index > 0) { await section.getByRole('button', { name: 'Auswahlmöglichkeit hinzufügen' }).click() }
 		await section.getByRole('textbox', { name: `Auswahlmöglichkeit ${index + 1}`, exact: true }).fill(option)
@@ -132,6 +133,38 @@ test.describe('Zusatzfelder der Mitglieder', () => {
 		await expect(settings.getByText('Status', { exact: true })).toHaveCount(0)
 		const stored = (await api.listMembers(request)).find((m) => m.id === anna.id)
 		expect(Object.values(stored.customFields)).toEqual([[1, 3], '2026-03-01', false, '2019 Jugend\n2024 Vorstand'])
+	})
+
+	test('Bereiche: vorgeschlagen in den Einstellungen, eigene Überschrift in Akte und Datenübersicht', async ({ page, request }) => {
+		await api.deleteMemberFields(request)
+		const member = await api.createMember(request, { firstName: 'Gerda', lastName: `Gurt-${unique()}` })
+
+		const settings = await openFieldSettings(page)
+		await createField(settings, 'Hobby', 'Text (einzeilig)')
+		await createField(settings, 'Judo', 'Text (einzeilig)', [], 'Graduierungen')
+		await createField(settings, 'Karate', 'Text (einzeilig)', [], 'graduierungen')
+		await expect(settings.getByText('Bereich „Graduierungen“')).toHaveCount(2)
+		await settings.getByRole('button', { name: 'Karate bearbeiten' }).click()
+		await expect(settings.getByLabel('Bereich')).toHaveValue('Graduierungen')
+		await expect(settings.locator('datalist option')).toHaveCount(1)
+
+		await openMembers(page)
+		await memberRow(page, member.displayName).getByRole('button', { name: 'Akte öffnen' }).click()
+		const akte = page.getByRole('region', { name: `Mitglied: ${member.displayName}` })
+		const card = (title) => akte.locator('section').filter({ has: page.getByRole('heading', { name: title, exact: true }) })
+		await expect(card('Graduierungen').getByRole('textbox')).toHaveCount(2)
+		await expect(card('Weitere Angaben').getByLabel('Hobby')).toBeVisible()
+		await expect(card('Weitere Angaben').getByLabel('Judo')).toHaveCount(0)
+
+		// Werte aus beiden Abschnitten landen in einem Speichervorgang.
+		await card('Graduierungen').getByLabel('Judo').fill('1. Dan')
+		await card('Weitere Angaben').getByLabel('Hobby').fill('Angeln')
+		await akte.getByRole('button', { name: 'Speichern', exact: true }).click()
+		await expect(akte.getByText('Nicht gespeicherte Änderungen')).toBeHidden()
+		await expect.poll(async () => Object.values((await api.listMembers(request)).find((m) => m.id === member.id).customFields).sort()).toEqual(['1. Dan', 'Angeln'])
+
+		const overview = await (await api.raw(request, 'GET', `/export/datenuebersicht/${member.id}`, { expectOk: true })).text()
+		expect(overview).toMatch(/<h3>Graduierungen<\/h3><table><tr><th>Judo<\/th><td>1\. Dan</)
 	})
 
 	test('Revisor kommt nicht an die Zusatzfelder', async ({ request }) => {

@@ -23,7 +23,7 @@ German-speaking accounts (`de`, `de_DE`), `npm run build` generates
 ## [Unreleased]
 
 **New:**
-- **Custom fields for members** (#320): in the settings under *Custom fields for members* the administrator creates the club's own fields, for example status, role, group or licence – as text (single or multiple lines), number, date, yes/no or selection (one or several). They appear in the member record, optionally as a column and filter in the member list, and are taken over when importing a list if the column has the name of the field. The data overview, anonymization and backup include them.
+- **Custom fields for members** (#320): in the settings under *Custom fields for members* the administrator creates the club's own fields, for example status, role, group or licence – as text (single or multiple lines), number, date, yes/no or selection (one or several). They appear in the member record, optionally grouped into sections of your own (e.g. "Grades") and as a column and filter in the member list, and are taken over when importing a list if the column has the name of the field. The data overview, anonymization and backup include them.
 - **Birthdays and anniversaries** (#320): members have a date of birth (also in the CSV import, column `Date of birth`). The sub-tab *Contributions → Birthdays and anniversaries* shows who has a birthday or membership anniversary in the next three months, this year or next year.
 - **Choose the columns of the member list:** use *Columns* to hide what you don't need. The browser remembers your choice.
 
