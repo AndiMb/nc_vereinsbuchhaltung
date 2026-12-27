@@ -33,7 +33,11 @@
 					{{ t('Beitragsgruppe wechseln') }}
 				</NcButton>
 			</div>
-			<MemberReductionBox v-if="fee.reduction" :reduction="fee.reduction" :readonly="!!member.redactedAt" />
+			<MemberReductionBox
+				v-if="fee.reduction"
+				:reduction="fee.reduction"
+				:readonly="!!member.redactedAt"
+				@changed="loadClaims" />
 		</div>
 		<NcButton v-if="!fees.length && !member.redactedAt" variant="secondary" @click="$emit('assign-fee')">
 			{{ t('Beitrag zuweisen') }}

@@ -162,6 +162,8 @@ test.describe.serial('Beitragspause und Ermäßigung', () => {
 
 		await selfPage.reload()
 		await expect(card).toContainText('gilt bis zum 30.09.')
+		// Der nächste Nachweis darf auch früher kommen.
+		await expect(card.getByRole('button', { name: 'Neuen Nachweis hochladen' })).toBeVisible()
 		await selfContext.close()
 	})
 
@@ -196,5 +198,36 @@ echo 'VBH-RESULT ' . json_encode(['ok' => true]);
 		expect(mails[3].subject).toContain('Beitrag wurde umgestellt')
 		expect(mails[3].text).toContain(NORMAL)
 		expect(await api.getJson(request, '/reductions')).toEqual([])
+	})
+
+	test('Mitglied beantragt die Ermäßigung selbst, Verein bestätigt und die Gruppe wechselt', async ({ page, browser, request }) => {
+		const selfContext = await browser.newContext()
+		const selfPage = await selfContext.newPage()
+		await openApp(selfPage, USERS.ohneRolle)
+		const offer = selfPage.getByTestId('self-reduction-offer')
+		await offer.getByRole('button', { name: 'Ermäßigung beantragen' }).click()
+		await expect(offer).toContainText(REDUCED)
+		await expect(offer).toContainText('8,00')
+		await expect(offer).toContainText('Als Nachweis gilt: Immatrikulationsbescheinigung')
+		await offer.locator('input[type="file"]').setInputFiles({ name: 'antrag.png', mimeType: 'image/png', buffer: BELEG_PNG })
+		await expect(offer).toContainText('Antrag ist angekommen')
+		expect((await api.getJson(request, '/assignments')).find((a) => a.id === assignmentId).groupId).toBe(normalGroup.id)
+
+		await openAkte(page, USERS.buchhalter, student.displayName)
+		const box = memberPage(page, student.displayName).getByTestId('member-reduction')
+		await expect(box.getByText('Ermäßigung beantragt')).toBeVisible()
+		await expect(box).toContainText(`von „${NORMAL}“ zu „${REDUCED}“`)
+		await box.getByRole('button', { name: /^Ende Wintersemester/ }).click()
+		await box.getByRole('button', { name: 'Ermäßigung bestätigen' }).click()
+		await expect(box.getByText(/anerkannt bis 31\.03\.\d{4}/)).toBeVisible()
+		await expect(memberPage(page, student.displayName).locator('.vbh-memberfee-facts')).toContainText(REDUCED)
+
+		const after = (await api.getJson(request, '/assignments')).find((a) => a.id === assignmentId)
+		expect(after.monthlyAmountCents).toBe(800)
+		const mails = await waitForMailsTo(STUDENT.email, { count: 5 })
+		expect(mails[4].text).toContain(REDUCED)
+		await selfPage.reload()
+		await expect(selfPage.getByTestId('self-reduction')).toContainText('gilt bis zum 31.03.')
+		await selfContext.close()
 	})
 })

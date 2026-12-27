@@ -381,6 +381,7 @@ export default {
 				defaults: this.groupDefaults(g),
 				fallbackGroupId: g.fallbackGroupId ?? null,
 				proofHint: g.proofHint ?? '',
+				selfApply: g.selfApply ?? true,
 			}
 			this.groupDialogOpen = true
 		},

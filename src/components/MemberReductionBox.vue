@@ -1,7 +1,7 @@
 <template>
 	<div class="vbh-reductionbox" data-testid="member-reduction">
 		<h4 class="vbh-reductionbox-title">
-			{{ t('Nachweis für die Ermäßigung') }}
+			{{ applied ? t('Antrag auf Ermäßigung') : t('Nachweis für die Ermäßigung') }}
 		</h4>
 		<p>
 			<span class="vbh-status" :class="`vbh-status--${status.tone}`">{{ status.label }}</span>
@@ -11,6 +11,13 @@
 				:href="documentUrl"
 				target="_blank"
 				rel="noopener">{{ reduction.proof.fileName }}</a>
+		</p>
+
+		<p v-if="applied">
+			{{ tRaw('Das Mitglied möchte von „{from}“ zu „{to}“ wechseln ({amount}). Mit dem Bestätigen ändert die App den Beitrag und schickt dem Mitglied eine Mail.', { from: reduction.normalGroupName, to: reduction.groupName, amount: reducedAmount }) }}
+			<template v-if="reduction.effectiveFrom">
+				{{ t('Wirkt ab {date}.', { date: formatDate(reduction.effectiveFrom) }) }}
+			</template>
 		</p>
 
 		<!-- Prüfen: Dokument ansehen, Ende wählen, bestätigen. Dieselbe Maske ändert später das Ende. -->
@@ -53,8 +60,8 @@
 				<NcButton variant="primary" :disabled="busy || (!unlimited && !validUntil)" @click="approve">
 					{{ t('Ermäßigung bestätigen') }}
 				</NcButton>
-				<NcButton v-if="reduction.state === 'pruefen'" variant="tertiary" @click="rejecting = true">
-					{{ t('Nachweis ablehnen …') }}
+				<NcButton v-if="pending" variant="tertiary" @click="rejecting = true">
+					{{ applied ? t('Antrag ablehnen …') : t('Nachweis ablehnen …') }}
 				</NcButton>
 				<NcButton v-else variant="tertiary" @click="editing = false">
 					{{ t('Abbrechen') }}
@@ -73,7 +80,7 @@
 				</p>
 				<div class="vbh-reductionbox-actions">
 					<NcButton type="submit" variant="error" :disabled="busy || !reason.trim()">
-						{{ t('Nachweis ablehnen') }}
+						{{ applied ? t('Antrag ablehnen') : t('Nachweis ablehnen') }}
 					</NcButton>
 					<NcButton variant="tertiary" @click="rejecting = false">
 						{{ t('Abbrechen') }}
@@ -105,12 +112,13 @@ import NcButton from '@nextcloud/vue/components/NcButton'
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
 import ProofUploadButton from './ProofUploadButton.vue'
 import api from '../api.js'
+import { useAssignments } from '../composables/useAssignments.js'
 import { useFeeStatus } from '../composables/useFeeStatus.js'
 import { amountWithUnit } from '../lib/amountBasis.js'
 import { clubToday } from '../lib/clubTime.js'
 import { errMsg, formatDate, formatMoney } from '../lib/format.js'
 import { showMailOutcome } from '../lib/mailOutcome.js'
-import { endSuggestions, reductionStatus } from '../lib/reduction.js'
+import { awaitsReview, endSuggestions, reductionStatus } from '../lib/reduction.js'
 
 /** Der Ermäßigungsnachweis auf der Mitglieder-Seite: prüfen, Ende setzen, ablehnen, für das Mitglied hochladen. */
 export default {
@@ -122,8 +130,10 @@ export default {
 		readonly: { type: Boolean, default: false },
 	},
 
+	emits: ['changed'],
+
 	setup() {
-		return { loadFeeStatus: useFeeStatus().load }
+		return { loadFeeStatus: useFeeStatus().load, loadAssignments: useAssignments().loadAssignments }
 	},
 
 	data() {
@@ -133,13 +143,20 @@ export default {
 	computed: {
 		status() { return reductionStatus(this.reduction) },
 
-		reviewing() { return !this.readonly && (this.reduction.state === 'pruefen' || this.editing) },
+		/** Das Mitglied zahlt noch den normalen Beitrag und hat die Ermäßigung selbst beantragt. */
+		applied() { return this.reduction.state === 'beantragt' },
+
+		pending() { return awaitsReview(this.reduction) },
+
+		reviewing() { return !this.readonly && (this.pending || this.editing) },
 
 		canEditEnd() { return ['anerkannt', 'laeuft_ab'].includes(this.reduction.state) && this.reduction.proof !== null },
 
 		documentUrl() { return this.reduction.proof ? api.reductionProofUrl(this.reduction.proof.id) : null },
 
 		normalAmount() { return amountWithUnit(formatMoney(this.reduction.normalAmountCents / 100), this.reduction.annual) },
+
+		reducedAmount() { return amountWithUnit(formatMoney(this.reduction.reducedAmountCents / 100), this.reduction.annual) },
 
 		suggestions() { return endSuggestions() },
 
@@ -171,14 +188,18 @@ export default {
 
 		upload(form) { return api.uploadReductionProof(this.reduction.assignmentId, form) },
 
-		reload() { return this.loadFeeStatus({ force: true }) },
+		/** Mit einem bestätigten Antrag ändern sich auch Beitragsgruppe und offene Forderungen. */
+		async reload() {
+			await Promise.all([this.loadFeeStatus({ force: true }), this.loadAssignments({ force: true })])
+			this.$emit('changed')
+		},
 
 		approve() {
 			return this.run(() => api.approveReductionProof(this.reduction.proof.id, { validUntil: this.unlimited ? null : this.validUntil, unlimited: this.unlimited }), this.t('Ermäßigung bestätigt.'))
 		},
 
 		reject() {
-			return this.run(() => api.rejectReductionProof(this.reduction.proof.id, { reason: this.reason }), this.t('Nachweis abgelehnt.'))
+			return this.run(() => api.rejectReductionProof(this.reduction.proof.id, { reason: this.reason }), this.applied ? this.t('Antrag abgelehnt.') : this.t('Nachweis abgelehnt.'))
 		},
 
 		async run(request, success) {

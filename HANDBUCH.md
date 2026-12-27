@@ -3500,6 +3500,9 @@ kommt. Sie müssen nur noch **ansehen und bestätigen**.
    sehen möchten – etwa „Immatrikulationsbescheinigung". Das Mitglied liest genau
    diesen Text.
 
+5. Der Schalter **„Mitglieder können diese Ermäßigung selbst beantragen"** ist an.
+   Schalten Sie ihn aus, wenn nur der Verein ermäßigen soll.
+
 Zur Auswahl stehen nur passende Gruppen: Sie müssen dieselben Turnusse erlauben
 und ihre Beträge ebenso pro Monat oder pro Jahr angeben. Sind schon Mitglieder in
 der ermäßigten Gruppe, bittet die App sie ab dem nächsten Tag um einen Nachweis;
@@ -3510,6 +3513,7 @@ der Dialog sagt vorher, wie viele das sind.
 | Wann | Was die App tut |
 |---|---|
 | Jemand kommt in die ermäßigte Gruppe | Mail mit der Bitte um einen Nachweis. Frist: **4 Wochen** |
+| Ein Mitglied **beantragt** eine Ermäßigung | Bei Ihnen erscheint eine **Aufgabe**. Der Beitrag bleibt, bis Sie entscheiden |
 | Das Mitglied lädt den Nachweis hoch | Bei Ihnen erscheint eine **Aufgabe** (Klemmbrett in der Kopfzeile), in der Liste die Marke **„Nachweis prüfen"** |
 | Sie bestätigen oder lehnen ab | Das Mitglied bekommt eine Mail |
 | 4 Wochen vor dem Ende der Ermäßigung | Mail mit der Bitte um einen neuen Nachweis |
@@ -3537,9 +3541,28 @@ Wintersemester. Sie klicken auf *Ende Wintersemester (31.03.)* und bestätigen.
 Anfang März bittet die App um die nächste Bescheinigung. Kommt bis zum 31. März
 keine, gilt ab dem nächsten noch nicht angekündigten Einzug der Vollbeitrag.
 
+**Wenn jemand eine Ermäßigung beantragt.** Wird zum Beispiel jemand arbeitslos,
+muss der Vorstand nicht erst angeschrieben werden:
+
+1. Das Mitglied klickt in **„Mein Bereich"** bei *Mein Beitrag* auf **„Ermäßigung
+   beantragen"**. Es sieht die Ermäßigungen mit Betrag und nötigem Nachweis, wählt
+   eine aus und lädt den Nachweis hoch.
+2. Sie bekommen eine **Aufgabe**. In der Akte steht, von welcher in welche Gruppe
+   das Mitglied wechseln möchte, was es dann zahlt und ab wann.
+3. Sie prüfen wie oben und klicken auf **„Ermäßigung bestätigen"**. Die App wechselt
+   die Beitragsgruppe und schickt dem Mitglied eine Mail. Mehr ist nicht zu tun.
+
+Mit **„Antrag ablehnen …"** bleibt alles beim bisherigen Beitrag; das Mitglied
+bekommt Ihre Begründung und kann es mit einem anderen Nachweis erneut versuchen.
+Die Ermäßigung gilt ab dem nächsten noch nicht angekündigten Beitrag, nie
+rückwirkend. Angeboten werden nur aktive Ermäßigungen, die zur Gruppe des Mitglieds
+gehören, seinen Turnus erlauben und günstiger sind. Gibt es keine, fehlt der Knopf.
+
 **Was das Mitglied sieht.** Unter **„Mein Bereich"** steht beim Beitrag, ob etwas zu
 tun ist, bis wann und was sonst gilt – mit einem Knopf **„Nachweis hochladen"** (PDF
-oder Foto). Das setzt den Self-Service voraus (13.11). Mitglieder ohne diesen
+oder Foto). Wer den nächsten Nachweis schon früher hat, lädt ihn über **„Neuen
+Nachweis hochladen"** hoch; die laufende Ermäßigung gilt bis zu Ihrer Prüfung
+weiter. Das setzt den Self-Service voraus (13.11). Mitglieder ohne diesen
 Zugang bittet die Mail, den Nachweis an den Vorstand zu schicken; Sie laden ihn
 dann in der Akte mit **„Nachweis hochladen"** für das Mitglied hoch.
 
@@ -3549,8 +3572,8 @@ dann in der Akte mit **„Nachweis hochladen"** für das Mitglied hoch.
   Sprechen Sie sie selbst an; die Frist steht in der Akte.
 - Wer freiwillig **mehr** zahlt als den normalen Beitrag, behält beim Wechsel seinen
   Betrag.
-- Kommt der Nachweis erst **nach** dem Wechsel, stellen Sie das Mitglied mit
-  *Beitragsgruppe wechseln* zurück und laden den Nachweis in der Akte hoch.
+- Kommt der Nachweis erst **nach** dem Wechsel, beantragt das Mitglied die Ermäßigung
+  neu. Oder Sie stellen es mit *Beitragsgruppe wechseln* zurück und laden den Nachweis in der Akte hoch.
   Rückwirkend ändert sich nichts.
 - Während einer **Beitragspause** ruht das alles. Danach beginnt eine neue Frist.
 - Ein falsches Datum korrigieren Sie mit **„Ende ändern"**.
@@ -3896,7 +3919,7 @@ wo Sie sie beheben.
 | Rücklastschrift **ohne Wiedereinzug** (eine Zeile mit Anzahl und Summe) | Hinweis; **Handlungsbedarf**, sobald eine Ursache dringend ist (Konto nicht nutzbar, Widerspruch, verstorben, technisch, unbekannt – nur *Deckung fehlt* bleibt ein Hinweis) | Forderung bezahlt oder erlassen |
 | Forderungen **nach Widerruf** des Mandats offen (eine Zeile) | Hinweis | Forderung bezahlt oder erlassen; ein neues Mandat nimmt sie wieder in den Einzug |
 | **Überweiser-Forderungen überfällig** (eine Zeile) | Hinweis | Zahlung zuordnen oder Forderung erledigen |
-| **Nachweis für einen ermäßigten Beitrag** eingereicht (13.4) | Handlungsbedarf | Nachweis in der Akte bestätigen oder ablehnen |
+| **Nachweis für einen ermäßigten Beitrag** eingereicht oder Ermäßigung beantragt (13.4) | Handlungsbedarf | In der Akte bestätigen oder ablehnen |
 | Ermäßigung abgelaufen, der Beitrag ließ sich aber **nicht automatisch umstellen** | Handlungsbedarf | Beitragsgruppe von Hand wechseln |
 | Vorabinfo nicht rechtzeitig verschickt, Freigabe fällig, Einreichung überfällig, Mahnstufe an den Vorstand eskaliert, nächster Lauf, anonymisierungsreifes Mitglied | je nach Fall | siehe 13.5, 13.8 und 13.13 (anonymisierungsreifes Mitglied: Hinweis, nie von selbst) |
 
@@ -4044,7 +4067,7 @@ ihren Inhalt ohne Unterreiter-Leiste.
 | Bereich | Das Mitglied kann | Das Mitglied kann nicht |
 |---|---|---|
 | **Meine Stammdaten** | Name, E-Mail, Telefon und Adresse ändern (**„Bearbeiten"**; das Land wählt es aus der Länderliste). Ändert sich die E-Mail-Adresse, bekommt zur Sicherheit auch die bisherige Adresse eine Mail darüber | Mitgliedsnummer sowie Eintritts- und Austrittsdatum ändern – das bleibt beim Vorstand |
-| **Mein Beitrag** | den Monatsbeitrag erhöhen oder bis zur Untergrenze senken, den Turnus wechseln (nur die erlaubten). Die **„Vorschau"** nennt „Wirkt ab … · erster Einzug am … · Betrag …"; erst danach lässt sich speichern. Ist der Zusatzschalter gesetzt (oben), außerdem: die **Zahlungsart von Lastschrift auf Überweisung** umstellen (*Künftig selbst überweisen statt Lastschrift*) – das Mandat bleibt bestehen und wird nur nicht mehr genutzt, offene und künftige Beiträge überweist das Mitglied selbst. Bei einem ermäßigten Beitrag: den **Nachweis hochladen** (13.4) | die Beitragsgruppe wechseln, den Beitrag pausieren, den Austritt erklären, die eigene Untergrenze ändern oder deren Begründung sehen; die Zahlungsart zurück auf Lastschrift stellen – das macht der Vorstand über *Beitrag ändern* (13.4) |
+| **Mein Beitrag** | den Monatsbeitrag erhöhen oder bis zur Untergrenze senken, den Turnus wechseln (nur die erlaubten). Die **„Vorschau"** nennt „Wirkt ab … · erster Einzug am … · Betrag …"; erst danach lässt sich speichern. Ist der Zusatzschalter gesetzt (oben), außerdem: die **Zahlungsart von Lastschrift auf Überweisung** umstellen (*Künftig selbst überweisen statt Lastschrift*) – das Mandat bleibt bestehen und wird nur nicht mehr genutzt, offene und künftige Beiträge überweist das Mitglied selbst. Bei einem ermäßigten Beitrag: den **Nachweis hochladen**, sonst eine **Ermäßigung beantragen** (13.4) | die Beitragsgruppe wechseln, den Beitrag pausieren, den Austritt erklären, die eigene Untergrenze ändern oder deren Begründung sehen; die Zahlungsart zurück auf Lastschrift stellen – das macht der Vorstand über *Beitrag ändern* (13.4) |
 | **Mein SEPA-Lastschriftmandat** | ein Mandat erfassen und elektronisch erteilen (**„Mandat jetzt erteilen"**), einen von Ihnen angelegten elektronischen Entwurf bestätigen (**„Jetzt bestätigen"**) oder verwerfen, die **Bankverbindung ändern**, den **Kontoinhaber wechseln**, das Mandat **widerrufen** | ein Mandat aktivieren oder sperren – das bleibt beim Vorstand |
 
 Hat das Mitglied regelmäßige Spenden (13.4), zeigt der Bereich sie mit Betrag,

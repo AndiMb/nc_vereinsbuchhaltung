@@ -311,14 +311,21 @@ class SelfController extends Controller {
 	/**
 	 * Nachweis für den eigenen ermäßigten Beitrag hochladen. Eine fremde
 	 * Zuweisung sieht aus wie eine, die es nicht gibt (IDOR-Schutz).
+	 *
+	 * @param int|null $groupId ermäßigte Gruppe, die das Mitglied mit dem Nachweis beantragt; null = es ist schon ermäßigt
 	 */
 	#[NoAdminRequired]
 	#[UserRateLimit(limit: 20, period: 3600)]
-	public function uploadReductionProof(int $id): DataResponse {
+	public function uploadReductionProof(int $id, ?int $groupId = null): DataResponse {
 		try {
 			$assignment = $this->contributions->assertOwnership($id);
 			$file = UploadedFile::read($this->request->getUploadedFile('file'), $this->l10n);
-			$this->reductions?->upload($id, $file['name'], $file['content'], (string)$this->actorContext->actorUid());
+			$uid = (string)$this->actorContext->actorUid();
+			if ($groupId !== null) {
+				$this->reductions?->apply($id, $groupId, $file['name'], $file['content'], $uid);
+			} else {
+				$this->reductions?->upload($id, $file['name'], $file['content'], $uid);
+			}
 			return new DataResponse($this->assignmentData($assignment));
 		} catch (DoesNotExistException) {
 			return new DataResponse(['message' => $this->l10n->t('Zuweisung nicht gefunden')], Http::STATUS_NOT_FOUND);
@@ -596,6 +603,8 @@ class SelfController extends Controller {
 			$data['prorate'] = $group->prorates();
 			// Ermäßigter Beitrag: Stand des Nachweises, null bei normalen Beiträgen.
 			$data['reduction'] = $this->reductions?->stateOf($assignment, $group);
+			// Umgekehrt: welche Ermäßigung sich beantragen lässt und wie es um den Antrag steht.
+			$data['reductionOffer'] = $this->reductions?->offerFor($assignment, $group);
 		} catch (DoesNotExistException) {
 			$data['groupName'] = null;
 			$data['allowedIntervals'] = [];
@@ -603,6 +612,7 @@ class SelfController extends Controller {
 			$data['effectiveMinAnnualAmount'] = null;
 			$data['prorate'] = true;
 			$data['reduction'] = null;
+			$data['reductionOffer'] = null;
 		}
 		return $data;
 	}

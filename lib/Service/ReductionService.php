@@ -40,6 +40,12 @@ use Psr\Log\LoggerInterface;
  * 4. Verstreicht die Frist ohne neuen Nachweis, stellt der Tageslauf die
  *    Zuweisung auf die normale Gruppe um und sagt es dem Mitglied.
  *
+ * Wer den normalen Beitrag zahlt, kann eine Ermäßigung auch selbst beantragen:
+ * Der Antrag ist ein eingereichter Nachweis für eine Gruppe, in der die
+ * Zuweisung noch nicht ist. Erst die Anerkennung wechselt die Gruppe. Damit
+ * bleibt ein ungeprüfter Nachweis auch dann in der Prüfung, wenn der Verein die
+ * Gruppe zwischendurch von Hand wechselt, in beide Richtungen.
+ *
  * Während einer Beitragspause ruht das alles: wer nichts zahlt, muss nichts
  * nachweisen. Danach beginnt die Frist neu.
  */
@@ -59,6 +65,12 @@ class ReductionService {
 	public const STATE_EXPIRING = 'laeuft_ab';
 	/** Der letzte Nachweis wurde abgelehnt, ein neuer fehlt. */
 	public const STATE_REJECTED = 'abgelehnt';
+
+	/** Das Mitglied zahlt noch den normalen Beitrag und hat die Ermäßigung beantragt. */
+	public const STATE_APPLIED = 'beantragt';
+
+	/** So viele Tage sieht das Mitglied, warum sein Antrag abgelehnt wurde. */
+	private const REJECTION_SHOWN_DAYS = 28;
 
 	private ClubClock $clock;
 
@@ -81,11 +93,10 @@ class ReductionService {
 		$this->clock = new ClubClock($time);
 	}
 
-	/** @return list<array<string, mixed>> Stand aller ermäßigten Zuweisungen, siehe {@see describe()} */
+	/** @return list<array<string, mixed>> Stand aller ermäßigten Zuweisungen und offenen Anträge, siehe {@see describe()} */
 	public function findAll(): array {
 		$all = $this->groupsById();
-		$groups = self::reducedOnly($all);
-		if ($groups === []) {
+		if (self::reducedOnly($all) === []) {
 			return [];
 		}
 		$proofs = [];
@@ -93,10 +104,15 @@ class ReductionService {
 			$proofs[$proof->getAssignmentId()][] = $proof;
 		}
 		$states = [];
-		foreach ($this->liveAssignments($groups) as $assignment) {
-			$group = $groups[$assignment->getGroupId()];
-			$normal = $all[(int)$group->getFallbackGroupId()] ?? $this->normalGroup($group);
-			$states[] = $this->describe($assignment, $group, $normal, $proofs[$assignment->getId()] ?? []);
+		foreach ($this->liveAssignments($all) as $assignment) {
+			$group = $all[$assignment->getGroupId()];
+			$own = $proofs[$assignment->getId()] ?? [];
+			if ($group->isReduced()) {
+				$normal = $all[(int)$group->getFallbackGroupId()] ?? $this->normalGroup($group);
+				$states[] = $this->describe($assignment, $group, $normal, $own);
+			} elseif (($application = $this->application($assignment, $own, $all)) !== null) {
+				$states[] = $this->describeApplication($assignment, $all[$application->getGroupId()], $group, $application);
+			}
 		}
 		return $states;
 	}
@@ -106,6 +122,63 @@ class ReductionService {
 		return $group->isReduced() && $this->isLive($assignment)
 			? $this->describe($assignment, $group, $this->normalGroup($group), $this->proofs->findByAssignment((int)$assignment->getId()))
 			: null;
+	}
+
+	/**
+	 * Was ein Mitglied mit normalem Beitrag beantragen kann. Angeboten wird nur,
+	 * was günstiger ist und den Turnus des Mitglieds erlaubt.
+	 *
+	 * @return array{options: list<array{groupId:int, groupName:string, proofHint:string, amountCents:int}>, annual:bool, pending:?array{groupId:int, groupName:string}, rejectReason:?string}|null null = nichts zu zeigen
+	 */
+	public function offerFor(Assignment $assignment, ContributionGroup $group): ?array {
+		if ($group->isReduced() || $group->isDonation() || !$this->isLive($assignment)) {
+			return null;
+		}
+		$all = $this->groupsById();
+		$options = [];
+		foreach ($all as $id => $reduced) {
+			if ($this->canApplyFor($assignment, $reduced)) {
+				$options[] = [
+					'groupId' => $id,
+					'groupName' => (string)$reduced->getName(),
+					'proofHint' => (string)$reduced->getProofHint(),
+					'amountCents' => $this->reducedAmountCents($assignment, $reduced),
+				];
+			}
+		}
+		$proofs = $this->proofs->findByAssignment((int)$assignment->getId());
+		$pending = $this->application($assignment, $proofs, $all);
+		if ($options === [] && $pending === null) {
+			return null;
+		}
+		$newest = $proofs !== [] ? $proofs[count($proofs) - 1] : null;
+		$rejected = $newest?->getStatus() === ReductionProof::STATUS_REJECTED
+			&& ClubClock::localDate((string)$newest->getReviewedAt()) >= $this->inDays(-self::REJECTION_SHOWN_DAYS);
+		return [
+			'options' => $options,
+			'annual' => $group->isAnnual(),
+			'pending' => $pending !== null ? [
+				'groupId' => $pending->getGroupId(),
+				'groupName' => (string)$all[$pending->getGroupId()]->getName(),
+			] : null,
+			'rejectReason' => $rejected ? $newest->getRejectReason() : null,
+		];
+	}
+
+	/**
+	 * Beantragt eine Ermäßigung: der Nachweis kommt gleich mit, der Beitrag
+	 * bleibt bis zur Anerkennung unverändert.
+	 *
+	 * @throws \InvalidArgumentException bei ungeeigneter Datei oder nicht beantragbarer Gruppe
+	 * @throws DoesNotExistException wenn es die Zuweisung nicht gibt
+	 */
+	public function apply(int $assignmentId, int $groupId, string $name, string $content, string $uploadedBy): ReductionProof {
+		$assignment = $this->assignments->find($assignmentId);
+		$reduced = $this->groupsById()[$groupId] ?? null;
+		if ($reduced === null || !$this->isLive($assignment) || !$this->canApplyFor($assignment, $reduced)) {
+			throw new \InvalidArgumentException($this->l10n->t('Diese Ermäßigung lässt sich für Ihren Beitrag nicht beantragen. Bitte wenden Sie sich an den Vorstand.'));
+		}
+		return $this->store($assignment, $groupId, $name, $content, $uploadedBy, 'Ermäßigung beantragt');
 	}
 
 	/**
@@ -120,10 +193,15 @@ class ReductionService {
 		if (!$this->groups->find($assignment->getGroupId())->isReduced() || !$this->isLive($assignment)) {
 			throw new \InvalidArgumentException($this->l10n->t('Für diesen Beitrag ist kein Nachweis nötig.'));
 		}
+		return $this->store($assignment, $assignment->getGroupId(), $name, $content, $uploadedBy, 'Ermäßigungsnachweis hochgeladen');
+	}
+
+	/** Legt einen eingereichten Nachweis ab; ein noch ungeprüfter wird ersetzt. */
+	private function store(Assignment $assignment, int $groupId, string $name, string $content, string $uploadedBy, string $auditText): ReductionProof {
 		$mime = ReceiptFile::assertValid($content, $this->l10n);
 		$fileName = mb_substr(basename(trim($name)), 0, 255);
 
-		return $this->transaction->run(function () use ($assignment, $fileName, $mime, $content, $uploadedBy): ReductionProof {
+		return $this->transaction->run(function () use ($assignment, $groupId, $fileName, $mime, $content, $uploadedBy, $auditText): ReductionProof {
 			foreach ($this->proofs->findByAssignment((int)$assignment->getId()) as $older) {
 				if ($older->getStatus() === ReductionProof::STATUS_SUBMITTED) {
 					$this->proofs->delete($older);
@@ -132,7 +210,7 @@ class ReductionService {
 			}
 			$proof = new ReductionProof();
 			$proof->setAssignmentId((int)$assignment->getId());
-			$proof->setGroupId($assignment->getGroupId());
+			$proof->setGroupId($groupId);
 			$proof->setMemberId($assignment->getMemberId());
 			$proof->setStatus(ReductionProof::STATUS_SUBMITTED);
 			$proof->setFileName($fileName !== '' ? $fileName : 'nachweis');
@@ -143,13 +221,14 @@ class ReductionService {
 			$id = (int)$proof->getId();
 			$this->transaction->afterRollback(fn () => $this->storage->delete($id));
 			$this->storage->write($proof, $content);
-			$this->audit->log('Ermäßigungsnachweis hochgeladen', 'member', $proof->getMemberId());
+			$this->audit->log($auditText, 'member', $proof->getMemberId());
 			return $proof;
 		});
 	}
 
 	/**
-	 * Erkennt einen Nachweis an oder ändert das Ende eines anerkannten.
+	 * Erkennt einen Nachweis an oder ändert das Ende eines anerkannten. War es
+	 * ein Antrag, wechselt die Zuweisung damit in die ermäßigte Gruppe.
 	 *
 	 * @param string|null $validUntil letzter Tag der Ermäßigung (JJJJ-MM-TT), null = ohne Ablauf
 	 * @return string Ausgang der Mail, siehe {@see MemberNoticeMailer}
@@ -168,7 +247,13 @@ class ReductionService {
 				throw new \InvalidArgumentException($this->l10n->t('Das Ende der Ermäßigung darf nicht in der Vergangenheit liegen.'));
 			}
 		}
-		$this->transaction->run(function () use ($proof, $assignment, $validUntil, $actorUid): void {
+		$application = $proof->getGroupId() !== $assignment->getGroupId() ? $this->groups->find($proof->getGroupId()) : null;
+		$effectiveFrom = $application !== null ? $this->previewReduction($assignment, $application)['effectiveFrom'] : null;
+		$assignment = $this->transaction->run(function () use ($proof, $assignment, $application, $validUntil, $actorUid): Assignment {
+			if ($application !== null) {
+				[$monthly, $annual] = self::inBasis($application, $this->reducedAmountCents($assignment, $application));
+				$assignment = $this->assignmentService->update((int)$assignment->getId(), $monthly, null, $application->getId(), AssignmentEvent::ACTOR_STAFF, $actorUid, null, null, $annual);
+			}
 			$proof->setStatus(ReductionProof::STATUS_APPROVED);
 			$proof->setValidUntil($validUntil);
 			$proof->setReviewedBy($actorUid);
@@ -176,11 +261,18 @@ class ReductionService {
 			$this->proofs->update($proof);
 			$this->dropFiles($assignment, (int)$proof->getId());
 			$this->setDeadline($assignment, null);
-			$this->audit->log('Ermäßigung anerkannt', 'member', $proof->getMemberId(), ['bis' => $validUntil ?? 'ohne Ablauf']);
+			$this->audit->log('Ermäßigung anerkannt', 'member', $proof->getMemberId(), ['bis' => $validUntil ?? 'ohne Ablauf'] + ($application !== null ? ['gruppe' => $application->getName()] : []));
+			return $assignment;
 		});
-		return $this->mailer->send($this->members->find($proof->getMemberId()), 'reductionApproved', static fn (IL10N $l): array => [
+		return $this->mailer->send($this->members->find($proof->getMemberId()), 'reductionApproved', fn (IL10N $l): array => [
 			'subject' => $l->t('Ihre Ermäßigung ist bestätigt'),
-			'paragraphs' => [
+			'paragraphs' => $application !== null ? [
+				$l->t('danke, Ihr Nachweis ist geprüft. Ihr Beitrag ist jetzt ermäßigt: „%1$s“, %2$s.', [$application->getName(), $this->amountLabel($assignment->amountCents(), $application, $l)]),
+				$l->t('Wirkt ab: %s', [GermanDate::format((string)$effectiveFrom)]),
+				$validUntil !== null
+					? $l->t('Die Ermäßigung gilt bis zum %s. Rechtzeitig vorher bitten wir Sie per Mail um einen neuen Nachweis.', [GermanDate::format($validUntil)])
+					: $l->t('Die Ermäßigung gilt ohne Ablaufdatum.'),
+			] : [
 				$validUntil !== null
 					? $l->t('danke, Ihr Nachweis ist geprüft. Ihr ermäßigter Beitrag gilt bis zum %s. Rechtzeitig vorher bitten wir Sie per Mail um einen neuen Nachweis.', [GermanDate::format($validUntil)])
 					: $l->t('danke, Ihr Nachweis ist geprüft. Ihr ermäßigter Beitrag gilt ohne Ablaufdatum.'),
@@ -190,7 +282,8 @@ class ReductionService {
 
 	/**
 	 * Lehnt einen Nachweis ab. Die Datei wird gelöscht, das Mitglied bekommt die
-	 * Begründung und mindestens zwei Wochen Zeit für einen neuen.
+	 * Begründung und mindestens zwei Wochen Zeit für einen neuen. Ein
+	 * abgelehnter Antrag ändert nichts am Beitrag und setzt keine Frist.
 	 *
 	 * @return string Ausgang der Mail, siehe {@see MemberNoticeMailer}
 	 * @throws \InvalidArgumentException
@@ -203,10 +296,13 @@ class ReductionService {
 		}
 		$proof = $this->proofs->find($proofId);
 		$assignment = $this->assertReviewable($proof, [ReductionProof::STATUS_SUBMITTED]);
+		$isApplication = $proof->getGroupId() !== $assignment->getGroupId();
 		$approved = $this->latestApproved($assignment, $this->proofs->findByAssignment((int)$assignment->getId()));
+		$stillValid = $approved !== null && $this->isLongValid($approved);
+		$unlimited = $stillValid && $approved->getValidUntil() === null;
 		$deadline = max((string)$assignment->getProofDue(), (string)$approved?->getValidUntil(), $this->inDays(self::MIN_DAYS));
 
-		$this->transaction->run(function () use ($proof, $assignment, $reason, $actorUid, $deadline): void {
+		$this->transaction->run(function () use ($proof, $assignment, $reason, $actorUid, $deadline, $isApplication, $stillValid): void {
 			$proof->setStatus(ReductionProof::STATUS_REJECTED);
 			$proof->setRejectReason(mb_substr($reason, 0, 1000));
 			$proof->setReviewedBy($actorUid);
@@ -214,17 +310,33 @@ class ReductionService {
 			$proof->setFileName(null);
 			$this->proofs->update($proof);
 			$this->deleteFileAfterCommit((int)$proof->getId());
-			$this->setDeadline($assignment, $deadline);
-			$this->audit->log('Ermäßigungsnachweis abgelehnt', 'member', $proof->getMemberId());
+			if (!$isApplication) {
+				// Zu früh eingereicht, der bisherige gilt noch lange: dann bittet der Tageslauf zur üblichen Zeit.
+				$this->setDeadline($assignment, $stillValid ? null : $deadline);
+			}
+			$this->audit->log($isApplication ? 'Antrag auf Ermäßigung abgelehnt' : 'Ermäßigungsnachweis abgelehnt', 'member', $proof->getMemberId());
 		});
 		$member = $this->members->find($proof->getMemberId());
+		if ($isApplication) {
+			$current = $this->groups->find($assignment->getGroupId());
+			return $this->mailer->send($member, 'reductionRejected', fn (IL10N $l): array => [
+				'subject' => $l->t('Ihr Antrag auf Ermäßigung'),
+				'paragraphs' => [
+					$l->t('wir konnten Ihren Nachweis für den ermäßigten Beitrag nicht anerkennen. Grund: %s', [$reason]),
+					$l->t('Es bleibt bei Ihrem bisherigen Beitrag „%1$s“: %2$s.', [$current->getName(), $this->amountLabel($assignment->amountCents(), $current, $l)]),
+					$l->t('Mit einem passenden Nachweis können Sie die Ermäßigung in „Mein Bereich“ jederzeit neu beantragen.'),
+				],
+			]);
+		}
 		$normal = $this->normalGroup($this->groups->find($assignment->getGroupId()));
 		return $this->mailer->send($member, 'reductionRejected', fn (IL10N $l): array => [
 			'subject' => $l->t('Ihr Nachweis reicht leider nicht aus'),
 			'paragraphs' => [
 				$l->t('wir konnten Ihren Nachweis für den ermäßigten Beitrag nicht anerkennen. Grund: %s', [$reason]),
-				$this->howTo($member, $l),
-				$this->consequence($assignment, $normal, $deadline, $l),
+				...($unlimited ? [$l->t('Ihre bisherige Ermäßigung gilt unverändert weiter.')] : [
+					$this->howTo($member, $l),
+					$this->consequence($assignment, $normal, $deadline, $l),
+				]),
 			],
 		], true);
 	}
@@ -238,9 +350,10 @@ class ReductionService {
 	 */
 	public function runDaily(): array {
 		$result = ['requested' => 0, 'switched' => 0, 'failed' => 0];
-		$groups = self::reducedOnly($this->groupsById());
+		$all = $this->groupsById();
+		$groups = self::reducedOnly($all);
 		$assignments = $groups !== [] ? $this->liveAssignments($groups) : [];
-		$this->dropOrphans($assignments);
+		$this->dropOrphans($groups !== [] ? $this->liveAssignments($all) : [], $groups);
 		foreach ($assignments as $assignment) {
 			try {
 				$outcome = $this->process($assignment, $groups[$assignment->getGroupId()]);
@@ -273,7 +386,7 @@ class ReductionService {
 			return null;
 		}
 		$approved = $this->latestApproved($assignment, $proofs);
-		if ($approved !== null && ($approved->getValidUntil() === null || $approved->getValidUntil() > $this->inDays(self::REQUEST_DAYS))) {
+		if ($approved !== null && $this->isLongValid($approved)) {
 			return null;
 		}
 		if ($assignment->getProofDue() === null) {
@@ -311,7 +424,7 @@ class ReductionService {
 	private function switchToNormal(Assignment $assignment, ContributionGroup $group, Member $member): void {
 		$normal = $this->normalGroup($group);
 		$cents = $this->normalAmountCents($assignment, $normal);
-		[$monthly, $annual] = $normal->isAnnual() ? [null, $cents] : [$cents, null];
+		[$monthly, $annual] = self::inBasis($normal, $cents);
 		$preview = $this->assignmentService->previewChange((int)$assignment->getId(), $monthly, null, $normal->getId(), null, $annual);
 		$after = $this->transaction->run(function () use ($assignment, $normal, $monthly, $annual): Assignment {
 			// Setzt auch die Frist zurück, siehe AssignmentService::update().
@@ -325,7 +438,9 @@ class ReductionService {
 			'paragraphs' => [
 				$l->t('wir haben keinen gültigen Nachweis für Ihre Ermäßigung bekommen. Deshalb gilt jetzt der normale Beitrag „%1$s“: %2$s.', [$normal->getName(), $this->amountLabel($after->amountCents(), $normal, $l)]),
 				$l->t('Wirkt ab: %s', [GermanDate::format($preview['effectiveFrom'])]),
-				$l->t('Haben Sie weiterhin Anspruch auf die Ermäßigung? Dann melden Sie sich bitte beim Vorstand, er kann Ihren Beitrag wieder umstellen.'),
+				$group->allowsApplication() && $this->mailer->reachesSelfService($member)
+					? $l->t('Haben Sie weiterhin Anspruch auf die Ermäßigung? Dann beantragen Sie sie in „Mein Bereich“ mit einem neuen Nachweis.')
+					: $l->t('Haben Sie weiterhin Anspruch auf die Ermäßigung? Dann melden Sie sich bitte beim Vorstand, er kann Ihren Beitrag wieder umstellen.'),
 			],
 		]);
 	}
@@ -351,6 +466,9 @@ class ReductionService {
 			$name = $this->members->displayNameOr($state['memberId'], $this->l10n->t('unbekanntes Mitglied'));
 			if ($state['state'] === self::STATE_REVIEW) {
 				$message = $this->l10n->t('%1$s hat einen Nachweis für den ermäßigten Beitrag „%2$s“ eingereicht. Bitte prüfen.', [$name, $state['groupName']]);
+				$kind = 'reduction_review';
+			} elseif ($state['state'] === self::STATE_APPLIED) {
+				$message = $this->l10n->t('%1$s beantragt die Ermäßigung „%2$s“. Bitte den Nachweis prüfen.', [$name, $state['groupName']]);
 				$kind = 'reduction_review';
 			} elseif ($state['deadline'] !== null && $state['deadline'] < $yesterday && $this->pauses->currentFor($state['memberId'])?->covers($today) !== true) {
 				$message = $this->l10n->t('Die Ermäßigung von %s ist abgelaufen, der Beitrag ließ sich aber nicht automatisch umstellen. Bitte die Beitragsgruppe von Hand wechseln.', [$name]);
@@ -389,9 +507,10 @@ class ReductionService {
 		$rejected = $newest?->getStatus() === ReductionProof::STATUS_REJECTED ? $newest : null;
 		$approved = $this->latestApproved($assignment, $proofs);
 		$valid = $approved?->isValidOn($this->clock->today()) === true;
+		$unlimited = $approved !== null && $approved->getValidUntil() === null;
 		$state = match (true) {
 			$submitted !== null => self::STATE_REVIEW,
-			$rejected !== null => self::STATE_REJECTED,
+			$rejected !== null && !$unlimited => self::STATE_REJECTED,
 			$valid && $assignment->getProofDue() !== null => self::STATE_EXPIRING,
 			$valid => self::STATE_APPROVED,
 			default => self::STATE_MISSING,
@@ -404,8 +523,9 @@ class ReductionService {
 			'proofHint' => (string)$group->getProofHint(),
 			'state' => $state,
 			'validUntil' => $approved?->getValidUntil(),
-			'unlimited' => $approved !== null && $approved->getValidUntil() === null,
-			'deadline' => $assignment->getProofDue(),
+			'unlimited' => $unlimited,
+			// Früh eingereicht und abgelehnt: bis zum Ende des bisherigen ist Zeit.
+			'deadline' => $assignment->getProofDue() ?? ($rejected !== null && $valid ? $approved->getValidUntil() : null),
 			'normalGroupName' => (string)$normal->getName(),
 			'normalAmountCents' => $this->normalAmountCents($assignment, $normal),
 			'annual' => $normal->isAnnual(),
@@ -415,6 +535,82 @@ class ReductionService {
 				'fileName' => (string)$shown->getFileName(),
 			] : null,
 		];
+	}
+
+	/**
+	 * Ein offener Antrag in der Form von {@see describe()}: `groupName` ist die
+	 * beantragte Gruppe, `normalGroupName` die bisherige.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function describeApplication(Assignment $assignment, ContributionGroup $reduced, ContributionGroup $current, ReductionProof $proof): array {
+		try {
+			$effectiveFrom = $this->previewReduction($assignment, $reduced)['effectiveFrom'];
+		} catch (\InvalidArgumentException) {
+			$effectiveFrom = null; // Passt nicht mehr zusammen; warum, sagt das Bestätigen.
+		}
+		return [
+			'assignmentId' => (int)$assignment->getId(),
+			'memberId' => $assignment->getMemberId(),
+			'groupName' => (string)$reduced->getName(),
+			'proofHint' => (string)$reduced->getProofHint(),
+			'state' => self::STATE_APPLIED,
+			'validUntil' => null,
+			'unlimited' => false,
+			'deadline' => null,
+			'normalGroupName' => (string)$current->getName(),
+			'normalAmountCents' => $assignment->amountCents(),
+			'annual' => $reduced->isAnnual(),
+			'rejectReason' => null,
+			'proof' => ['id' => (int)$proof->getId(), 'fileName' => (string)$proof->getFileName()],
+			'reducedAmountCents' => $this->reducedAmountCents($assignment, $reduced),
+			'effectiveFrom' => $effectiveFrom,
+		];
+	}
+
+	/** @return array{effectiveFrom:string, periodStart:string, periodEnd:string, firstDueDate:?string, amountCents:int} */
+	private function previewReduction(Assignment $assignment, ContributionGroup $reduced): array {
+		[$monthly, $annual] = self::inBasis($reduced, $this->reducedAmountCents($assignment, $reduced));
+		return $this->assignmentService->previewChange((int)$assignment->getId(), $monthly, null, $reduced->getId(), null, $annual);
+	}
+
+	/**
+	 * Der noch ungeprüfte Nachweis für eine Ermäßigung, in der die Zuweisung
+	 * noch nicht ist.
+	 *
+	 * @param list<ReductionProof> $proofs
+	 * @param array<int, ContributionGroup> $groups
+	 */
+	private function application(Assignment $assignment, array $proofs, array $groups): ?ReductionProof {
+		foreach ($proofs as $proof) {
+			if ($proof->getStatus() === ReductionProof::STATUS_SUBMITTED
+				&& ($groups[$proof->getGroupId()] ?? null)?->isReductionOf($assignment->getGroupId()) === true) {
+				return $proof;
+			}
+		}
+		return null;
+	}
+
+	private function canApplyFor(Assignment $assignment, ContributionGroup $reduced): bool {
+		return $reduced->allowsApplication()
+			&& $reduced->isReductionOf($assignment->getGroupId())
+			&& in_array($assignment->getIntervalMonths(), $reduced->getAllowedIntervalsArray(), true)
+			&& $this->reducedAmountCents($assignment, $reduced) < $assignment->amountCents();
+	}
+
+	/** Der Standardbeitrag der ermäßigten Gruppe; eine individuelle Untergrenze gilt weiter. */
+	private function reducedAmountCents(Assignment $assignment, ContributionGroup $reduced): int {
+		return max($reduced->defaultAmountCents(), $assignment->effectiveMinAmountCents($reduced));
+	}
+
+	/** @return array{?int, ?int} Monats- und Jahresbetrag, einer davon null */
+	private static function inBasis(ContributionGroup $group, int $cents): array {
+		return $group->isAnnual() ? [null, $cents] : [$cents, null];
+	}
+
+	/** Gilt er noch so lange, dass nach einem neuen nicht gefragt wird? */
+	private function isLongValid(ReductionProof $approved): bool {
+		return $approved->getValidUntil() === null || $approved->getValidUntil() > $this->inDays(self::REQUEST_DAYS);
 	}
 
 	private function howTo(Member $member, IL10N $l): string {
@@ -467,7 +663,9 @@ class ReductionService {
 		if (!in_array($proof->getStatus(), $statuses, true)) {
 			throw new \InvalidArgumentException($this->l10n->t('Dieser Nachweis ist schon geprüft.'));
 		}
-		if ($proof->getGroupId() !== $assignment->getGroupId() || !$this->isLive($assignment)) {
+		$fits = $proof->getGroupId() === $assignment->getGroupId()
+			|| ($proof->getStatus() === ReductionProof::STATUS_SUBMITTED && $this->groups->find($proof->getGroupId())->isReductionOf($assignment->getGroupId()));
+		if (!$fits || !$this->isLive($assignment)) {
 			throw new \InvalidArgumentException($this->l10n->t('Dieser Nachweis gehört nicht mehr zum aktuellen Beitrag des Mitglieds.'));
 		}
 		return $assignment;
@@ -489,15 +687,20 @@ class ReductionService {
 	 * Nachweise zu Beiträgen, die nicht mehr ermäßigt sind (Gruppe von Hand
 	 * gewechselt, Austritt): ihre Dateien braucht niemand mehr.
 	 *
-	 * @param list<Assignment> $reduced die laufenden ermäßigten Zuweisungen
+	 * @param list<Assignment> $live die laufenden Zuweisungen
+	 * @param array<int, ContributionGroup> $reduced die ermäßigten Gruppen
 	 */
-	private function dropOrphans(array $reduced): void {
+	private function dropOrphans(array $live, array $reduced): void {
 		$groupOf = [];
-		foreach ($reduced as $assignment) {
+		foreach ($live as $assignment) {
 			$groupOf[(int)$assignment->getId()] = $assignment->getGroupId();
 		}
 		foreach ($this->proofs->findAll() as $proof) {
-			if (!$proof->hasFile() || ($groupOf[$proof->getAssignmentId()] ?? null) === $proof->getGroupId()) {
+			$current = $groupOf[$proof->getAssignmentId()] ?? null;
+			$group = $reduced[$proof->getGroupId()] ?? null;
+			$needed = $group !== null && $current !== null
+				&& ($current === $proof->getGroupId() || ($proof->getStatus() === ReductionProof::STATUS_SUBMITTED && $group->isReductionOf($current)));
+			if ($needed || !$proof->hasFile()) {
 				continue;
 			}
 			if ($proof->getStatus() === ReductionProof::STATUS_SUBMITTED) {

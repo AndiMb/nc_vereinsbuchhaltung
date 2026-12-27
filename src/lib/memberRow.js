@@ -13,6 +13,7 @@ import { intervalLabel } from './frequency.js'
 import { t } from './l10n.js'
 import { pauseLabel } from './memberPause.js'
 import { isAnnual } from './prorata.js'
+import { awaitsReview } from './reduction.js'
 
 // Tag des Vereins, nicht UTC (#263).
 function isoToday() {
@@ -187,7 +188,7 @@ export function buildMemberRow(member, { mandates, assignments, nextDueDates: du
 		mandate: pickMandate(member.id, mandates),
 		fee: fee.view,
 		// Eingereichter Ermäßigungsnachweis, den der Verein noch prüfen muss.
-		proofToReview: reductions.some((r) => r.state === 'pruefen'),
+		proofToReview: reductions.some(awaitsReview),
 		moreFees: fee.moreFees,
 		nextDueDate: dueDates.get(member.id) ?? null,
 	}

@@ -8,6 +8,7 @@ import { t } from './l10n.js'
 /** Zustand in Worten, mit dem Ton des Statuspunkts (`vbh-status--<ton>`). */
 export function reductionStatus(reduction) {
 	switch (reduction.state) {
+		case 'beantragt': return { label: t('Ermäßigung beantragt'), tone: 'info' }
 		case 'pruefen': return { label: t('Nachweis wartet auf Prüfung'), tone: 'info' }
 		case 'abgelehnt': return { label: t('Nachweis abgelehnt, neuer fehlt'), tone: 'warning' }
 		case 'laeuft_ab': return { label: t('gilt bis {date}, neuer Nachweis angefordert', { date: formatDate(reduction.validUntil) }), tone: 'warning' }
@@ -17,6 +18,11 @@ export function reductionStatus(reduction) {
 		}
 		default: return { label: t('Nachweis fehlt'), tone: 'warning' }
 	}
+}
+
+/** Wartet ein Nachweis auf die Prüfung, ob als Antrag oder zu einer laufenden Ermäßigung? */
+export function awaitsReview(reduction) {
+	return ['pruefen', 'beantragt'].includes(reduction.state)
 }
 
 /**

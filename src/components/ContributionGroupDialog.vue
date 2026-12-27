@@ -134,6 +134,12 @@
 					<p class="vbh-hint">
 						{{ t('Das Mitglied lädt den Nachweis unter „Mein Bereich“ hoch, Sie prüfen ihn und legen fest, bis wann er gilt. Vier Wochen vor dem Ende bittet die App per Mail um einen neuen. Kommt keiner, wechselt das Mitglied automatisch in den normalen Beitrag und erfährt es per Mail.') }}
 					</p>
+					<NcCheckboxRadioSwitch v-model="form.selfApply" type="switch">
+						{{ t('Mitglieder können diese Ermäßigung selbst beantragen') }}
+					</NcCheckboxRadioSwitch>
+					<p v-if="form.selfApply" class="vbh-hint">
+						{{ t('Wer den normalen Beitrag zahlt, sieht in „Mein Bereich“ den Knopf „Ermäßigung beantragen“ und lädt den Nachweis gleich mit hoch. Der Beitrag ändert sich erst, wenn Sie bestätigen.') }}
+					</p>
 					<p v-if="memberCount && !initialForm.fallbackGroupId" class="vbh-hint vbh-hint--warning">
 						{{ n('In dieser Gruppe ist schon %n Mitglied. Es wird ab morgen per Mail um einen Nachweis gebeten und hat dafür vier Wochen Zeit.', 'In dieser Gruppe sind schon %n Mitglieder. Sie werden ab morgen per Mail um einen Nachweis gebeten und haben dafür vier Wochen Zeit.', memberCount) }}
 					</p>
@@ -205,7 +211,7 @@ const INTERVAL_OPTIONS = [1, 2, 3, 4, 6, 12]
 
 function emptyForm() {
 	// minAmount/defaultAmount stehen in der Betragsangabe der Gruppe: Monats- oder Jahresbeträge (Issue #270).
-	return { name: '', claimType: 'beitrag', accountId: null, prenotification: { address: '', subject: '', body: '' }, amountBasis: 'month', prorate: true, minAmount: '', defaultAmount: '', allowedIntervals: [1, 12], defaultInterval: 12, isActive: true, defaults: [], fallbackGroupId: null, proofHint: '' }
+	return { name: '', claimType: 'beitrag', accountId: null, prenotification: { address: '', subject: '', body: '' }, amountBasis: 'month', prorate: true, minAmount: '', defaultAmount: '', allowedIntervals: [1, 12], defaultInterval: 12, isActive: true, defaults: [], fallbackGroupId: null, proofHint: '', selfApply: true }
 }
 
 /**

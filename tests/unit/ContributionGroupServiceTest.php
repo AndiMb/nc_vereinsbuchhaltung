@@ -656,8 +656,9 @@ class ContributionGroupServiceTest extends TestCase {
 
 	public function testErmaessigteGruppeNenntIhreNormaleGruppe(): void {
 		$this->stored($this->saved(1, 'Vollbeitrag', [1, 12]));
-		$group = $this->service()->create('Studierende', 500, 800, [12], 12, true, extras: ['fallbackGroupId' => 1, 'proofHint' => ' Immatrikulationsbescheinigung ']);
+		$group = $this->service()->create('Studierende', 500, 800, [12], 12, true, extras: ['fallbackGroupId' => 1, 'proofHint' => ' Immatrikulationsbescheinigung ', 'selfApply' => false]);
 		$this->assertTrue($group->isReduced());
+		$this->assertFalse($group->allowsApplication());
 		$this->assertSame('Immatrikulationsbescheinigung', $group->getProofHint());
 	}
 

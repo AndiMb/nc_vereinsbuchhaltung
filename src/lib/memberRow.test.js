@@ -191,6 +191,7 @@ describe('buildMemberRow – Pause und Ermäßigung', () => {
 
 	it('ein eingereichter Nachweis fällt auf', () => {
 		expect(build({ reductions: [{ state: 'pruefen' }] }).proofToReview).toBe(true)
+		expect(build({ reductions: [{ state: 'beantragt' }] }).proofToReview).toBe(true)
 		expect(build({ reductions: [{ state: 'anerkannt' }] }).proofToReview).toBe(false)
 	})
 })

@@ -135,6 +135,7 @@ class ContributionGroupService {
 	 * - `prenotification`: `{address, subject, body}`, abweichende Vorabinfo (#405)
 	 * - `fallbackGroupId`: ermäßigter Beitrag – die normale Gruppe, die ohne Nachweis gilt; null/0 = nicht ermäßigt
 	 * - `proofHint`: was als Nachweis gilt, in den Worten des Vereins
+	 * - `selfApply`: dürfen Mitglieder die Ermäßigung selbst beantragen?
 	 *
 	 * @param array<string, mixed> $extras
 	 * @throws \InvalidArgumentException
@@ -165,6 +166,9 @@ class ContributionGroupService {
 				throw new \InvalidArgumentException($this->l10n->t('Der Hinweis zum Nachweis ist zu lang (höchstens 128 Zeichen).'));
 			}
 			$group->setProofHint($hint !== '' ? $hint : null);
+		}
+		if (array_key_exists('selfApply', $extras)) {
+			$group->setSelfApply((bool)$extras['selfApply']);
 		}
 		if (is_array($extras['prenotification'] ?? null) && $this->preNotification !== null) {
 			$template = $extras['prenotification'];
