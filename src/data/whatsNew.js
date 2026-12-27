@@ -25,6 +25,17 @@ import { compareVersions, isNewerVersion } from '../lib/version.js'
 export function buildWhatsNewEntries() {
 	return [
 		{
+			version: '0.65.0',
+			roles: ['verwalter', 'buchhalter'],
+			items: [
+				t('Neu: Der Beitrag eines Mitglieds lässt sich in der Akte für ganze Monate pausieren.'),
+				t('Neu: Ermäßigte Beiträge mit Nachweis – Mitglieder beantragen sie in „Mein Bereich“, der Verein prüft und legt das Ende fest (Handbuch, Kapitel 13.4).'),
+				t('Neu: Eigene Zusatzfelder für Mitglieder, eine Übersicht der Geburtstage und Jubiläen und wählbare Spalten in der Mitgliederliste.'),
+				t('Geändert: Mitglieder haben eine eigene Seite statt eines Popups, mit Beitrag und offenen Forderungen.'),
+				t('Geändert: Ohne Unterschriftsdatum bleibt ein neues Mandat ein Entwurf; das Datum ist nicht mehr mit heute vorbelegt.'),
+			],
+		},
+		{
 			version: '0.64.0',
 			roles: ['verwalter', 'buchhalter'],
 			items: [

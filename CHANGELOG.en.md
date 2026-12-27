@@ -23,16 +23,16 @@ German-speaking accounts (`de`, `de_DE`), `npm run build` generates
 ## [Unreleased]
 
 **New:**
-- **Pause a contribution:** in the member record the club enters from which month a member does not pay – with or without an end. The end can be added or changed later, and the pause can be ended from the next month at any time. Whole months count, also for annual contributions. The member is told about the start, changes and the approaching end by email.
-- **Reduced contributions with proof** (optional): mark a contribution group as reduced and members upload their proof there, such as a certificate of enrolment. The club looks at it and sets until when the reduction applies. Four weeks before the end the app asks for a new proof; if none arrives, the regular contribution applies automatically and the member is told by email. Members can also request a reduction themselves in “My area”, for example when they become unemployed; this can be turned off per group. Step by step in the manual, chapter 13.4.
-- **Custom fields for members** (#320): in the settings under *Custom fields for members* the administrator creates the club's own fields, for example status, role, group or licence – as text (single or multiple lines), number, date, yes/no or selection (one or several). They appear in the member record, optionally grouped into sections of your own (e.g. "Grades") and as a column and filter in the member list, and are taken over when importing a list if the column has the name of the field. The data overview, anonymization and backup include them.
-- **Birthdays and anniversaries** (#320): members have a date of birth (also in the CSV import, column `Date of birth`). The sub-tab *Contributions → Birthdays and anniversaries* shows who has a birthday or membership anniversary in the next three months, this year or next year.
-- **Choose the columns of the member list:** use *Columns* to hide what you don't need. The browser remembers your choice.
+- **Pause a contribution:** in the member record you suspend a member's contribution for whole months, with or without a fixed end. The member is informed by email.
+- **Reduced contributions with proof** (optional): members request a reduction in “My area” and upload the proof, the club checks it and sets the end. If no new proof arrives after that, the regular contribution automatically applies again (manual, chapter 13.4).
+- **Custom fields for members** (#320): the administrator creates the club's own fields in the settings, such as role or licence. They appear in the member record, in the member list (column and filter) and in the list import.
+- **Birthdays and anniversaries** (#320): a new sub-tab under *Contributions* shows who has a birthday or membership anniversary coming up.
+- **Columns of the member list** can be shown and hidden under *Columns*.
 
 **Changed:**
-- **Members have a page of their own** instead of a popup, for adding as well as editing: divided into sections with a jump bar, with its own address (bookmarks, back button) and a save bar as soon as something has changed. The page stays open after saving; the app asks before you leave it with unsaved entries. The page also shows the **fee** (group, amount, interval) with the open claims and lets you change it there; the arrows at the top right take you through the filtered list.
-- When adding a member, **"Mandate signed on" is no longer prefilled with today**. Without a date the mandate remains a draft; until now it counted as signed as soon as an IBAN had been entered.
-- **Inactive contribution groups** are no longer offered when adding a member or creating an assignment. Whoever is already in one keeps paying as usual. The *Active* toggle is now at the top next to the name.
+- **Members have a page of their own** instead of a popup. It also shows the contribution and open claims; the arrows at the top right take you through the list.
+- **“Mandate signed on” is no longer prefilled with today.** Without a date a new mandate remains a draft.
+- **Inactive contribution groups** can no longer be newly assigned, except through the list import. Whoever is already in one keeps paying as usual.
 
 ## [0.64.0] – 2026-12-27
 

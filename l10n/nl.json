@@ -5883,7 +5883,12 @@
         "Bitte erst wählen, bis wann die Ermäßigung gilt.": "Kies eerst tot wanneer de reductie geldt.",
         "Sie prüfen den Nachweis und legen fest, bis wann er gilt; kommt danach kein neuer, gilt automatisch wieder der normale Beitrag.": "U controleert het bewijs en bepaalt tot wanneer het geldt; komt er daarna geen nieuw bewijs, dan geldt automatisch weer de normale contributie.",
         "Der Beitrag ändert sich erst, wenn Sie den Antrag bestätigen.": "De contributie verandert pas als u de aanvraag bevestigt.",
-        "Die Gruppe wird nicht mehr neu vergeben. Wer schon darin ist, zahlt normal weiter.": "De groep wordt niet meer opnieuw toegewezen. Wie er al in zit, betaalt gewoon door."
+        "Die Gruppe wird nicht mehr neu vergeben. Wer schon darin ist, zahlt normal weiter.": "De groep wordt niet meer opnieuw toegewezen. Wie er al in zit, betaalt gewoon door.",
+        "Neu: Der Beitrag eines Mitglieds lässt sich in der Akte für ganze Monate pausieren.": "Nieuw: de contributie van een lid kan in het ledendossier voor hele maanden worden gepauzeerd.",
+        "Neu: Ermäßigte Beiträge mit Nachweis – Mitglieder beantragen sie in „Mein Bereich“, der Verein prüft und legt das Ende fest (Handbuch, Kapitel 13.4).": "Nieuw: gereduceerde contributies met bewijs – leden vragen ze aan in “Mijn omgeving”, de vereniging controleert en bepaalt het einde (handleiding, hoofdstuk 13.4).",
+        "Neu: Eigene Zusatzfelder für Mitglieder, eine Übersicht der Geburtstage und Jubiläen und wählbare Spalten in der Mitgliederliste.": "Nieuw: eigen extra velden voor leden, een overzicht van verjaardagen en jubilea en instelbare kolommen in de ledenlijst.",
+        "Geändert: Mitglieder haben eine eigene Seite statt eines Popups, mit Beitrag und offenen Forderungen.": "Gewijzigd: leden hebben een eigen pagina in plaats van een pop-up, met contributie en openstaande vorderingen.",
+        "Geändert: Ohne Unterschriftsdatum bleibt ein neues Mandat ein Entwurf; das Datum ist nicht mehr mit heute vorbelegt.": "Gewijzigd: zonder datum van ondertekening blijft een nieuw mandaat een concept; de datum is niet meer vooraf ingevuld met vandaag."
     },
     "pluralForm": "nplurals=2; plural=(n != 1);"
 }
