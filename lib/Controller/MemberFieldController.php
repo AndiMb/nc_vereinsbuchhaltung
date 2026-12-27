@@ -1,0 +1,80 @@
+<?php
+
+declare(strict_types=1);
+
+namespace OCA\Vereinsbuchhaltung\Controller;
+
+use OCA\Vereinsbuchhaltung\AppInfo\Application;
+use OCA\Vereinsbuchhaltung\Middleware\RequiresRole;
+use OCA\Vereinsbuchhaltung\Service\MemberFieldService;
+use OCA\Vereinsbuchhaltung\Service\PermissionService;
+use OCP\AppFramework\Controller;
+use OCP\AppFramework\Db\DoesNotExistException;
+use OCP\AppFramework\Http;
+use OCP\AppFramework\Http\Attribute\NoAdminRequired;
+use OCP\AppFramework\Http\DataResponse;
+use OCP\IL10N;
+use OCP\IRequest;
+
+/**
+ * Zusatzfelder der Mitglieder festlegen (#320), siehe {@see MemberFieldService}.
+ * Rechte wie bei den Mitgliedern selbst ({@see MemberController}): ab
+ * Buchhalter, auch das Lesen.
+ */
+class MemberFieldController extends Controller {
+
+	public function __construct(
+		IRequest $request,
+		private MemberFieldService $service,
+		private IL10N $l10n,
+	) {
+		parent::__construct(Application::APP_ID, $request);
+	}
+
+	#[NoAdminRequired]
+	#[RequiresRole(PermissionService::ROLE_WRITE)]
+	public function index(): DataResponse {
+		return new DataResponse($this->service->listWithUsage());
+	}
+
+	#[NoAdminRequired]
+	#[RequiresRole(PermissionService::ROLE_WRITE)]
+	public function create(string $name = '', string $type = '', array $options = [], bool $showInList = false): DataResponse {
+		try {
+			return new DataResponse($this->service->create($name, $type, $options, $showInList), Http::STATUS_CREATED);
+		} catch (\InvalidArgumentException $e) {
+			return new DataResponse(['message' => $e->getMessage()], Http::STATUS_BAD_REQUEST);
+		}
+	}
+
+	#[NoAdminRequired]
+	#[RequiresRole(PermissionService::ROLE_WRITE)]
+	public function update(int $id, string $name = '', string $type = '', array $options = [], bool $showInList = false): DataResponse {
+		try {
+			return new DataResponse($this->service->update($id, $name, $type, $options, $showInList));
+		} catch (\InvalidArgumentException $e) {
+			return new DataResponse(['message' => $e->getMessage()], Http::STATUS_BAD_REQUEST);
+		} catch (DoesNotExistException) {
+			return new DataResponse(['message' => $this->l10n->t('Zusatzfeld nicht gefunden')], Http::STATUS_NOT_FOUND);
+		}
+	}
+
+	/** @param array<int> $ids alle Feld-IDs in der gewünschten Reihenfolge */
+	#[NoAdminRequired]
+	#[RequiresRole(PermissionService::ROLE_WRITE)]
+	public function reorder(array $ids = []): DataResponse {
+		$this->service->reorder($ids);
+		return new DataResponse($this->service->listWithUsage());
+	}
+
+	#[NoAdminRequired]
+	#[RequiresRole(PermissionService::ROLE_WRITE)]
+	public function destroy(int $id): DataResponse {
+		try {
+			$this->service->delete($id);
+			return new DataResponse([]);
+		} catch (DoesNotExistException) {
+			return new DataResponse(['message' => $this->l10n->t('Zusatzfeld nicht gefunden')], Http::STATUS_NOT_FOUND);
+		}
+	}
+}

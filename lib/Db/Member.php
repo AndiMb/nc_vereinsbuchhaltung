@@ -63,6 +63,8 @@ use OCP\AppFramework\Db\Entity;
  * @method void setNcLinkTokenExpiresAt(?string $ncLinkTokenExpiresAt)
  * @method int getDonorOnly()
  * @method void setDonorOnly(int $donorOnly)
+ * @method string|null getCustomValues()
+ * @method void setCustomValues(?string $customValues)
  */
 class Member extends Entity implements \JsonSerializable {
 	protected $memberType = self::TYPE_PERSON;
@@ -93,6 +95,8 @@ class Member extends Entity implements \JsonSerializable {
 	 * Vorabinfo, Einzug, Rücklastschrift und Anonymisierung daran hängen.
 	 */
 	protected $donorOnly = 0;
+	/** Werte der Zusatzfelder (#320) als JSON, siehe {@see customFieldValues()}. */
+	protected $customValues;
 
 	public const TYPE_PERSON = 'person';
 	public const TYPE_ORGANIZATION = 'organisation';
@@ -118,6 +122,18 @@ class Member extends Entity implements \JsonSerializable {
 	/** Die uid des verknüpften Kontos, aber nur bei bestätigter Verknüpfung (#295) – sonst `null`. */
 	public function confirmedNcUserId(): ?string {
 		return $this->isNcLinkConfirmed() ? $this->ncUserId : null;
+	}
+
+	/** @return array<int, mixed> Feld-ID => Wert; Form je Typ siehe {@see \OCA\Vereinsbuchhaltung\Service\MemberFieldService} */
+	public function customFieldValues(): array {
+		$values = json_decode((string)$this->customValues, true);
+		return is_array($values) ? $values : [];
+	}
+
+	/** @param array<int, mixed> $values Feld-ID => Wert */
+	public function setCustomFieldValues(array $values): void {
+		// JSON_FORCE_OBJECT träfe auch die Listen der Mehrfachauswahl.
+		$this->setCustomValues($values === [] ? null : json_encode((object)$values, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE));
 	}
 
 	public function isDonorOnly(): bool {
@@ -205,6 +221,8 @@ class Member extends Entity implements \JsonSerializable {
 			'createdAt' => $this->createdAt,
 			'redactedAt' => $this->redactedAt,
 			'donorOnly' => $this->isDonorOnly(),
+			// Als Objekt, damit „keine Werte“ als {} ankommt und nicht als [].
+			'customFields' => (object)$this->customFieldValues(),
 		];
 	}
 }

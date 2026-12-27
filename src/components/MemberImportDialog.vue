@@ -22,6 +22,7 @@
 					<li><strong>{{ t('Beitrag') }}:</strong> {{ t('Beitragsgruppe, Betrag (Monatsbeitrag, unabhängig vom Turnus; 0 = beitragsfrei), Frequenz (wie oft eingezogen wird), Start (nicht in der Vergangenheit; bei beitragsfreien Zeilen leer = heute)') }}</li>
 				</ul>
 				<p>{{ t('Reihenfolge und Schreibweise der Überschriften sind egal, weitere Spalten werden übergangen.') }}</p>
+				<p>{{ t('Zusatzfelder werden eingelesen, wenn die Spalte genau wie das Feld heißt; mehrere Werte einer Auswahl trennen Sie mit Komma.') }}</p>
 			</details>
 			<p class="vbh-hint vbh-hint--info">
 				{{ t('Zeilen mit Start-Datum, aber ohne eigenen Betrag, bekommen den üblichen Betrag ihrer Beitragsgruppe – die Betrag-Spalte kann bei einheitlichen Sätzen also leer bleiben.') }}

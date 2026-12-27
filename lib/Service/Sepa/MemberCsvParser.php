@@ -60,6 +60,8 @@ use OCP\IL10N;
  *   Start             Beginn der Zuweisung (validFrom). Dass er nicht in der
  *                     Vergangenheit liegen darf, prüft MemberImportService (der
  *                     Parser kennt kein „heute").
+ *   Zusatzfelder      Spalten mit der Bezeichnung eines Zusatzfelds (#320); den
+ *                     Text deutet MemberFieldService::parseText().
  *
  * Namensregeln je Zeile, in dieser Reihenfolge: (a) Organisation gefüllt ⇒
  * Organisation; (b) Vorname und/oder Nachname gefüllt ⇒ Person mit genau diesen
@@ -80,6 +82,7 @@ use OCP\IL10N;
  *     email:?string, iban:?string, bic:?string, accountHolder:?string,
  *     signedDate:?string, mandateReference:?string, groupName:?string,
  *     amountCents:?int, frequency:?string, startDate:?string,
+ *     customFields:array<int, string>,
  *     errors:string[], warnings:string[],
  * }
  */
@@ -223,6 +226,13 @@ class MemberCsvParser {
 		'phone' => 64,
 	];
 
+	/** Die Spalten der Vorlage (src/lib/memberImportTemplate.js) und die Namensspalten, normalisiert. */
+	private const BUILT_IN_COLUMNS = [
+		'name', 'konto', 'vorname', 'nachname', 'organisation', 'mitgliedsnummer', 'eintritt',
+		'strasse', 'plz', 'ort', 'telefon', 'email', 'iban', 'bic', 'kontoinhaber', 'mandatam',
+		'mandatsreferenz', 'beitragsgruppe', 'betrag', 'frequenz', 'start',
+	];
+
 	/** Beschriftung → Schlüssel; die englischen Schlüssel gelten ebenfalls. */
 	private const FREQUENCIES = [
 		'monatlich' => 'monthly',
@@ -253,18 +263,30 @@ class MemberCsvParser {
 	}
 
 	/**
+	 * Ob eine Spalte fest vergeben ist und deshalb kein Zusatzfeld (#320) so
+	 * heißen darf. Die übrigen Schreibweisen in {@see HEADERS} („Gruppe",
+	 * „Verein") sind nur Aliase: dort geht ein gleichnamiges Zusatzfeld vor.
+	 */
+	public static function isBuiltInColumn(string $name): bool {
+		return in_array(self::normalizeKey($name), self::BUILT_IN_COLUMNS, true);
+	}
+
+	/**
+	 * @param array<int, string> $customFields Zusatzfelder (#320): Feld-ID → Bezeichnung
 	 * @return array{rows: list<ParsedRow>, error: ?string} `error` ist gesetzt,
 	 *                                                      wenn schon die Datei als Ganzes unbrauchbar ist (keine Kopfzeile,
 	 *                                                      keine erkennbare Spalte) – dann ist `rows` leer.
 	 */
-	public function parse(string $csv): array {
+	public function parse(string $csv, array $customFields = []): array {
 		$lines = $this->splitLines($csv);
 		if ($lines === []) {
 			return ['rows' => [], 'error' => $this->msg('Die Datei ist leer.')];
 		}
 
 		$delimiter = $this->detectDelimiter($lines[0]);
-		$header = $this->mapHeader(str_getcsv($lines[0], $delimiter, '"', '\\'));
+		$columns = str_getcsv($lines[0], $delimiter, '"', '\\');
+		$customHeader = $this->mapCustomHeader($columns, $customFields);
+		$header = $this->mapHeader(array_diff_key($columns, $customHeader));
 		if ($header === []) {
 			return ['rows' => [], 'error' => $this->msg('In der ersten Zeile wurde keine bekannte Spaltenüberschrift gefunden (erwartet z. B. Name, IBAN, Betrag).')];
 		}
@@ -274,7 +296,7 @@ class MemberCsvParser {
 			if ($index === 0 || trim($line) === '') {
 				continue;
 			}
-			$rows[] = $this->parseRow(str_getcsv($line, $delimiter, '"', '\\'), $header, $index + 1);
+			$rows[] = $this->parseRow(str_getcsv($line, $delimiter, '"', '\\'), $header, $customHeader, $index + 1);
 		}
 		return ['rows' => $rows, 'error' => null];
 	}
@@ -282,12 +304,18 @@ class MemberCsvParser {
 	/**
 	 * @param list<string> $values
 	 * @param array<int, string> $header Spaltenindex → Feldname
+	 * @param array<int, int> $customHeader Spaltenindex → Feld-ID
 	 * @return ParsedRow
 	 */
-	private function parseRow(array $values, array $header, int $line): array {
+	private function parseRow(array $values, array $header, array $customHeader, int $line): array {
 		$raw = [];
 		foreach ($header as $index => $field) {
 			$raw[$field] = isset($values[$index]) ? trim((string)$values[$index]) : '';
+		}
+
+		$customFields = [];
+		foreach ($customHeader as $index => $fieldId) {
+			$customFields[$fieldId] = trim((string)($values[$index] ?? ''));
 		}
 
 		$errors = [];
@@ -457,19 +485,41 @@ class MemberCsvParser {
 			'amountCents' => $amountCents,
 			'frequency' => $frequency,
 			'startDate' => $startDate,
+			'customFields' => $customFields,
 			'errors' => $errors,
 			'warnings' => $warnings,
 		];
 	}
 
 	/**
-	 * @param list<string> $columns
+	 * @param array<int, string|null> $columns
+	 * @param array<int, string> $customFields Feld-ID → Bezeichnung
+	 * @return array<int, int> Spaltenindex → Feld-ID
+	 */
+	private function mapCustomHeader(array $columns, array $customFields): array {
+		// Bewusst nicht über normalizeKey(): „Lizenz 1" und „Lizenz 2" sind zwei Felder.
+		$ids = [];
+		foreach ($customFields as $id => $name) {
+			$ids[mb_strtolower(trim($name))] = $id;
+		}
+		$header = [];
+		foreach ($columns as $index => $name) {
+			$key = mb_strtolower(trim((string)$name));
+			if (isset($ids[$key])) {
+				$header[$index] = $ids[$key];
+			}
+		}
+		return $header;
+	}
+
+	/**
+	 * @param array<int, string|null> $columns
 	 * @return array<int, string> Spaltenindex → Feldname
 	 */
 	private function mapHeader(array $columns): array {
 		$header = [];
 		foreach ($columns as $index => $name) {
-			$key = $this->normalizeKey((string)$name);
+			$key = self::normalizeKey((string)$name);
 			if (isset(self::HEADERS[$key])) {
 				$header[$index] = self::HEADERS[$key];
 			}
@@ -504,14 +554,14 @@ class MemberCsvParser {
 	 * Umlaute werden aufgelöst, alles Übrige entfernt: „Zahlungs-Frequenz",
 	 * „zahlungsfrequenz" und „Zahlungsfrequenz " sind dieselbe Spalte.
 	 */
-	private function normalizeKey(string $name): string {
+	private static function normalizeKey(string $name): string {
 		$name = strtr(mb_strtolower(trim($name)), ['ä' => 'ae', 'ö' => 'oe', 'ü' => 'ue', 'ß' => 'ss']);
 		// BOM und andere unsichtbare Zeichen aus Tabellenkalkulationen
 		return (string)preg_replace('/[^a-z]/', '', $name);
 	}
 
 	private function parseFrequency(string $value): ?string {
-		$key = $this->normalizeKey($value);
+		$key = self::normalizeKey($value);
 		if (isset(self::FREQUENCIES[$key])) {
 			return self::FREQUENCIES[$key];
 		}

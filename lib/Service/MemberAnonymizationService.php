@@ -45,7 +45,7 @@ use OCP\IL10N;
  *
  * - {@see Member}: Name/Kontakt (`firstName`/`lastName`/`organizationName`/
  *   `email`/`phone`/`street`/`postalCode`/`city`/`country`) sowie
- *   `internalNote`.
+ *   `internalNote` und alle Zusatzfelder (#320).
  * - {@see Mandate} (alle des Mitglieds): `iban`/`bic` (nullable seit Issue
  *   #66) auf null, `accountHolder` auf den Platzhalter
  *   {@see Mandate::REDACTED_ACCOUNT_HOLDER} (Pflichtfeld), `suspensionNote`
@@ -173,6 +173,7 @@ class MemberAnonymizationService {
 		$member->setCity(null);
 		$member->setCountry(null);
 		$member->setInternalNote(null);
+		$member->setCustomFieldValues([]);
 		// Ein noch offener Bestätigungslink der Kontoverknüpfung (#295) verfällt.
 		$member->setNcLinkTokenHash(null);
 		$member->setNcLinkTokenExpiresAt(null);

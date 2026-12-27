@@ -16,6 +16,12 @@
 				</button>
 			</div>
 			<div v-if="canWrite && contribView === 'members'" class="vbh-sectiontop-actions">
+				<NcButton variant="secondary" @click="$refs.membersList.openFieldsDialog()">
+					<template #icon>
+						<NcIconSvgWrapper :path="mdiFormTextbox" :size="20" />
+					</template>
+					{{ t('Zusatzfelder') }}
+				</NcButton>
 				<NcButton variant="secondary" @click="$refs.membersList.openImportDialog()">
 					<template #icon>
 						<NcIconSvgWrapper :path="mdiTableArrowUp" :size="20" />
@@ -52,7 +58,7 @@
 </template>
 
 <script>
-import { mdiTableArrowUp } from '@mdi/js'
+import { mdiFormTextbox, mdiTableArrowUp } from '@mdi/js'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
 import ContributionGroupsPanel from './ContributionGroupsPanel.vue'
@@ -95,7 +101,7 @@ export default {
 	},
 
 	data() {
-		return { mdiTableArrowUp }
+		return { mdiFormTextbox, mdiTableArrowUp }
 	},
 
 	watch: {

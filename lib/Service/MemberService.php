@@ -32,6 +32,7 @@ class MemberService {
 		private MandateService $mandateService,
 		private AuditService $audit,
 		private ?ReimbursementDraftCleaner $drafts = null,
+		private ?MemberFieldService $memberFields = null,
 	) {
 	}
 
@@ -551,6 +552,10 @@ class MemberService {
 		$member->setInternalNote($this->nullIfEmpty($data['internalNote'] ?? null));
 		if (($data['donorOnly'] ?? null) !== null) {
 			$this->applyDonorOnly($member, (bool)$data['donorOnly']);
+		}
+		// Zusatzfelder (#320): ohne Angabe bleiben die gespeicherten Werte stehen.
+		if (is_array($data['customFields'] ?? null)) {
+			$this->memberFields?->applyValues($member, $data['customFields']);
 		}
 	}
 

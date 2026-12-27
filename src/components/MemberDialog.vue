@@ -72,6 +72,12 @@
 						<input v-model="form.joinedAt" type="date">
 					</label>
 				</div>
+				<!-- Zusatzfelder (#320), vom Verein selbst festgelegt. -->
+				<MemberCustomFields
+					v-if="memberFields.length"
+					v-model="form.customFields"
+					:fields="memberFields"
+					:disabled="isRedacted" />
 				<div class="vbh-form">
 					<label class="vbh-grow">{{ t('Interne Notiz') }}
 						<textarea v-model="form.internalNote" rows="2" :placeholder="t('nicht im Self-Service sichtbar')" />
@@ -501,6 +507,7 @@ import AmountInput from './AmountInput.vue'
 import CountrySelect from './CountrySelect.vue'
 import DonationReceiptSection from './DonationReceiptSection.vue'
 import MandatePanel from './MandatePanel.vue'
+import MemberCustomFields from './MemberCustomFields.vue'
 import NextcloudAccountDialog from './NextcloudAccountDialog.vue'
 import NextcloudAccountFields from './NextcloudAccountFields.vue'
 import WelcomeMailDialog from './WelcomeMailDialog.vue'
@@ -508,6 +515,7 @@ import WelcomeMailFields from './WelcomeMailFields.vue'
 import api from '../api.js'
 import { useConfirm } from '../composables/useConfirm.js'
 import { useContributionGroups } from '../composables/useContributionGroups.js'
+import { useMemberFields } from '../composables/useMemberFields.js'
 import { accountPayload, emptyAccount, missingAccountFields } from '../lib/accountForm.js'
 import { amountFieldLabel, amountPayload, groupDefaultAmount, isAnnualGroup } from '../lib/amountBasis.js'
 import { currencySymbol, isEuro } from '../lib/clubCurrency.js'
@@ -516,9 +524,10 @@ import { defaultCountry } from '../lib/countryDefault.js'
 import { errMsg, formatCurrency, formatDate } from '../lib/format.js'
 import { intervalLabel } from '../lib/frequency.js'
 import { linkConfirmText, linkedAccountText, linkMailMessage, pendingAccountText } from '../lib/memberAccount.js'
+import { memberFieldInputs } from '../lib/memberFields.js'
 import { focusOnOpen } from '../lib/modalFocus.js'
 
-function emptyForm(member, donorOnly = false) {
+function emptyForm(member, donorOnly = false, memberFields = []) {
 	return {
 		memberType: member?.memberType ?? 'person',
 		// Externer Spender (#406): kein Mitglied, aber mit Mandat und Spende.
@@ -537,6 +546,7 @@ function emptyForm(member, donorOnly = false) {
 		memberNumber: member?.memberNumber ?? '',
 		joinedAt: member?.joinedAt ?? clubToday(),
 		internalNote: member?.internalNote ?? '',
+		customFields: memberFieldInputs(memberFields, member),
 		// Nur beim Anlegen relevant (siehe Template): das optionale Mandat
 		// (Schritt 2) und die optionale Zuweisung (Schritt 3) des
 		// Aufnahme-Assistenten gibt es nur, wenn kein Mitglied übergeben wurde
@@ -591,6 +601,7 @@ export default {
 		CountrySelect,
 		DonationReceiptSection,
 		MandatePanel,
+		MemberCustomFields,
 		NextcloudAccountDialog,
 		NextcloudAccountFields,
 		WelcomeMailDialog,
@@ -611,14 +622,14 @@ export default {
 	emits: ['close', 'save', 'update:show', 'changed'],
 
 	setup() {
-		return { ...toRefs(useContributionGroups().state), askConfirm: useConfirm().askConfirm }
+		return { ...toRefs(useContributionGroups().state), ...toRefs(useMemberFields().state), askConfirm: useConfirm().askConfirm }
 	},
 
 	data() {
 		return {
 			mdiFilePdfBox,
 			mdiOpenInNew,
-			form: emptyForm(this.member, this.donorPreset),
+			form: emptyForm(this.member, this.donorPreset, this.memberFields),
 			suggestions: [],
 			suggestionsLoaded: false,
 			linking: false,
@@ -701,7 +712,7 @@ export default {
 		// (und als eigener Chunk nachgeladen) - show ist dann schon true.
 		show: { immediate: true, handler(open) {
 			if (!open) { return }
-			this.form = emptyForm(this.member, this.donorPreset)
+			this.form = emptyForm(this.member, this.donorPreset, this.memberFields)
 			this.suggestions = []
 			this.suggestionsLoaded = false
 			this.leaveDate = clubToday()
@@ -817,6 +828,7 @@ export default {
 				memberNumber: this.form.memberNumber.trim() || null,
 				joinedAt: this.form.joinedAt,
 				internalNote: this.form.internalNote.trim() || null,
+				customFields: this.form.customFields,
 			}
 		},
 

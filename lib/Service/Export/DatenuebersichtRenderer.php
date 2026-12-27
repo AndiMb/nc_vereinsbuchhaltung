@@ -19,6 +19,7 @@ use OCA\Vereinsbuchhaltung\Db\ReturnedDebitMapper;
 use OCA\Vereinsbuchhaltung\Service\ClaimStateResolver;
 use OCA\Vereinsbuchhaltung\Service\ClubClock;
 use OCA\Vereinsbuchhaltung\Service\ClubCurrency;
+use OCA\Vereinsbuchhaltung\Service\MemberFieldService;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\IAppConfig;
 use OCP\IL10N;
@@ -60,6 +61,7 @@ class DatenuebersichtRenderer {
 		private IL10N $l10n,
 		private ClubClock $clock,
 		private ClubCurrency $currency,
+		private MemberFieldService $memberFields,
 	) {
 	}
 
@@ -112,6 +114,9 @@ class DatenuebersichtRenderer {
 		$h .= $this->row($this->l10n->t('Mitglied seit'), ReportFormat::date($member->getJoinedAt()));
 		if ($member->getLeftAt() !== null) {
 			$h .= $this->row($this->l10n->t('Austritt zum'), ReportFormat::date($member->getLeftAt()));
+		}
+		foreach ($this->memberFields->describeValues($member) as $custom) {
+			$h .= $this->row($custom['name'], $custom['text']);
 		}
 		return $h . '</table></section>';
 	}

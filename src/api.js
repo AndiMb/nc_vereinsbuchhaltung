@@ -259,6 +259,12 @@ export default {
 	deleteOpenItem: (id) => axios.delete(url(`/open-items/${id}`)),
 
 	// Mitglieder-Stammdaten (Spec §2.2, docs/specs/beitraege-sepa-modul-spec.md)
+	// Zusatzfelder (#320): data = { name, type, options: [{ id?, label }], showInList }
+	listMemberFields: () => axios.get(url('/member-fields')),
+	createMemberField: (data) => axios.post(url('/member-fields'), data),
+	updateMemberField: (id, data) => axios.put(url(`/member-fields/${id}`), data),
+	reorderMemberFields: (ids) => axios.post(url('/member-fields/order'), { ids }),
+	deleteMemberField: (id) => axios.delete(url(`/member-fields/${id}`)),
 	listMembers: () => axios.get(url('/members')),
 	getMember: (id) => axios.get(url(`/members/${id}`)),
 	createMember: (data) => axios.post(url('/members'), data),

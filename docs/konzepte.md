@@ -462,6 +462,22 @@ bleiben eigenständig – siehe [letzter Abschnitt](#weiterhin-eigenständige-do
   - Kein Steuerrat; die Texte sollten fachlich gegengelesen sein.
 - **Quelle:** `claudedocs/anforderungen_issue10_zuwendungsbestaetigung.md`
 
+## Mitglieder
+
+### Zusatzfelder für Mitglieder
+- **Stand:** umgesetzt (Issue #320, noch nicht veröffentlicht).
+- **Zweck:** Vereine halten eigene Angaben zu Mitgliedern fest (Status, Funktion, Gruppe, Lizenz), ohne dass die App für jede ein festes Feld bekommt; Umsteiger bringen ihre Benutzerfelder mit.
+- **Kernentscheidungen:**
+  - Festlegungen in `vbh_member_fields`, Werte als JSON am Mitglied (`custom_values`, Feld-ID → Wert) statt in einer eigenen Wertetabelle: Löschen, Anonymisierung und Sicherung erfassen sie so ohne eigenen Code je Weg. Gefiltert wird ohnehin im Browser.
+  - Sechs Typen: Text, Zahl, Datum, Ja/Nein, Auswahl (eine/mehrere). Ja/Nein kennt „keine Angabe“.
+  - Auswahlmöglichkeiten haben feste IDs: Umbenennen wirkt überall, Entfernen geht nur unbenutzt. Der Typ steht fest, sobald ein Wert existiert.
+  - Import nach Bezeichnung der Spalte. Hauptnamen fester Spalten sind als Feldname gesperrt; bloße Zweitnamen (z. B. „Gruppe“ für die Beitragsgruppe) nicht, dort gewinnt das Zusatzfeld.
+  - Rechte wie bei den Mitgliedern (Buchhalter und Verwalter). Im Self-Service nur über die Datenübersicht, weil Art. 15 DSGVO sie einschließt.
+- **Bewusst ausgeklammert / offen:**
+  - Rechte je Feld, Pflichtfelder, Bearbeiten durch das Mitglied.
+  - Aus demselben Issue: Geburtstags- und Jubiläumslisten, Mitglieder als eigener Hauptreiter.
+- **Quelle:** Issue #320 (keine Spec)
+
 ## Reviews
 
 ### Usability-Review der Gesamt-App (Personas)

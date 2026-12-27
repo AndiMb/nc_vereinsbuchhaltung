@@ -3062,6 +3062,37 @@ When a member leaves, all their assignments end, including their recurring
 donations (13.4). If they want to go on donating, create a new donation
 afterwards.
 
+**Custom fields** (*Zusatzfelder*). Whatever else the club wants to record about
+its members – status active/passive, role, group, licence, exam date – you create
+as a field yourself: *Contributions → Members* → **"Custom fields"** (bookkeepers
+and administrators). Every field has a name and a type:
+
+| Type | Example |
+|---|---|
+| Text (up to 500 characters) | Licence number |
+| Number | Handicap |
+| Date | Exam on |
+| Yes/No | Photo consent – "not specified" stays distinct |
+| Selection (one) | Status: active, passive |
+| Selection (several) | Role: board, youth, coach |
+
+The fields are filled in when adding a member and in the record. **"Show in the
+member list"** turns a field into a column of the list; yes/no and selection fields
+also get a filter above it (including "not specified"). The search covers the
+contents of all custom fields. The arrows change the order.
+
+- **Renaming** is possible at any time, also for an option: the new label applies
+  to all members at once.
+- An option still selected for a member cannot be removed. The **type** can only
+  be changed as long as the field is filled in for nobody.
+- **Deleting** removes the field together with the entries of all members; the
+  confirmation states how many there are.
+- Names of built-in fields and import columns (email, street, IBAN …) are taken.
+
+The fields don't appear under *My contribution*, but they do in the data overview
+(13.13), which the member can open too. So only record what the club really needs,
+and no remarks the member shouldn't read.
+
 ### 13.3 Adding many members at once
 
 For a choir with 200 voices, the form is the wrong way. In the
@@ -3069,7 +3100,7 @@ For a choir with 200 voices, the form is the wrong way. In the
 file**, one row per member.
 
 The following columns are expected – **order and spelling don't matter**,
-and extra columns (voice part …) are simply ignored:
+and unknown columns are simply ignored:
 
 | Column | Example | Required? |
 |---|---|---|
@@ -3095,6 +3126,13 @@ group – e.g. "Ruhend" (dormant) with a 0 € lower limit (13.4): no IBAN or
 mandate, start date or frequency is needed, and nothing is ever collected. The
 preview checks beforehand whether the amount fits the lower limit and the
 interval fits the group.
+
+**Custom fields (13.2)** are imported as well if the column has the same name as the
+field (upper and lower case don't matter). So create the fields before the import.
+Selection values must match an existing option, several are separated by a comma or
+`|`; yes/no fields understand `ja`/`yes` and `nein`/`no`. If a value doesn't fit,
+the check reports the row as faulty. This also brings along the user-defined
+fields of another club program.
 
 The name is read like this: if **Organization** is filled, an organization is
 created; otherwise a person with exactly the **First name**/**Last name** fields.
@@ -3947,7 +3985,7 @@ the obligations of the GDPR – both in the record (13.2), both for bookkeepers
 and administrators.
 
 **Data overview (information under Art. 15 GDPR).** A print-ready page with
-everything stored about a member: master data, SEPA direct-debit mandates (IBAN
+everything stored about a member: master data including custom fields, SEPA direct-debit mandates (IBAN
 masked) including returned debits, claims and contribution assignments. In the
 record: section **"Data overview (Art. 15 GDPR)"** (*Datenübersicht (Art. 15
 DSGVO)*) → **"Open data overview"** (*Datenübersicht öffnen*); the member
@@ -3974,7 +4012,7 @@ therefore blacks out the person and leaves the figures:
   prompt, because it can't be undone. Nothing happens automatically. The
   **"Anonymization (Art. 17 GDPR)"** section of the record states whether and
   from when the member is due.
-- **What is blacked out.** The member's name, contact details and internal note;
+- **What is blacked out.** The member's name, contact details, internal note and custom fields;
   IBAN, BIC and account holder of all their mandates, also in the frozen
   collection items of the runs (there together with the frozen address for
   accounts outside the EEA); IP address and browser of the electronic

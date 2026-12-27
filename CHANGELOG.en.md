@@ -22,6 +22,8 @@ German-speaking accounts (`de`, `de_DE`), `npm run build` generates
 
 ## [Unreleased]
 
+**New:** **Custom fields for members** (#320): under *Contributions → Members → Custom fields* the club creates its own fields, for example status, role, group or licence – as text, number, date, yes/no or selection (one or several). They appear in the member record, optionally as a column and filter in the member list, and are taken over when importing a list if the column has the name of the field. The data overview, anonymization and backup include them.
+
 ## [0.63.0] – 2026-12-23
 
 **New:**

@@ -75,6 +75,8 @@ final class BackupSchema {
 			// Vorschläge anderer Apps (#321): der Beleg liegt in dieser Instanz, im Ziel zeigt er ins Leere.
 			'vbh_proposals' => ['encrypted' => [], 'replace' => ['file_id' => null]],
 			// Mitglieder, Beiträge, Einzug
+			// Zusatzfelder (#320): ihre Werte stehen an der Zeile des Mitglieds.
+			'vbh_member_fields' => $plain,
 			'vbh_members' => $plain,
 			'vbh_mandates' => ['encrypted' => ['iban'], 'replace' => [], 'replaceIfFile' => ['document_file_id' => 'mandates']],
 			'vbh_mandate_amendments' => ['encrypted' => ['old_iban'], 'replace' => []],

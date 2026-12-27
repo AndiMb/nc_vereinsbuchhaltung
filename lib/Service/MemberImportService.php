@@ -9,6 +9,7 @@ use OCA\Vereinsbuchhaltung\Db\AssignmentEvent;
 use OCA\Vereinsbuchhaltung\Db\ContributionGroup;
 use OCA\Vereinsbuchhaltung\Db\ContributionGroupMapper;
 use OCA\Vereinsbuchhaltung\Db\Member;
+use OCA\Vereinsbuchhaltung\Db\MemberField;
 use OCA\Vereinsbuchhaltung\Db\MemberMapper;
 use OCA\Vereinsbuchhaltung\Db\TransactionRunner;
 use OCA\Vereinsbuchhaltung\Service\Sepa\MemberCsvParser;
@@ -98,6 +99,7 @@ class MemberImportService {
 		private IbanValidator $ibanValidator,
 		private ClubCurrency $currency,
 		?ClubClock $clock = null,
+		private ?MemberFieldService $memberFields = null,
 	) {
 		$this->clock = $clock ?? new ClubClock($this->time);
 	}
@@ -129,10 +131,16 @@ class MemberImportService {
 	 * @return array{error: ?string, rows: list<array<string, mixed>>, summary: array<string, int>}
 	 */
 	private function run(string $csv, bool $persist, bool $mandatesConfirmed): array {
-		$parsed = $this->parser->parse($csv);
+		$fields = [];
+		foreach ($this->memberFields?->findAll() ?? [] as $field) {
+			$fields[(int)$field->getId()] = $field;
+		}
+		$parsed = $this->parser->parse($csv, array_map(static fn (MemberField $field): string => $field->getName(), $fields));
 		if ($parsed['error'] !== null) {
 			return ['error' => $parsed['error'], 'rows' => [], 'summary' => $this->emptySummary()];
 		}
+
+		$parsed['rows'] = array_map(fn (array $row): array => $this->parseCustomFields($row, $fields), $parsed['rows']);
 
 		$groups = $this->groupMapper->findAll();
 
@@ -162,6 +170,31 @@ class MemberImportService {
 			]);
 		}
 		return ['error' => null, 'rows' => $rows, 'summary' => $summary];
+	}
+
+	/**
+	 * Zusatzfelder (#320): aus den Texten der Zeile die Werte der Felder. Was
+	 * nicht passt, ist ein Zeilenfehler – der Import gleicht nie ab, ein
+	 * weggelassener Wert ließe sich also nicht mit derselben Datei nachholen.
+	 *
+	 * @param array<string, mixed> $row
+	 * @param array<int, MemberField> $fields
+	 * @return array<string, mixed>
+	 */
+	private function parseCustomFields(array $row, array $fields): array {
+		$values = [];
+		foreach ($row['customFields'] as $id => $text) {
+			try {
+				$value = $this->memberFields?->parseText($fields[$id], $text);
+				if ($value !== null) {
+					$values[$id] = $value;
+				}
+			} catch (\InvalidArgumentException $e) {
+				$row['errors'][] = $e->getMessage();
+			}
+		}
+		$row['customFields'] = $values;
+		return $row;
 	}
 
 	/**
@@ -423,6 +456,7 @@ class MemberImportService {
 		$member->setPostalCode($row['postalCode']);
 		$member->setCity($row['city']);
 		$member->setMemberNumber($row['memberNumber']);
+		$member->setCustomFieldValues($row['customFields']);
 		if ($row['memberUid'] !== null) {
 			$member->setNcUserId((string)$row['memberUid']);
 		}

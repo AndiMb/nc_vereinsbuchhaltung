@@ -3,7 +3,14 @@
 		<div class="vbh-memberfilter">
 			<label class="vbh-memberfilter-search">{{ t('Suchen') }}
 				<!-- Bewusst ohne v-model: gefiltert wird erst über das entprellte search (onSearchInput). -->
-				<input type="search" :placeholder="t('Name, IBAN, Mitgliedsnummer oder E-Mail')" @input="onSearchInput">
+				<input type="search" :placeholder="memberFields.length ? t('Name, IBAN, Mitgliedsnummer, E-Mail oder Zusatzfeld') : t('Name, IBAN, Mitgliedsnummer oder E-Mail')" @input="onSearchInput">
+			</label>
+			<!-- Zusatzfelder (#320) mit festen Werten, z. B. Status oder Gruppe. -->
+			<label v-for="filter in fieldFilters" :key="filter.field.id" class="vbh-memberfilter-field">{{ filter.field.name }}
+				<select v-model="fieldFilterValues[filter.field.id]">
+					<option :value="undefined">{{ t('alle') }}</option>
+					<option v-for="choice in filter.choices" :key="String(choice.value)" :value="choice.value">{{ choice.label }}</option>
+				</select>
 			</label>
 			<NcCheckboxRadioSwitch v-model="onlyProblems">
 				{{ t('nur Auffälligkeiten') }}
@@ -33,6 +40,7 @@
 				v-for="row in filteredRows"
 				:key="row.key"
 				:row="row"
+				:fields="listFields"
 				:suggestions="linkSuggestions[row.member.id] || []"
 				:linkingMemberId="linkingMemberId"
 				@manageAssignments="(mode) => manageFee(row.member, mode)"
@@ -40,10 +48,13 @@
 				@openMember="(section) => openMemberAkte(row.member, section)" />
 		</div>
 		<div v-else-if="filteredRows.length" class="vbh-tablecard">
-			<table class="vbh-table vbh-table--wide vbh-mlist-table">
+			<table class="vbh-table vbh-table--wide vbh-mlist-table" :style="tableStyle">
 				<thead>
 					<tr>
 						<th>{{ t('Mitglied') }}</th>
+						<th v-for="field in listFields" :key="field.id" class="vbh-mlist-col-custom">
+							{{ field.name }}
+						</th>
 						<th class="vbh-mlist-col-bank">
 							{{ t('Bankverbindung') }}
 						</th>
@@ -85,6 +96,9 @@
 									{{ t('keine E-Mail') }}
 								</span>
 							</div>
+						</td>
+						<td v-for="field in listFields" :key="field.id">
+							{{ memberFieldText(field, row.member) || '–' }}
 						</td>
 						<td>
 							<template v-if="row.mandate">
@@ -171,6 +185,11 @@
 			@update:show="importDialogOpen = $event"
 			@close="importDialogOpen = false"
 			@imported="reload" />
+
+		<MemberFieldsDialog
+			v-if="fieldsDialogOpen"
+			@close="fieldsDialogOpen = false"
+			@changed="loadMembers({ force: true })" />
 	</div>
 </template>
 
@@ -186,6 +205,7 @@ import AssignmentChangeDialog from './AssignmentChangeDialog.vue'
 import AssignmentDialog from './AssignmentDialog.vue'
 import MemberAccountCell from './MemberAccountCell.vue'
 import MemberCard from './MemberCard.vue'
+import MemberFieldsDialog from './MemberFieldsDialog.vue'
 import MemberRowMenu from './MemberRowMenu.vue'
 import api from '../api.js'
 import { useAssignments } from '../composables/useAssignments.js'
@@ -194,6 +214,7 @@ import { useConfirm } from '../composables/useConfirm.js'
 import { useContributionGroups } from '../composables/useContributionGroups.js'
 import { useMandates } from '../composables/useMandates.js'
 import { useMemberAkteRequest } from '../composables/useMemberAkteRequest.js'
+import { useMemberFields } from '../composables/useMemberFields.js'
 import { useMembers } from '../composables/useMembers.js'
 import { usePeriods } from '../composables/usePeriods.js'
 import { copyText } from '../lib/clipboard.js'
@@ -203,6 +224,7 @@ import { errMsg, formatDate, formatMoney } from '../lib/format.js'
 import { createMandateForMember } from '../lib/mandateCreate.js'
 import { linkConfirmText, linkMailMessage } from '../lib/memberAccount.js'
 import { collectEmails, EMAIL_SEPARATOR } from '../lib/memberEmails.js'
+import { matchesMemberField, memberFieldFilters, memberFieldText } from '../lib/memberFields.js'
 import { buildMemberRow, isLiveAssignment, nextDueDates } from '../lib/memberRow.js'
 import { confirmAccountCreation, createAndLinkAccount } from '../lib/nextcloudAccount.js'
 import { nextTwelveMonths, periodAmount } from '../lib/prorata.js'
@@ -240,7 +262,7 @@ const MemberImportDialog = defineAsyncComponent(() => import(/* webpackChunkName
  */
 export default {
 	name: 'MembersList',
-	components: { NcButton, NcCheckboxRadioSwitch, NcEmptyContent, NcIconSvgWrapper, AssignmentChangeDialog, AssignmentDialog, MemberAccountCell, MemberDialog, MemberImportDialog, MemberCard, MemberRowMenu },
+	components: { NcButton, NcCheckboxRadioSwitch, NcEmptyContent, NcIconSvgWrapper, AssignmentChangeDialog, AssignmentDialog, MemberAccountCell, MemberDialog, MemberImportDialog, MemberCard, MemberFieldsDialog, MemberRowMenu },
 	props: {
 		isMobile: { type: Boolean, default: false },
 	},
@@ -251,6 +273,7 @@ export default {
 		const mandates = useMandates()
 		const assignments = useAssignments()
 		const members = useMembers()
+		const memberFields = useMemberFields()
 		const claimOverview = useClaimOverview()
 		const akteRequest = useMemberAkteRequest()
 		const groups = useContributionGroups()
@@ -261,6 +284,8 @@ export default {
 			...toRefs(mandates.state),
 			...toRefs(assignments.state),
 			...toRefs(members.state),
+			...toRefs(memberFields.state),
+			loadMemberFields: memberFields.loadMemberFields,
 			claimOverview: claimOverview.state,
 			loadClaimOverview: claimOverview.load,
 			loadMandates: mandates.loadMandates,
@@ -286,6 +311,9 @@ export default {
 			/** Aufnahme als externer Spender (#406), aus dem Unterreiter „Spenden“. */
 			donorPreset: false,
 			importDialogOpen: false,
+			fieldsDialogOpen: false,
+			/** Zusatzfeld-ID => gewählter Filterwert (lib/memberFields.js); fehlt = alle. */
+			fieldFilterValues: {},
 			changeDialogOpen: false,
 			changeAssignment: null,
 			changeMemberName: '',
@@ -316,14 +344,25 @@ export default {
 				.sort((a, b) => deCollator.compare(a.displayName, b.displayName))
 		},
 
+		/** Zusatzfelder (#320), die als Spalte in der Liste stehen. */
+		listFields() { return this.memberFields.filter((field) => field.showInList) },
+
+		fieldFilters() { return memberFieldFilters(this.memberFields) },
+
+		/** Die Tabelle wächst mit jeder Zusatzspalte (die Grundbreite steht unten im CSS) und scrollt dann seitlich. */
+		tableStyle() {
+			return this.listFields.length ? { minWidth: `${1260 + this.listFields.length * 150}px` } : null
+		},
+
 		donorCount() { return this.members.filter((m) => m.donorOnly).length },
 
 		filteredRows() {
 			const suche = this.search.trim().toLowerCase()
 			return this.rows.filter((r) => {
 				if (this.onlyProblems && !this.hasProblem(r)) { return false }
+				if (!this.fieldFilters.every(({ field }) => matchesMemberField(field, r.member, this.fieldFilterValues[field.id]))) { return false }
 				if (!suche) { return true }
-				return [r.displayName, r.email, r.member.memberNumber, r.mandate?.iban, r.mandate?.mandateReference]
+				return [r.displayName, r.email, r.member.memberNumber, r.mandate?.iban, r.mandate?.mandateReference, ...this.memberFields.map((field) => memberFieldText(field, r.member))]
 					.filter(Boolean)
 					.some((v) => String(v).toLowerCase().includes(suche))
 			})
@@ -372,6 +411,7 @@ export default {
 
 	mounted() {
 		this.loadMembers()
+		this.loadMemberFields()
 		this.loadMandates()
 		this.loadAssignments()
 		this.loadClaimOverview()
@@ -382,6 +422,7 @@ export default {
 	methods: {
 		errMsg,
 		formatDate,
+		memberFieldText,
 
 		// Entprellt: gefiltert wird erst, wenn die Eingabe kurz ruht. Leeren wirkt sofort.
 		onSearchInput(event) {
@@ -397,6 +438,7 @@ export default {
 		formatMoney,
 		/** Von der Kopfzeile in ContributionsTab.vue per $refs aufgerufen. */
 		openMemberDialog({ donorOnly = false } = {}) { this.donorPreset = donorOnly; this.editingMember = null; this.akteSection = ''; this.memberDialogOpen = true },
+		openFieldsDialog() { this.fieldsDialogOpen = true },
 		openImportDialog() { this.importDialogOpen = true },
 
 		/**
@@ -491,6 +533,7 @@ export default {
 		async reload() {
 			await Promise.all([
 				this.loadMembers({ force: true }),
+				this.loadMemberFields({ force: true }),
 				this.loadMandates({ force: true }),
 				this.loadAssignments({ force: true }),
 				this.loadClaimOverview(),
@@ -642,6 +685,14 @@ export default {
 	font-size: 0.85em;
 }
 
+.vbh-memberfilter-field {
+	display: flex;
+	flex-direction: column;
+	gap: 3px;
+	max-width: 200px;
+	font-size: 0.85em;
+}
+
 .vbh-memberfilter-search input {
 	width: 100%;
 }
@@ -657,6 +708,10 @@ export default {
  */
 .vbh-tablecard > .vbh-table.vbh-mlist-table {
 	min-width: 1260px;
+}
+
+.vbh-table thead th.vbh-mlist-col-custom {
+	width: 150px;
 }
 
 .vbh-table thead th.vbh-mlist-col-bank {

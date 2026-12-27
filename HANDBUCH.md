@@ -3140,6 +3140,38 @@ Anonymisierung statt des Löschens (13.13). Mit dem Austritt enden alle
 Zuweisungen des Mitglieds, auch seine regelmäßigen Spenden (13.4). Will es
 weiter spenden, legen Sie danach eine neue Spende an.
 
+**Zusatzfelder.** Was der Verein über seine Mitglieder noch festhalten will –
+Status aktiv/passiv, Funktion, Gruppe, Lizenz, Prüfungsdatum –, legen Sie selbst
+als Feld an: *Beiträge → Mitglieder* → **„Zusatzfelder"** (Buchhalter und
+Verwalter). Jedes Feld hat eine Bezeichnung und einen Typ:
+
+| Typ | Beispiel |
+|---|---|
+| Text (bis 500 Zeichen) | Lizenznummer |
+| Zahl | Handicap |
+| Datum | Prüfung am |
+| Ja/Nein | Fotofreigabe – „keine Angabe" bleibt davon unterschieden |
+| Auswahl (eine) | Status: aktiv, passiv |
+| Auswahl (mehrere) | Funktion: Vorstand, Jugend, Trainer |
+
+Ausgefüllt werden die Felder beim Aufnehmen und in der Akte. Mit **„In der
+Mitgliederliste zeigen"** wird das Feld zur Spalte der Liste; bei Ja/Nein und
+Auswahl steht zusätzlich ein Filter darüber (mit „ohne Angabe"). Die Suche findet
+die Inhalte aller Zusatzfelder. Die Pfeile ändern die Reihenfolge.
+
+- **Umbenennen** geht jederzeit, auch bei einer Auswahlmöglichkeit: Die neue
+  Beschriftung gilt sofort bei allen Mitgliedern.
+- Eine Auswahlmöglichkeit, die noch bei einem Mitglied gewählt ist, lässt sich
+  nicht entfernen. Den **Typ** können Sie nur ändern, solange das Feld bei
+  niemandem ausgefüllt ist.
+- **Löschen** entfernt das Feld samt den Einträgen aller Mitglieder; die Rückfrage
+  nennt, wie viele es sind.
+- Namen fester Felder und Importspalten (E-Mail, Straße, IBAN …) sind vergeben.
+
+Unter *Mein Beitrag* erscheinen die Felder nicht, wohl aber in der Datenübersicht
+(13.13), die auch das Mitglied abrufen kann. Erfassen Sie deshalb nur, was der
+Verein wirklich braucht, und keine Bemerkungen, die das Mitglied nicht lesen soll.
+
 ### 13.3 Viele Mitglieder auf einmal aufnehmen
 
 Für einen Chor mit 200 Stimmen ist das Formular der falsche Weg. Nutzen Sie
@@ -3147,7 +3179,7 @@ im Reiter „Beiträge" → Mitglieder den Knopf **„Liste einlesen"**: eine
 **CSV-Datei**, eine Zeile je Mitglied.
 
 Erwartet werden diese Spalten – **Reihenfolge und Schreibweise sind egal**, und
-zusätzliche Spalten (Stimmlage …) werden einfach übergangen:
+unbekannte Spalten werden einfach übergangen:
 
 | Spalte | Beispiel | Pflicht? |
 |---|---|---|
@@ -3173,6 +3205,13 @@ Beitragsgruppe – etwa „Ruhend" mit 0 € Untergrenze (13.4): weder IBAN und
 Mandat noch Startdatum oder Frequenz sind nötig, es wird nie etwas eingezogen.
 Die Vorschau prüft vorher, ob der Betrag zur Untergrenze und der Turnus zur
 Gruppe passt.
+
+**Zusatzfelder (13.2)** werden mit eingelesen, wenn die Spalte so heißt wie das
+Feld (Groß- und Kleinschreibung ist egal). Legen Sie die Felder also vor dem Import
+an. Auswahlwerte müssen einer vorhandenen Auswahlmöglichkeit entsprechen, mehrere
+trennen Sie mit Komma oder `|`; Ja/Nein-Felder verstehen `ja` und `nein`. Passt ein
+Wert nicht, meldet das Prüfen die Zeile als Fehler. So kommen auch die
+Benutzerfelder aus einem anderen Vereinsprogramm mit.
 
 Den Namen liest die App so: Ist **Organisation** gefüllt, entsteht eine
 Organisation; sonst eine Person mit genau den Feldern **Vorname**/**Nachname**.
@@ -4018,7 +4057,7 @@ helfen, die Pflichten der DSGVO zu erfüllen – beide in der Akte (13.2), beide
 Buchhalter und Verwalter.
 
 **Datenübersicht (Auskunft nach Art. 15 DSGVO).** Eine druckfertige Seite mit
-allem, was zu einem Mitglied gespeichert ist: Stammdaten, SEPA-Lastschriftmandate
+allem, was zu einem Mitglied gespeichert ist: Stammdaten samt Zusatzfeldern, SEPA-Lastschriftmandate
 (die IBAN maskiert) samt Rücklastschriften, Forderungen und Beitragszuweisungen.
 In der Akte: Abschnitt **„Datenübersicht (Art. 15 DSGVO)"** →
 **„Datenübersicht öffnen"**; das Mitglied selbst findet sie unter *Mein Beitrag →
@@ -4044,7 +4083,7 @@ schwärzt die App deshalb die Person und lässt die Zahlen stehen:
   es lässt sich nicht rückgängig machen. Automatisch geschieht nichts. Der
   Abschnitt **„Anonymisierung (Art. 17 DSGVO)"** der Akte nennt, ob und ab wann
   das Mitglied reif ist.
-- **Was geschwärzt wird.** Name, Kontaktdaten und interne Notiz des Mitglieds;
+- **Was geschwärzt wird.** Name, Kontaktdaten, interne Notiz und Zusatzfelder des Mitglieds;
   IBAN, BIC und Kontoinhaber all seiner Mandate, auch in den eingefrorenen
   Einzugsposten der Läufe (dort samt der eingefrorenen Anschrift bei Konten
   außerhalb des EWR); IP-Adresse und Browser der elektronischen Zustimmung;

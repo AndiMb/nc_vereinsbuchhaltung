@@ -63,6 +63,7 @@ class ControllerRoleDeclarationTest extends TestCase {
 		'MandateController',
 		'MandateLegalTextController',
 		'MemberController',
+		'MemberFieldController',
 		'MemberImportController',
 		'NextcloudAccountController',
 		'PreNotificationController',
