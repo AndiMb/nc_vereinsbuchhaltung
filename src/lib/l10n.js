@@ -28,8 +28,8 @@ const APP_ID = 'vereinsbuchhaltung'
 // gezielt escapt werden, nicht hier.
 const TRANSLATE_OPTIONS = { escape: false, sanitize: false }
 
-export function t(text, vars, count) {
-	return translate(APP_ID, text, vars, count, TRANSLATE_OPTIONS)
+export function t(text, vars) {
+	return translate(APP_ID, text, vars, TRANSLATE_OPTIONS)
 }
 
 export function n(textSingular, textPlural, count, vars) {
@@ -57,13 +57,12 @@ export const CONTEXT_SEPARATOR = '\u0004'
  * @param {string} context kurze Angabe, welche Bedeutung gemeint ist (z. B. „Zustand")
  * @param {string} text Quelltext
  * @param {object} vars Platzhalter wie bei t()
- * @param {number} count Zahl wie bei t()
  * @return {string}
  */
-export function tc(context, text, vars, count) {
+export function tc(context, text, vars) {
 	const key = `${context}${CONTEXT_SEPARATOR}${text}`
-	const translated = translate(APP_ID, key, vars, count, TRANSLATE_OPTIONS)
-	return translated.startsWith(`${context}${CONTEXT_SEPARATOR}`) ? translate(APP_ID, text, vars, count, TRANSLATE_OPTIONS) : translated
+	const translated = translate(APP_ID, key, vars, TRANSLATE_OPTIONS)
+	return translated.startsWith(`${context}${CONTEXT_SEPARATOR}`) ? translate(APP_ID, text, vars, TRANSLATE_OPTIONS) : translated
 }
 
 /**
