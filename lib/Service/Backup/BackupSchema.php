@@ -26,7 +26,7 @@ final class BackupSchema {
 	public const PK = 'id';
 
 	/** Arten gesicherter Dateien = Ordner unter `files/` in der Sicherung. */
-	public const FILE_KINDS = ['attachments', 'reimbursements', 'invoices', 'mandates', 'donation_receipts'];
+	public const FILE_KINDS = ['attachments', 'reimbursements', 'invoices', 'mandates', 'donation_receipts', 'reduction_proofs'];
 
 	/** Datei-ID „liegt in der app-internen Ablage“ (Rechnungsdokumente, Mandatsnachweise). */
 	public const APPDATA_FILE_ID = 0;
@@ -74,6 +74,8 @@ final class BackupSchema {
 			'vbh_open_items' => $plain,
 			// Vorschläge anderer Apps (#321): der Beleg liegt in dieser Instanz, im Ziel zeigt er ins Leere.
 			'vbh_proposals' => ['encrypted' => [], 'replace' => ['file_id' => null]],
+			// Zusatzfelder (#320): ihre Werte stehen an der Zeile des Mitglieds.
+			'vbh_member_fields' => $plain,
 			// Mitglieder, Beiträge, Einzug
 			'vbh_members' => $plain,
 			'vbh_mandates' => ['encrypted' => ['iban'], 'replace' => [], 'replaceIfFile' => ['document_file_id' => 'mandates']],
@@ -83,6 +85,9 @@ final class BackupSchema {
 			'vbh_contribution_groups' => $plain,
 			'vbh_assignments' => $plain,
 			'vbh_assignment_events' => $plain,
+			'vbh_member_pauses' => $plain,
+			// Nachweise ermäßigter Beiträge; die Dateien liegen immer app-intern unter der ID
+			'vbh_reduction_proofs' => $plain,
 			'vbh_debit_batches' => $plain,
 			'vbh_debit_items' => ['encrypted' => ['iban'], 'replace' => []],
 			'vbh_returned_debits' => $plain,

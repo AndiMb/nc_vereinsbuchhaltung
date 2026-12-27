@@ -12,6 +12,7 @@
 				</button>
 				<span v-if="row.member.donorOnly" class="vbh-pill vbh-pill--quiet">{{ t('Spender') }}</span>
 				<span v-if="!row.member.active" class="vbh-pill vbh-pill--muted">{{ t('ausgetreten') }}</span>
+				<span v-if="row.proofToReview" class="vbh-pill vbh-pill--warning">{{ t('Nachweis prüfen') }}</span>
 				<span v-if="!row.email" class="vbh-pill vbh-pill--quiet" :title="t('keine E-Mail – keine Vorankündigung möglich')">
 					<NcIconSvgWrapper :path="mdiEmailOffOutline" :size="14" inline />
 					{{ t('keine E-Mail') }}
@@ -29,6 +30,9 @@
 				<span v-else-if="row.fee && !row.fee.needsMandate">{{ t('Überweisung') }}</span>
 				<span v-else>{{ t('kein Mandat') }}</span>
 			</span>
+		</div>
+		<div v-for="field in filledFields" :key="field.id" class="vbh-mcard-bottom">
+			<span class="vbh-mcard-accounts">{{ field.name }}: {{ field.text }}</span>
 		</div>
 		<div v-if="row.fee || row.nextDueDate" class="vbh-mcard-bottom">
 			<span class="vbh-mcard-accounts">
@@ -68,6 +72,7 @@ import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
 import MemberAccountCell from './MemberAccountCell.vue'
 import MemberRowMenu from './MemberRowMenu.vue'
 import { formatDate, formatMoney } from '../lib/format.js'
+import { memberFieldText } from '../lib/memberFields.js'
 
 /**
  * Mobile Kartendarstellung einer Mitgliederzeile (MembersList.vue): dieselben
@@ -81,6 +86,8 @@ export default {
 	components: { NcIconSvgWrapper, MemberAccountCell, MemberRowMenu },
 	props: {
 		row: { type: Object, required: true },
+		/** Zusatzfelder (#320), die in der Liste stehen sollen. */
+		fields: { type: Array, default: () => [] },
 		/** Die freien Konten zur Mailadresse des Mitglieds (Spalte „Nextcloud-Konto?“). */
 		suggestions: { type: Array, default: () => [] },
 		/** Mitglied, dessen Konto-Vorschlag gerade verknüpft wird (sperrt den Knopf). */
@@ -91,6 +98,14 @@ export default {
 
 	data() {
 		return { mdiEmailOffOutline }
+	},
+
+	computed: {
+		filledFields() {
+			return this.fields
+				.map((field) => ({ id: field.id, name: field.name, text: memberFieldText(field, this.row.member) }))
+				.filter((field) => field.text !== '')
+		},
 	},
 
 	methods: { formatDate, formatMoney },

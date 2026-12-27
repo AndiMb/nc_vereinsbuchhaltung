@@ -108,13 +108,14 @@ class ContributionGroupController extends Controller {
 	}
 
 	/**
-	 * Forderungstyp, Erlöskonto und abweichende Vorabinfo (#405, #406), nur so
+	 * Forderungstyp, Erlöskonto, abweichende Vorabinfo (#405, #406) und die
+	 * Angaben eines ermäßigten Beitrags, nur so
 	 * weit die Anfrage sie nennt.
 	 *
 	 * @return array<string, mixed>
 	 */
 	private function extrasParam(): array {
-		return array_intersect_key($this->request->getParams(), array_flip(['claimType', 'accountId', 'prenotification']));
+		return array_intersect_key($this->request->getParams(), array_flip(['claimType', 'accountId', 'prenotification', 'fallbackGroupId', 'proofHint']));
 	}
 
 	/**

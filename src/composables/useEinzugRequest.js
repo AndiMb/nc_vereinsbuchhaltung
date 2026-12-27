@@ -7,9 +7,8 @@ import { reactive } from 'vue'
  * schickt von einer Beitragsforderung aus ins Segment „Forderungen“, dort
  * eingegrenzt auf das Mitglied der Forderung (Issue #121).
  *
- * Eine Anfrage statt eines Funktionsaufrufs, aus demselben Grund wie bei
- * {@link ./useMemberAkteRequest.js}: der Reiter ist beim Wechsel womöglich noch
- * nicht aufgebaut; wer die Anfrage versteht, liest sie, sobald er kann, und
+ * Eine Anfrage statt eines Funktionsaufrufs: der Reiter ist beim Wechsel
+ * womöglich noch nicht aufgebaut; wer die Anfrage versteht, liest sie, sobald er kann, und
  * räumt sie dabei ab. So gilt sie genau einmal. Zwei Leser, zwei Felder: das
  * Panel nimmt das Segment, das Segment selbst den Mitglieds-Fokus.
  */

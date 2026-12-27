@@ -70,7 +70,7 @@ const accountCell = (page, name) => memberRow(page, name).locator('td').nth(6)
 
 async function openAdmitDialog(page) {
 	await neuAnlegen(page, 'Mitglied')
-	const dialog = page.getByRole('dialog', { name: 'Mitglied aufnehmen' })
+	const dialog = page.getByRole('region', { name: 'Mitglied aufnehmen' })
 	await expect(dialog).toBeVisible()
 	return dialog
 }
@@ -78,7 +78,7 @@ async function openAdmitDialog(page) {
 /** Das Fenster der Akte eines Mitglieds, geöffnet über den Namen in der Liste. */
 async function openAkte(page, displayName) {
 	await memberRow(page, displayName).getByRole('button', { name: `Akte öffnen: ${displayName}` }).click()
-	const akte = page.getByRole('dialog', { name: `Mitglied: ${displayName}` })
+	const akte = page.getByRole('region', { name: `Mitglied: ${displayName}` })
 	await expect(akte).toBeVisible()
 	return akte
 }

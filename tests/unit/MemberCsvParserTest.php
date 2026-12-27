@@ -660,13 +660,14 @@ class MemberCsvParserTest extends TestCase {
 		$this->assertSame(1, preg_match('/TEMPLATE_HEADERS = \[(.*?)\]/s', $js, $block));
 		preg_match_all("/'([^']+)'/", $block[1], $treffer);
 		$ueberschriften = $treffer[1];
-		$this->assertCount(19, $ueberschriften);
+		$this->assertCount(20, $ueberschriften);
 
 		// Überschrift → [Feld im Ergebnis, Beispielwert, erwarteter Wert]
 		$beispiele = [
 			'Vorname' => ['firstName', 'Anna', 'Anna'],
 			'Nachname' => ['lastName', 'Beispiel', 'Beispiel'],
 			'Organisation' => ['organizationName', 'Musikhaus', 'Musikhaus'],
+			'Geburtsdatum' => ['birthDate', '24.08.1987', '1987-08-24'],
 			'Mitgliedsnummer' => ['memberNumber', '1001', '1001'],
 			'Eintritt' => ['joinedAt', '01.03.2019', '2019-03-01'],
 			'Straße' => ['street', 'Musterweg 12', 'Musterweg 12'],
@@ -707,5 +708,17 @@ class MemberCsvParserTest extends TestCase {
 		$this->assertSame([], $zeile['errors']);
 		$this->assertSame('Musikhaus', $zeile['organizationName']);
 		$this->assertSame('organisation', $zeile['memberType']);
+	}
+
+	/** Zusatzfelder (#320): exakter Name, auch vor einem Alias; ähnliche Namen bleiben getrennt. */
+	public function testZusatzfelderNachBezeichnung(): void {
+		$csv = "Name;gruppe;Beitragsgruppe;Lizenz 1;Lizenz 2;Unbekannt\nAnna Muster;Jugend;Erwachsene;A;B;x\n";
+		$row = $this->parser->parse($csv, [7 => 'Gruppe', 8 => 'Lizenz 1', 9 => 'Lizenz 2'])['rows'][0];
+
+		$this->assertSame([7 => 'Jugend', 8 => 'A', 9 => 'B'], $row['customFields']);
+		$this->assertSame('Erwachsene', $row['groupName']);
+
+		// Ohne Zusatzfeld bleibt „Gruppe" die Beitragsgruppe.
+		$this->assertSame('Jugend', $this->parser->parse("Name;Gruppe\nAnna Muster;Jugend\n")['rows'][0]['groupName']);
 	}
 }

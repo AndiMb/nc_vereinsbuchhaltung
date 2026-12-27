@@ -52,7 +52,7 @@ test.describe('Sofort-Fokus beim Öffnen von NcModal-Dialogen', () => {
 		await switchTab(page, 'Beiträge')
 		await neuAnlegen(page, 'Mitglied')
 
-		const dialog = page.getByRole('dialog', { name: 'Mitglied aufnehmen' })
+		const dialog = page.getByRole('region', { name: 'Mitglied aufnehmen' })
 		await expect(dialog).toBeVisible()
 		// Das neue Mitglieder-Modell trennt Vor- und Nachname; der Fokus liegt auf dem Vornamen.
 		const firstName = dialog.getByRole('textbox', { name: 'Vorname', exact: true })
@@ -80,7 +80,7 @@ test.describe('Sofort-Fokus beim Öffnen von NcModal-Dialogen', () => {
 		const row = visibleSection(page).locator('tr', { hasText: member.displayName })
 		await row.getByRole('button', { name: 'Aktionen' }).click()
 		await page.getByRole('menuitem', { name: 'Mandat verwalten' }).click()
-		const akte = page.getByRole('dialog', { name: `Mitglied: ${member.displayName}` })
+		const akte = page.getByRole('region', { name: `Mitglied: ${member.displayName}` })
 		await akte.locator('section.vbh-mandate-panel').getByRole('button', { name: 'Bankverbindung ändern' }).click()
 
 		const dialog = page.getByRole('dialog', { name: 'Bankverbindung ändern' })

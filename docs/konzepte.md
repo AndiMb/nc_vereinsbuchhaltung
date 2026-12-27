@@ -478,6 +478,70 @@ bleiben eigenständig – siehe [letzter Abschnitt](#weiterhin-eigenständige-do
   - Kein Steuerrat; die Texte sollten fachlich gegengelesen sein.
 - **Quelle:** `claudedocs/anforderungen_issue10_zuwendungsbestaetigung.md`
 
+## Mitglieder
+
+### Zusatzfelder für Mitglieder
+- **Stand:** umgesetzt (Issue #320, noch nicht veröffentlicht).
+- **Zweck:** Vereine halten eigene Angaben zu Mitgliedern fest (Status, Funktion, Gruppe, Lizenz), ohne dass die App für jede ein festes Feld bekommt; Umsteiger bringen ihre Benutzerfelder mit.
+- **Kernentscheidungen:**
+  - Festlegungen in `vbh_member_fields`, Werte als JSON am Mitglied (`custom_values`, Feld-ID → Wert) statt in einer eigenen Wertetabelle: Löschen, Anonymisierung und Sicherung erfassen sie so ohne eigenen Code je Weg. Gefiltert wird ohnehin im Browser.
+  - Sieben Typen: Text (ein- und mehrzeilig), Zahl, Datum, Ja/Nein, Auswahl (eine/mehrere). Ja/Nein kennt „keine Angabe“.
+  - Auswahlmöglichkeiten haben feste IDs: Umbenennen wirkt überall, Entfernen geht nur unbenutzt. Der Typ steht fest, sobald ein Wert existiert.
+  - Import nach Bezeichnung der Spalte. Hauptnamen fester Spalten sind als Feldname gesperrt; bloße Zweitnamen (z. B. „Gruppe“ für die Beitragsgruppe) nicht, dort gewinnt das Zusatzfeld.
+  - Bereiche (eigene Überschriften in Akte und Datenübersicht) sind bloßer Text am Feld (`section`), keine eigene Tabelle: Einen Bereich gibt es, solange ein Feld ihn nennt; die Reihenfolge folgt den Feldern.
+  - Festgelegt werden die Felder in den Einstellungen, nur vom Verwalter; ausgefüllt von allen, die Mitglieder bearbeiten (ab Buchhalter). Im Self-Service nur über die Datenübersicht, weil Art. 15 DSGVO sie einschließt.
+- **Bewusst ausgeklammert / offen:**
+  - Rechte je Feld, Pflichtfelder, Bearbeiten durch das Mitglied.
+  - Aus demselben Issue: Mitglieder als eigener Hauptreiter.
+- **Quelle:** Issue #320 (keine Spec)
+
+### Mitglieder-Seite statt Dialog
+- **Stand:** umgesetzt (noch nicht veröffentlicht).
+- **Zweck:** Aufnahme und Akte waren ein langes Popup; als Seite haben sie Platz für Abschnitte, eine Adresse und eine Zurück-Taste.
+- **Kernentscheidungen:**
+  - Die Seite tritt im Unterreiter „Mitglieder“ an die Stelle der Liste (`/contributions/members/<id>`, `…/new`, `…/new-donor`). Die Liste bleibt im Hintergrund stehen, damit Suche, Filter und Rollposition erhalten bleiben.
+  - Welche Seite offen ist und ob es ungespeicherte Eingaben gibt, hält `useMemberPage.js`; alle Wege dorthin (Aufgaben, Forderungen, Spenden) gehen darüber.
+  - Stammdaten brauchen „Speichern“ (Leiste unten), alles andere wirkt sofort wie zuvor. Nach dem Speichern bleibt die Seite offen.
+  - Beim Wechsel in einen anderen Reiter bleibt ein Entwurf stehen; nachgefragt wird erst, wenn er verloren ginge.
+  - Blättern folgt der Liste, wie sie beim Öffnen gefiltert war: Wer „nur Auffälligkeiten“ abarbeitet, verliert die Reihe nicht, wenn ein Mitglied nach dem Bearbeiten aus dem Filter fällt.
+  - Der Beitrag wird auf der Seite gezeigt, geändert wird er mit denselben Dialogen wie in der Liste.
+  - Das Unterschriftsdatum des Mandats ist bei der Aufnahme nicht vorbelegt: Sonst entstünde allein durch die IBAN ein aktives Mandat ohne belegte Unterschrift.
+
+### Beitragspausen
+- **Stand:** umgesetzt (noch nicht veröffentlicht).
+- **Zweck:** Ein Mitglied zahlt eine Zeit lang nicht, ohne Austritt und ohne Umweg über eine Gruppe „Ruhend“.
+- **Kernentscheidungen:**
+  - Eigene Tabelle `vbh_member_pauses` mit Start- und optionalem Endmonat **je Mitglied**, nicht je Zuweisung: So übersteht die Pause einen Gruppenwechsel.
+  - Nur ganze Monate, nie rückwirkend. Der Abrechnungszeitraum wird um die Pausenmonate zerlegt (`PausePlan`); jedes Stück wird eine eigene Forderung mit eigenem Termin.
+  - Angekündigte und bezahlte Forderungen bleiben; die Akte listet sie auf. Die App storniert nichts von selbst.
+  - Mails bei Eintrag, Änderung und Rücknahme sowie zwei Wochen vor dem Ende. Am Ende selbst keine weitere.
+  - Verworfen: die Pause als 0-€-Zuweisung. Dafür hätte jemand zwei Termine von Hand treffen müssen, und ein offenes Ende wäre nicht abbildbar.
+- **Bewusst ausgeklammert / offen:**
+  - Pause durch das Mitglied beantragen. Regelmäßige Spenden laufen weiter.
+
+### Ermäßigte Beiträge mit Nachweis
+- **Stand:** umgesetzt (noch nicht veröffentlicht).
+- **Zweck:** Ermäßigungen gelten nur so lange, wie ein geprüfter Nachweis vorliegt – ohne dass der Verein Fristen im Kopf behält.
+- **Kernentscheidungen:**
+  - Kein eigener Schalter in den Einstellungen: „ermäßigt“ ist eine Beitragsgruppe mit Rückfallgruppe (`fallback_group_id`). Ohne eine solche Gruppe ist nirgends etwas davon zu sehen.
+  - Die Rückfallgruppe muss dieselben Turnusse und dieselbe Betragsangabe haben, damit der automatische Wechsel nicht scheitern kann. Scheitert er doch, entsteht eine Aufgabe.
+  - Feste Fristen (4 Wochen zum Einreichen, mindestens 2 nach einer Ablehnung) statt Einstellungen: weniger zu erklären.
+  - Ein wartender Nachweis hält die Frist an; Versäumnisse des Vereins treffen nie das Mitglied.
+  - Prüfen dürfen alle, die Mitglieder bearbeiten (ab Buchhalter).
+  - Die Dateien liegen im App-Datenbereich, nicht in den Dateien des Vereins. Behalten wird nur der geltende Nachweis.
+- **Bewusst ausgeklammert / offen:**
+  - Hochladen ohne Nextcloud-Konto (Einmal-Link in der Mail); bis dahin lädt der Verein den Nachweis in der Akte hoch.
+  - Rückwirkende Ermäßigung bei verspätetem Nachweis.
+
+### Geburtstage und Jubiläen
+- **Stand:** umgesetzt (Issue #320, noch nicht veröffentlicht).
+- **Zweck:** Der Vorstand sieht rechtzeitig, wem zu gratulieren und wer zu ehren ist.
+- **Kernentscheidungen:**
+  - Das Geburtsdatum ist ein festes Feld (`birth_date`), kein Zusatzfeld: Nur so weiß die App, was sie auswerten soll. Es wird anonymisiert und steht in der Datenübersicht.
+  - Gerechnet wird im Browser aus der ohnehin geladenen Mitgliederliste (`src/lib/anniversaries.js`). Der 29. Februar fällt in anderen Jahren auf den 28.
+  - Jubiläen nach 10, 20, 25, 30 … Jahren und 75; nicht einstellbar.
+- **Bewusst ausgeklammert / offen:** Erinnerungen, Glückwunsch-Mails, Export; das Mitglied sieht und ändert sein Geburtsdatum nicht selbst im Self-Service (nur in der Datenübersicht).
+
 ## Reviews
 
 ### Usability-Review der Gesamt-App (Personas)

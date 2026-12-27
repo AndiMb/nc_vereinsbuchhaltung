@@ -35,6 +35,7 @@ export function settingsSections() {
 		{ id: 'darstellung', group: 'display', name: t('Darstellung'), help: 'section-2' },
 		{ id: 'ampel', group: 'display', name: t('Ampel im Gliederungsbericht'), help: 'section-7-5' },
 		{ id: 'beitraege-sepa', group: 'modules', name: t('Beiträge & SEPA'), help: 'section-13-1' },
+		{ id: 'zusatzfelder', group: 'modules', name: t('Zusatzfelder für Mitglieder'), help: 'section-13-2' },
 		{ id: 'mandats-rechtstext', group: 'modules', name: t('Mandats-Rechtstext'), help: 'section-13-2' },
 		{ id: 'willkommens-mail', group: 'modules', name: t('Willkommens-Mail'), help: 'section-13-2' },
 		{ id: 'vorabinfo', group: 'modules', name: t('Vorabinfo zum Einzug'), help: 'section-13-5' },

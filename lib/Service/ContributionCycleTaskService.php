@@ -7,6 +7,7 @@ namespace OCA\Vereinsbuchhaltung\Service;
 use OCA\Vereinsbuchhaltung\Db\Assignment;
 use OCA\Vereinsbuchhaltung\Db\AssignmentMapper;
 use OCA\Vereinsbuchhaltung\Db\MemberMapper;
+use OCA\Vereinsbuchhaltung\Db\MemberPauseMapper;
 use OCA\Vereinsbuchhaltung\Db\OpenItem;
 use OCA\Vereinsbuchhaltung\Db\OpenItemMapper;
 use OCA\Vereinsbuchhaltung\Db\Task;
@@ -67,6 +68,7 @@ class ContributionCycleTaskService {
 		private DebitRunQueryService $runQuery,
 		private NonEeaDebtorService $nonEeaDebtors,
 		?ClubClock $clock = null,
+		private ?MemberPauseMapper $pauses = null,
 	) {
 		$this->clock = $clock ?? new ClubClock($this->time);
 	}
@@ -142,7 +144,9 @@ class ContributionCycleTaskService {
 			$explained = array_filter($this->eligibility->situationsByMember(), MandateSituation::hasOwnTask(...));
 		}
 		$tasks = [];
-		foreach ($this->assignments->findActiveOrStartingBy($today, $this->settings->warningHorizon($today)) as $assignment) {
+		$horizon = $this->settings->warningHorizon($today);
+		$paused = $this->pausedBeyond($today, $horizon);
+		foreach ($this->assignments->findActiveOrStartingBy($today, $horizon) as $assignment) {
 			if ($assignment->getPaymentMethod() !== Assignment::PAYMENT_METHOD_DIRECT_DEBIT) {
 				continue;
 			}
@@ -150,7 +154,7 @@ class ContributionCycleTaskService {
 			if ($assignment->getMonthlyAmountCents() === 0) {
 				continue;
 			}
-			if (isset($explained[$assignment->getMemberId()])) {
+			if (isset($explained[$assignment->getMemberId()]) || (!$assignment->isDonation() && isset($paused[$assignment->getMemberId()]))) {
 				continue;
 			}
 			if ($this->eligibility->hasCollectibleMandate($assignment->getMemberId())) {
@@ -165,6 +169,22 @@ class ContributionCycleTaskService {
 			];
 		}
 		return $tasks;
+	}
+
+	/**
+	 * Mitglieder, deren Beitragspause heute läuft und über das Vorwarnfenster hinausreicht: es wird nichts eingezogen,
+	 * also fehlt auch kein Mandat.
+	 *
+	 * @return array<int, true>
+	 */
+	private function pausedBeyond(string $today, string $horizon): array {
+		$paused = [];
+		foreach ($this->pauses?->findAll() ?? [] as $pause) {
+			if ($pause->covers($today) && $pause->covers($horizon)) {
+				$paused[$pause->getMemberId()] = true;
+			}
+		}
+		return $paused;
 	}
 
 	/** @return list<array{severity:string,message:string,objectType:string,objectId:int,kind:string}> */

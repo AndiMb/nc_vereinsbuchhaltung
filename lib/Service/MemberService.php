@@ -8,6 +8,7 @@ use OCA\Vereinsbuchhaltung\Db\AssignmentMapper;
 use OCA\Vereinsbuchhaltung\Db\MandateMapper;
 use OCA\Vereinsbuchhaltung\Db\Member;
 use OCA\Vereinsbuchhaltung\Db\MemberMapper;
+use OCA\Vereinsbuchhaltung\Db\MemberPauseMapper;
 use OCA\Vereinsbuchhaltung\Db\OpenItemMapper;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\IL10N;
@@ -31,7 +32,10 @@ class MemberService {
 		private ClubClock $clock,
 		private MandateService $mandateService,
 		private AuditService $audit,
+		private MemberFieldService $memberFields,
 		private ?ReimbursementDraftCleaner $drafts = null,
+		private ?MemberPauseMapper $pauses = null,
+		private ?ReductionService $reductions = null,
 	) {
 	}
 
@@ -191,6 +195,8 @@ class MemberService {
 		}
 		// Entwürfe von Auslagen (#356) sind private Vorarbeit und blockieren nichts – sie gehen mit.
 		$this->drafts?->deleteAllForMember($id);
+		$this->pauses?->deleteByMember($id);
+		$this->reductions?->deleteForMember($id);
 		$this->mapper->delete($member);
 	}
 
@@ -527,6 +533,7 @@ class MemberService {
 			$member->setFirstName($this->nullIfEmpty($data['firstName'] ?? null));
 			$member->setLastName($lastName);
 			$member->setOrganizationName(null);
+			$member->setBirthDate($this->normalizeBirthDate($data['birthDate'] ?? null));
 		} else {
 			$organizationName = trim((string)($data['organizationName'] ?? ''));
 			if ($organizationName === '') {
@@ -535,6 +542,7 @@ class MemberService {
 			$member->setFirstName(null);
 			$member->setLastName(null);
 			$member->setOrganizationName($organizationName);
+			$member->setBirthDate(null);
 		}
 
 		$member->setEmail($this->normalizeEmail($data['email'] ?? null));
@@ -551,6 +559,10 @@ class MemberService {
 		$member->setInternalNote($this->nullIfEmpty($data['internalNote'] ?? null));
 		if (($data['donorOnly'] ?? null) !== null) {
 			$this->applyDonorOnly($member, (bool)$data['donorOnly']);
+		}
+		// Zusatzfelder (#320): ohne Angabe bleiben die gespeicherten Werte stehen.
+		if (is_array($data['customFields'] ?? null)) {
+			$this->memberFields->applyValues($member, $data['customFields']);
 		}
 	}
 
@@ -574,6 +586,19 @@ class MemberService {
 			}
 		}
 		$member->setDonorOnly($donorOnly ? 1 : 0);
+	}
+
+	/** @throws \InvalidArgumentException wenn es kein Datum ist oder in der Zukunft liegt */
+	private function normalizeBirthDate(mixed $birthDate): ?string {
+		$birthDate = $this->nullIfEmpty($birthDate);
+		if ($birthDate === null) {
+			return null;
+		}
+		$birthDate = $this->requireDate($birthDate, $this->l10n->t('Ungültiges Geburtsdatum (erwartet JJJJ-MM-TT).'));
+		if ($birthDate > $this->clock->today()) {
+			throw new \InvalidArgumentException($this->l10n->t('Das Geburtsdatum darf nicht in der Zukunft liegen.'));
+		}
+		return $birthDate;
 	}
 
 	private function nullIfEmpty(mixed $value): ?string {

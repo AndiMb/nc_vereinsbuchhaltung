@@ -106,6 +106,39 @@
 					{{ tc('Zustand', 'Aktiv') }}
 				</NcCheckboxRadioSwitch>
 			</div>
+			<!-- Ermäßigter Beitrag: freiwillig, deshalb ein Schalter, der alles Weitere erst zeigt -->
+			<template v-if="!donation">
+				<NcCheckboxRadioSwitch
+					:modelValue="reduced"
+					type="switch"
+					:disabled="!normalGroups.length && !reduced"
+					@update:modelValue="setReduced">
+					{{ t('Ermäßigter Beitrag: Mitglieder müssen einen Nachweis hochladen') }}
+				</NcCheckboxRadioSwitch>
+				<p v-if="!normalGroups.length && !reduced" class="vbh-hint">
+					{{ t('Dafür braucht es zuerst eine Gruppe für den normalen Beitrag, mit denselben Turnussen und derselben Betragsangabe.') }}
+				</p>
+				<template v-if="reduced">
+					<div class="vbh-form">
+						<label class="vbh-grow">{{ t('Ohne gültigen Nachweis gilt') }}
+							<select v-model="form.fallbackGroupId">
+								<option v-for="g in normalGroups" :key="g.id" :value="g.id">
+									{{ g.name }}
+								</option>
+							</select>
+						</label>
+						<label class="vbh-grow">{{ t('Was ist ein Nachweis?') }}
+							<input v-model="form.proofHint" maxlength="128" :placeholder="t('z. B. Immatrikulationsbescheinigung')">
+						</label>
+					</div>
+					<p class="vbh-hint">
+						{{ t('Das Mitglied lädt den Nachweis unter „Mein Bereich“ hoch, Sie prüfen ihn und legen fest, bis wann er gilt. Vier Wochen vor dem Ende bittet die App per Mail um einen neuen. Kommt keiner, wechselt das Mitglied automatisch in den normalen Beitrag und erfährt es per Mail.') }}
+					</p>
+					<p v-if="memberCount && !initialForm.fallbackGroupId" class="vbh-hint vbh-hint--warning">
+						{{ n('In dieser Gruppe ist schon %n Mitglied. Es wird ab morgen per Mail um einen Nachweis gebeten und hat dafür vier Wochen Zeit.', 'In dieser Gruppe sind schon %n Mitglieder. Sie werden ab morgen per Mail um einen Nachweis gebeten und haben dafür vier Wochen Zeit.', memberCount) }}
+					</p>
+				</template>
+			</template>
 			<!-- Vorgabe-Kostenstelle (Issue #333): nur bei eingeschaltetem Modul -->
 			<div v-if="costCentersEnabled" class="vbh-form">
 				<div class="vbh-grow">
@@ -160,6 +193,7 @@ import api from '../api.js'
 import { useAccounts } from '../composables/useAccounts.js'
 import { useBookingCostCenters } from '../composables/useBookingCostCenters.js'
 import { useDimensions } from '../composables/useDimensions.js'
+import { isAnnualGroup, isDonationGroup } from '../lib/amountBasis.js'
 import { currencySymbol } from '../lib/clubCurrency.js'
 import { contributionDefaultHint } from '../lib/dimensionInput.js'
 import { intervalLabel } from '../lib/frequency.js'
@@ -171,7 +205,7 @@ const INTERVAL_OPTIONS = [1, 2, 3, 4, 6, 12]
 
 function emptyForm() {
 	// minAmount/defaultAmount stehen in der Betragsangabe der Gruppe: Monats- oder Jahresbeträge (Issue #270).
-	return { name: '', claimType: 'beitrag', accountId: null, prenotification: { address: '', subject: '', body: '' }, amountBasis: 'month', prorate: true, minAmount: '', defaultAmount: '', allowedIntervals: [1, 12], defaultInterval: 12, isActive: true, defaults: [] }
+	return { name: '', claimType: 'beitrag', accountId: null, prenotification: { address: '', subject: '', body: '' }, amountBasis: 'month', prorate: true, minAmount: '', defaultAmount: '', allowedIntervals: [1, 12], defaultInterval: 12, isActive: true, defaults: [], fallbackGroupId: null, proofHint: '' }
 }
 
 /**
@@ -189,6 +223,10 @@ export default {
 		initialForm: { type: Object, required: true },
 		/** Die Gruppe hat schon Zuweisungen: ihre Betragsangabe (pro Monat/pro Jahr) steht dann fest. */
 		basisLocked: { type: Boolean, default: false },
+		/** Alle Beitragsgruppen: eine davon ist der normale Beitrag zu einer Ermäßigung. */
+		groups: { type: Array, default: () => [] },
+		/** Mitglieder, die gerade in dieser Gruppe sind. */
+		memberCount: { type: Number, default: 0 },
 	},
 
 	emits: ['close', 'save', 'update:show'],
@@ -222,6 +260,19 @@ export default {
 			return !this.donation && this.form.amountBasis === 'year'
 		},
 
+		reduced() { return this.form.fallbackGroupId !== null },
+
+		/** Was als normaler Beitrag taugt; der Server prüft dasselbe (assertReductionFits). */
+		normalGroups() {
+			const intervals = this.annual ? [12] : this.form.allowedIntervals
+			return this.groups.filter((g) => g.id !== this.groupEditId
+				&& !isDonationGroup(g)
+				&& !g.fallbackGroupId
+				&& isAnnualGroup(g) === this.annual
+				&& (g.isActive || g.id === this.form.fallbackGroupId)
+				&& intervals.every((n) => g.allowedIntervals.includes(n)))
+		},
+
 		donation() { return this.form.claimType === 'spende' },
 
 		revenueAccounts() { return accountOptions(this.accounts.accounts, 'income', this.form.accountId) },
@@ -238,6 +289,13 @@ export default {
 			}
 		},
 
+		/** Passt die gewählte normale Gruppe nicht mehr (Turnus, Betragsangabe), rückt die nächste passende nach. */
+		normalGroups(groups) {
+			if (this.reduced && !groups.some((g) => g.id === this.form.fallbackGroupId)) {
+				this.form.fallbackGroupId = groups[0]?.id ?? null
+			}
+		},
+
 		'form.allowedIntervals': function(intervals) {
 			if (!intervals.includes(this.form.defaultInterval) && intervals.length > 0) {
 				this.form.defaultInterval = intervals[0]
@@ -249,6 +307,8 @@ export default {
 		contributionDefaultHint,
 		currencySymbol,
 		intervalLabel,
+
+		setReduced(on) { this.form.fallbackGroupId = on ? this.normalGroups[0]?.id ?? null : null },
 
 		/** Die Häkchen schalten je einen Turnus; die Liste bleibt aufsteigend sortiert. */
 		setIntervalAllowed(months, allowed) {

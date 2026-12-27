@@ -6,7 +6,7 @@ import { api, openApp, switchTab, USERS, visibleSection } from './fixtures/nextc
 // §10b EStG (separates Upstream-Issue #10), kein gespeichertes Dokument.
 //
 // Diese Spec prüft den Kassenwart-Kanal (Stellvertretung über die
-// Admin-Akte, siehe MemberDialog.vue) statt des Self-Service-Kanals: er
+// Admin-Akte, siehe MemberPage.vue) statt des Self-Service-Kanals: er
 // braucht keine NC-Konto-Verknüpfung und keinen self_service_enabled-Schalter,
 // deckt aber denselben Renderer ({@see BeitragsbescheinigungRenderer}) ab wie
 // der Self-Service-Kanal (SelfController::certificate()) - die IDOR-Schutz-
@@ -61,7 +61,7 @@ test.describe('Beitragsbestätigung', () => {
 		// Der Name der Zeile öffnet die Akte (der eine Weg dorthin); das Zeilenmenü führt nur zum Mandat.
 		await row.getByRole('button', { name: 'Akte öffnen' }).click()
 
-		const dialog = page.getByRole('dialog')
+		const dialog = page.getByRole('region', { name: 'Mitglied: Petra Beitragspflichtig' })
 		await expect(dialog).toBeVisible()
 
 		// Die Jahresauswahl lädt asynchron nach - vor dem Klick abwarten, sonst

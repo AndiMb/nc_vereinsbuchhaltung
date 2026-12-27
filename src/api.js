@@ -259,6 +259,13 @@ export default {
 	reopenOpenItem: (id) => axios.post(url(`/open-items/${id}/reopen`)),
 	deleteOpenItem: (id) => axios.delete(url(`/open-items/${id}`)),
 
+	// Zusatzfelder (#320): data = { name, type, options: [{ id?, label }], showInList }
+	listMemberFields: ({ usage = false } = {}) => axios.get(url('/member-fields'), { params: usage ? { usage: 1 } : {} }),
+	createMemberField: (data) => axios.post(url('/member-fields'), data),
+	updateMemberField: (id, data) => axios.put(url(`/member-fields/${id}`), data),
+	reorderMemberFields: (ids) => axios.post(url('/member-fields/order'), { ids }),
+	deleteMemberField: (id) => axios.delete(url(`/member-fields/${id}`)),
+
 	// Mitglieder-Stammdaten (Spec §2.2, docs/specs/beitraege-sepa-modul-spec.md)
 	listMembers: () => axios.get(url('/members')),
 	getMember: (id) => axios.get(url(`/members/${id}`)),
@@ -290,7 +297,7 @@ export default {
 	listTasks: () => axios.get(url('/tasks')),
 
 	// SEPA-Mandate, voller Lifecycle (Issue #66/#67); genutzt vom
-	// Aufnahme-Assistenten (MemberDialog.vue, Issue #69), für die Zeilen der
+	// Aufnahme-Assistenten (MemberPage.vue, Issue #69), für die Zeilen der
 	// Mitgliederliste (MembersList.vue) und die Mandat-Verwaltung in der Akte.
 	listMandates: () => axios.get(url('/mandates')),
 	createMandate: (data) => axios.post(url('/mandates'), data),
@@ -352,6 +359,17 @@ export default {
 	updateAssignment: (id, data) => axios.put(url(`/assignments/${id}`), data),
 	setAssignmentMinAmountOverride: (id, data) => axios.post(url(`/assignments/${id}/min-amount-override`), data),
 	endAssignment: (id, validTo) => axios.post(url(`/assignments/${id}/end`), { validTo }),
+	// Beitragspausen: endMonth ist der letzte Monat ohne Beitrag, null = offen
+	listMemberPauses: () => axios.get(url('/member-pauses')),
+	createMemberPause: (data) => axios.post(url('/member-pauses'), data),
+	updateMemberPause: (id, data) => axios.put(url(`/member-pauses/${id}`), data),
+	deleteMemberPause: (id) => axios.delete(url(`/member-pauses/${id}`)),
+	// Ermäßigte Beiträge und ihre Nachweise
+	listReductions: () => axios.get(url('/reductions')),
+	uploadReductionProof: (assignmentId, formData) => axios.post(url(`/reductions/${assignmentId}/proof`), formData),
+	reductionProofUrl: (id) => generateUrl(base + `/reduction-proofs/${id}/view`),
+	approveReductionProof: (id, data) => axios.post(url(`/reduction-proofs/${id}/approve`), data),
+	rejectReductionProof: (id, data) => axios.post(url(`/reduction-proofs/${id}/reject`), data),
 	assignmentEvents: (id) => axios.get(url(`/assignments/${id}/events`)),
 
 	// Forderungen inkl. manueller Einzelforderung (Issue #68)
@@ -429,6 +447,7 @@ export default {
 	// groupId - Beitragsgruppe wechseln ist im Self-Service nicht erlaubt.
 	selfAssignments: () => axios.get(url('/self/assignments')),
 	selfPreviewAssignment: (id, data) => axios.post(url(`/self/assignments/${id}/preview`), data),
+	selfUploadReductionProof: (id, formData) => axios.post(url(`/self/assignments/${id}/reduction-proof`), formData),
 	selfUpdateAssignment: (id, data) => axios.put(url(`/self/assignments/${id}`), data),
 
 	// Self-Service-Mandats-Aktionskatalog (Issue #75, Spec §3.4): keiner

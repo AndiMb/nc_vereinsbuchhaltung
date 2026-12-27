@@ -11,6 +11,7 @@ import { clubToday } from './clubTime.js'
 import { formatDate } from './format.js'
 import { intervalLabel } from './frequency.js'
 import { t } from './l10n.js'
+import { pauseLabel } from './memberPause.js'
 import { isAnnual } from './prorata.js'
 
 // Tag des Vereins, nicht UTC (#263).
@@ -47,6 +48,19 @@ export function nextDueDates(claims) {
 	return next
 }
 
+/**
+ * @param {Array<{memberId: number}>} items Mandate oder Zuweisungen
+ * @return {Map<number, Array<object>>} Mitglieds-Id → seine Einträge
+ */
+export function groupByMember(items) {
+	const groups = new Map()
+	for (const item of items) {
+		const group = groups.get(item.memberId)
+		if (group) { group.push(item) } else { groups.set(item.memberId, [item]) }
+	}
+	return groups
+}
+
 /** Anzeigeform eines Mandats (`vbh_mandates`). */
 function mandateView(mandate) {
 	return {
@@ -80,25 +94,29 @@ export function isLiveAssignment(assignment, today = isoToday()) {
 	return !isWithdrawnAssignment(assignment) && (assignment.validTo === null || assignment.validTo >= today)
 }
 
-/** Zustand einer Zuweisung als Text – der Zeitraum *ist* der Status (Spec §2.2). */
-export function assignmentStatusLabel(assignment, today = isoToday()) {
+/**
+ * Zustand einer Zuweisung als Text – der Zeitraum *ist* der Status (Spec §2.2). Eine laufende Beitragspause sagt mehr
+ * als „aktiv“.
+ */
+export function assignmentStatusLabel(assignment, today = isoToday(), pause = null) {
 	if (isWithdrawnAssignment(assignment)) { return t('zurückgenommen') }
-	if (assignment.active) { return t('aktiv') }
+	if (assignment.active) { return pauseLabel(pause, today.slice(0, 7)) ?? t('aktiv') }
 	if (assignment.validFrom > today) { return t('ab {datum}', { datum: formatDate(assignment.validFrom) }) }
 	return t('beendet {datum}', { datum: formatDate(assignment.validTo) })
 }
 
 /**
  * Ton des Statuspunkts neben dem Zustand (`vbh-status--<ton>` in styles.css):
- * laufend = `success`, künftig = `info`, beendet = `muted`. Die Farbe ist nur
+ * laufend = `success`, pausiert = `warning`, künftig = `info`, beendet = `muted`. Die Farbe ist nur
  * die zweite Spur, das Wort steht daneben.
  *
  * @param {{active: boolean, validFrom: string}} assignment
  * @param {string} today Stichtag (JJJJ-MM-TT)
- * @return {'success'|'info'|'muted'}
+ * @param {object|null} pause Beitragspause des Mitglieds
+ * @return {'success'|'warning'|'info'|'muted'}
  */
-export function assignmentStatusTone(assignment, today = isoToday()) {
-	if (assignment.active) { return 'success' }
+export function assignmentStatusTone(assignment, today = isoToday(), pause = null) {
+	if (assignment.active) { return pauseLabel(pause, today.slice(0, 7)) ? 'warning' : 'success' }
 	if (isWithdrawnAssignment(assignment)) { return 'muted' }
 	return assignment.validFrom > today ? 'info' : 'muted'
 }
@@ -108,7 +126,7 @@ export function assignmentStatusTone(assignment, today = isoToday()) {
  * Periode (Monatsbetrag × Turnus), damit die Spalte „Betrag" neben der
  * Frequenz dasselbe bedeutet wie auf der Rechnung.
  */
-function assignmentView(assignment, today) {
+export function assignmentView(assignment, today = isoToday(), pause = null) {
 	// Jahresbetrag (Issue #270): er IST der Betrag je Periode – 12 × der gerundete Monatswert läge um Cents daneben.
 	const annual = isAnnual(assignment)
 	const free = (annual ? assignment.annualAmountCents : assignment.monthlyAmountCents) === 0
@@ -119,8 +137,9 @@ function assignmentView(assignment, today) {
 		free,
 		frequencyLabel: intervalLabel(assignment.intervalMonths),
 		active: assignment.active,
-		statusLabel: assignmentStatusLabel(assignment, today),
-		statusTone: assignmentStatusTone(assignment, today),
+		paused: pauseLabel(pause, today.slice(0, 7)) !== null,
+		statusLabel: assignmentStatusLabel(assignment, today, pause),
+		statusTone: assignmentStatusTone(assignment, today, pause),
 		// Überweiser und Beitragsfreie brauchen kein Mandat – „aktiver Beitrag ohne
 		// Mandat" ist dort keine Auffälligkeit.
 		needsMandate: assignment.paymentMethod === 'direct_debit' && !free,
@@ -140,16 +159,16 @@ function pickMandate(memberId, mandates) {
  * künftig beginnende oder gerade beendete Zuweisung sichtbar bleibt statt als
  * „kein Beitrag" zu erscheinen.
  */
-function pickFee(assignments, today) {
+function pickFee(assignments, today, pause) {
 	const active = assignments
 		.filter((a) => a.active)
 		.sort((a, b) => a.validFrom.localeCompare(b.validFrom) || a.id - b.id)
 	if (active.length) {
-		return { view: assignmentView(active[0], today), moreFees: active.length - 1 }
+		return { view: assignmentView(active[0], today, pause), moreFees: active.length - 1 }
 	}
 
 	const latest = [...assignments].sort((a, b) => b.validFrom.localeCompare(a.validFrom) || b.id - a.id)[0]
-	return { view: latest ? assignmentView(latest, today) : null, moreFees: 0 }
+	return { view: latest ? assignmentView(latest, today, pause) : null, moreFees: 0 }
 }
 
 /**
@@ -158,8 +177,8 @@ function pickFee(assignments, today) {
  * Beitragsaufkommen für den gewählten Zeitraum rechnet die Liste selbst über
  * die Zuweisungen (lib/prorata.js), nicht je Zeile.
  */
-export function buildMemberRow(member, { mandates, assignments, nextDueDates: dueDates = new Map(), today = isoToday() }) {
-	const fee = pickFee(assignments.filter((a) => a.memberId === member.id), today)
+export function buildMemberRow(member, { mandates, assignments, nextDueDates: dueDates = new Map(), pause = null, reductions = [], today = isoToday() }) {
+	const fee = pickFee(assignments.filter((a) => a.memberId === member.id), today, pause)
 	return {
 		key: `member-${member.id}`,
 		member,
@@ -167,6 +186,8 @@ export function buildMemberRow(member, { mandates, assignments, nextDueDates: du
 		email: member.email,
 		mandate: pickMandate(member.id, mandates),
 		fee: fee.view,
+		// Eingereichter Ermäßigungsnachweis, den der Verein noch prüfen muss.
+		proofToReview: reductions.some((r) => r.state === 'pruefen'),
 		moreFees: fee.moreFees,
 		nextDueDate: dueDates.get(member.id) ?? null,
 	}

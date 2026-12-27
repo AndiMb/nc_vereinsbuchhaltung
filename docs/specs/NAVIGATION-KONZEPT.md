@@ -27,7 +27,7 @@ Drei Fragen an jede Funktion: Wie oft? Woran arbeitet man dabei? Wer darf es?
 
 ## 4. Pflege am Ort der Nutzung
 
-- **Beiträge** ist ein eigener Reiter, weil Mitgliederliste und Einzug laufende Arbeit sind. Aufnahme und Listenimport sind Knöpfe in der Kopfzeile, damit die Liste oben beginnt.
+- **Beiträge** ist ein eigener Reiter, weil Mitgliederliste und Einzug laufende Arbeit sind. Aufnahme und Listenimport sind Knöpfe in der Kopfzeile, damit die Liste oben beginnt. Die Seite eines Mitglieds (und die Aufnahme) tritt an die Stelle der Liste, mit eigener Adresse.
 - **Regeln** stehen unter *Buchungen*, denn sie entstehen beim Zuordnen.
 - **Sphären und Kostenstellen** werden unter *Berichte* gepflegt, denn dort fällt die fehlende Zuordnung auf. Die Pflege öffnet als Dialog, damit der Bericht den Platz behält.
 - **Optionale Module** bekommen nur dann einen Reiter, wenn sie genutzt werden. Bei den Beiträgen berechnet das Backend `membership_active`: Schalter an **oder** Daten vorhanden. So braucht es bei bestehenden Installationen keine Migration.

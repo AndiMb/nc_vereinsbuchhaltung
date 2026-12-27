@@ -433,7 +433,7 @@ const emptyCreateForm = () => ({ signatureType: 'papier', iban: '', bic: '', acc
  * korrigieren, Einmal-Link senden, Nachweis und druckfertiges Formular, dazu
  * die beendeten Mandate und die Ereignishistorie.
  *
- * Eigene Komponente statt weiterer Abschnitte in MemberDialog.vue, das nur
+ * Eigene Komponente statt weiterer Abschnitte in MemberPage.vue, das nur
  * `<MandatePanel>` einbindet und `changed` nach oben reicht (MembersList.vue
  * lädt dann die Liste neu). Lädt seine Daten selbst (`mandatesByMember` +
  * Einzelansicht des lebenden Mandats) und lädt nach jeder Aktion neu.

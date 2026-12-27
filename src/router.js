@@ -43,9 +43,14 @@ export default createRouter({
 		{ path: '/reports/audit', name: 'reports-audit', component: RouteHost },
 
 		{ path: '/contributions', name: 'contributions', component: RouteHost },
+		// Mitglieder-Seite (MemberPage.vue): Aufnahme und Akte
+		{ path: '/contributions/members/new', name: 'contributions-member-new', component: RouteHost },
+		{ path: '/contributions/members/new-donor', name: 'contributions-donor-new', component: RouteHost },
+		{ path: '/contributions/members/:memberId(\\d+)', name: 'contributions-member', component: RouteHost },
 		{ path: '/contributions/batch', name: 'contributions-batch', component: RouteHost },
 		{ path: '/contributions/groups', name: 'contributions-groups', component: RouteHost },
 		{ path: '/contributions/donations', name: 'contributions-donations', component: RouteHost },
+		{ path: '/contributions/anniversaries', name: 'contributions-anniversaries', component: RouteHost },
 
 		// Self-Service ("Mein Beitrag", Spec §3.4) - eigene Route, damit
 		// Personalunion-Nutzer (Rolle + Kontoverknüpfung) den Tab per Deep-Link

@@ -157,18 +157,18 @@ describe('Sie-Form im Quelltext, Du-Fassung in l10n/de.json', () => {
 		// Texte an Mitglieder: Mails, Aktivitäten und die Oberfläche von „Mein Beitrag". Die Texte an die
 		// Verwaltung (Akte, Einzug, Einstellungen) sprechen die Buchhaltung mit Sie an und bleiben ohne Du-Fassung.
 		const memberFacing = [
-			/^lib\/Service\/(ContributionPreNotificationService|DunningLadderService|MandateActivationService|SelfContactService|SelfContributionService|SelfServiceMandateService|SelfServiceReceiptMailService|SelfServiceReceiptMailer|MemberLinkConfirmationService|MemberSetupSteps|MandateRequestMailService)\.php$/,
+			/^lib\/Service\/(ContributionPreNotificationService|DunningLadderService|MandateActivationService|SelfContactService|SelfContributionService|SelfServiceMandateService|SelfServiceReceiptMailService|SelfServiceReceiptMailer|MemberLinkConfirmationService|MemberSetupSteps|MandateRequestMailService|MemberNoticeMailer|MemberPauseService|ReductionService)\.php$/,
 			/^lib\/Controller\/MemberLinkController\.php$/,
 			/^lib\/Activity\//,
 			/^lib\/Service\/Sepa\/ReturnReasonClassifier\.php$/,
-			/^src\/components\/(SelfService|SelfReimbursement)[A-Za-z]*\.vue$/,
+			/^src\/components\/(SelfService|SelfReimbursement|SelfReduction)[A-Za-z]*\.vue$/,
 		]
 		const formal = /\b(Sie|Ihr|Ihre|Ihren|Ihrem|Ihrer|Ihres|Ihnen|Ihrerseits)\b|^Guten Tag/
 		// Der Dialog MandateDraftDiscardDialog.vue dient Verwaltung und Mitglied; seine zwei Mitgliedertexte
 		// stehen in de.json, werden hier aber nicht verlangt (die zwei anderen sprechen die Verwaltung an).
 		// Ein Satz an die Verwaltung im gemeinsamen Widerrufs-Dialog (die Verwaltung kann entsperren, das Mitglied nicht).
 		// Ebenso der Hinweis nach dem Versand, warum der Passwort-Link in der Mail fehlt (MemberSetupSteps::passwordNotice()).
-		const staffOnly = ['Nur ein neues Konto? Entsperren Sie das Mandat zuerst', 'Die Mail enthält keinen Link zum Festlegen des Passworts: ']
+		const staffOnly = ['Nur ein neues Konto? Entsperren Sie das Mandat zuerst', 'Die Mail enthält keinen Link zum Festlegen des Passworts: ', 'Die Pause läuft schon. Sie lässt sich nur noch beenden.']
 		const missing = [...keys.entries()]
 			.filter(([key]) => !staffOnly.some((prefix) => key.startsWith(prefix)))
 			.filter(([key, calls]) => formal.test(key) && !(key in de) && calls.some((call) => memberFacing.some((pattern) => pattern.test(call.file))))

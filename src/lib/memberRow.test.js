@@ -175,6 +175,26 @@ describe('nextDueDates', () => {
 	})
 })
 
+describe('buildMemberRow – Pause und Ermäßigung', () => {
+	it('eine laufende Pause ersetzt den Zustand „aktiv“, eine geplante nicht', () => {
+		const assignments = [{ id: 1, memberId: MEMBER.id, groupId: 1, monthlyAmountCents: 1000, intervalMonths: 1, paymentMethod: 'ueberweisung', validFrom: '2020-01-01', validTo: null, active: true }]
+		expect(build({ assignments, pause: { startMonth: '2020-01', endMonth: null } }).fee.statusLabel).toBe('pausiert')
+		expect(build({ assignments, pause: { startMonth: '2099-01', endMonth: null } }).fee.statusLabel).toBe('aktiv')
+	})
+
+	it('eine Pause überdeckt weder einen künftigen noch einen beendeten Beitrag', () => {
+		const pause = { startMonth: '2020-01', endMonth: null }
+		const ended = { active: false, validFrom: '2020-01-01', validTo: '2025-12-31' }
+		expect(assignmentStatusLabel(ended, TODAY, pause)).toBe('beendet 31.12.2025')
+		expect(assignmentStatusTone(ended, TODAY, pause)).toBe('muted')
+	})
+
+	it('ein eingereichter Nachweis fällt auf', () => {
+		expect(build({ reductions: [{ state: 'pruefen' }] }).proofToReview).toBe(true)
+		expect(build({ reductions: [{ state: 'anerkannt' }] }).proofToReview).toBe(false)
+	})
+})
+
 describe('buildMemberRow – nächste Fälligkeit', () => {
 	it('übernimmt das Datum des Mitglieds aus der Zuordnung', () => {
 		const row = build({ nextDueDates: new Map([[1, '2026-10-01'], [2, '2026-11-01']]) })

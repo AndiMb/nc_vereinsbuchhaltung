@@ -139,6 +139,7 @@ class ResetServiceTest extends TestCase {
 	 */
 	private const KEPT_TABLES = [
 		'vbh_members',
+		'vbh_member_fields',
 		'vbh_mandates',
 		'vbh_mandate_amendments',
 		'vbh_mandate_events',
@@ -147,6 +148,8 @@ class ResetServiceTest extends TestCase {
 		'vbh_contribution_groups',
 		'vbh_assignments',
 		'vbh_assignment_events',
+		'vbh_member_pauses',
+		'vbh_reduction_proofs',
 		'vbh_permissions',
 		'vbh_tasks',
 		'vbh_audit_log',

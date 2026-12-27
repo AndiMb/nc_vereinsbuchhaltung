@@ -276,18 +276,7 @@ class ReimbursementDraftService {
 	private function checkUploads(array $uploads): array {
 		$checked = [];
 		foreach ($uploads as $upload) {
-			$size = strlen($upload['content']);
-			if ($size === 0) {
-				throw new \InvalidArgumentException($this->l10n->t('Die Datei ist leer.'));
-			}
-			if ($size > ReimbursementFileService::MAX_SIZE) {
-				throw new \InvalidArgumentException($this->l10n->t('Datei zu groß (max. 20 MB)'));
-			}
-			$mime = (new \finfo(FILEINFO_MIME_TYPE))->buffer($upload['content']);
-			if ($mime === false || !AttachmentWatchFolderService::isReceipt($mime)) {
-				throw new \InvalidArgumentException($this->l10n->t('Nur Bilder (JPG/PNG/GIF/WebP) und PDFs erlaubt'));
-			}
-			$checked[] = ['name' => $upload['name'], 'content' => $upload['content'], 'mime' => $mime];
+			$checked[] = ['name' => $upload['name'], 'content' => $upload['content'], 'mime' => ReceiptFile::assertValid($upload['content'], $this->l10n)];
 		}
 		return $checked;
 	}

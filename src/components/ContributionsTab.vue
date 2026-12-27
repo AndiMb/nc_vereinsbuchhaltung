@@ -1,21 +1,24 @@
 <template>
 	<div style="display: contents;">
 		<div class="vbh-sectiontop">
-			<div class="vbh-subtabs">
-				<button v-if="canWrite" :class="{ active: contribView === 'members' }" @click="$emit('update:contrib-view', 'members')">
+			<div ref="subtabs" class="vbh-subtabs">
+				<button v-if="canWrite" :class="{ active: contribView === 'members' }" @click="showView('members')">
 					{{ t('Mitglieder') }}
 				</button>
-				<button :class="{ active: contribView === 'batch' }" @click="$emit('update:contrib-view', 'batch')">
+				<button :class="{ active: contribView === 'batch' }" @click="showView('batch')">
 					{{ t('Einzug') }}
 				</button>
-				<button v-if="canWrite" :class="{ active: contribView === 'groups' }" @click="$emit('update:contrib-view', 'groups')">
+				<button v-if="canWrite" :class="{ active: contribView === 'groups' }" @click="showView('groups')">
 					{{ t('Beitragsgruppen') }}
 				</button>
-				<button v-if="canWrite" :class="{ active: contribView === 'donations' }" @click="$emit('update:contrib-view', 'donations')">
+				<button v-if="canWrite" :class="{ active: contribView === 'donations' }" @click="showView('donations')">
 					{{ t('Spenden') }}
 				</button>
+				<button v-if="canWrite" :class="{ active: contribView === 'anniversaries' }" @click="showView('anniversaries')">
+					{{ t('Geburtstage und Jubiläen') }}
+				</button>
 			</div>
-			<div v-if="canWrite && contribView === 'members'" class="vbh-sectiontop-actions">
+			<div v-if="canWrite && contribView === 'members' && memberPage.target === null" class="vbh-sectiontop-actions">
 				<NcButton variant="secondary" @click="$refs.membersList.openImportDialog()">
 					<template #icon>
 						<NcIconSvgWrapper :path="mdiTableArrowUp" :size="20" />
@@ -34,6 +37,7 @@
 				ref="membersList"
 				:isMobile="isMobile"
 				@manageAssignments="$emit('update:contrib-view', 'groups')"
+				@showClaims="showView('batch')"
 				@donorCreated="$emit('update:contrib-view', 'donations')" />
 			<EinzugPanel
 				v-show="contribView === 'batch'"
@@ -45,8 +49,9 @@
 				v-if="canWrite"
 				v-show="contribView === 'donations'"
 				:isMobile="isMobile"
-				@newDonor="newDonor"
+				@newDonor="openMember(NEW_DONOR)"
 				@openMember="openMember" />
+			<AnniversariesPanel v-if="canWrite && contribView === 'anniversaries'" @openMember="openMember" />
 		</div>
 	</div>
 </template>
@@ -55,11 +60,12 @@
 import { mdiTableArrowUp } from '@mdi/js'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
+import AnniversariesPanel from './AnniversariesPanel.vue'
 import ContributionGroupsPanel from './ContributionGroupsPanel.vue'
 import DonationPlansPanel from './DonationPlansPanel.vue'
 import EinzugPanel from './EinzugPanel.vue'
 import MembersList from './MembersList.vue'
-import { useMemberAkteRequest } from '../composables/useMemberAkteRequest.js'
+import { NEW_DONOR, useMemberPage } from '../composables/useMemberPage.js'
 
 /**
  * Reiter „Beiträge": Mitgliederpflege und SEPA-Sammeleinzug, vorher zwei
@@ -72,37 +78,32 @@ import { useMemberAkteRequest } from '../composables/useMemberAkteRequest.js'
  *
  * Rollen (Spec §3.9): der Einzug-Unterreiter ist ab Revisor lesend sichtbar
  * (IBAN maskiert, Issue #102 – schließt die in Spec §6 notierte Lücke „revisor
- * sieht die Beiträge-Sektion gar nicht“), Mitglieder, Beitragsgruppen und Spenden
- * bleiben ab Buchhalter (Backend-Gate in den jeweiligen Controllern); ein
+ * sieht die Beiträge-Sektion gar nicht“), Mitglieder, Beitragsgruppen, Spenden und
+ * Jubiläen bleiben ab Buchhalter (Backend-Gate in den jeweiligen Controllern); ein
  * Revisor bekommt deshalb nur „Einzug“. Rechtevergabe bleibt Verwaltern
  * vorbehalten.
  */
 export default {
 	name: 'ContributionsTab',
-	components: { NcButton, NcIconSvgWrapper, MembersList, EinzugPanel, ContributionGroupsPanel, DonationPlansPanel },
+	components: { NcButton, NcIconSvgWrapper, MembersList, EinzugPanel, ContributionGroupsPanel, DonationPlansPanel, AnniversariesPanel },
 	props: {
 		contribView: { type: String, required: true },
-		/** „+ → Mitglied“ im Kopf der App: `n` zählt hoch, dann öffnet sich der Aufnahme-Dialog. */
-		newMemberRequest: { type: Object, default: () => ({ n: 0 }) },
 		isMobile: { type: Boolean, default: false },
 		canWrite: { type: Boolean, default: false },
 	},
 
-	emits: ['update:contrib-view', 'request-handled'],
+	emits: ['update:contrib-view'],
 
 	setup() {
-		return { requestMemberAkte: useMemberAkteRequest().requestMemberAkte }
+		const { state, openMember, closeMember } = useMemberPage()
+		return { memberPage: state, openMember, closeMember }
 	},
 
 	data() {
-		return { mdiTableArrowUp }
+		return { mdiTableArrowUp, NEW_DONOR }
 	},
 
 	watch: {
-		newMemberRequest() {
-			this.openPendingMemberDialog()
-		},
-
 		// Ohne Schreibrecht gibt es nur den Einzug-Unterreiter: eine Adresse
 		// wie /contributions (Vorgabe „Mitglieder“) oder /contributions/groups
 		// führt dort hin, statt in eine leere Fläche.
@@ -110,35 +111,25 @@ export default {
 			immediate: true,
 			handler(view) {
 				if (!this.canWrite && view !== 'batch') { this.$emit('update:contrib-view', 'batch') }
+				this.$nextTick(this.revealActiveTab)
 			},
 		},
 	},
 
-	mounted() {
-		// Der Reiter wird erst beim ersten Besuch aufgebaut: eine Anfrage, die ihn
-		// erst oeffnet („+ → Mitglied“), kommt vor dem Watcher an.
-		this.openPendingMemberDialog()
-	},
-
 	methods: {
-		/** Akte eines Spenders: sie gehört zur Mitgliederliste, auch bei externen Spendern (#406). */
-		openMember(memberId) {
-			this.$emit('update:contrib-view', 'members')
-			this.requestMemberAkte(memberId)
+		/** Auf dem Telefon scrollt die Leiste seitlich: der aktive Unterreiter soll zu sehen sein. */
+		revealActiveTab() {
+			this.$refs.subtabs?.querySelector('.active')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
 		},
 
-		/** Der Aufnahme-Dialog (mit Mandat) gehört zur Mitgliederliste; danach geht es zurück zu den Spenden. */
-		newDonor() {
-			this.$emit('update:contrib-view', 'members')
-			this.$nextTick(() => this.$refs.membersList?.openMemberDialog({ donorOnly: true }))
-		},
-
-		/** Einmalig: nach dem Abarbeiten meldet der Reiter die Anfrage als erledigt, ein neu aufgebauter Reiter oeffnet nichts mehr. */
-		openPendingMemberDialog() {
-			if (this.newMemberRequest.n <= 0) { return }
-			this.$emit('request-handled')
-			if (!this.canWrite) { return }
-			this.$nextTick(() => this.$refs.membersList?.openMemberDialog())
+		/**
+		 * Unterreiter wechseln. Eine offene Mitglieder-Seite schließt sich dabei;
+		 * mit ungespeicherten Eingaben bleibt sie im Hintergrund stehen, und erst
+		 * „Mitglieder“ auf der Seite selbst fragt nach.
+		 */
+		showView(view) {
+			if (view === this.contribView || !this.memberPage.dirty) { this.closeMember() }
+			this.$emit('update:contrib-view', view)
 		},
 	},
 }

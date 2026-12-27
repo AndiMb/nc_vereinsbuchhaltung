@@ -32,6 +32,7 @@
 								{{ g.name }}
 								<span v-if="isDonationGroup(g)" class="vbh-typetag">{{ t('Spende') }}</span>
 								<span v-if="hasOwnPreNotification(g.prenotification)" class="vbh-typetag">{{ t('eigene Vorabinfo') }}</span>
+								<span v-if="g.fallbackGroupId" class="vbh-typetag">{{ t('ermäßigt, mit Nachweis') }}</span>
 								<small v-if="costCentersEnabled && groupDefaultCodes(g)" class="vbh-cgroup-cc">{{ defaultsLabel }}: {{ groupDefaultCodes(g) }}</small>
 							</td>
 							<td class="num">
@@ -150,6 +151,8 @@
 			:groupEditId="groupEditId"
 			:initialForm="groupForm"
 			:basisLocked="groupBasisLocked"
+			:groups="groups"
+			:memberCount="groupMemberCount"
 			@close="groupDialogOpen = false"
 			@update:show="groupDialogOpen = $event"
 			@save="saveGroup" />
@@ -198,13 +201,15 @@ import { useBookingCostCenters } from '../composables/useBookingCostCenters.js'
 import { useConfirm } from '../composables/useConfirm.js'
 import { useContributionGroups } from '../composables/useContributionGroups.js'
 import { useDimensions } from '../composables/useDimensions.js'
+import { useFeeStatus } from '../composables/useFeeStatus.js'
 import { useMembers } from '../composables/useMembers.js'
 import { amountWithUnit, assignmentAmountCents, groupDefaultAmount, groupMinCents, isAnnualGroup, isDonationGroup } from '../lib/amountBasis.js'
 import { clubToday } from '../lib/clubTime.js'
 import { defaultsCodes, defaultsColumnTitle } from '../lib/dimensionDefaults.js'
 import { errMsg, formatCurrency, formatDate } from '../lib/format.js'
 import { intervalLabel } from '../lib/frequency.js'
-import { assignmentStatusLabel, assignmentStatusTone, isLiveAssignment } from '../lib/memberRow.js'
+import { currentPause } from '../lib/memberPause.js'
+import { assignmentStatusLabel, assignmentStatusTone, groupByMember, isLiveAssignment } from '../lib/memberRow.js'
 import { hasOwnPreNotification } from '../lib/preNotification.js'
 import { isAnnual } from '../lib/prorata.js'
 
@@ -224,6 +229,7 @@ export default {
 		const groups = useContributionGroups()
 		const assignments = useAssignments()
 		const members = useMembers()
+		const feeStatus = useFeeStatus()
 		const { askConfirm } = useConfirm()
 		const costCenters = useBookingCostCenters()
 		return {
@@ -238,6 +244,8 @@ export default {
 			// warf beim ersten Rendern einen Vue-Fehler und der ganze Reiter blieb leer.
 			...toRefs(members.state),
 			loadMembers: members.loadMembers,
+			feeStatus: feeStatus.state,
+			loadFeeStatus: feeStatus.load,
 			askConfirm,
 		}
 	},
@@ -264,6 +272,8 @@ export default {
 	},
 
 	computed: {
+		pausesByMember() { return groupByMember(this.feeStatus.pauses) },
+
 		/** „Kostenstelle“, bei mehreren Dimensionen „Vorgaben“. */
 		defaultsLabel() { return defaultsColumnTitle(this.dimensions, this.t('Kostenstelle')) },
 
@@ -273,6 +283,11 @@ export default {
 				&& (this.donationGroupIds.includes(this.groupEditId) || this.assignments.some((a) => a.groupId === this.groupEditId))
 		},
 
+		/** Mitglieder der Gruppe im Dialog, deren Beitrag läuft oder noch beginnt. */
+		groupMemberCount() {
+			return new Set(this.assignments.filter((a) => a.groupId === this.groupEditId && isLiveAssignment(a)).map((a) => a.memberId)).size
+		},
+
 		/** Gibt die Gruppe im Dialog „Untergrenze anheben“ ihre Beträge pro Jahr an? */
 		minAmountGroupAnnual() {
 			return isAnnualGroup(this.groups.find((g) => g.id === this.minAmountGroupId))
@@ -280,7 +295,7 @@ export default {
 	},
 
 	async mounted() {
-		await Promise.all([this.loadMembers(), this.loadContributionGroups(), this.loadAssignments()])
+		await Promise.all([this.loadMembers(), this.loadContributionGroups(), this.loadAssignments(), this.loadFeeStatus()])
 	},
 
 	methods: {
@@ -292,8 +307,14 @@ export default {
 		formatDate,
 		intervalLabel,
 		isLive: (a) => isLiveAssignment(a),
-		statusLabel: (a) => assignmentStatusLabel(a),
-		statusTone: (a) => assignmentStatusTone(a),
+		statusLabel(a) { return assignmentStatusLabel(a, clubToday(), this.pauseOf(a)) },
+		statusTone(a) { return assignmentStatusTone(a, clubToday(), this.pauseOf(a)) },
+
+		/** Die Beitragspause des Mitglieds; eine regelmäßige Spende läuft in der Pause weiter. */
+		pauseOf(a) {
+			return isDonationGroup(this.groups.find((g) => g.id === a.groupId)) ? null : currentPause(this.pausesByMember.get(a.memberId) ?? [])
+		},
+
 		today: () => clubToday(),
 
 		openChange(assignment, mode = 'fee') {
@@ -358,6 +379,8 @@ export default {
 				defaultInterval: g.defaultInterval,
 				isActive: g.isActive,
 				defaults: this.groupDefaults(g),
+				fallbackGroupId: g.fallbackGroupId ?? null,
+				proofHint: g.proofHint ?? '',
 			}
 			this.groupDialogOpen = true
 		},

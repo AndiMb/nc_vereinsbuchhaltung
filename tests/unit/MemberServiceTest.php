@@ -14,6 +14,7 @@ use OCA\Vereinsbuchhaltung\Db\OpenItemMapper;
 use OCA\Vereinsbuchhaltung\Service\AuditService;
 use OCA\Vereinsbuchhaltung\Service\ClubClock;
 use OCA\Vereinsbuchhaltung\Service\MandateService;
+use OCA\Vereinsbuchhaltung\Service\MemberFieldService;
 use OCA\Vereinsbuchhaltung\Service\MemberService;
 use OCA\Vereinsbuchhaltung\Tests\Unit\Support\ClubClockStub;
 use OCP\IL10N;
@@ -57,7 +58,7 @@ class MemberServiceTest extends TestCase {
 		$l10n->method('t')->willReturnCallback(
 			static fn (string $text, array $parameters = []): string => vsprintf(str_replace('%s', '%1$s', $text), $parameters),
 		);
-		return new MemberService($this->mapper, $this->mandateMapper, $this->assignmentMapper, $this->openItemMapper, $this->userManager, $l10n, $clock ?? ClubClockStub::system(), $this->mandateService, $this->audit);
+		return new MemberService($this->mapper, $this->mandateMapper, $this->assignmentMapper, $this->openItemMapper, $this->userManager, $l10n, $clock ?? ClubClockStub::system(), $this->mandateService, $this->audit, $this->createMock(MemberFieldService::class));
 	}
 
 	// --- splitLabel(): reine Split-Heuristik (Spec §3.1 "Umbaupfad") ---
@@ -201,6 +202,21 @@ class MemberServiceTest extends TestCase {
 
 		$this->expectException(\InvalidArgumentException::class);
 		$this->service()->create(['memberType' => Member::TYPE_PERSON, 'lastName' => 'Brunner', 'memberNumber' => 'M-1']);
+	}
+
+	public function testGeburtsdatumInDerZukunftSchlaegtFehl(): void {
+		$this->expectException(\InvalidArgumentException::class);
+		$this->expectExceptionMessage('nicht in der Zukunft');
+		$this->service(ClubClockStub::at('2026-06-30 12:00:00'))->create(['lastName' => 'Brunner', 'birthDate' => '2026-07-01']);
+	}
+
+	public function testGeburtsdatumNurBeiPersonen(): void {
+		$this->mapper->method('insert')->willReturnArgument(0);
+
+		$person = $this->service()->create(['lastName' => 'Brunner', 'birthDate' => '1980-02-29']);
+		$this->assertSame('1980-02-29', $person->getBirthDate());
+		$organization = $this->service()->create(['memberType' => Member::TYPE_ORGANIZATION, 'organizationName' => 'Verein', 'birthDate' => '1980-02-29']);
+		$this->assertNull($organization->getBirthDate());
 	}
 
 	// --- create(): Erfolgsfall ---

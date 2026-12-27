@@ -87,7 +87,7 @@ Abschnitte stehen in dieser Reihenfolge:
 |---|---|
 | Grundlagen | Verein mit Vereinsname, Vereinswährung, Corporate Design und Angaben des Vereins (2.5, 2.6) · Berechtigungen (2.1) · Belege (2.4) · Kontoauszüge automatisch einlesen (3.3) · Geschäftsjahr (8.1) |
 | Listen und Berichte | Darstellung – Beträge in den Buchungslisten neutral oder mit Vorzeichen und Farbe, für alle Nutzer gleich; Hinweise auf neue Versionen (12.0) · Ampel im Gliederungsbericht (7.5) |
-| Module | Beiträge & SEPA (13.1) · Mandats-Rechtstext (13.2) · Willkommens-Mail (13.2) · Vorabinfo zum Einzug (13.5) · Zuwendungsbestätigungen (13.12) · Rechnungen (15.1) · Auslagenerstattung (4.6) · Kostenstellen (5.8) |
+| Module | Beiträge & SEPA (13.1) · Zusatzfelder für Mitglieder (13.2) · Mandats-Rechtstext (13.2) · Willkommens-Mail (13.2) · Vorabinfo zum Einzug (13.5) · Zuwendungsbestätigungen (13.12) · Rechnungen (15.1) · Auslagenerstattung (4.6) · Kostenstellen (5.8) |
 | Daten und Sicherung | Datenübernahme aus „zero Buchhaltung" (3.1) · Sicherung und Umzug (12.3) · Zurücksetzen mit *Alle Daten löschen* (12.1) |
 
 **Ausgeschaltete Module** zeigen nur ihren Schalter und einen Hinweis; ihre
@@ -2853,7 +2853,7 @@ auf den Abschnitt, der ihn genau beschreibt.
 | **2. Beitragsgruppen anlegen** | das Regelwerk je Mitgliedsart: Untergrenze, Standardbeitrag, erlaubte Turnusse | Reiter *Beiträge → Beitragsgruppen* | 13.4 |
 | **3. Mitglieder aufnehmen** | einzeln mit dem Aufnahme-Assistenten (Stammdaten → Mandat → Beitrag) oder als Liste per CSV | *Beiträge → Mitglieder* | 13.2, 13.3 |
 | **4. Mandate einholen** | Unterschrift auf Papier oder per Einmal-Link; erst ein **aktives** Mandat ist einzugsfähig | Menü ⋯ → *Mandat verwalten* | 13.2 |
-| **5. Beiträge zuweisen und pflegen** | Zuweisung zu einer Beitragsgruppe; später Beitrag ändern, Gruppe wechseln, beenden – auch beitragsfrei für Pausen | Menü ⋯ der Mitgliederzeile, *Beitragsgruppen* | 13.4 |
+| **5. Beiträge zuweisen und pflegen** | Zuweisung zu einer Beitragsgruppe; später Beitrag ändern, Gruppe wechseln, pausieren, beenden | Menü ⋯ der Mitgliederzeile, *Beitragsgruppen* | 13.4 |
 | **6. Einziehen** | Termin, Vorabinfo an die Mitglieder, Freigabe, Einreichung der SEPA-Datei bei der Bank | *Beiträge → Einzug* | 13.5 |
 | **7. Geld abgleichen** | Zahlungseingänge den Läufen zuordnen, Rücklastschriften bearbeiten | *Einzug*, Bankabgleich | 13.6, 13.7, 13.10 |
 | **8. Nachhalten** | offene Forderungen, Mahnstand, Störfälle, Aufgaben | *Einzug → Forderungen*, Aufgaben in der Kopfzeile | 13.8, 13.9 |
@@ -3021,8 +3021,8 @@ nachzutragen:
 
 **Die IBAN steht am Mandat, nicht am Mitglied** – ein Mitglied ohne Mandat hat
 in der App schlicht keine Bankverbindung. Der Knopf **„＋ Mitglied"** (Reiter
-„Beiträge" → Mitglieder) öffnet den dreistufigen **Aufnahme-Assistenten**:
-Stammdaten → Mandat → Beitrag. Die Schritte 2 und 3 lassen sich überspringen und
+„Beiträge" → Mitglieder) öffnet die Seite **„Mitglied aufnehmen"** (den **Aufnahme-Assistenten**):
+Stammdaten → Mandat → Beitrag. Mandat und Beitrag lassen sich überspringen und
 später nachholen – das Mandat in der Personenakte (Menü ⋯ → **„Mandat
 verwalten"**), den Beitrag im Reiter *Beitragsgruppen* (13.4):
 
@@ -3039,6 +3039,15 @@ verwalten"**), den Beitrag im Reiter *Beitragsgruppen* (13.4):
 > Adresse darauf hin; über *nur Auffälligkeiten* sehen Sie alle auf einmal. Ohne
 > Adresse lässt sich keine Lastschrift anlegen: der Assistent stellt die
 > Zahlungsart dann auf *Überweisung*.
+
+**Die Seite eines Mitglieds (Akte).** Ein Klick auf den Namen öffnet sie anstelle
+der Liste. Links – auf schmalen Bildschirmen oben – springen Sie zu den Abschnitten.
+Ändern Sie etwas an den Stammdaten, erscheint unten eine Leiste mit **„Speichern"**
+und **„Verwerfen"**; alles andere (Mandat, Nextcloud-Konto, Austritt …) wirkt sofort
+und braucht kein Speichern. **„Zur Mitgliederliste"** führt zurück, Suche und Filter
+sind noch da. Bei ungespeicherten Eingaben fragt die App vorher nach. Jede Seite hat
+eine eigene Adresse: Sie lässt sich als Lesezeichen ablegen, und die Zurück-Taste
+des Browsers funktioniert.
 
 **Sammelmail an die Mitglieder.** Der Knopf **„E-Mail-Adressen kopieren"** über
 der Liste legt die Adressen der gerade gezeigten Mitglieder in die
@@ -3177,6 +3186,59 @@ Anonymisierung statt des Löschens (13.13). Mit dem Austritt enden alle
 Zuweisungen des Mitglieds, auch seine regelmäßigen Spenden (13.4). Will es
 weiter spenden, legen Sie danach eine neue Spende an.
 
+**Beitrag auf der Seite des Mitglieds.** Der Abschnitt *Beitrag* zeigt
+Beitragsgruppe, Betrag, Turnus und Zahlungsart, darunter die offenen Forderungen.
+**„Beitrag ändern"**, **„Beitragsgruppe wechseln"** und **„Beitrag zuweisen"** wirken
+wie in den Beitragsgruppen (13.4). Mit den Pfeilen oben rechts blättern Sie zum
+vorherigen und nächsten Mitglied, in der Reihenfolge und mit dem Filter der Liste,
+aus der Sie kommen.
+
+**Spalten der Liste.** Über **„Spalten"** blenden Sie in der Mitgliederliste aus, was
+Sie nicht brauchen; der Browser merkt sich die Auswahl.
+
+**Geburtstage und Jubiläen.** Der Unterreiter zeigt, wer in den nächsten drei Monaten,
+in diesem oder im nächsten Jahr Geburtstag hat (dafür das *Geburtsdatum* in den
+Stammdaten eintragen) oder ein Vereinsjubiläum feiert: nach 10, 20, 25, 30, 40 Jahren
+und so weiter ab dem Beitritt. Runde Geburtstage (18, dann alle zehn Jahre, ab 70 alle
+fünf) stehen fett. Ausgetretene, externe Spender und anonymisierte Mitglieder fehlen.
+
+**Zusatzfelder.** Was der Verein über seine Mitglieder noch festhalten will –
+Status aktiv/passiv, Funktion, Gruppe, Lizenz, Prüfungsdatum –, legen Sie selbst
+als Feld an: *Nextcloud-Einstellungen → Vereinsbuchhaltung* → **„Zusatzfelder für
+Mitglieder"** (nur Verwalter; der Link *Zusatzfelder verwalten* auf der Seite eines
+Mitglieds führt dorthin). Jedes Feld hat eine Bezeichnung und einen Typ:
+
+| Typ | Beispiel |
+|---|---|
+| Text, einzeilig (bis 500 Zeichen) | Lizenznummer |
+| Text, mehrzeilig (bis 5000 Zeichen) | Werdegang |
+| Zahl | Handicap |
+| Datum | Prüfung am |
+| Ja/Nein | Fotofreigabe – „keine Angabe" bleibt davon unterschieden |
+| Auswahl (eine) | Status: aktiv, passiv |
+| Auswahl (mehrere) | Funktion: Vorstand, Jugend, Trainer |
+
+Ausgefüllt werden die Felder von Buchhaltern und Verwaltern beim Aufnehmen und in
+der Akte, im Abschnitt *Weitere Angaben*. Eigene Abschnitte entstehen über den
+**Bereich**: Felder mit demselben Bereich, zum Beispiel „Graduierungen“, stehen dort
+zusammen unter dieser Überschrift, ebenso in der Datenübersicht. Mit **„In der
+Mitgliederliste zeigen"** wird das Feld zur Spalte der Liste; bei Ja/Nein und
+Auswahl steht zusätzlich ein Filter darüber (mit „ohne Angabe"). Die Suche findet
+die Inhalte aller Zusatzfelder. Die Pfeile ändern die Reihenfolge.
+
+- **Umbenennen** geht jederzeit, auch bei einer Auswahlmöglichkeit: Die neue
+  Beschriftung gilt sofort bei allen Mitgliedern.
+- Eine Auswahlmöglichkeit, die noch bei einem Mitglied gewählt ist, lässt sich
+  nicht entfernen. Den **Typ** können Sie nur ändern, solange das Feld bei
+  niemandem ausgefüllt ist.
+- **Löschen** entfernt das Feld samt den Einträgen aller Mitglieder; die Rückfrage
+  nennt, wie viele es sind.
+- Namen fester Felder und Importspalten (E-Mail, Straße, IBAN …) sind vergeben.
+
+Unter *Mein Beitrag* erscheinen die Felder nicht, wohl aber in der Datenübersicht
+(13.13), die auch das Mitglied abrufen kann. Erfassen Sie deshalb nur, was der
+Verein wirklich braucht, und keine Bemerkungen, die das Mitglied nicht lesen soll.
+
 ### 13.3 Viele Mitglieder auf einmal aufnehmen
 
 Für einen Chor mit 200 Stimmen ist das Formular der falsche Weg. Nutzen Sie
@@ -3184,11 +3246,12 @@ im Reiter „Beiträge" → Mitglieder den Knopf **„Liste einlesen"**: eine
 **CSV-Datei**, eine Zeile je Mitglied.
 
 Erwartet werden diese Spalten – **Reihenfolge und Schreibweise sind egal**, und
-zusätzliche Spalten (Stimmlage …) werden einfach übergangen:
+unbekannte Spalten werden einfach übergangen:
 
 | Spalte | Beispiel | Pflicht? |
 |---|---|---|
 | Name *oder* Konto *oder* Vorname + Nachname *oder* Organisation | `Katrin Brunner`, `k.brunner`, `Katrin` + `Brunner`, `Musikhaus Beispiel GmbH` | ja – eines davon; bei Vorname/Nachname ist der Nachname Pflicht |
+| Geburtsdatum | `24.08.1987` | nein; nur bei Personen |
 | Mitgliedsnummer | `0815` | nein, aber harter Dublettenschlüssel (siehe unten) |
 | Eintritt | `01.03.2019` | nein – darf in der Vergangenheit liegen, ohne Angabe gilt der Importtag |
 | Straße, PLZ, Ort, Telefon | `Musterweg 12`, `12345`, `Musterstadt`, `0123 456789` | nein |
@@ -3206,10 +3269,17 @@ zusätzliche Spalten (Stimmlage …) werden einfach übergangen:
 Eine Zeile ganz ohne IBAN und ohne Betrag ist gültig – dann entsteht nur das
 Mitglied, Mandat und Beitrag lassen sich jederzeit über die Personenakte
 nachtragen. Eine **beitragsfreie** Zeile (Betrag `0`) braucht dazu nur die
-Beitragsgruppe – etwa „Ruhend" mit 0 € Untergrenze (13.4): weder IBAN und
+Beitragsgruppe – etwa „Ehrenmitglieder" mit 0 € Untergrenze (13.4): weder IBAN und
 Mandat noch Startdatum oder Frequenz sind nötig, es wird nie etwas eingezogen.
 Die Vorschau prüft vorher, ob der Betrag zur Untergrenze und der Turnus zur
 Gruppe passt.
+
+**Zusatzfelder (13.2)** werden mit eingelesen, wenn die Spalte so heißt wie das
+Feld (Groß- und Kleinschreibung ist egal). Legen Sie die Felder also vor dem Import
+an. Auswahlwerte müssen einer vorhandenen Auswahlmöglichkeit entsprechen, mehrere
+trennen Sie mit Komma oder `|`; Ja/Nein-Felder verstehen `ja` und `nein`. Passt ein
+Wert nicht, meldet das Prüfen die Zeile als Fehler. So kommen auch die
+Benutzerfelder aus einem anderen Vereinsprogramm mit.
 
 Den Namen liest die App so: Ist **Organisation** gefüllt, entsteht eine
 Organisation; sonst eine Person mit genau den Feldern **Vorname**/**Nachname**.
@@ -3315,14 +3385,13 @@ Was ein Mitglied zahlt, steht in einer **Zuweisung** zu einer
   zurücknehmen"** nimmt sie zurück, sie wird dann nie wirksam. Die Tabelle nennt den
   **Status** (aktiv, ab …, beendet …, zurückgenommen); an beendeten und
   zurückgenommenen Zuweisungen gibt es keine Aktionen mehr.
-- **Beitragsfrei und Pausen:** Ein Monatsbeitrag von **0 €** ist erlaubt (die
+- **Beitragsfrei:** Ein Monatsbeitrag von **0 €** ist erlaubt (die
   Untergrenze der Gruppe muss dafür 0 sein). Für eine solche Zuweisung entstehen
   **keine Forderungen**, es wird nichts eingezogen, und es ist kein Mandat nötig;
-  die Mitgliederliste zeigt „beitragsfrei“. So lassen sich Passiv-, Förder- oder
-  Pausenzeiten abbilden: Legen Sie eine Beitragsgruppe „Ruhend“ mit 0 €
-  Untergrenze und Standardbeitrag an. Für eine Pause beenden Sie die laufende
-  Zuweisung zum Pausenbeginn und legen eine neue in der Gruppe „Ruhend“ an, für
-  das Pausenende wieder zurück. Mitgliedschaft und Mandat bleiben unberührt.
+  die Mitgliederliste zeigt „beitragsfrei“. So lassen sich beitragsfreie
+  Passiv- oder Ehrenmitglieder abbilden: Legen Sie dafür eine Beitragsgruppe mit
+  0 € Untergrenze und Standardbeitrag an. Soll ein Mitglied nur **eine Zeit lang**
+  nicht zahlen, tragen Sie stattdessen eine **Beitragspause** ein (siehe unten).
   Beitragsfreie Perioden hält die App im Hintergrund fest (sie erscheinen in
   keiner Liste), damit eine spätere Betragserhöhung sie nicht nachfordert.
 - **Zuweisungen gelten nie rückwirkend:** *Gültig ab* darf nicht in der
@@ -3365,6 +3434,131 @@ beide Einträge in den Reiter *Beitragsgruppen*.
 Ein Klick auf den Namen öffnet ebenfalls die Akte. *nur
 Auffälligkeiten* zeigt Mitglieder ohne E-Mail-Adresse und solche, deren
 Lastschrift-Zuweisung kein Mandat hat.
+
+#### Beitrag pausieren
+
+Ein Mitglied ist ein halbes Jahr im Ausland oder kann vorübergehend nicht zahlen?
+Tragen Sie eine **Beitragspause** ein. Mitgliedschaft, Beitragsgruppe und Mandat
+bleiben, wie sie sind; es fällt nur kein Beitrag an.
+
+**So geht es:** *Beiträge → Mitglieder* → Mitglied anklicken → Abschnitt
+**Beitrag** → **„Beitrag pausieren"**.
+
+1. **Erster Monat ohne Beitrag** wählen (frühestens der laufende Monat).
+2. **Letzter Monat ohne Beitrag** wählen – oder **„noch offen"** stehen lassen,
+   wenn Sie das Ende noch nicht kennen.
+3. **„Pause eintragen"**. Das Mitglied bekommt eine Mail.
+
+Danach steht dort, seit wann und bis wann pausiert wird. Das können Sie jederzeit tun:
+
+| Sie möchten … | Klicken Sie auf |
+|---|---|
+| ein Ende nachtragen oder verschieben | **„Ende festlegen"** bzw. **„Ende ändern"** |
+| die Pause sofort beenden | **„Zum nächsten Monat beenden"** – ab dem nächsten Monat läuft der Beitrag wieder |
+| eine Pause streichen, die noch nicht begonnen hat | **„Pause zurücknehmen"** |
+
+**Welche Mails das Mitglied bekommt:** wenn die Pause eingetragen wird, wenn sich
+ihr Ende ändert oder sie zurückgenommen wird, und zwei Wochen vor dem Ende eine
+Erinnerung, dass der Beitrag bald wieder läuft. Hat das Mitglied keine
+E-Mail-Adresse, sagt es Ihnen die Meldung nach dem Speichern.
+
+**Gerechnet wird in ganzen Monaten.** Wer jährlich 120 € zahlt und von April bis
+Juni pausiert, zahlt 30 € für Januar bis März und 60 € für Juli bis Dezember. Bei
+jährlichem oder halbjährlichem Turnus kann es deshalb zwei Einzüge in einem
+Zeitraum geben. Auch ein Jahresbeitrag, den die Gruppe sonst nicht anteilig
+berechnet, wird um die Pausenmonate gekürzt.
+
+**Was schon angekündigt oder bezahlt ist, bleibt bestehen.** Die App nennt diese
+Beiträge unter der Pause. Soll das Mitglied sie nicht zahlen, stornieren Sie die
+Forderung unter *Einzug → Forderungen*; ist schon bezahlt, erstatten Sie den
+Betrag wie sonst auch.
+
+In der Mitgliederliste steht statt „aktiv" dann „pausiert" oder „Pause bis …".
+Regelmäßige Spenden laufen während einer Beitragspause weiter.
+
+#### Ermäßigte Beiträge mit Nachweis
+
+> **Freiwillig.** Diese Funktion ist aus, solange Sie keine Beitragsgruppe als
+> ermäßigt markieren. Brauchen Sie keine Nachweise, können Sie den Abschnitt
+> überspringen.
+
+Viele Vereine haben einen günstigeren Beitrag für Studierende, Auszubildende oder
+Menschen mit wenig Geld – solange sie einen Nachweis vorlegen. Die App erinnert
+an den Nachweis, nimmt ihn entgegen und stellt den Beitrag um, wenn keiner mehr
+kommt. Sie müssen nur noch **ansehen und bestätigen**.
+
+**Einmal einrichten**
+
+1. Legen Sie die Gruppe für den **normalen** Beitrag an, falls es sie noch nicht
+   gibt (z. B. „Vollbeitrag", 20 €).
+2. Öffnen Sie die **ermäßigte** Gruppe (z. B. „Studierende", 8 €) unter *Beiträge →
+   Beitragsgruppen → Bearbeiten*, oder legen Sie sie neu an.
+3. Schalten Sie **„Ermäßigter Beitrag: Mitglieder müssen einen Nachweis
+   hochladen"** ein.
+4. Wählen Sie bei **„Ohne gültigen Nachweis gilt"** die normale Gruppe, und
+   schreiben Sie bei **„Was ist ein Nachweis?"** in Ihren Worten hin, was Sie
+   sehen möchten – etwa „Immatrikulationsbescheinigung". Das Mitglied liest genau
+   diesen Text.
+
+Zur Auswahl stehen nur passende Gruppen: Sie müssen dieselben Turnusse erlauben
+und ihre Beträge ebenso pro Monat oder pro Jahr angeben. Sind schon Mitglieder in
+der ermäßigten Gruppe, bittet die App sie ab dem nächsten Tag um einen Nachweis;
+der Dialog sagt vorher, wie viele das sind.
+
+**Was dann von selbst passiert**
+
+| Wann | Was die App tut |
+|---|---|
+| Jemand kommt in die ermäßigte Gruppe | Mail mit der Bitte um einen Nachweis. Frist: **4 Wochen** |
+| Das Mitglied lädt den Nachweis hoch | Bei Ihnen erscheint eine **Aufgabe** (Klemmbrett in der Kopfzeile), in der Liste die Marke **„Nachweis prüfen"** |
+| Sie bestätigen oder lehnen ab | Das Mitglied bekommt eine Mail |
+| 4 Wochen vor dem Ende der Ermäßigung | Mail mit der Bitte um einen neuen Nachweis |
+| Die Frist ist vorbei und nichts kam | Das Mitglied wechselt in die **normale** Gruppe und erfährt per Mail, was es jetzt zahlt und ab wann |
+
+Solange ein Nachweis auf Ihre Prüfung wartet, ändert sich **nichts** am Beitrag.
+Eine Prüfung, die liegen bleibt, geht also nie zulasten des Mitglieds.
+
+**Einen Nachweis prüfen**
+
+1. Aufgabe anklicken (**„Zur Akte"**) oder das Mitglied öffnen, Abschnitt
+   **Beitrag**.
+2. **„Dokument ansehen"**.
+3. Festlegen, **bis wann** die Ermäßigung gilt: ein Klick auf *Ende
+   Wintersemester*, *Ende Sommersemester* oder *Jahresende*, oder ein eigenes
+   Datum. Für dauerhafte Ermäßigungen gibt es **„Gilt ohne Ablauf"**.
+4. **„Ermäßigung bestätigen"**.
+
+Passt der Nachweis nicht, klicken Sie auf **„Nachweis ablehnen …"** und schreiben
+den Grund dazu. Das Mitglied liest ihn in der Mail und hat mindestens zwei Wochen
+Zeit für einen neuen.
+
+*Beispiel:* Im Oktober kommt eine Immatrikulationsbescheinigung für das
+Wintersemester. Sie klicken auf *Ende Wintersemester (31.03.)* und bestätigen.
+Anfang März bittet die App um die nächste Bescheinigung. Kommt bis zum 31. März
+keine, gilt ab dem nächsten noch nicht angekündigten Einzug der Vollbeitrag.
+
+**Was das Mitglied sieht.** Unter **„Mein Bereich"** steht beim Beitrag, ob etwas zu
+tun ist, bis wann und was sonst gilt – mit einem Knopf **„Nachweis hochladen"** (PDF
+oder Foto). Das setzt den Self-Service voraus (13.11). Mitglieder ohne diesen
+Zugang bittet die Mail, den Nachweis an den Vorstand zu schicken; Sie laden ihn
+dann in der Akte mit **„Nachweis hochladen"** für das Mitglied hoch.
+
+**Gut zu wissen**
+
+- Mitglieder **ohne E-Mail-Adresse** bekommen keine Mail, die Frist läuft trotzdem.
+  Sprechen Sie sie selbst an; die Frist steht in der Akte.
+- Wer freiwillig **mehr** zahlt als den normalen Beitrag, behält beim Wechsel seinen
+  Betrag.
+- Kommt der Nachweis erst **nach** dem Wechsel, stellen Sie das Mitglied mit
+  *Beitragsgruppe wechseln* zurück und laden den Nachweis in der Akte hoch.
+  Rückwirkend ändert sich nichts.
+- Während einer **Beitragspause** ruht das alles. Danach beginnt eine neue Frist.
+- Ein falsches Datum korrigieren Sie mit **„Ende ändern"**.
+- **Datenschutz:** Die Dokumente liegen in der App, nicht in Ihren Dateien. Ansehen
+  können sie nur Verwalter und Buchhalter. Aufgehoben wird nur der geltende
+  Nachweis: abgelehnte und abgelöste löscht die App sofort, die übrigen, sobald
+  das Mitglied nicht mehr ermäßigt ist. Datenübersicht, Sicherung und
+  Anonymisierung (13.13) umfassen die Nachweise.
 
 #### Regelmäßige Spenden per Lastschrift
 
@@ -3702,6 +3896,8 @@ wo Sie sie beheben.
 | Rücklastschrift **ohne Wiedereinzug** (eine Zeile mit Anzahl und Summe) | Hinweis; **Handlungsbedarf**, sobald eine Ursache dringend ist (Konto nicht nutzbar, Widerspruch, verstorben, technisch, unbekannt – nur *Deckung fehlt* bleibt ein Hinweis) | Forderung bezahlt oder erlassen |
 | Forderungen **nach Widerruf** des Mandats offen (eine Zeile) | Hinweis | Forderung bezahlt oder erlassen; ein neues Mandat nimmt sie wieder in den Einzug |
 | **Überweiser-Forderungen überfällig** (eine Zeile) | Hinweis | Zahlung zuordnen oder Forderung erledigen |
+| **Nachweis für einen ermäßigten Beitrag** eingereicht (13.4) | Handlungsbedarf | Nachweis in der Akte bestätigen oder ablehnen |
+| Ermäßigung abgelaufen, der Beitrag ließ sich aber **nicht automatisch umstellen** | Handlungsbedarf | Beitragsgruppe von Hand wechseln |
 | Vorabinfo nicht rechtzeitig verschickt, Freigabe fällig, Einreichung überfällig, Mahnstufe an den Vorstand eskaliert, nächster Lauf, anonymisierungsreifes Mitglied | je nach Fall | siehe 13.5, 13.8 und 13.13 (anonymisierungsreifes Mitglied: Hinweis, nie von selbst) |
 
 Für ein Mitglied, dessen Mandat entworfen, gesperrt oder erloschen ist, steht
@@ -3848,7 +4044,7 @@ ihren Inhalt ohne Unterreiter-Leiste.
 | Bereich | Das Mitglied kann | Das Mitglied kann nicht |
 |---|---|---|
 | **Meine Stammdaten** | Name, E-Mail, Telefon und Adresse ändern (**„Bearbeiten"**; das Land wählt es aus der Länderliste). Ändert sich die E-Mail-Adresse, bekommt zur Sicherheit auch die bisherige Adresse eine Mail darüber | Mitgliedsnummer sowie Eintritts- und Austrittsdatum ändern – das bleibt beim Vorstand |
-| **Mein Beitrag** | den Monatsbeitrag erhöhen oder bis zur Untergrenze senken, den Turnus wechseln (nur die erlaubten). Die **„Vorschau"** nennt „Wirkt ab … · erster Einzug am … · Betrag …"; erst danach lässt sich speichern. Ist der Zusatzschalter gesetzt (oben), außerdem: die **Zahlungsart von Lastschrift auf Überweisung** umstellen (*Künftig selbst überweisen statt Lastschrift*) – das Mandat bleibt bestehen und wird nur nicht mehr genutzt, offene und künftige Beiträge überweist das Mitglied selbst | die Beitragsgruppe wechseln, einen Monat aussetzen, den Austritt erklären, die eigene Untergrenze ändern oder deren Begründung sehen; die Zahlungsart zurück auf Lastschrift stellen – das macht der Vorstand über *Beitrag ändern* (13.4) |
+| **Mein Beitrag** | den Monatsbeitrag erhöhen oder bis zur Untergrenze senken, den Turnus wechseln (nur die erlaubten). Die **„Vorschau"** nennt „Wirkt ab … · erster Einzug am … · Betrag …"; erst danach lässt sich speichern. Ist der Zusatzschalter gesetzt (oben), außerdem: die **Zahlungsart von Lastschrift auf Überweisung** umstellen (*Künftig selbst überweisen statt Lastschrift*) – das Mandat bleibt bestehen und wird nur nicht mehr genutzt, offene und künftige Beiträge überweist das Mitglied selbst. Bei einem ermäßigten Beitrag: den **Nachweis hochladen** (13.4) | die Beitragsgruppe wechseln, den Beitrag pausieren, den Austritt erklären, die eigene Untergrenze ändern oder deren Begründung sehen; die Zahlungsart zurück auf Lastschrift stellen – das macht der Vorstand über *Beitrag ändern* (13.4) |
 | **Mein SEPA-Lastschriftmandat** | ein Mandat erfassen und elektronisch erteilen (**„Mandat jetzt erteilen"**), einen von Ihnen angelegten elektronischen Entwurf bestätigen (**„Jetzt bestätigen"**) oder verwerfen, die **Bankverbindung ändern**, den **Kontoinhaber wechseln**, das Mandat **widerrufen** | ein Mandat aktivieren oder sperren – das bleibt beim Vorstand |
 
 Hat das Mitglied regelmäßige Spenden (13.4), zeigt der Bereich sie mit Betrag,
@@ -4055,7 +4251,7 @@ helfen, die Pflichten der DSGVO zu erfüllen – beide in der Akte (13.2), beide
 Buchhalter und Verwalter.
 
 **Datenübersicht (Auskunft nach Art. 15 DSGVO).** Eine druckfertige Seite mit
-allem, was zu einem Mitglied gespeichert ist: Stammdaten, SEPA-Lastschriftmandate
+allem, was zu einem Mitglied gespeichert ist: Stammdaten samt Zusatzfeldern, SEPA-Lastschriftmandate
 (die IBAN maskiert) samt Rücklastschriften, Forderungen und Beitragszuweisungen.
 In der Akte: Abschnitt **„Datenübersicht (Art. 15 DSGVO)"** →
 **„Datenübersicht öffnen"**; das Mitglied selbst findet sie unter *Mein Beitrag →
@@ -4081,7 +4277,7 @@ schwärzt die App deshalb die Person und lässt die Zahlen stehen:
   es lässt sich nicht rückgängig machen. Automatisch geschieht nichts. Der
   Abschnitt **„Anonymisierung (Art. 17 DSGVO)"** der Akte nennt, ob und ab wann
   das Mitglied reif ist.
-- **Was geschwärzt wird.** Name, Kontaktdaten und interne Notiz des Mitglieds;
+- **Was geschwärzt wird.** Name, Geburtsdatum, Kontaktdaten, interne Notiz und Zusatzfelder des Mitglieds;
   IBAN, BIC und Kontoinhaber all seiner Mandate, auch in den eingefrorenen
   Einzugsposten der Läufe (dort samt der eingefrorenen Anschrift bei Konten
   außerhalb des EWR); IP-Adresse und Browser der elektronischen Zustimmung;
@@ -4147,7 +4343,7 @@ den **Einzug**; was darüber hinausgeht, steht hier:
 | Freigeben, Einreichen, Verwerfen, Termin verschieben, Forderungen bearbeiten, Bankabgleich beurteilen und verbuchen, anonymisieren | – | ✓ | ✓ |
 | Einzugstage im Terminplan ändern (Terminverschiebung) | – | ✓ | ✓ |
 | Aufgaben in der Kopfzeile (13.9) | – | ✓ | ✓ |
-| Vorwarnfenster und Vorabinfo-Vorlauf, alle Einstellungen (13.1), Mandats-Rechtstext | – | – | ✓ |
+| Vorwarnfenster und Vorabinfo-Vorlauf, alle Einstellungen (13.1), Zusatzfelder festlegen (13.2), Mandats-Rechtstext | – | – | ✓ |
 | „Mein Beitrag" (13.11) | unabhängig von der Rolle: Kontoverknüpfung und der Schalter der Verwaltung entscheiden | | |
 
 ### 14.2 Kontotypen und ihre Bedeutung

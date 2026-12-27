@@ -370,8 +370,13 @@ export function visibleSection(page) {
 	return page.locator('.vbh-section:visible')
 }
 
+/** Die Seite eines Mitglieds (MemberPage.vue). */
+export function memberPage(page, name) {
+	return page.getByRole('region', { name: `Mitglied: ${name}` })
+}
+
 /**
- * Öffnet die Akte eines Mitglieds über „Mandat verwalten“ im Zeilenmenü des Tabs Beiträge; liefert den Dialog.
+ * Öffnet die Akte eines Mitglieds über „Mandat verwalten“ im Zeilenmenü des Tabs Beiträge; liefert die Seite des Mitglieds.
  * Voraussetzung: eingeschaltete Mitgliederverwaltung (siehe `api.enableMembership`).
  */
 export async function openAkte(page, user, name) {
@@ -380,7 +385,7 @@ export async function openAkte(page, user, name) {
 	const row = visibleSection(page).locator('tr', { hasText: name })
 	await row.getByRole('button', { name: 'Aktionen' }).click()
 	await page.getByRole('menuitem', { name: 'Mandat verwalten' }).click()
-	const dialog = page.getByRole('dialog', { name: `Mitglied: ${name}` })
+	const dialog = memberPage(page, name)
 	await expect(dialog).toBeVisible()
 	return dialog
 }
@@ -760,8 +765,15 @@ export const api = {
 	},
 
 	// Mitglieder-Stammdaten (Spec §2.2, docs/specs/beitraege-sepa-modul-spec.md)
-	async createMember(request, { memberType = 'person', firstName, lastName, organizationName, email, phone, internalNote, joinedAt, user = 'admin' } = {}) {
-		return (await call(request, 'POST', '/members', { user, data: { memberType, firstName, lastName, organizationName, email, phone, internalNote, joinedAt } })).json()
+	/** Alle Zusatzfelder löschen – /reset lässt sie stehen. */
+	async deleteMemberFields(request) {
+		for (const field of await this.getJson(request, '/member-fields')) {
+			await this.raw(request, 'DELETE', `/member-fields/${field.id}`, { expectOk: true })
+		}
+	},
+
+	async createMember(request, { memberType = 'person', user = 'admin', ...data } = {}) {
+		return (await call(request, 'POST', '/members', { user, data: { memberType, ...data } })).json()
 	},
 
 	async listMembers(request, { user = 'admin' } = {}) {

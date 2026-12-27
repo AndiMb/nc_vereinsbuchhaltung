@@ -7,6 +7,8 @@ namespace OCA\Vereinsbuchhaltung\BackgroundJob;
 use OCA\Vereinsbuchhaltung\AppInfo\Application;
 use OCA\Vereinsbuchhaltung\Service\ClaimGenerationService;
 use OCA\Vereinsbuchhaltung\Service\ContributionPreNotificationService;
+use OCA\Vereinsbuchhaltung\Service\MemberPauseService;
+use OCA\Vereinsbuchhaltung\Service\ReductionService;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\BackgroundJob\IJob;
 use OCP\BackgroundJob\TimedJob;
@@ -17,7 +19,12 @@ use Psr\Log\LoggerInterface;
  * §3.5/§7, Issue #70) – Nachfolger der Jobs des flachen Alt-Moduls (Beitrags-
  * fälligkeit, Vorankündigung), die Issue #107 entfernt hat.
  *
- * Zwei Schritte, in dieser Reihenfolge, weil eine gerade erst erzeugte
+ * Vorweg die Ermäßigungen ({@see ReductionService::runDaily()}): wer keinen
+ * Nachweis mehr hat, soll schon die nächste Forderung zum normalen Beitrag
+ * bekommen. Dazu die Mail kurz vor dem Ende einer Beitragspause
+ * ({@see MemberPauseService::notifyEnding()}).
+ *
+ * Dann zwei Schritte, in dieser Reihenfolge, weil eine gerade erst erzeugte
  * Periode noch am selben Tag ins Vorabinfo-Fenster fallen kann (kurzer
  * Turnus + knapp bemessene Vorlauffrist):
  *
@@ -41,6 +48,8 @@ class ContributionDueCycleJob extends TimedJob {
 		private ClaimGenerationService $claimGeneration,
 		private ContributionPreNotificationService $preNotification,
 		private LoggerInterface $logger,
+		private ReductionService $reductions,
+		private MemberPauseService $pauses,
 	) {
 		parent::__construct($time);
 		$this->setInterval(86400);
@@ -50,23 +59,20 @@ class ContributionDueCycleJob extends TimedJob {
 	}
 
 	protected function run($argument): void {
-		try {
-			$generated = $this->claimGeneration->generateDue();
-		} catch (\Throwable $e) {
-			$generated = ['created' => 0, 'blocked' => 0, 'failed' => 0];
-			$this->logger->error('Einzugszyklus: Forderungserzeugung abgebrochen', [
+		$reductions = $this->step('Ermäßigungen', fn (): array => $this->reductions->runDaily());
+		$pauseMails = $this->step('Beitragspausen', fn (): int => $this->pauses->notifyEnding());
+		if (array_sum($reductions ?? []) + (int)$pauseMails > 0) {
+			$this->logger->info('Einzugszyklus: {requested} Nachweis(e) angefordert, {switched} Ermäßigung(en) beendet, {failed} fehlgeschlagen, Pausenende an {pauses} Mitglied(er) gemeldet', [
 				'app' => Application::APP_ID,
-				'exception' => $e,
+				...($reductions ?? ['requested' => 0, 'switched' => 0, 'failed' => 0]),
+				'pauses' => (int)$pauseMails,
 			]);
 		}
 
-		try {
-			$notified = $this->preNotification->sendDue();
-		} catch (\Throwable $e) {
-			$this->logger->error('Einzugszyklus: Vorabinfo-Versand abgebrochen', [
-				'app' => Application::APP_ID,
-				'exception' => $e,
-			]);
+		$generated = $this->step('Forderungserzeugung', fn (): array => $this->claimGeneration->generateDue())
+			?? ['created' => 0, 'blocked' => 0, 'failed' => 0];
+		$notified = $this->step('Vorabinfo-Versand', fn (): array => $this->preNotification->sendDue());
+		if ($notified === null) {
 			return;
 		}
 
@@ -80,6 +86,26 @@ class ContributionDueCycleJob extends TimedJob {
 				'skipped' => $notified['skipped'],
 				'failed' => $notified['failed'],
 			]);
+		}
+	}
+
+	/**
+	 * Ein Schritt für sich: ein Fehler wird protokolliert und hält die übrigen nicht auf.
+	 *
+	 * @template T
+	 * @param callable(): T $run
+	 * @return T|null null, wenn der Schritt abbrach
+	 */
+	private function step(string $name, callable $run): mixed {
+		try {
+			return $run();
+		} catch (\Throwable $e) {
+			$this->logger->error('Einzugszyklus: Schritt {step} abgebrochen', [
+				'app' => Application::APP_ID,
+				'step' => $name,
+				'exception' => $e,
+			]);
+			return null;
 		}
 	}
 }
