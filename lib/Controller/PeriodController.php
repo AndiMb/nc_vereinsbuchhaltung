@@ -9,6 +9,7 @@ use OCA\Vereinsbuchhaltung\Exception\UserFacingException;
 use OCA\Vereinsbuchhaltung\Middleware\RequiresRole;
 use OCA\Vereinsbuchhaltung\Service\Export\KassenberichtArchive;
 use OCA\Vereinsbuchhaltung\Service\FrontendStateService;
+use OCA\Vereinsbuchhaltung\Service\PeriodCloseCheck;
 use OCA\Vereinsbuchhaltung\Service\PeriodRule;
 use OCA\Vereinsbuchhaltung\Service\PeriodService;
 use OCA\Vereinsbuchhaltung\Service\PermissionService;
@@ -41,6 +42,7 @@ class PeriodController extends Controller {
 		private IUserSession $userSession,
 		private IL10N $l10n,
 		private FrontendStateService $frontendState,
+		private PeriodCloseCheck $closeCheck,
 		private ?KassenberichtArchive $archive = null,
 		private ?LoggerInterface $logger = null,
 	) {
@@ -169,6 +171,13 @@ class PeriodController extends Controller {
 		} catch (\InvalidArgumentException $e) {
 			return new DataResponse(['message' => $e->getMessage()], Http::STATUS_BAD_REQUEST);
 		}
+	}
+
+	/** Was vor dem Abschluss noch offen ist; der Dialog zeigt es, der Abschluss prüft es nicht. */
+	#[NoAdminRequired]
+	#[RequiresRole(PermissionService::ROLE_ADMIN)]
+	public function closeCheck(int $id): DataResponse {
+		return $this->denyIfNotAdmin() ?? new DataResponse($this->closeCheck->run($this->userId(), $id));
 	}
 
 	#[NoAdminRequired]

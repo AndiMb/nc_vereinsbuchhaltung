@@ -69,6 +69,7 @@ return [
 		['name' => 'period#create', 'url' => '/api/periods', 'verb' => 'POST'],
 		['name' => 'period#update', 'url' => '/api/periods/{id}', 'verb' => 'PUT', 'requirements' => ['id' => '\d+']],
 		['name' => 'period#destroy', 'url' => '/api/periods/{id}', 'verb' => 'DELETE', 'requirements' => ['id' => '\d+']],
+		['name' => 'period#closeCheck', 'url' => '/api/periods/{id}/close-check', 'verb' => 'GET'],
 		['name' => 'period#close',  'url' => '/api/periods/{id}/close', 'verb' => 'POST'],
 		['name' => 'period#reopen', 'url' => '/api/periods/{id}/close', 'verb' => 'DELETE'],
 
