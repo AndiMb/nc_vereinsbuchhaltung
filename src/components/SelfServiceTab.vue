@@ -149,6 +149,11 @@
 							{{ t('Speichern') }}
 						</NcButton>
 					</div>
+					<SelfReductionOffer
+						v-if="a.reductionOffer"
+						:assignmentId="a.id"
+						:offer="a.reductionOffer"
+						@uploaded="a.reductionOffer = $event.reductionOffer" />
 				</div>
 			</div>
 
@@ -369,6 +374,7 @@ import AmountInput from './AmountInput.vue'
 import CountrySelect from './CountrySelect.vue'
 import MandateDraftDiscardDialog from './MandateDraftDiscardDialog.vue'
 import SelfReductionBox from './SelfReductionBox.vue'
+import SelfReductionOffer from './SelfReductionOffer.vue'
 import SelfServiceMandateAccountDialog from './SelfServiceMandateAccountDialog.vue'
 import SelfServiceMandateGrantDialog from './SelfServiceMandateGrantDialog.vue'
 import SelfServiceMandateRevokeDialog from './SelfServiceMandateRevokeDialog.vue'
@@ -428,7 +434,7 @@ function emptyContactForm() {
  */
 export default {
 	name: 'SelfServiceTab',
-	components: { NcLoadingIcon, NcButton, NcCheckboxRadioSwitch, AmountInput, CountrySelect, MandateDraftDiscardDialog, SelfServiceMandateGrantDialog, SelfReductionBox, SelfServiceMandateAccountDialog, SelfServiceMandateRevokeDialog },
+	components: { NcLoadingIcon, NcButton, NcCheckboxRadioSwitch, AmountInput, CountrySelect, MandateDraftDiscardDialog, SelfServiceMandateGrantDialog, SelfReductionBox, SelfReductionOffer, SelfServiceMandateAccountDialog, SelfServiceMandateRevokeDialog },
 
 	data() {
 		return {

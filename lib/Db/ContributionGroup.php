@@ -54,6 +54,8 @@ use OCP\AppFramework\Db\Entity;
  * @method void setFallbackGroupId(?int $fallbackGroupId)
  * @method string|null getProofHint()
  * @method void setProofHint(?string $proofHint)
+ * @method bool|null getSelfApply()
+ * @method void setSelfApply(bool $selfApply)
  * @method int|null getMinAnnualAmountCents()
  * @method void setMinAnnualAmountCents(?int $minAnnualAmountCents)
  * @method int|null getDefaultAnnualAmountCents()
@@ -103,6 +105,8 @@ class ContributionGroup extends Entity implements \JsonSerializable {
 	protected $fallbackGroupId;
 	// Was als Nachweis gilt, für Mails und „Mein Bereich“ (z. B. „Immatrikulationsbescheinigung“).
 	protected $proofHint;
+	// Dürfen Mitglieder diese Ermäßigung in „Mein Bereich“ beantragen? Ohne Angabe: ja.
+	protected $selfApply;
 
 	public const BASIS_MONTH = 'month';
 	public const BASIS_YEAR = 'year';
@@ -132,11 +136,22 @@ class ContributionGroup extends Entity implements \JsonSerializable {
 		$this->addType('defaultAnnualAmountCents', 'integer');
 		$this->addType('accountId', 'integer');
 		$this->addType('fallbackGroupId', 'integer');
+		$this->addType('selfApply', 'boolean');
 	}
 
 	/** Ermäßigter Beitrag, für den ein Nachweis nötig ist ({@see \OCA\Vereinsbuchhaltung\Service\ReductionService})? */
 	public function isReduced(): bool {
 		return $this->fallbackGroupId !== null && !$this->isDonation();
+	}
+
+	/** Ist sie die Ermäßigung zu diesem normalen Beitrag? */
+	public function isReductionOf(int $groupId): bool {
+		return $this->isReduced() && $this->fallbackGroupId === $groupId;
+	}
+
+	/** Können Mitglieder die Ermäßigung selbst beantragen? */
+	public function allowsApplication(): bool {
+		return $this->isReduced() && $this->isActive && $this->selfApply !== false;
 	}
 
 	/** Spendengruppe (#406): freiwillige Beträge je Einzug, ohne Untergrenze und ohne Anteilsrechnung. */
@@ -225,6 +240,7 @@ class ContributionGroup extends Entity implements \JsonSerializable {
 			'accountId' => $this->accountId,
 			'fallbackGroupId' => $this->fallbackGroupId,
 			'proofHint' => (string)$this->proofHint,
+			'selfApply' => $this->selfApply !== false,
 			'prenotification' => [
 				'address' => (string)$this->prenotifyAddress,
 				'subject' => (string)$this->prenotifySubject,

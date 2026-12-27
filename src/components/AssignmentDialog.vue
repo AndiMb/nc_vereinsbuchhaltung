@@ -52,7 +52,7 @@
 						<option :value="null">
 							{{ t('– Gruppe wählen –') }}
 						</option>
-						<option v-for="g in feeGroups" :key="g.id" :value="g.id">
+						<option v-for="g in assignableGroups" :key="g.id" :value="g.id">
 							{{ g.name }}
 						</option>
 					</select>

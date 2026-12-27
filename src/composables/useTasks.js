@@ -68,7 +68,7 @@ const REMOTE_CHANGE_EVENT = 'vbh:remote-change'
 // Konten, Belege u. ä. gehören nicht dazu und sollen die Abfrage nicht bei jeder
 // Zuordnung anstoßen; was hier durchrutscht, holt der Änderungsstand-Abgleich
 // ohnehin nach.
-const TASK_RELEVANT_WRITE = /\/apps\/vereinsbuchhaltung\/api\/(members|mandates|assignments|claims|open-items|contribution-groups|due-date-schedule|sepa|settings|import|demo|reset)(\/|\?|$)/
+const TASK_RELEVANT_WRITE = /\/apps\/vereinsbuchhaltung\/api\/(members|mandates|assignments|claims|open-items|contribution-groups|reductions|reduction-proofs|member-pauses|due-date-schedule|sepa|settings|import|demo|reset)(\/|\?|$)/
 
 let stopRefresh = null
 

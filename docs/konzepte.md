@@ -528,6 +528,8 @@ bleiben eigenständig – siehe [letzter Abschnitt](#weiterhin-eigenständige-do
   - Feste Fristen (4 Wochen zum Einreichen, mindestens 2 nach einer Ablehnung) statt Einstellungen: weniger zu erklären.
   - Ein wartender Nachweis hält die Frist an; Versäumnisse des Vereins treffen nie das Mitglied.
   - Prüfen dürfen alle, die Mitglieder bearbeiten (ab Buchhalter).
+  - Ein Antrag des Mitglieds ist ein eingereichter Nachweis für eine Gruppe, in der die Zuweisung noch nicht ist (keine eigene Tabelle, keine zweite Prüfansicht). Erst die Anerkennung wechselt die Gruppe. Wechselt der Verein sie vorher von Hand, bleibt der Nachweis in der Prüfung.
+  - Beantragbar ist nur, was zur Gruppe des Mitglieds gehört, dessen Turnus erlaubt und günstiger ist; je Gruppe abschaltbar (`self_apply`).
   - Die Dateien liegen im App-Datenbereich, nicht in den Dateien des Vereins. Behalten wird nur der geltende Nachweis.
 - **Bewusst ausgeklammert / offen:**
   - Hochladen ohne Nextcloud-Konto (Einmal-Link in der Mail); bis dahin lädt der Verein den Nachweis in der Akte hoch.

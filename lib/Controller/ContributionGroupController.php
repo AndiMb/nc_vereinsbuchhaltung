@@ -115,7 +115,7 @@ class ContributionGroupController extends Controller {
 	 * @return array<string, mixed>
 	 */
 	private function extrasParam(): array {
-		return array_intersect_key($this->request->getParams(), array_flip(['claimType', 'accountId', 'prenotification', 'fallbackGroupId', 'proofHint']));
+		return array_intersect_key($this->request->getParams(), array_flip(['claimType', 'accountId', 'prenotification', 'fallbackGroupId', 'proofHint', 'selfApply']));
 	}
 
 	/**

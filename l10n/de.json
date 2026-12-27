@@ -130,7 +130,6 @@
         "Ihre Ermäßigung ist bestätigt und gilt bis zum {date}.": "Deine Ermäßigung ist bestätigt und gilt bis zum {date}.",
         "Für Ihren ermäßigten Beitrag fehlt noch ein Nachweis.": "Für deinen ermäßigten Beitrag fehlt noch ein Nachweis.",
         "Der Vorstand prüft ihn. Sie bekommen eine Mail, bis dahin bleibt Ihr Beitrag ermäßigt.": "Der Vorstand prüft ihn. Du bekommst eine Mail, bis dahin bleibt dein Beitrag ermäßigt.",
-        "Sie müssen nichts tun. Rechtzeitig vorher bekommen Sie eine Mail.": "Du musst nichts tun. Rechtzeitig vorher bekommst du eine Mail.",
         "Sie zahlen in dieser Zeit keinen Beitrag.": "Du zahlst in dieser Zeit keinen Beitrag.",
         "Ihre Beitragspause entfällt": "Deine Beitragspause entfällt",
         "der Vorstand hat die für %s geplante Beitragspause zurückgenommen. Ihr Beitrag läuft unverändert weiter.": "der Vorstand hat die für %s geplante Beitragspause zurückgenommen. Dein Beitrag läuft unverändert weiter.",
@@ -154,7 +153,21 @@
         "wir haben keinen gültigen Nachweis für Ihre Ermäßigung bekommen. Deshalb gilt jetzt der normale Beitrag „%1$s“: %2$s.": "wir haben keinen gültigen Nachweis für deine Ermäßigung bekommen. Deshalb gilt jetzt der normale Beitrag „%1$s“: %2$s.",
         "Haben Sie weiterhin Anspruch auf die Ermäßigung? Dann melden Sie sich bitte beim Vorstand, er kann Ihren Beitrag wieder umstellen.": "Hast du weiterhin Anspruch auf die Ermäßigung? Dann melde dich bitte beim Vorstand, er kann deinen Beitrag wieder umstellen.",
         "Bitte schicken Sie den Nachweis an den Vorstand, eine Datei oder ein gut lesbares Foto genügt.": "Bitte schick den Nachweis an den Vorstand, eine Datei oder ein gut lesbares Foto genügt.",
-        "Bitte erledigen Sie das bis zum %1$s. Ohne Nachweis gilt danach der normale Beitrag „%2$s“: %3$s.": "Bitte erledige das bis zum %1$s. Ohne Nachweis gilt danach der normale Beitrag „%2$s“: %3$s."
+        "Bitte erledigen Sie das bis zum %1$s. Ohne Nachweis gilt danach der normale Beitrag „%2$s“: %3$s.": "Bitte erledige das bis zum %1$s. Ohne Nachweis gilt danach der normale Beitrag „%2$s“: %3$s.",
+        "Diese Ermäßigung lässt sich für Ihren Beitrag nicht beantragen. Bitte wenden Sie sich an den Vorstand.": "Diese Ermäßigung lässt sich für deinen Beitrag nicht beantragen. Bitte wende dich an den Vorstand.",
+        "danke, Ihr Nachweis ist geprüft. Ihr Beitrag ist jetzt ermäßigt: „%1$s“, %2$s.": "danke, dein Nachweis ist geprüft. Dein Beitrag ist jetzt ermäßigt: „%1$s“, %2$s.",
+        "Die Ermäßigung gilt bis zum %s. Rechtzeitig vorher bitten wir Sie per Mail um einen neuen Nachweis.": "Die Ermäßigung gilt bis zum %s. Rechtzeitig vorher bitten wir dich per Mail um einen neuen Nachweis.",
+        "Ihr Antrag auf Ermäßigung": "Dein Antrag auf Ermäßigung",
+        "Es bleibt bei Ihrem bisherigen Beitrag „%1$s“: %2$s.": "Es bleibt bei deinem bisherigen Beitrag „%1$s“: %2$s.",
+        "Mit einem passenden Nachweis können Sie die Ermäßigung in „Mein Bereich“ jederzeit neu beantragen.": "Mit einem passenden Nachweis kannst du die Ermäßigung in „Mein Bereich“ jederzeit neu beantragen.",
+        "Ihre bisherige Ermäßigung gilt unverändert weiter.": "Deine bisherige Ermäßigung gilt unverändert weiter.",
+        "Haben Sie weiterhin Anspruch auf die Ermäßigung? Dann beantragen Sie sie in „Mein Bereich“ mit einem neuen Nachweis.": "Hast du weiterhin Anspruch auf die Ermäßigung? Dann beantrage sie in „Mein Bereich“ mit einem neuen Nachweis.",
+        "Danke, Ihr Antrag ist angekommen.": "Danke, dein Antrag ist angekommen.",
+        "Sie haben die Ermäßigung „{group}“ beantragt. Der Vorstand prüft Ihren Nachweis. Sie bekommen eine Mail, bis dahin gilt Ihr bisheriger Beitrag.": "Du hast die Ermäßigung „{group}“ beantragt. Der Vorstand prüft deinen Nachweis. Du bekommst eine Mail, bis dahin gilt dein bisheriger Beitrag.",
+        "Ihr Nachweis für die Ermäßigung reicht leider nicht aus.": "Dein Nachweis für die Ermäßigung reicht leider nicht aus.",
+        "Was trifft auf Sie zu?": "Was trifft auf dich zu?",
+        "PDF oder Foto, höchstens 20 MB. Der Vorstand prüft den Nachweis, erst danach ändert sich Ihr Beitrag.": "PDF oder Foto, höchstens 20 MB. Der Vorstand prüft den Nachweis, erst danach ändert sich dein Beitrag.",
+        "Sie müssen nichts tun. Rechtzeitig vorher bekommen Sie eine Mail. Haben Sie schon einen neuen Nachweis, können Sie ihn jederzeit hochladen.": "Du musst nichts tun. Rechtzeitig vorher bekommst du eine Mail. Hast du schon einen neuen Nachweis, kannst du ihn jederzeit hochladen."
     },
     "pluralForm": "nplurals=2; plural=(n != 1);"
 }

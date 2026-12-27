@@ -146,6 +146,7 @@ describe('startAutoRefresh', () => {
 		write()
 		write('put', '/index.php/apps/vereinsbuchhaltung/api/assignments/4')
 		write('delete', '/index.php/apps/vereinsbuchhaltung/api/members/7')
+		write('post', '/index.php/apps/vereinsbuchhaltung/api/reduction-proofs/3/approve')
 		expect(listTasks).not.toHaveBeenCalled()
 		await vi.advanceTimersByTimeAsync(1500)
 		expect(listTasks).toHaveBeenCalledTimes(1)

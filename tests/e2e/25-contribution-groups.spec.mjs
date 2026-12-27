@@ -99,6 +99,15 @@ test.describe('Beitragsgruppen, Zuweisungen & Forderungen', () => {
 			})).json()
 		}
 
+		// Eine inaktive Gruppe wird nicht mehr neu vergeben.
+		const inactiveName = `${GROUP_NAME} (inaktiv)`
+		if (!groups.some((g) => g.name === inactiveName)) {
+			await api.raw(request, 'POST', '/contribution-groups', {
+				expectOk: true,
+				data: { name: inactiveName, minMonthlyAmount: 5, defaultMonthlyAmount: 8, allowedIntervals: [1, 12], defaultInterval: 12, isActive: false },
+			})
+		}
+
 		await openApp(page, USERS.buchhalter)
 		await switchTab(page, 'Beiträge')
 		await visibleSection(page).getByRole('button', { name: 'Beitragsgruppen' }).click()
@@ -106,6 +115,8 @@ test.describe('Beitragsgruppen, Zuweisungen & Forderungen', () => {
 		await visibleSection(page).getByRole('button', { name: '+ Zuweisung' }).click()
 		const dialog = page.getByRole('dialog', { name: 'Neue Zuweisung' })
 		await expect(dialog).toBeVisible()
+		await expect(dialog.getByLabel('Beitragsgruppe').getByRole('option', { name: group.name, exact: true })).toHaveCount(1)
+		await expect(dialog.getByLabel('Beitragsgruppe').getByRole('option', { name: inactiveName, exact: true })).toHaveCount(0)
 
 		await dialog.getByRole('button', { name: '+ neues Mitglied' }).click()
 		await dialog.getByPlaceholder('Vorname').fill(NEW_MEMBER_FIRST)

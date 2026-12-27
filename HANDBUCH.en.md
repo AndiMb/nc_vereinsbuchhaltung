@@ -3259,6 +3259,9 @@ group** (**"Contributions" tab → Contribution groups**):
   (*Untergrenze*) and "default fee" (*Standardbeitrag*) (each per month),
   the "allowed intervals" (*erlaubte Turnusse*) in months together with the
   "default interval" (*Standard-Turnus*), and whether the group is *active*.
+  An inactive group is no longer assigned to anyone new and cannot be requested;
+  whoever is already in it keeps paying as usual. Only the list import (13.3) can
+  still assign it.
   A higher lower limit is set via **"Raise lower limit"** (*Untergrenze
   anheben*): the preview names the assignments affected beforehand, and
   periods already collected are never recalculated.
@@ -3418,6 +3421,9 @@ to do is **look and confirm**.
    under **"What counts as proof?"** write in your own words what you want to see –
    such as "certificate of enrolment". The member reads exactly this text.
 
+5. The toggle **"Members can request this reduction themselves"** is on. Turn it off
+   if only the club should grant reductions.
+
 Only suitable groups are offered: they must allow the same intervals and also state
 their amounts per month or per year. If there are already members in the reduced
 group, the app asks them for a proof from the next day; the dialog tells you
@@ -3428,6 +3434,7 @@ beforehand how many there are.
 | When | What the app does |
 |---|---|
 | Someone joins the reduced group | Email asking for a proof. Deadline: **4 weeks** |
+| A member **requests** a reduction | You get a **task**. The contribution stays as it is until you decide |
 | The member uploads the proof | You get a **task** (clipboard in the header), and the list shows **"Check proof"** |
 | You confirm or reject | The member receives an email |
 | 4 weeks before the reduction ends | Email asking for a new proof |
@@ -3440,8 +3447,8 @@ contribution. A check that is left lying around never costs the member.
 
 1. Click the task (**"To the record"**) or open the member, section **Contribution**.
 2. **"View document"**.
-3. Set **until when** the reduction applies: one click on *End of winter semester*,
-   *End of summer semester* or *End of year*, or a date of your own. For permanent
+3. Set **until when** the reduction applies: one click on *In 6 months*,
+   *In 12 months*, *End of year* or the end of a semester, or a date of your own. For permanent
    reductions there is **"Does not expire"**.
 4. **"Confirm reduction"**.
 
@@ -3453,9 +3460,28 @@ You click *End of winter semester (31 March)* and confirm. In early March the ap
 asks for the next certificate. If none arrives by 31 March, the full contribution
 applies from the next collection that has not been announced yet.
 
+**When someone requests a reduction.** If a member becomes unemployed, for example,
+they do not have to write to the board first:
+
+1. In **"My area"**, under *My contribution*, the member clicks **"Request a
+   reduction"**. They see the reductions with amount and required proof, choose one,
+   choose the file with the proof and click **"Send request"**.
+2. You get a **task**, and the list shows the label **"Reduction requested"**. The record states from which to which group the member would
+   like to move, what they would then pay and from when.
+3. Check the proof as described above and click **"Confirm reduction"**. The app
+   changes the contribution group and sends the member an email. Nothing else to do.
+
+With **"Reject request …"** the current contribution stays in place; the member
+receives your reason and can try again with a different proof. The reduction applies
+from the next contribution that has not been announced yet, never retroactively. Only
+active reductions are offered that belong to the member's group, allow their interval
+and are cheaper. If there are none, the button is not shown.
+
 **What the member sees.** Under **"My area"** the contribution states whether there
 is something to do, by when, and what applies otherwise – with a button **"Upload
-proof"** (PDF or photo). This requires self-service (13.11). Members without this
+proof"** (PDF or photo). Whoever already has the next proof uploads it
+with **"Upload new proof"**; the current reduction continues until you have checked
+it. This requires self-service (13.11). Members without this
 access are asked by email to send the proof to the board; you then upload it for
 them in the record with **"Upload proof"**.
 
@@ -3465,7 +3491,8 @@ them in the record with **"Upload proof"**.
   Talk to them yourself; the deadline is shown in the record.
 - Whoever voluntarily pays **more** than the regular contribution keeps their amount
   when switched.
-- If the proof arrives **after** the switch, move the member back with *Change
+- If the proof arrives **after** the switch, the member requests the reduction again.
+  Or you move the member back with *Change
   contribution group* and upload the proof in the record. Nothing changes
   retroactively.
 - During a **contribution pause** all of this is on hold. A new deadline starts
@@ -3813,7 +3840,7 @@ you to where you fix it.
 | Returned direct debit **without re-collection** (one line with count and total) | Notice; **action required** as soon as a cause is urgent (account not usable, objection, deceased, technical, unknown – only *insufficient funds* (*Deckung fehlt*) stays a notice) | Claim paid or waived |
 | Claims open **after revocation** of the mandate (one line) | Notice | Claim paid or waived; a new mandate takes them back into the collection |
 | **Bank-transfer claims overdue** (one line) | Notice | Assign the payment or settle the claim |
-| **Proof for a reduced contribution** submitted (13.4) | Action required | Confirm or reject the proof in the record |
+| **Proof for a reduced contribution** submitted or reduction requested (13.4) | Action required | Confirm or reject it in the record |
 | Reduction expired, but the contribution could **not be switched automatically** | Action required | Change the contribution group by hand |
 | Pre-notification not sent in time, release due, submission overdue, dunning level escalated to the board, next run, member due for anonymization | depending on the case | see 13.5, 13.8 and 13.13 (member due for anonymization: a notice, never on its own) |
 
@@ -3975,7 +4002,7 @@ content without a sub-tab bar.
 | Area | The member can | The member cannot |
 |---|---|---|
 | **My master data** (*Meine Stammdaten*) | change name, email, phone and address (**"Edit"**; the country is chosen from the country list). If the email address changes, the previous address also gets an email about it for safety | change member number or join and leave dates – those stay with the board |
-| **My contribution** (*Mein Beitrag*) | raise the monthly fee or lower it down to the minimum, change the interval (only the allowed ones). The **"Preview"** (*Vorschau*) states "takes effect from … · first collection on … · amount …"; only then can they save. If the additional toggle is set (above), also: **switch the payment method from direct debit to bank transfer** (*Transfer it myself from now on instead of direct debit*) – the mandate stays in place and is simply no longer used; the member transfers open and future fees themselves. With a reduced contribution: **upload the proof** (13.4) | change the contribution group, pause the contribution, declare leaving, change their own minimum or see its reason; switch the payment method back to direct debit – the board does that via *Change fee* (13.4) |
+| **My contribution** (*Mein Beitrag*) | raise the monthly fee or lower it down to the minimum, change the interval (only the allowed ones). The **"Preview"** (*Vorschau*) states "takes effect from … · first collection on … · amount …"; only then can they save. If the additional toggle is set (above), also: **switch the payment method from direct debit to bank transfer** (*Transfer it myself from now on instead of direct debit*) – the mandate stays in place and is simply no longer used; the member transfers open and future fees themselves. With a reduced contribution: **upload the proof**, otherwise **request a reduction** (13.4) | change the contribution group, pause the contribution, declare leaving, change their own minimum or see its reason; switch the payment method back to direct debit – the board does that via *Change fee* (13.4) |
 | **My SEPA direct-debit mandate** (*Mein SEPA-Lastschriftmandat*) | record a mandate and grant it electronically (**"Mandat jetzt erteilen"**), confirm (**"Jetzt bestätigen"**) or discard an electronic draft you created, **change the bank details**, **change the account holder**, **revoke** the mandate | activate or suspend a mandate – that stays with the board |
 
 If the member has recurring donations (13.4), the area shows them with amount,

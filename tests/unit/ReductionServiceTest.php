@@ -69,6 +69,8 @@ class ReductionServiceTest extends TestCase {
 		$group->setName($name);
 		$group->setDefaultMonthlyAmountCents($cents);
 		$group->setMinMonthlyAmountCents($cents);
+		$group->setAllowedIntervalsArray([1, 12]);
+		$group->setIsActive(true);
 		return $group;
 	}
 
@@ -293,5 +295,85 @@ class ReductionServiceTest extends TestCase {
 		$this->assignment->setGroupId(1);
 		$this->service('2026-04-01')->runDaily();
 		$this->assertSame([], $this->files);
+	}
+
+	private function paysNormal(): void {
+		$this->assignment->setGroupId(1);
+		$this->assignment->setMonthlyAmountCents(2000);
+	}
+
+	public function testAntragAendertDenBeitragErstMitDerAnerkennung(): void {
+		$this->paysNormal();
+		$service = $this->service('2026-03-01');
+		$offer = $service->offerFor($this->assignment, $this->normal);
+		$this->assertSame([['groupId' => 2, 'groupName' => 'Studierende', 'proofHint' => 'Immatrikulationsbescheinigung', 'amountCents' => 800]], $offer['options']);
+		$this->assertNull($offer['pending']);
+
+		$id = (int)$service->apply(5, 2, 'a.pdf', self::PDF, 'max')->getId();
+		$this->assertSame([], $this->switches);
+		$this->assertSame('Studierende', $service->offerFor($this->assignment, $this->normal)['pending']['groupName']);
+		$this->assertSame(ReductionService::STATE_APPLIED, $this->state('2026-03-01'));
+		$this->assertSame(['reduction_review'], array_column($service->findTasks(), 'kind'));
+
+		$this->service('2026-06-01')->runDaily();
+		$this->assertCount(1, $this->files, 'Ein offener Antrag überlebt den Tageslauf');
+		$this->assertCount(0, $this->mails);
+
+		$this->service('2026-06-01')->approve($id, '2026-09-30', 'admin');
+		$this->assertSame([[800, 2, AssignmentEvent::ACTOR_STAFF]], $this->switches);
+		$this->assertStringContainsString('8,00 €', $this->mails[0]['text']);
+		$this->assertStringContainsString('01.05.2026', $this->mails[0]['text']);
+		$this->assertSame(ReductionService::STATE_APPROVED, $this->state('2026-06-01'));
+		$this->assertNull($this->service('2026-06-01')->offerFor($this->assignment, $this->reduced));
+	}
+
+	public function testAbgelehnterAntragLaesstAllesBeimAlten(): void {
+		$this->paysNormal();
+		$id = (int)$this->service('2026-03-01')->apply(5, 2, 'a.pdf', self::PDF, 'max')->getId();
+		$this->service('2026-03-02')->reject($id, 'Nicht lesbar.', 'admin');
+
+		$this->assertSame([], $this->switches);
+		$this->assertSame([], $this->files);
+		$this->assertNull($this->assignment->getProofDue());
+		$this->assertStringContainsString('20,00 €', $this->mails[0]['text']);
+		$offer = $this->service('2026-03-02')->offerFor($this->assignment, $this->normal);
+		$this->assertSame([null, 'Nicht lesbar.'], [$offer['pending'], $offer['rejectReason']]);
+		$this->assertSame([], $this->service('2026-03-02')->findAll());
+	}
+
+	/** @return iterable<string, array{\Closure(ContributionGroup, Assignment): void}> */
+	public static function nichtBeantragbar(): iterable {
+		yield 'vom Verein abgeschaltet' => [static fn (ContributionGroup $g) => $g->setSelfApply(false)];
+		yield 'Gruppe inaktiv' => [static fn (ContributionGroup $g) => $g->setIsActive(false)];
+		yield 'andere normale Gruppe' => [static fn (ContributionGroup $g) => $g->setFallbackGroupId(3)];
+		yield 'Turnus nicht erlaubt' => [static fn (ContributionGroup $g) => $g->setAllowedIntervalsArray([12])];
+		yield 'nicht günstiger' => [static fn (ContributionGroup $g, Assignment $a) => $a->setMonthlyAmountCents(800)];
+	}
+
+	#[\PHPUnit\Framework\Attributes\DataProvider('nichtBeantragbar')]
+	public function testNichtBeantragbareErmaessigung(\Closure $change): void {
+		$this->paysNormal();
+		$change($this->reduced, $this->assignment);
+		$this->assertNull($this->service('2026-03-01')->offerFor($this->assignment, $this->normal));
+		$this->expectException(\InvalidArgumentException::class);
+		$this->service('2026-03-01')->apply(5, 2, 'a.pdf', self::PDF, 'max');
+	}
+
+	public function testVorzeitigerNachweisLaesstDenAltenGelten(): void {
+		$this->approvedUntil('2026-09-30');
+		$id = (int)$this->service('2026-06-01')->upload(5, 'neu.pdf', self::PDF, 'max')->getId();
+		$this->service('2026-06-02')->reject($id, 'Falsches Semester.', 'admin');
+		$this->assertNull($this->assignment->getProofDue(), 'Der bisherige gilt noch lange');
+		$this->assertSame('2026-09-30', $this->service('2026-06-02')->findAll()[0]['deadline']);
+		$this->assertSame(0, $this->service('2026-09-01')->runDaily()['requested']);
+		$this->assertSame(1, $this->service('2026-09-02')->runDaily()['requested'], 'Die übliche Bitte kommt trotzdem');
+	}
+
+	public function testAblehnungBeiErmaessigungOhneAblaufAendertNichts(): void {
+		$this->approvedUntil(null);
+		$id = (int)$this->service('2026-06-01')->upload(5, 'neu.pdf', self::PDF, 'max')->getId();
+		$this->service('2026-06-02')->reject($id, 'Unnötig.', 'admin');
+		$this->assertSame(ReductionService::STATE_APPROVED, $this->state('2026-08-01'));
+		$this->assertSame([], $this->service('2026-08-01')->findTasks());
 	}
 }

@@ -5,9 +5,9 @@
 			{{ line }}
 		</p>
 		<ProofUploadButton
-			v-if="needsProof || reduction.state === 'pruefen'"
-			:variant="needsProof ? 'primary' : 'secondary'"
-			:label="needsProof ? t('Nachweis hochladen') : t('Andere Datei hochladen')"
+			v-if="button"
+			:variant="button.variant"
+			:label="button.label"
 			:upload="upload"
 			@uploaded="$emit('uploaded', $event)" />
 	</div>
@@ -33,6 +33,13 @@ export default {
 	computed: {
 		needsProof() { return ['fehlt', 'laeuft_ab', 'abgelehnt'].includes(this.reduction.state) },
 
+		button() {
+			if (this.needsProof) { return { variant: 'primary', label: this.t('Nachweis hochladen') } }
+			if (this.reduction.state === 'pruefen') { return { variant: 'secondary', label: this.t('Andere Datei hochladen') } }
+			// Bestätigt: wer den nächsten Nachweis schon hat, muss nicht auf die Mail warten.
+			return this.reduction.unlimited ? null : { variant: 'tertiary', label: this.t('Neuen Nachweis hochladen') }
+		},
+
 		headline() {
 			switch (this.reduction.state) {
 				case 'pruefen': return this.t('Danke, Ihr Nachweis ist angekommen.')
@@ -50,7 +57,7 @@ export default {
 				return [this.t('Der Vorstand prüft ihn. Sie bekommen eine Mail, bis dahin bleibt Ihr Beitrag ermäßigt.')]
 			}
 			if (this.reduction.state === 'anerkannt') {
-				return this.reduction.unlimited ? [] : [this.t('Sie müssen nichts tun. Rechtzeitig vorher bekommen Sie eine Mail.')]
+				return this.reduction.unlimited ? [] : [this.t('Sie müssen nichts tun. Rechtzeitig vorher bekommen Sie eine Mail. Haben Sie schon einen neuen Nachweis, können Sie ihn jederzeit hochladen.')]
 			}
 			return [
 				this.reduction.rejectReason ? this.tRaw('Grund: {reason}', { reason: this.reduction.rejectReason }) : null,
