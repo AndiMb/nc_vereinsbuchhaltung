@@ -102,6 +102,7 @@ export function taskKindTitle(kind) {
 	return {
 		prenotification_late: t('Vorabinfo nicht rechtzeitig verschickt'),
 		mandate_without_proof: t('Mandat ohne Nachweis'),
+		reduction_review: t('Nachweis für Ermäßigung prüfen'),
 	}[kind] || null
 }
 

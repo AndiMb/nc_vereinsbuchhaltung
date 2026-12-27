@@ -32,6 +32,7 @@
 								{{ g.name }}
 								<span v-if="isDonationGroup(g)" class="vbh-typetag">{{ t('Spende') }}</span>
 								<span v-if="hasOwnPreNotification(g.prenotification)" class="vbh-typetag">{{ t('eigene Vorabinfo') }}</span>
+								<span v-if="g.fallbackGroupId" class="vbh-typetag">{{ t('ermäßigt, mit Nachweis') }}</span>
 								<small v-if="costCentersEnabled && groupDefaultCodes(g)" class="vbh-cgroup-cc">{{ defaultsLabel }}: {{ groupDefaultCodes(g) }}</small>
 							</td>
 							<td class="num">
@@ -150,6 +151,8 @@
 			:groupEditId="groupEditId"
 			:initialForm="groupForm"
 			:basisLocked="groupBasisLocked"
+			:groups="groups"
+			:memberCount="groupMemberCount"
 			@close="groupDialogOpen = false"
 			@update:show="groupDialogOpen = $event"
 			@save="saveGroup" />
@@ -273,6 +276,11 @@ export default {
 				&& (this.donationGroupIds.includes(this.groupEditId) || this.assignments.some((a) => a.groupId === this.groupEditId))
 		},
 
+		/** Mitglieder der Gruppe im Dialog, deren Beitrag läuft oder noch beginnt. */
+		groupMemberCount() {
+			return new Set(this.assignments.filter((a) => a.groupId === this.groupEditId && isLiveAssignment(a)).map((a) => a.memberId)).size
+		},
+
 		/** Gibt die Gruppe im Dialog „Untergrenze anheben“ ihre Beträge pro Jahr an? */
 		minAmountGroupAnnual() {
 			return isAnnualGroup(this.groups.find((g) => g.id === this.minAmountGroupId))
@@ -358,6 +366,8 @@ export default {
 				defaultInterval: g.defaultInterval,
 				isActive: g.isActive,
 				defaults: this.groupDefaults(g),
+				fallbackGroupId: g.fallbackGroupId ?? null,
+				proofHint: g.proofHint ?? '',
 			}
 			this.groupDialogOpen = true
 		},

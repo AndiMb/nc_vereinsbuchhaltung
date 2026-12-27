@@ -11,6 +11,7 @@ import { clubToday } from './clubTime.js'
 import { formatDate } from './format.js'
 import { intervalLabel } from './frequency.js'
 import { t } from './l10n.js'
+import { pauseLabel } from './memberPause.js'
 import { isAnnual } from './prorata.js'
 
 // Tag des Vereins, nicht UTC (#263).
@@ -171,15 +172,19 @@ function pickFee(assignments, today) {
  * Beitragsaufkommen für den gewählten Zeitraum rechnet die Liste selbst über
  * die Zuweisungen (lib/prorata.js), nicht je Zeile.
  */
-export function buildMemberRow(member, { mandates, assignments, nextDueDates: dueDates = new Map(), today = isoToday() }) {
+export function buildMemberRow(member, { mandates, assignments, nextDueDates: dueDates = new Map(), pause = null, reductions = [], today = isoToday() }) {
 	const fee = pickFee(assignments.filter((a) => a.memberId === member.id), today)
+	// Eine laufende Beitragspause sagt mehr als „aktiv“.
+	const paused = pauseLabel(pause, today.slice(0, 7))
 	return {
 		key: `member-${member.id}`,
 		member,
 		displayName: member.displayName,
 		email: member.email,
 		mandate: pickMandate(member.id, mandates),
-		fee: fee.view,
+		fee: fee.view && paused ? { ...fee.view, statusLabel: paused, statusTone: 'warning' } : fee.view,
+		// Eingereichter Ermäßigungsnachweis, den der Verein noch prüfen muss.
+		proofToReview: reductions.some((r) => r.state === 'pruefen'),
 		moreFees: fee.moreFees,
 		nextDueDate: dueDates.get(member.id) ?? null,
 	}

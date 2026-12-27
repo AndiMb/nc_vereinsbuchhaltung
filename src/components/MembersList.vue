@@ -117,6 +117,7 @@
 									<span v-if="row.member.memberNumber" class="vbh-hint">#{{ row.member.memberNumber }}</span>
 									<span v-if="row.member.donorOnly" class="vbh-pill vbh-pill--quiet">{{ t('Spender') }}</span>
 									<span v-if="!row.member.active" class="vbh-pill vbh-pill--muted">{{ t('ausgetreten') }}</span>
+									<span v-if="row.proofToReview" class="vbh-pill vbh-pill--warning">{{ t('Nachweis prüfen') }}</span>
 									<span v-if="!row.email" class="vbh-pill vbh-pill--quiet" :title="t('keine E-Mail – keine Vorankündigung möglich')">
 										<NcIconSvgWrapper :path="mdiEmailOffOutline" :size="14" inline />
 										{{ t('keine E-Mail') }}
@@ -225,6 +226,7 @@ import { useClaimOverview } from '../composables/useClaimOverview.js'
 import { useConfirm } from '../composables/useConfirm.js'
 import { useContributionGroups } from '../composables/useContributionGroups.js'
 import { useEinzugRequest } from '../composables/useEinzugRequest.js'
+import { useFeeStatus } from '../composables/useFeeStatus.js'
 import { useMandates } from '../composables/useMandates.js'
 import { useMemberFields } from '../composables/useMemberFields.js'
 import { NEW_DONOR, useMemberPage } from '../composables/useMemberPage.js'
@@ -240,6 +242,7 @@ import { memberColumns, memberTableWidth, readHiddenColumns, writeHiddenColumns 
 import { collectEmails, EMAIL_SEPARATOR } from '../lib/memberEmails.js'
 import { matchesMemberField, memberFieldFilters, memberFieldText } from '../lib/memberFields.js'
 import { listNeighbours } from '../lib/memberPaging.js'
+import { currentPause } from '../lib/memberPause.js'
 import { buildMemberRow, groupByMember, isLiveAssignment, nextDueDates } from '../lib/memberRow.js'
 import { confirmAccountCreation, createAndLinkAccount } from '../lib/nextcloudAccount.js'
 import { nextTwelveMonths, periodAmount } from '../lib/prorata.js'
@@ -289,6 +292,7 @@ export default {
 		const members = useMembers()
 		const memberFields = useMemberFields()
 		const claimOverview = useClaimOverview()
+		const feeStatus = useFeeStatus()
 		const memberPage = useMemberPage()
 		const groups = useContributionGroups()
 		return {
@@ -303,6 +307,8 @@ export default {
 			requestClaims: useEinzugRequest().requestClaims,
 			claimOverview: claimOverview.state,
 			loadClaimOverview: claimOverview.load,
+			feeStatus: feeStatus.state,
+			loadFeeStatus: feeStatus.load,
 			loadMandates: mandates.loadMandates,
 			loadAssignments: assignments.loadAssignments,
 			loadMembers: members.loadMembers,
@@ -359,6 +365,8 @@ export default {
 			// Einmal gruppiert statt je Mitglied gesucht: sonst wächst die Liste quadratisch.
 			const mandates = groupByMember(this.mandates)
 			const assignments = groupByMember(this.assignments)
+			const reductions = groupByMember(this.feeStatus.reductions)
+			const pauses = groupByMember(this.feeStatus.pauses)
 			return this.members
 				.filter((member) => this.withDonors || !member.donorOnly)
 				.map((member) => {
@@ -366,6 +374,8 @@ export default {
 						nextDueDates: dueDates,
 						mandates: mandates.get(member.id) ?? [],
 						assignments: assignments.get(member.id) ?? [],
+						pause: currentPause(pauses.get(member.id) ?? [], member.id),
+						reductions: reductions.get(member.id) ?? [],
 					})
 					const fieldTexts = Object.fromEntries(this.memberFields.map((field) => [field.id, memberFieldText(field, member)]))
 					const searchText = [row.displayName, row.email, member.memberNumber, row.mandate?.iban, row.mandate?.mandateReference, ...Object.values(fieldTexts)]
@@ -423,7 +433,8 @@ export default {
 			const zeitraum = this.selectedPeriod ?? nextTwelveMonths(clubToday())
 			// Ob ein angebrochenes Jahr anteilig zählt, steht an der Beitragsgruppe (nur bei Jahresbeträgen von Belang, Issue #270).
 			const prorate = (a) => this.groups.find((g) => g.id === a.groupId)?.prorate ?? true
-			return this.assignments.reduce((summe, a) => summe + periodAmount(a, zeitraum, prorate(a)), 0)
+			const pauses = groupByMember(this.feeStatus.pauses)
+			return this.assignments.reduce((summe, a) => summe + periodAmount(a, zeitraum, prorate(a), pauses.get(a.memberId)), 0)
 		},
 
 		summaryText() {
@@ -466,6 +477,7 @@ export default {
 		this.loadMandates()
 		this.loadAssignments()
 		this.loadClaimOverview()
+		this.loadFeeStatus()
 		this.loadContributionGroups()
 		this.loadLinkSuggestions()
 	},
@@ -601,6 +613,7 @@ export default {
 				this.loadMandates({ force: true }),
 				this.loadAssignments({ force: true }),
 				this.loadClaimOverview(),
+				this.loadFeeStatus({ force: true }),
 				this.loadLinkSuggestions(),
 			])
 		},
