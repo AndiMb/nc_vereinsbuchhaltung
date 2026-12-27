@@ -107,7 +107,7 @@ class DemoDataService {
 			['[Beispiel] Plakate und Programmdruck', $konto('5200'), $bank, 6500, $rel('-5 weeks')],
 			['[Beispiel] Raummiete Probenraum', $konto('5000'), $bank, 12000, $rel('-4 weeks')],
 			['[Beispiel] Mitgliedsbeitrag Nachzahlung', $bank, $konto('4000'), 2500, $rel('-3 weeks')],
-			['[Beispiel] Blumen für die Dirigentin', $kasse, $konto('5900'), 1850, $rel('-2 weeks')],
+			['[Beispiel] Blumen für die Dirigentin', $konto('5900'), $kasse, 1850, $rel('-2 weeks')],
 			['[Beispiel] Raummiete Probenraum', $konto('5000'), $bank, 12000, $rel('-1 week')],
 		];
 		foreach ($bookings as [$desc, $debit, $credit, $cents, $date]) {

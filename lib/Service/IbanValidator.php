@@ -21,6 +21,14 @@ class IbanValidator {
 	}
 
 	/**
+	 * Ob ein eigenes Konto aus einem Auszug (schon in Normalform) eine IBAN ist
+	 * und nicht nur eine Kontonummer, eine BLZ oder eine PayPal-Kennung.
+	 */
+	public static function looksLikeIban(string $value): bool {
+		return preg_match('/^[A-Z]{2}\d{2}[A-Z0-9]{11,30}$/D', $value) === 1;
+	}
+
+	/**
 	 * Prüft und vereinheitlicht eine IBAN (Geldkonto oder SEPA-Mandat).
 	 *
 	 * Gespeichert wird in derselben Normalform, die auch der Kontoauszugs-

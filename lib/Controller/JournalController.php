@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OCA\Vereinsbuchhaltung\Controller;
 
 use OCA\Vereinsbuchhaltung\AppInfo\Application;
+use OCA\Vereinsbuchhaltung\Db\Account;
 use OCA\Vereinsbuchhaltung\Db\AccountMapper;
 use OCA\Vereinsbuchhaltung\Db\BankTransactionMapper;
 use OCA\Vereinsbuchhaltung\Db\JournalLineMapper;
@@ -20,6 +21,7 @@ use OCA\Vereinsbuchhaltung\Service\CostCenterSettings;
 use OCA\Vereinsbuchhaltung\Service\JournalService;
 use OCA\Vereinsbuchhaltung\Service\LedgerAggregator;
 use OCA\Vereinsbuchhaltung\Service\PeriodService;
+use OCA\Vereinsbuchhaltung\Service\Statement\BankAccountMatcher;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Http;
@@ -127,13 +129,8 @@ class JournalController extends Controller {
 		// Kontostand = kumulativer Saldo (inkl. Eröffnung) bis Jahresende.
 		// "Offen" = Summe noch nicht zugeordneter CSV-Bankumsätze (nur Standard-Bankkonto).
 		$openUnassigned = $this->txMapper->sumAmount($userId, 'unassigned');
-		$defaultBankId = null;
-		foreach ($accounts as $account) {
-			if ($account->getIsBank()) {
-				$defaultBankId = $account->getId();
-				break;
-			}
-		}
+		$banks = array_values(array_filter($accounts, static fn (Account $a): bool => (bool)$a->getIsBank()));
+		$defaultBankId = $banks === [] ? null : (new BankAccountMatcher())->fallback($banks)->getId();
 
 		$bankReconciliation = [];
 		foreach ($accounts as $account) {
