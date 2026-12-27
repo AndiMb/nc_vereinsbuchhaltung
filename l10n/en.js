@@ -40,6 +40,20 @@ OC.L10N.register("vereinsbuchhaltung", {
 	"KI-Vorschläge sind ausgeschaltet, oder in Nextcloud ist kein KI-Anbieter eingerichtet.": "AI suggestions are switched off, or no AI provider is set up in Nextcloud.",
 	"Bitte bestätigen Sie zuerst den Datenschutzhinweis.": "Please confirm the privacy notice first.",
 	"Die KI-Schnittstelle von Nextcloud meldet einen Fehler. Näheres steht im Nextcloud-Protokoll.": "Nextcloud’s AI interface reports an error. See the Nextcloud log for details.",
+	"Wird geprüft…": "Checking…",
+	"Ob noch etwas offen ist, ließ sich nicht prüfen. Bitte sehen Sie vor dem Abschließen selbst nach.": "Could not check whether anything is still open. Please look for yourself before closing.",
+	"_%n Bankumsatz ist noch nicht zugeordnet und fehlt im Kassenbericht. Nach dem Abschluss lässt er sich nicht mehr zuordnen._::_%n Bankumsätze sind noch nicht zugeordnet und fehlen im Kassenbericht. Nach dem Abschluss lassen sie sich nicht mehr zuordnen._": [
+		"%n bank transaction is not assigned yet and is missing from the treasurer’s report. It can no longer be assigned after closing.",
+		"%n bank transactions are not assigned yet and are missing from the treasurer’s report. They can no longer be assigned after closing."
+	],
+	"Zu „Zuzuordnen“": "Go to “To assign”",
+	"Der Zeitraum läuft noch bis {date}. Weitere Buchungen darin sind nach dem Abschluss nicht mehr möglich.": "The period still runs until {date}. No further entries are possible in it after closing.",
+	"Alle Bankumsätze sind zugeordnet, und jede Buchung hat einen Beleg.": "All bank transactions are assigned, and every entry has a receipt.",
+	"Trotzdem abschließen": "Close anyway",
+	"_%n Buchung hat keinen Beleg. Nach dem Abschluss lässt sich keiner mehr anhängen._::_%n Buchungen haben keinen Beleg. Nach dem Abschluss lassen sich keine mehr anhängen._": [
+		"%n entry has no receipt. None can be attached after closing.",
+		"%n entries have no receipt. None can be attached after closing."
+	],
 	"Zu welchem Geldkonto gehört der Auszug?": "Which cash account does the statement belong to?",
 	"Die IBAN wird am gewählten Geldkonto gespeichert. Künftige Auszüge erkennt die App daran von selbst.": "The IBAN is saved on the chosen cash account. The app will recognize future statements by it.",
 	"Jede IBAN braucht ein eigenes Geldkonto.": "Each IBAN needs its own cash account.",

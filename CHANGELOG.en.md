@@ -27,6 +27,7 @@ German-speaking accounts (`de`, `de_DE`), `npm run build` generates
 
 **Changed:**
 - **Import asks for the cash account:** if there are several cash accounts but none has an IBAN yet, the preview asks once which account the statement belongs to and enters the IBAN there.
+- **Closing a year shows what is still open:** before you close a period, the dialog lists bank transactions without an assignment, postings without a receipt, and whether the period is still running. You can still close it.
 
 **Fixed:**
 - **Bank transactions ended up in the cash box:** without an IBAN on the cash accounts, the app posted imported transactions to the cash account with the lowest number, which in the default chart of accounts is *1000 Kasse* instead of *1200 Bankkonto*. Cash boxes are now only used if there is no other cash account. Transactions already posted stay where they are: if you find a bank transaction under *Accounts → Kasse*, rebook it there to the bank account.

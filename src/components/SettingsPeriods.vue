@@ -171,7 +171,7 @@
 										v-if="!p.closedAt"
 										variant="primary"
 										size="small"
-										@click="closePeriod(p)">
+										@click="closingPeriod = p">
 										{{ t('Abschließen') }}
 									</NcButton>
 									<NcButton
@@ -191,6 +191,13 @@
 				{{ t('Noch keine Zeiträume vorhanden.') }}
 			</p>
 		</div>
+
+		<PeriodCloseDialog
+			v-if="closingPeriod"
+			:period="closingPeriod"
+			:closing="closing"
+			@close="closingPeriod = null"
+			@confirm="closePeriod(closingPeriod)" />
 
 		<!-- Vorschau der Umstellung. Erst hier steht „Übernehmen": die Umstellung
 		     ordnet jede Buchung neu zu und kann Planwerte verwerfen, das mutet man
@@ -310,6 +317,7 @@ import NcButton from '@nextcloud/vue/components/NcButton'
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
 import NcModal from '@nextcloud/vue/components/NcModal'
 import FolderPathField from './FolderPathField.vue'
+import PeriodCloseDialog from './PeriodCloseDialog.vue'
 import SettingsToggle from './SettingsToggle.vue'
 import api from '../api.js'
 import { useConfirm } from '../composables/useConfirm.js'
@@ -327,7 +335,7 @@ import { errMsg, formatDate } from '../lib/format.js'
  */
 export default {
 	name: 'SettingsPeriods',
-	components: { FolderPathField, NcButton, NcCheckboxRadioSwitch, NcModal, SettingsToggle },
+	components: { FolderPathField, NcButton, NcCheckboxRadioSwitch, NcModal, PeriodCloseDialog, SettingsToggle },
 
 	props: {
 		// Nutzer der Belegablage: in dessen Home liegt der Berichtsordner (Issue #364).
@@ -361,6 +369,9 @@ export default {
 			previewOpen: false,
 			applying: false,
 			creating: false,
+			// Der Zeitraum, für den die Rückfrage vor dem Abschluss offen ist
+			closingPeriod: null,
+			closing: false,
 			// Inline-Umbenennung: die ID der Zeile, die gerade bearbeitet wird.
 			editingId: null,
 			editingLabel: '',
@@ -690,12 +701,7 @@ export default {
 		},
 
 		async closePeriod(period) {
-			if (!await this.askConfirm(
-				this.tRaw('Zeitraum {label} abschließen', { label: period.label }),
-				this.tRaw('Der Zeitraum {label} ({from} – {to}) wird festgeschrieben: Buchungen, Belege und Zuordnungen dieses Zeitraums können danach nicht mehr geändert werden. Ein Verwalter kann ihn bei Bedarf wiedereröffnen.', { label: period.label, from: formatDate(period.startDate), to: formatDate(period.endDate) }),
-				this.t('Abschließen'),
-				'primary',
-			)) { return }
+			this.closing = true
 			try {
 				const { data } = await api.closePeriod(period.id)
 				await this.loadPeriods()
@@ -706,7 +712,10 @@ export default {
 				} else if (data?.reportError) {
 					showError(this.tRaw('Der Zeitraum ist abgeschlossen, aber der Kassenbericht wurde nicht abgelegt: {reason}', { reason: data.reportError }))
 				}
-			} catch (e) { await this.reportError(e, this.t('Abschließen fehlgeschlagen')) }
+			} catch (e) { await this.reportError(e, this.t('Abschließen fehlgeschlagen')) } finally {
+				this.closing = false
+				this.closingPeriod = null
+			}
 		},
 
 		async reopenPeriod(period) {
