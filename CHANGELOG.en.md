@@ -22,13 +22,9 @@ German-speaking accounts (`de`, `de_DE`), `npm run build` generates
 
 ## [Unreleased]
 
-**New:** **Pause a contribution:** in the member record the club enters from which month a member does not pay – with or without an end. The end can be added or changed later, and the pause can be ended from the next month at any time. Whole months count, also for annual contributions. The member is told about the start, changes and the approaching end by email.
-
-**New:** **Reduced contributions with proof** (optional): mark a contribution group as reduced and members upload their proof there, such as a certificate of enrolment. The club looks at it and sets until when the reduction applies. Four weeks before the end the app asks for a new proof; if none arrives, the regular contribution applies automatically and the member is told by email. Step by step in the manual, chapter 13.4.
-
-**New:** **Custom fields for members** (#320): in the settings under *Custom fields for members* the administrator creates the club's own fields, for example status, role, group or licence – as text (single or multiple lines), number, date, yes/no or selection (one or several). They appear in the member record, optionally as a column and filter in the member list, and are taken over when importing a list if the column has the name of the field. The data overview, anonymization and backup include them.
-
 **New:**
+- **Pause a contribution:** in the member record the club enters from which month a member does not pay – with or without an end. The end can be added or changed later, and the pause can be ended from the next month at any time. Whole months count, also for annual contributions. The member is told about the start, changes and the approaching end by email.
+- **Reduced contributions with proof** (optional): mark a contribution group as reduced and members upload their proof there, such as a certificate of enrolment. The club looks at it and sets until when the reduction applies. Four weeks before the end the app asks for a new proof; if none arrives, the regular contribution applies automatically and the member is told by email. Step by step in the manual, chapter 13.4.
 - **Custom fields for members** (#320): in the settings under *Custom fields for members* the administrator creates the club's own fields, for example status, role, group or licence – as text (single or multiple lines), number, date, yes/no or selection (one or several). They appear in the member record, optionally as a column and filter in the member list, and are taken over when importing a list if the column has the name of the field. The data overview, anonymization and backup include them.
 - **Birthdays and anniversaries** (#320): members have a date of birth (also in the CSV import, column `Date of birth`). The sub-tab *Contributions → Birthdays and anniversaries* shows who has a birthday or membership anniversary in the next three months, this year or next year.
 - **Choose the columns of the member list:** use *Columns* to hide what you don't need. The browser remembers your choice.
