@@ -14,7 +14,13 @@
 				<label class="vbh-grow">{{ t('Name') }}
 					<input ref="nameInput" v-model="form.name" :placeholder="t('z.B. Basisbeitrag')">
 				</label>
+				<NcCheckboxRadioSwitch v-model="form.isActive" type="switch">
+					{{ tc('Zustand', 'Aktiv') }}
+				</NcCheckboxRadioSwitch>
 			</div>
+			<p v-if="!form.isActive" class="vbh-hint">
+				{{ t('Die Gruppe wird nicht mehr neu vergeben. Wer schon darin ist, zahlt normal weiter.') }}
+			</p>
 			<div class="vbh-form">
 				<label>{{ t('Art') }}
 					<select v-model="form.claimType" :disabled="basisLocked">
@@ -94,17 +100,14 @@
 					</div>
 				</fieldset>
 			</div>
-			<div class="vbh-form">
-				<label v-if="!annual">{{ t('Standard-Turnus') }}
+			<div v-if="!annual" class="vbh-form">
+				<label>{{ t('Standard-Turnus') }}
 					<select v-model.number="form.defaultInterval">
 						<option v-for="n in form.allowedIntervals" :key="n" :value="n">
 							{{ intervalLabel(n) }}
 						</option>
 					</select>
 				</label>
-				<NcCheckboxRadioSwitch v-model="form.isActive" type="switch">
-					{{ tc('Zustand', 'Aktiv') }}
-				</NcCheckboxRadioSwitch>
 			</div>
 			<!-- Ermäßigter Beitrag: freiwillig, deshalb ein Schalter, der alles Weitere erst zeigt -->
 			<template v-if="!donation">

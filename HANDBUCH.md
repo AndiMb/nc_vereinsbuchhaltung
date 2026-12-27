@@ -3333,7 +3333,9 @@ Was ein Mitglied zahlt, steht in einer **Zuweisung** zu einer
 
 - Die **Beitragsgruppe** trägt das Regelwerk: *Name*, *Untergrenze* und
   *Standardbeitrag* (je Monat), die *erlaubten Turnusse* in Monaten samt
-  *Standard-Turnus* und ob die Gruppe *aktiv* ist. Eine höhere Untergrenze
+  *Standard-Turnus* und ob die Gruppe *aktiv* ist. Eine inaktive Gruppe wird nicht mehr
+  neu vergeben und lässt sich nicht beantragen; wer schon darin ist, zahlt normal
+  weiter. Nur der Listenimport (13.3) kann sie noch zuweisen. Eine höhere Untergrenze
   setzen Sie über **„Untergrenze anheben"**: die Vorschau nennt vorher die
   betroffenen Zuweisungen, und bereits eingezogene Perioden werden nie neu
   berechnet.

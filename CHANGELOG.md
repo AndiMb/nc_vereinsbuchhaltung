@@ -34,6 +34,7 @@ sonst `CHANGELOG.en.md`. Für deutschsprachige Konten (`de`, `de_DE`) erzeugt
 **Geändert:**
 - **Mitglieder haben eine eigene Seite** statt eines Popups, zum Aufnehmen wie zum Bearbeiten: gegliedert in Abschnitte mit Sprungleiste, mit eigener Adresse (Lesezeichen, Zurück-Taste) und einer Speicherleiste, sobald etwas geändert ist. Nach dem Speichern bleibt die Seite offen; vor dem Verlassen mit ungespeicherten Eingaben fragt die App nach. Die Seite zeigt auch den **Beitrag** (Gruppe, Betrag, Turnus) mit den offenen Forderungen und lässt ihn dort ändern; mit den Pfeilen oben rechts blättern Sie durch die gefilterte Liste.
 - Beim Aufnehmen eines Mitglieds ist **„Mandat unterschrieben am" nicht mehr mit heute vorbelegt**. Ohne Datum bleibt das Mandat ein Entwurf; bisher galt es als unterschrieben, sobald eine IBAN eingetragen war.
+- **Inaktive Beitragsgruppen** stehen beim Aufnehmen eines Mitglieds und bei *+ Zuweisung* nicht mehr zur Auswahl. Wer schon darin ist, zahlt normal weiter. Der Schalter *Aktiv* steht jetzt oben neben dem Namen.
 
 ## [0.64.0] – 2026-12-27
 

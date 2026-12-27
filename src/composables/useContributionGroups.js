@@ -8,8 +8,10 @@ import { createSharedLoader } from '../lib/sharedLoader.js'
 
 const state = reactive({
 	groups: [],
-	/** Ohne Spendengruppen (#406): nur diese lassen sich Mitgliedern als Beitrag zuweisen. */
+	/** Ohne Spendengruppen (#406). */
 	feeGroups: computed(() => state.groups.filter((g) => !isDonationGroup(g))),
+	/** Was sich Mitgliedern neu zuweisen lässt: inaktive Gruppen behalten nur ihre bisherigen Mitglieder. */
+	assignableGroups: computed(() => state.feeGroups.filter((g) => g.isActive)),
 	donationGroups: computed(() => state.groups.filter(isDonationGroup)),
 })
 

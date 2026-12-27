@@ -5905,5 +5905,6 @@ OC.L10N.register("vereinsbuchhaltung", {
 	"In {count} Monaten ({date})": "In {count} months ({date})",
 	"Bitte erst wählen, bis wann die Ermäßigung gilt.": "Please first choose until when the reduction applies.",
 	"Sie prüfen den Nachweis und legen fest, bis wann er gilt; kommt danach kein neuer, gilt automatisch wieder der normale Beitrag.": "You check the proof and set until when it is valid; if no new one arrives after that, the regular contribution automatically applies again.",
-	"Der Beitrag ändert sich erst, wenn Sie den Antrag bestätigen.": "The contribution only changes when you confirm the request."
+	"Der Beitrag ändert sich erst, wenn Sie den Antrag bestätigen.": "The contribution only changes when you confirm the request.",
+	"Die Gruppe wird nicht mehr neu vergeben. Wer schon darin ist, zahlt normal weiter.": "The group is no longer assigned to anyone new. Whoever is already in it keeps paying as usual."
 }, "nplurals=2; plural=(n != 1);");

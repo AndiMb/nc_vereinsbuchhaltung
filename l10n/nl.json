@@ -5882,7 +5882,8 @@
         "In {count} Monaten ({date})": "Over {count} maanden ({date})",
         "Bitte erst wählen, bis wann die Ermäßigung gilt.": "Kies eerst tot wanneer de reductie geldt.",
         "Sie prüfen den Nachweis und legen fest, bis wann er gilt; kommt danach kein neuer, gilt automatisch wieder der normale Beitrag.": "U controleert het bewijs en bepaalt tot wanneer het geldt; komt er daarna geen nieuw bewijs, dan geldt automatisch weer de normale contributie.",
-        "Der Beitrag ändert sich erst, wenn Sie den Antrag bestätigen.": "De contributie verandert pas als u de aanvraag bevestigt."
+        "Der Beitrag ändert sich erst, wenn Sie den Antrag bestätigen.": "De contributie verandert pas als u de aanvraag bevestigt.",
+        "Die Gruppe wird nicht mehr neu vergeben. Wer schon darin ist, zahlt normal weiter.": "De groep wordt niet meer opnieuw toegewezen. Wie er al in zit, betaalt gewoon door."
     },
     "pluralForm": "nplurals=2; plural=(n != 1);"
 }

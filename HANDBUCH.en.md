@@ -3259,6 +3259,9 @@ group** (**"Contributions" tab → Contribution groups**):
   (*Untergrenze*) and "default fee" (*Standardbeitrag*) (each per month),
   the "allowed intervals" (*erlaubte Turnusse*) in months together with the
   "default interval" (*Standard-Turnus*), and whether the group is *active*.
+  An inactive group is no longer assigned to anyone new and cannot be requested;
+  whoever is already in it keeps paying as usual. Only the list import (13.3) can
+  still assign it.
   A higher lower limit is set via **"Raise lower limit"** (*Untergrenze
   anheben*): the preview names the assignments affected beforehand, and
   periods already collected are never recalculated.

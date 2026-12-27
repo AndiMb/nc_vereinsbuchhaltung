@@ -32,6 +32,7 @@ German-speaking accounts (`de`, `de_DE`), `npm run build` generates
 **Changed:**
 - **Members have a page of their own** instead of a popup, for adding as well as editing: divided into sections with a jump bar, with its own address (bookmarks, back button) and a save bar as soon as something has changed. The page stays open after saving; the app asks before you leave it with unsaved entries. The page also shows the **fee** (group, amount, interval) with the open claims and lets you change it there; the arrows at the top right take you through the filtered list.
 - When adding a member, **"Mandate signed on" is no longer prefilled with today**. Without a date the mandate remains a draft; until now it counted as signed as soon as an IBAN had been entered.
+- **Inactive contribution groups** are no longer offered when adding a member or creating an assignment. Whoever is already in one keeps paying as usual. The *Active* toggle is now at the top next to the name.
 
 ## [0.64.0] – 2026-12-27
 
