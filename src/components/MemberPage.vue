@@ -739,7 +739,7 @@ export default {
 	props: {
 		/** null = Aufnahme, sonst das zu bearbeitende Mitglied (dekoriert, inkl. blockingReasons). */
 		member: { type: Object, default: null },
-		/** Abschnitt, zu dem beim Öffnen gescrollt wird – bisher nur 'mandate' (Aktion „Mandat verwalten“ der Mitgliederliste). */
+		/** Abschnitt, zu dem beim Öffnen gescrollt wird: 'mandate' (Aktion „Mandat verwalten“ der Mitgliederliste) oder 'beitrag' (Aufgabe „Nachweis prüfen“). */
 		section: { type: String, default: '' },
 		/** Aufnahme eines externen Spenders (#406): der Schalter ist vorbelegt. */
 		donorPreset: { type: Boolean, default: false },
@@ -1041,8 +1041,9 @@ export default {
 			this.activeSection = id
 		},
 
-		/** Springt zum Mandat-Bereich (Aktion „Mandat verwalten“ der Mitgliederliste) und setzt dort den Fokus. */
+		/** Springt zum gewünschten Abschnitt; beim Mandat setzt es dort auch den Fokus. */
 		jumpToSection() {
+			if (this.section === 'beitrag') { this.jump('vbh-member-beitrag'); return }
 			const panel = this.section === 'mandate' ? this.$refs.mandatePanel?.$el : null
 			if (!panel) { return }
 			panel.focus({ preventScroll: true })

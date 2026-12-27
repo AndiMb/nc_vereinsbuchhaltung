@@ -8,6 +8,7 @@ use OCA\Vereinsbuchhaltung\Db\AssignmentMapper;
 use OCA\Vereinsbuchhaltung\Db\MandateMapper;
 use OCA\Vereinsbuchhaltung\Db\Member;
 use OCA\Vereinsbuchhaltung\Db\MemberMapper;
+use OCA\Vereinsbuchhaltung\Db\MemberPauseMapper;
 use OCA\Vereinsbuchhaltung\Db\OpenItemMapper;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\IL10N;
@@ -33,6 +34,8 @@ class MemberService {
 		private AuditService $audit,
 		private MemberFieldService $memberFields,
 		private ?ReimbursementDraftCleaner $drafts = null,
+		private ?MemberPauseMapper $pauses = null,
+		private ?ReductionService $reductions = null,
 	) {
 	}
 
@@ -192,6 +195,8 @@ class MemberService {
 		}
 		// Entwürfe von Auslagen (#356) sind private Vorarbeit und blockieren nichts – sie gehen mit.
 		$this->drafts?->deleteAllForMember($id);
+		$this->pauses?->deleteByMember($id);
+		$this->reductions?->deleteForMember($id);
 		$this->mapper->delete($member);
 	}
 

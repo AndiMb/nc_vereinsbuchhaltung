@@ -359,6 +359,17 @@ export default {
 	updateAssignment: (id, data) => axios.put(url(`/assignments/${id}`), data),
 	setAssignmentMinAmountOverride: (id, data) => axios.post(url(`/assignments/${id}/min-amount-override`), data),
 	endAssignment: (id, validTo) => axios.post(url(`/assignments/${id}/end`), { validTo }),
+	// Beitragspausen: endMonth ist der letzte Monat ohne Beitrag, null = offen
+	listMemberPauses: () => axios.get(url('/member-pauses')),
+	createMemberPause: (data) => axios.post(url('/member-pauses'), data),
+	updateMemberPause: (id, data) => axios.put(url(`/member-pauses/${id}`), data),
+	deleteMemberPause: (id) => axios.delete(url(`/member-pauses/${id}`)),
+	// Ermäßigte Beiträge und ihre Nachweise
+	listReductions: () => axios.get(url('/reductions')),
+	uploadReductionProof: (assignmentId, formData) => axios.post(url(`/reductions/${assignmentId}/proof`), formData),
+	reductionProofUrl: (id) => generateUrl(base + `/reduction-proofs/${id}/view`),
+	approveReductionProof: (id, data) => axios.post(url(`/reduction-proofs/${id}/approve`), data),
+	rejectReductionProof: (id, data) => axios.post(url(`/reduction-proofs/${id}/reject`), data),
 	assignmentEvents: (id) => axios.get(url(`/assignments/${id}/events`)),
 
 	// Forderungen inkl. manueller Einzelforderung (Issue #68)
@@ -436,6 +447,7 @@ export default {
 	// groupId - Beitragsgruppe wechseln ist im Self-Service nicht erlaubt.
 	selfAssignments: () => axios.get(url('/self/assignments')),
 	selfPreviewAssignment: (id, data) => axios.post(url(`/self/assignments/${id}/preview`), data),
+	selfUploadReductionProof: (id, formData) => axios.post(url(`/self/assignments/${id}/reduction-proof`), formData),
 	selfUpdateAssignment: (id, data) => axios.put(url(`/self/assignments/${id}`), data),
 
 	// Self-Service-Mandats-Aktionskatalog (Issue #75, Spec §3.4): keiner

@@ -2773,7 +2773,7 @@ the section that describes it in detail.
 | **2. Create contribution groups** | the rules per kind of member: lower limit, default fee, allowed intervals | *Contributions → Contribution groups* tab | 13.4 |
 | **3. Add members** | one by one with the intake wizard (master data → mandate → contribution) or as a list via CSV | *Contributions → Members* | 13.2, 13.3 |
 | **4. Obtain mandates** | signature on paper or via one-time link; only an **active** mandate can be collected | menu ⋯ → *Manage mandate* | 13.2 |
-| **5. Assign and maintain fees** | assignment to a contribution group; later change the fee, switch the group, end it – also fee-free for pauses | menu ⋯ on the member row, *Contribution groups* | 13.4 |
+| **5. Assign and maintain fees** | assignment to a contribution group; later change the fee, switch the group, pause or end it | menu ⋯ on the member row, *Contribution groups* | 13.4 |
 | **6. Collect** | date, pre-notification to members, release, submission of the SEPA file to the bank | *Contributions → Collection* | 13.5 |
 | **7. Reconcile the money** | assign incoming payments to the runs, handle returned debits | *Collection*, bank reconciliation | 13.6, 13.7, 13.10 |
 | **8. Follow up** | open claims, dunning status, exceptions, tasks | *Collection → Claims*, tasks in the header | 13.8, 13.9 |
@@ -3191,7 +3191,7 @@ and unknown columns are simply ignored:
 A row without an IBAN and without an amount is valid – only the member is
 created then, a mandate and a fee can be added any time later through the
 member's record. A **fee-free** row (amount `0`) needs only the contribution
-group – e.g. "Ruhend" (dormant) with a 0 € lower limit (13.4): no IBAN or
+group – e.g. "Honorary members" with a 0 € lower limit (13.4): no IBAN or
 mandate, start date or frequency is needed, and nothing is ever collected. The
 preview checks beforehand whether the amount fits the lower limit and the
 interval fits the group.
@@ -3310,14 +3310,13 @@ group** (**"Contributions" tab → Contribution groups**):
   changed as well; **"Withdraw assignment"** (*Zuweisung zurücknehmen*) withdraws
   it, and it then never takes effect. The table shows the **status** (active, from …,
   ended …, withdrawn); ended and withdrawn assignments have no actions left.
-- **Fee-free and pauses:** a monthly fee of **€0** is allowed (the group's
+- **Fee-free:** a monthly fee of **€0** is allowed (the group's
   lower limit must be 0 for that). Such an assignment creates **no claims**,
   nothing is collected, and no mandate is needed; the member list shows
-  "fee-free". This covers passive, supporting or pause periods: create a
-  contribution group "Ruhend" (dormant) with a lower limit and default fee of
-  €0. For a pause, end the running assignment at the start of the pause and
-  create a new one in that group, and switch back at the end. Membership and
-  mandate stay untouched. The app records fee-free periods in the background
+  "fee-free". This covers fee-free passive or honorary members: create a
+  contribution group with a lower limit and default fee of €0. If a member is
+  not to pay only **for a while**, enter a **contribution pause** instead (see
+  below). The app records fee-free periods in the background
   (they show up in no list) so that a later fee increase does not claim them
   retroactively.
 - **Assignments are never retroactive:** *valid from* must not lie in the
@@ -3357,6 +3356,126 @@ with the member preselected). With several assignments the entry leads to the
 *Contribution groups* tab. Clicking the name also opens the file.
 *problems only* shows members without an email address and those whose direct-debit
 assignment has no mandate.
+
+#### Pausing a contribution
+
+A member is abroad for half a year or temporarily cannot pay? Enter a
+**contribution pause**. Membership, contribution group and mandate stay as they
+are; there is just no contribution due.
+
+**How to do it:** *Contributions → Members* → click the member → section
+**Contribution** → **"Pause contribution"** (*Beitrag pausieren*).
+
+1. Choose the **first month without contribution** (the current month at the earliest).
+2. Choose the **last month without contribution** – or leave **"still open"** if you
+   do not know the end yet.
+3. **"Save pause"** (*Pause eintragen*). The member receives an email.
+
+Afterwards you see since when and until when the contribution is paused. At any time you can:
+
+| You want to … | Click |
+|---|---|
+| add or move the end | **"Set end"** or **"Change end"** |
+| end the pause right away | **"End from next month"** – the contribution resumes next month |
+| drop a pause that has not started yet | **"Withdraw pause"** |
+
+**Which emails the member receives:** when the pause is entered, when its end
+changes or it is withdrawn, and two weeks before the end a reminder that the
+contribution is about to resume. If the member has no email address, the message
+after saving tells you.
+
+**Whole months count.** Someone who pays €120 a year and pauses from April to June
+pays €30 for January to March and €60 for July to December. With yearly or
+half-yearly intervals there can therefore be two collections in one period. An
+annual amount that the group does not otherwise prorate is reduced by the paused
+months as well.
+
+**What has already been announced or paid stays.** The app lists these
+contributions below the pause. If the member should not pay them, cancel the claim
+under *Collection → Claims*; if it has been paid, refund the amount as usual.
+
+The member list then shows "paused" or "Paused until …" instead of "active".
+Recurring donations continue during a contribution pause.
+
+#### Reduced contributions with proof
+
+> **Optional.** This feature is off as long as you do not mark a contribution group
+> as reduced. If you do not need proofs, skip this section.
+
+Many clubs offer a lower contribution to students, apprentices or people on a low
+income – as long as they provide a proof. The app reminds them of the proof,
+accepts it and switches the contribution when none arrives any more. All you have
+to do is **look and confirm**.
+
+**Setting it up once**
+
+1. Create the group for the **regular** contribution if it does not exist yet (e.g.
+   "Full contribution", €20).
+2. Open the **reduced** group (e.g. "Students", €8) under *Contributions →
+   Contribution groups → Edit*, or create it.
+3. Turn on **"Reduced contribution: members must upload a proof"**.
+4. Under **"Without a valid proof, this applies"** choose the regular group, and
+   under **"What counts as proof?"** write in your own words what you want to see –
+   such as "certificate of enrolment". The member reads exactly this text.
+
+Only suitable groups are offered: they must allow the same intervals and also state
+their amounts per month or per year. If there are already members in the reduced
+group, the app asks them for a proof from the next day; the dialog tells you
+beforehand how many there are.
+
+**What then happens by itself**
+
+| When | What the app does |
+|---|---|
+| Someone joins the reduced group | Email asking for a proof. Deadline: **4 weeks** |
+| The member uploads the proof | You get a **task** (clipboard in the header), and the list shows **"Check proof"** |
+| You confirm or reject | The member receives an email |
+| 4 weeks before the reduction ends | Email asking for a new proof |
+| The deadline has passed and nothing arrived | The member moves to the **regular** group and is told by email what they pay now and from when |
+
+As long as a proof is waiting for you to check it, **nothing** changes about the
+contribution. A check that is left lying around never costs the member.
+
+**Checking a proof**
+
+1. Click the task (**"To the record"**) or open the member, section **Contribution**.
+2. **"View document"**.
+3. Set **until when** the reduction applies: one click on *End of winter semester*,
+   *End of summer semester* or *End of year*, or a date of your own. For permanent
+   reductions there is **"Does not expire"**.
+4. **"Confirm reduction"**.
+
+If the proof is not suitable, click **"Reject proof …"** and state the reason. The
+member reads it in the email and has at least two weeks to provide a new one.
+
+*Example:* in October a certificate of enrolment for the winter semester arrives.
+You click *End of winter semester (31 March)* and confirm. In early March the app
+asks for the next certificate. If none arrives by 31 March, the full contribution
+applies from the next collection that has not been announced yet.
+
+**What the member sees.** Under **"My area"** the contribution states whether there
+is something to do, by when, and what applies otherwise – with a button **"Upload
+proof"** (PDF or photo). This requires self-service (13.11). Members without this
+access are asked by email to send the proof to the board; you then upload it for
+them in the record with **"Upload proof"**.
+
+**Good to know**
+
+- Members **without an email address** receive no email, but the deadline still runs.
+  Talk to them yourself; the deadline is shown in the record.
+- Whoever voluntarily pays **more** than the regular contribution keeps their amount
+  when switched.
+- If the proof arrives **after** the switch, move the member back with *Change
+  contribution group* and upload the proof in the record. Nothing changes
+  retroactively.
+- During a **contribution pause** all of this is on hold. A new deadline starts
+  afterwards.
+- Correct a wrong date with **"Change end"**.
+- **Data protection:** the documents are stored inside the app, not in your files.
+  Only administrators and bookkeepers can view them. Only the current proof is kept:
+  rejected and superseded ones are deleted immediately, the rest as soon as the
+  member no longer has a reduction. The data overview, backup and anonymization
+  (13.13) include the proofs.
 
 #### Recurring donations by direct debit
 
@@ -3694,6 +3813,8 @@ you to where you fix it.
 | Returned direct debit **without re-collection** (one line with count and total) | Notice; **action required** as soon as a cause is urgent (account not usable, objection, deceased, technical, unknown – only *insufficient funds* (*Deckung fehlt*) stays a notice) | Claim paid or waived |
 | Claims open **after revocation** of the mandate (one line) | Notice | Claim paid or waived; a new mandate takes them back into the collection |
 | **Bank-transfer claims overdue** (one line) | Notice | Assign the payment or settle the claim |
+| **Proof for a reduced contribution** submitted (13.4) | Action required | Confirm or reject the proof in the record |
+| Reduction expired, but the contribution could **not be switched automatically** | Action required | Change the contribution group by hand |
 | Pre-notification not sent in time, release due, submission overdue, dunning level escalated to the board, next run, member due for anonymization | depending on the case | see 13.5, 13.8 and 13.13 (member due for anonymization: a notice, never on its own) |
 
 For a member whose mandate is in draft, blocked or lapsed, only the more
@@ -3854,7 +3975,7 @@ content without a sub-tab bar.
 | Area | The member can | The member cannot |
 |---|---|---|
 | **My master data** (*Meine Stammdaten*) | change name, email, phone and address (**"Edit"**; the country is chosen from the country list). If the email address changes, the previous address also gets an email about it for safety | change member number or join and leave dates – those stay with the board |
-| **My contribution** (*Mein Beitrag*) | raise the monthly fee or lower it down to the minimum, change the interval (only the allowed ones). The **"Preview"** (*Vorschau*) states "takes effect from … · first collection on … · amount …"; only then can they save. If the additional toggle is set (above), also: **switch the payment method from direct debit to bank transfer** (*Transfer it myself from now on instead of direct debit*) – the mandate stays in place and is simply no longer used; the member transfers open and future fees themselves | change the contribution group, skip a month, declare leaving, change their own minimum or see its reason; switch the payment method back to direct debit – the board does that via *Change fee* (13.4) |
+| **My contribution** (*Mein Beitrag*) | raise the monthly fee or lower it down to the minimum, change the interval (only the allowed ones). The **"Preview"** (*Vorschau*) states "takes effect from … · first collection on … · amount …"; only then can they save. If the additional toggle is set (above), also: **switch the payment method from direct debit to bank transfer** (*Transfer it myself from now on instead of direct debit*) – the mandate stays in place and is simply no longer used; the member transfers open and future fees themselves. With a reduced contribution: **upload the proof** (13.4) | change the contribution group, pause the contribution, declare leaving, change their own minimum or see its reason; switch the payment method back to direct debit – the board does that via *Change fee* (13.4) |
 | **My SEPA direct-debit mandate** (*Mein SEPA-Lastschriftmandat*) | record a mandate and grant it electronically (**"Mandat jetzt erteilen"**), confirm (**"Jetzt bestätigen"**) or discard an electronic draft you created, **change the bank details**, **change the account holder**, **revoke** the mandate | activate or suspend a mandate – that stays with the board |
 
 If the member has recurring donations (13.4), the area shows them with amount,

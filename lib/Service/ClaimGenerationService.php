@@ -12,6 +12,7 @@ use OCA\Vereinsbuchhaltung\Db\ContributionGroupMapper;
 use OCA\Vereinsbuchhaltung\Db\DebitItemMapper;
 use OCA\Vereinsbuchhaltung\Db\DunningNoticeMapper;
 use OCA\Vereinsbuchhaltung\Db\MemberMapper;
+use OCA\Vereinsbuchhaltung\Db\MemberPauseMapper;
 use OCA\Vereinsbuchhaltung\Db\OpenItem;
 use OCA\Vereinsbuchhaltung\Db\OpenItemMapper;
 use OCP\AppFramework\Utility\ITimeFactory;
@@ -57,6 +58,12 @@ use Psr\Log\LoggerInterface;
  * prüfung, Vorabinfo, Einzug oder Mahnwesen, und die Listen blenden ihn aus
  * ({@see OpenItemMapper::findAll()}).
  *
+ * **Beitragspause** ({@see MemberPauseService}, {@see PausePlan}): anders als
+ * bei der beitragsfreien Zuweisung entsteht für pausierte Monate gar kein
+ * Eintrag. Der Beitrag endet am Tag vor der Pause und beginnt danach wie bei
+ * einem Beitritt mitten im Zeitraum, anteilig bis zum Ende des Turnus. Spenden
+ * laufen weiter.
+ *
  * **Nachzügler** (Spec §3.5): trägt eine neue Periode den natürlichen
  * Einzugstermin nicht mehr rechtzeitig vor Ablauf der Vorabinfo-Frist, fährt
  * sie am nächsten Termin desselben Turnus – die Periode selbst
@@ -73,6 +80,9 @@ class ClaimGenerationService {
 
 	private ClubClock $clock;
 
+	/** @var array<int, PausePlan>|null Pausen aller Mitglieder während eines Tageslaufs, sonst null = je Mitglied nachlesen */
+	private ?array $plans = null;
+
 	public function __construct(
 		private AssignmentMapper $assignments,
 		private OpenItemMapper $openItems,
@@ -87,6 +97,7 @@ class ClaimGenerationService {
 		private ITimeFactory $time,
 		?ClubClock $clock = null,
 		private ?LoggerInterface $logger = null,
+		private ?MemberPauseMapper $pauses = null,
 	) {
 		$this->clock = $clock ?? new ClubClock($this->time);
 	}
@@ -116,6 +127,7 @@ class ClaimGenerationService {
 		$created = 0;
 		$blocked = 0;
 		$failed = [];
+		$this->plans = $this->loadPlans();
 		foreach ($this->assignments->findActiveOrStartingBy($today, $horizon) as $assignment) {
 			try {
 				[$c, $b] = $this->generateForAssignment($assignment, $today, $horizon);
@@ -133,6 +145,7 @@ class ClaimGenerationService {
 			$created += $c;
 			$blocked += $b;
 		}
+		$this->plans = null;
 		$this->settings->setFailedAssignmentIds($failed);
 		return ['created' => $created, 'blocked' => $blocked, 'failed' => count($failed)];
 	}
@@ -145,17 +158,18 @@ class ClaimGenerationService {
 			if ($pending === null) {
 				return [$created, 0]; // Zuweisung ist zeitlich (validTo) beendet
 			}
-			[$periodStart, $periodEnd, $isFirst] = $pending;
-			$dueAnchor = $this->effectiveStart($assignment, $periodStart, $isFirst);
-
-			$naturalDue = $this->schedule->dueDateForPeriod($assignment->getIntervalMonths(), $dueAnchor);
+			// Anker des Terminplans ist der tatsächliche Beginn: sonst hätte eine erst im März beigetretene Zuweisung mit
+			// Jahresturnus einen „natürlichen“ Termin am 1. Januar, den das Mitglied nie erlebt hat.
+			$naturalDue = $this->schedule->dueDateForPeriod($assignment->getIntervalMonths(), $pending['from']);
 			if ($naturalDue > $horizon) {
 				return [$created, 0]; // noch nicht im Vorwarnfenster - morgen wieder versuchen
 			}
 
-			if ($this->periodAmountCents($assignment, $periodStart, $periodEnd, $isFirst) === 0) {
+			$group = $this->groups->find($assignment->getGroupId());
+			$amountCents = ContributionAmount::forPeriod($assignment, $group, $pending['from'], $pending['to'], $pending['cut']);
+			if ($amountCents === 0) {
 				// Beitragsfrei: nichts einzuziehen, also auch kein Mandat nötig und kein Nachzügler.
-				$this->createFeeFreePeriod($assignment, $periodStart, $periodEnd, $naturalDue, $isFirst);
+				$this->createFeeFreePeriod($assignment, $group, $pending, $naturalDue);
 				continue;
 			}
 
@@ -169,7 +183,7 @@ class ClaimGenerationService {
 				return [$created, 1];
 			}
 
-			$this->createClaim($assignment, $periodStart, $periodEnd, $this->dueDateFor($assignment, $dueAnchor, $periodEnd, $today), $isFirst);
+			$this->createClaim($assignment, $group, $pending, $amountCents, $this->dueDateFor($assignment, $pending['from'], $pending['naturalEnd'], $today));
 			$created++;
 		}
 	}
@@ -185,7 +199,7 @@ class ClaimGenerationService {
 	 * @return array{dueDate:string, scheduledDueDate:string} Termin des Einzugs und Termin laut Terminplan (verschieden, wenn die Nachzügler-Regel greift)
 	 */
 	public function firstClaimDueDate(Assignment $assignment): array {
-		// Anker der ersten Periode ist der Beitritt, siehe effectiveStart().
+		// Anker der ersten Periode ist der Beitritt, siehe nextPendingPeriod().
 		$anchor = $assignment->getValidFrom();
 		[, $periodEnd] = $this->contributionYear->periodContaining($assignment->getIntervalMonths(), $anchor);
 		$scheduled = $this->schedule->dueDateForPeriod($assignment->getIntervalMonths(), $anchor);
@@ -217,6 +231,7 @@ class ClaimGenerationService {
 	public function refreshUnlockedClaims(Assignment $assignment, ?ContributionGroup $group = null): int {
 		$today = $this->today();
 		$refreshed = 0;
+		$plan = null;
 		foreach ($this->openItems->findByAssignment((int)$assignment->getId()) as $item) {
 			$feeFreeEntry = self::isFeeFreeEntry($item);
 			if (!self::isUnannounced($item, $feeFreeEntry, $today)) {
@@ -224,7 +239,9 @@ class ClaimGenerationService {
 			}
 			$group ??= $this->groups->find($assignment->getGroupId());
 			$periodStart = (string)$item->getPeriodStart();
-			$amountCents = ContributionAmount::forPeriod($assignment, $group, $periodStart, (string)$item->getPeriodEnd());
+			$plan ??= $this->planFor($assignment);
+			$cut = $this->isCutByPause($assignment, $plan, $periodStart, (string)$item->getPeriodEnd());
+			$amountCents = ContributionAmount::forPeriod($assignment, $group, $periodStart, (string)$item->getPeriodEnd(), $cut);
 			// Das Konto folgt nur bei Spendengruppen; Beitragsforderungen tragen keines.
 			$accountId = $group->isDonation() ? $group->getAccountId() : $item->getAccountId();
 			if (($amountCents === $item->getAmountCents() && $item->getDescription() === $group->getName() && $accountId === $item->getAccountId())
@@ -289,26 +306,21 @@ class ClaimGenerationService {
 		return $this->dueDateWithNachzuegler($assignment, $anchor, $periodEnd, $day, $this->settings->prenotificationLeadDays());
 	}
 
-	/**
-	 * Tatsächlicher Beginn einer Periode und zugleich Anker des Terminplans:
-	 * der Periodenbeginn, bei der allerersten (Prorata-)Periode einer
-	 * Zuweisung aber der Beitritt – sonst hätte eine erst im März beigetretene
-	 * Zuweisung mit Jahresturnus einen „natürlichen" Termin am 1. Januar, den
-	 * das Mitglied nie erlebt hat (siehe {@see DueDateScheduleService::dueDateForPeriod()}).
-	 */
-	private function effectiveStart(Assignment $assignment, string $periodStart, bool $isFirst): string {
-		return $isFirst ? max($periodStart, $assignment->getValidFrom()) : $periodStart;
-	}
-
 	private static function minusDays(string $date, int $days): string {
 		return (new \DateTimeImmutable($date))->modify('-' . $days . ' days')->format('Y-m-d');
 	}
 
 	/**
 	 * Die jeweils nächste noch nicht erzeugte Periode einer Zuweisung, oder
-	 * null, wenn die Zuweisung (validTo) bereits vollständig abgedeckt ist.
+	 * null, wenn die Zuweisung (validTo) bereits vollständig abgedeckt ist oder
+	 * eine Beitragspause ohne Ende läuft.
 	 *
-	 * @return array{0:string,1:string,2:bool}|null [periodStart, periodEnd, istErstePeriode]
+	 * `from`/`to` sind der tatsächlich berechnete Zeitraum – gekürzt um die Zeit
+	 * vor dem Beitritt, nach dem Ende der Zuweisung und um Pausen
+	 * ({@see PausePlan}). `naturalEnd` ist das Ende im Raster des Turnus, `cut`
+	 * sagt, ob eine Pause den Zeitraum kürzt.
+	 *
+	 * @return array{from:string, to:string, naturalEnd:string, cut:bool}|null
 	 */
 	private function nextPendingPeriod(Assignment $assignment): ?array {
 		$latestPeriodEnd = $this->latestGeneratedPeriodEnd($assignment);
@@ -325,13 +337,21 @@ class ClaimGenerationService {
 			return null;
 		}
 
+		$next = $latestPeriodEnd === null ? $assignment->getValidFrom() : PeriodRule::nextDay($latestPeriodEnd);
 		if ($assignment->isDonation()) {
 			// Eigenes Raster ab Beginn der Spende; ein neuer Turnus setzt schlicht am nächsten Tag an.
-			$isFirst = $latestPeriodEnd === null;
-			[$periodStart, $periodEnd] = DonationPeriod::from($isFirst ? $assignment->getValidFrom() : PeriodRule::nextDay($latestPeriodEnd), $assignment->getIntervalMonths(), $assignment->getValidFrom());
-		} elseif ($latestPeriodEnd === null) {
-			[$periodStart, $periodEnd] = $this->contributionYear->periodContaining($assignment->getIntervalMonths(), $assignment->getValidFrom());
-			$isFirst = true;
+			[$from, $periodEnd] = DonationPeriod::from($next, $assignment->getIntervalMonths(), $assignment->getValidFrom());
+			return $this->clippedPeriod($assignment, $from, $periodEnd, $periodEnd, false);
+		}
+
+		$plan = $this->planFor($assignment);
+		$from = $plan->firstUnpausedDay($next);
+		if ($from === null) {
+			return null; // Pause ohne Ende: was danach kommt, entscheidet sich mit ihrem Ende.
+		}
+		if ($latestPeriodEnd === null || $from !== $next || $plan->isBoundary($next)) {
+			// Erste Periode (Beitritt) oder Neubeginn nach einer Pause: mitten im Raster, anteilig bis zu dessen Ende.
+			[, $periodEnd] = $this->contributionYear->periodContaining($assignment->getIntervalMonths(), $from);
 		} else {
 			[$periodStart, $periodEnd] = $this->schedule->nextPeriod($assignment->getIntervalMonths(), $latestPeriodEnd);
 			// Turnuswechsel-Sonderfall (Spec §3.4, Issue #76 "Self-Service
@@ -351,13 +371,110 @@ class ClaimGenerationService {
 			for ($hop = 0; $periodStart <= $latestPeriodEnd && $hop < self::MAX_INTERVAL_CHANGE_HOPS; $hop++) {
 				[$periodStart, $periodEnd] = $this->schedule->nextPeriod($assignment->getIntervalMonths(), $periodEnd);
 			}
-			$isFirst = false;
+			$from = $periodStart;
 		}
+		$to = $plan->lastUnpausedDay($from, $periodEnd);
+		return $this->clippedPeriod($assignment, $from, $to, $periodEnd, $this->isCutByPause($assignment, $plan, $from, $to));
+	}
 
-		if ($assignment->getValidTo() !== null && $periodStart > $assignment->getValidTo()) {
+	/** @return array{from:string, to:string, naturalEnd:string, cut:bool}|null null, wenn die Zuweisung vorher endet */
+	private function clippedPeriod(Assignment $assignment, string $from, string $to, string $naturalEnd, bool $cut): ?array {
+		$validTo = $assignment->getValidTo();
+		if ($validTo !== null && $from > $validTo) {
 			return null;
 		}
-		return [$periodStart, $periodEnd, $isFirst];
+		return ['from' => $from, 'to' => $validTo !== null && $validTo < $to ? $validTo : $to, 'naturalEnd' => $naturalEnd, 'cut' => $cut];
+	}
+
+	/** Beginnt oder endet dieser Zeitraum wegen einer Pause mitten im Raster des Turnus? */
+	private function isCutByPause(Assignment $assignment, PausePlan $plan, string $from, string $to): bool {
+		return !$plan->isEmpty()
+			&& $plan->cuts($from, $to, ...$this->contributionYear->periodContaining($assignment->getIntervalMonths(), $from));
+	}
+
+	private function planFor(Assignment $assignment): PausePlan {
+		if ($this->pauses === null || $assignment->isDonation()) {
+			return new PausePlan(); // Eine Spende ist freiwillig und läuft in der Pause weiter.
+		}
+		if ($this->plans !== null) {
+			return $this->plans[$assignment->getMemberId()] ?? new PausePlan();
+		}
+		return new PausePlan($this->pauses->findByMember($assignment->getMemberId()));
+	}
+
+	/** @return array<int, PausePlan> */
+	private function loadPlans(): array {
+		$byMember = [];
+		foreach ($this->pauses?->findAll() ?? [] as $pause) {
+			$byMember[$pause->getMemberId()][] = $pause;
+		}
+		return array_map(static fn (array $pauses): PausePlan => new PausePlan($pauses), $byMember);
+	}
+
+	/**
+	 * Zieht die schon angelegten Beiträge eines Mitglieds nach, wenn eine Pause
+	 * eingetragen, geändert oder zurückgenommen wurde. Was noch nicht
+	 * angekündigt ist und nicht mehr passt, wird entfernt und neu berechnet –
+	 * angekündigte, bezahlte und gestundete Beiträge bleiben stehen (Spec §3.3).
+	 *
+	 * Entfernt statt storniert: eine stornierte Forderung gälte als erledigter
+	 * Zeitraum und würde nach dem Ende der Pause nie nachgeholt.
+	 */
+	public function applyPauses(int $memberId): void {
+		$today = $this->today();
+		foreach ($this->assignments->findByMember($memberId) as $assignment) {
+			if ($assignment->isDonation()) {
+				continue;
+			}
+			$stale = $this->staleSincePause($assignment, $today);
+			foreach ($stale as $item) {
+				$this->openItems->delete($item);
+			}
+			if ($stale !== []) {
+				$this->generateForAssignment($assignment, $today, $this->settings->warningHorizon($today));
+			}
+		}
+	}
+
+	/**
+	 * Die noch nicht angekündigten Beiträge am Ende der Reihe, ab dem ersten,
+	 * dessen Zeitraum nicht mehr zu den Pausen passt.
+	 *
+	 * @return list<OpenItem>
+	 */
+	private function staleSincePause(Assignment $assignment, string $today): array {
+		$plan = $this->planFor($assignment);
+		if ($plan->isEmpty()) {
+			return [];
+		}
+		$items = array_values(array_filter(
+			$this->openItems->findByAssignment((int)$assignment->getId()),
+			static fn (OpenItem $item): bool => $item->getPeriodStart() !== null && $item->getPeriodEnd() !== null,
+		));
+		$first = count($items);
+		while ($first > 0 && $items[$first - 1]->getDeferredUntil() === null
+			&& self::isUnannounced($items[$first - 1], self::isFeeFreeEntry($items[$first - 1]), $today)
+			&& !$this->isUnderway($items[$first - 1])) {
+			$first--;
+		}
+		$next = $first > 0 ? PeriodRule::nextDay((string)$items[$first - 1]->getPeriodEnd()) : $assignment->getValidFrom();
+		for ($i = $first; $i < count($items); $i++) {
+			$from = (string)$items[$i]->getPeriodStart();
+			$to = (string)$items[$i]->getPeriodEnd();
+			$fits = $from === $plan->firstUnpausedDay($next)
+				&& $plan->nextPauseStart($from, $to) === null
+				// Nicht vor einer Pause gekürzt, die es nicht mehr gibt.
+				&& !($to < $this->naturalEnd($assignment, $from) && $plan->startsOn(PeriodRule::nextDay($to)) && !$plan->isPaused(PeriodRule::nextDay($to)));
+			if (!$fits) {
+				return array_slice($items, $i);
+			}
+			$next = PeriodRule::nextDay($to);
+		}
+		return [];
+	}
+
+	private function naturalEnd(Assignment $assignment, string $day): string {
+		return $this->contributionYear->periodContaining($assignment->getIntervalMonths(), $day)[1];
 	}
 
 	/**
@@ -403,42 +520,19 @@ class ClaimGenerationService {
 	}
 
 	/**
-	 * Betrag einer Periode: Prorata an beiden Enden (Spec §3.3) – am Anfang bei
-	 * der allerersten Periode (Beitritt mitten in der Periode), am Ende, wenn die
-	 * Zuweisung (validTo) innerhalb dieser Periode endet. ProrataCalculator
-	 * liefert bei unbeschnittenen Grenzen automatisch den vollen Turnusbetrag –
-	 * keine separate Fallunterscheidung nötig.
+	 * Hält eine beitragsfreie Periode fest (siehe Klassendoc): Betrag 0, sofort erledigt, nie eine Forderung.
 	 *
-	 * @return array{0:int,1:string,2:string} Betrag in Cent, tatsächlicher Beginn und Ende der Periode
+	 * @param array{from:string, to:string} $period
 	 */
-	private function periodFigures(Assignment $assignment, string $periodStart, string $periodEnd, bool $isFirst): array {
-		$effectiveFrom = $this->effectiveStart($assignment, $periodStart, $isFirst);
-		$effectiveTo = ($assignment->getValidTo() !== null && $assignment->getValidTo() < $periodEnd)
-			? $assignment->getValidTo()
-			: $periodEnd;
-		// Monatsgruppen: Monatsbeitrag × Monate. Jahresgruppen (Issue #270): volles Jahr exakt der Jahresbetrag,
-		// angebrochenes Jahr anteilig gerundet oder – wenn die Gruppe nicht anteilig rechnet – voll.
-		$group = $this->groups->find($assignment->getGroupId());
-		return [ContributionAmount::forPeriod($assignment, $group, $effectiveFrom, $effectiveTo), $effectiveFrom, $effectiveTo];
-	}
-
-	private function periodAmountCents(Assignment $assignment, string $periodStart, string $periodEnd, bool $isFirst): int {
-		return $this->periodFigures($assignment, $periodStart, $periodEnd, $isFirst)[0];
-	}
-
-	/** Hält eine beitragsfreie Periode fest (siehe Klassendoc): Betrag 0, sofort erledigt, nie eine Forderung. */
-	private function createFeeFreePeriod(Assignment $assignment, string $periodStart, string $periodEnd, string $dueDate, bool $isFirst): OpenItem {
-		$item = $this->createClaim($assignment, $periodStart, $periodEnd, $dueDate, $isFirst);
+	private function createFeeFreePeriod(Assignment $assignment, ContributionGroup $group, array $period, string $dueDate): OpenItem {
+		$item = $this->createClaim($assignment, $group, $period, 0, $dueDate);
 		$item->setStatus('waived');
 		$item->setSettledAt($this->now());
 		return $this->openItems->update($item);
 	}
 
-	private function createClaim(Assignment $assignment, string $periodStart, string $periodEnd, string $dueDate, bool $isFirst): OpenItem {
-		[$amountCents, $effectiveFrom, $effectiveTo] = $this->periodFigures($assignment, $periodStart, $periodEnd, $isFirst);
-
-		$group = $this->groups->find($assignment->getGroupId());
-
+	/** @param array{from:string, to:string} $period */
+	private function createClaim(Assignment $assignment, ContributionGroup $group, array $period, int $amountCents, string $dueDate): OpenItem {
 		$item = new OpenItem();
 		$item->setDebtor($this->members->displayNameOr($assignment->getMemberId(), 'Mitglied #' . $assignment->getMemberId()));
 		$item->setDescription($group->getName());
@@ -451,8 +545,8 @@ class ClaimGenerationService {
 			$item->setAccountId($group->getAccountId());
 		}
 		$item->setAssignmentId($assignment->getId());
-		$item->setPeriodStart($effectiveFrom);
-		$item->setPeriodEnd($effectiveTo);
+		$item->setPeriodStart($period['from']);
+		$item->setPeriodEnd($period['to']);
 		$item->setCreatedAt($this->now());
 		return $this->openItems->insert($item);
 	}

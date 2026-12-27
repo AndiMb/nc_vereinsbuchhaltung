@@ -97,8 +97,16 @@
 
 			<div v-if="feeAssignments.length" class="vbh-card">
 				<h4>{{ t('Mein Beitrag') }}</h4>
+				<p v-if="member.pause" class="vbh-hint vbh-hint--info" data-testid="self-pause">
+					{{ pauseText }}
+				</p>
 				<div v-for="a in feeAssignments" :key="a.id" class="vbh-selfservice-assignment">
 					<h5>{{ a.groupName || t('Beitrag') }}</h5>
+					<SelfReductionBox
+						v-if="a.reduction"
+						:assignmentId="a.id"
+						:reduction="a.reduction"
+						@uploaded="a.reduction = $event.reduction" />
 					<p v-if="isAnnual(a) && a.effectiveMinAnnualAmount !== null" class="vbh-hint">
 						{{ t('Untergrenze: {amount} im Jahr', { amount: formatMoney(a.effectiveMinAnnualAmount) }) }}
 					</p>
@@ -360,6 +368,7 @@ import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import AmountInput from './AmountInput.vue'
 import CountrySelect from './CountrySelect.vue'
 import MandateDraftDiscardDialog from './MandateDraftDiscardDialog.vue'
+import SelfReductionBox from './SelfReductionBox.vue'
 import SelfServiceMandateAccountDialog from './SelfServiceMandateAccountDialog.vue'
 import SelfServiceMandateGrantDialog from './SelfServiceMandateGrantDialog.vue'
 import SelfServiceMandateRevokeDialog from './SelfServiceMandateRevokeDialog.vue'
@@ -371,6 +380,7 @@ import { countryName } from '../lib/countries.js'
 import { defaultCountry } from '../lib/countryDefault.js'
 import { errMsg, formatDate, formatMoney } from '../lib/format.js'
 import { intervalLabel } from '../lib/frequency.js'
+import { hasStarted, pauseSummary } from '../lib/memberPause.js'
 import { isLiveAssignment } from '../lib/memberRow.js'
 import { isAnnual } from '../lib/prorata.js'
 import { returnedDebitRows } from '../lib/selfReturnedDebits.js'
@@ -418,7 +428,7 @@ function emptyContactForm() {
  */
 export default {
 	name: 'SelfServiceTab',
-	components: { NcLoadingIcon, NcButton, NcCheckboxRadioSwitch, AmountInput, CountrySelect, MandateDraftDiscardDialog, SelfServiceMandateGrantDialog, SelfServiceMandateAccountDialog, SelfServiceMandateRevokeDialog },
+	components: { NcLoadingIcon, NcButton, NcCheckboxRadioSwitch, AmountInput, CountrySelect, MandateDraftDiscardDialog, SelfServiceMandateGrantDialog, SelfReductionBox, SelfServiceMandateAccountDialog, SelfServiceMandateRevokeDialog },
 
 	data() {
 		return {
@@ -448,6 +458,12 @@ export default {
 
 	computed: {
 		feeAssignments() { return this.assignments.filter((a) => !isDonationAssignment(a)) },
+
+		pauseText() {
+			const summary = pauseSummary(this.member.pause)
+			return hasStarted(this.member.pause) ? `${summary} ${this.t('Sie zahlen in dieser Zeit keinen Beitrag.')}` : summary
+		},
+
 		/** Zurückgenommene und beendete Spenden fehlen. */
 		donationAssignments() { return this.assignments.filter((a) => isDonationAssignment(a) && isLiveAssignment(a)) },
 
@@ -720,6 +736,9 @@ export default {
 			const p = a._preview
 			if (p.amountCents === 0) {
 				return this.t('Wirkt ab {from} · beitragsfrei: es wird nichts eingezogen.', { from: formatDate(p.effectiveFrom) })
+			}
+			if (p.firstDueDate === null) {
+				return this.t('Wirkt ab {from} · während der Beitragspause wird nichts eingezogen.', { from: formatDate(p.effectiveFrom) })
 			}
 			const params = { from: formatDate(p.effectiveFrom), due: formatDate(p.firstDueDate), amount: formatMoney(p.amountCents / 100) }
 			return a._form.paymentMethod === 'ueberweisung'

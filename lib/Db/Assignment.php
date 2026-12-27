@@ -49,6 +49,8 @@ use OCP\IL10N;
  * @method void setValidFrom(string $validFrom)
  * @method string|null getValidTo()
  * @method void setValidTo(?string $validTo)
+ * @method string|null getProofDue()
+ * @method void setProofDue(?string $proofDue)
  * @method string getCreatedAt()
  * @method void setCreatedAt(string $createdAt)
  */
@@ -83,6 +85,8 @@ class Assignment extends Entity implements \JsonSerializable {
 	protected $paymentMethod;
 	protected $validFrom;
 	protected $validTo;
+	// Ermäßigter Beitrag: bis zu diesem Tag wartet der Verein auf einen (neuen) Nachweis; leer = keiner angefordert.
+	protected $proofDue;
 	protected $createdAt;
 
 	public const PAYMENT_METHOD_DIRECT_DEBIT = 'direct_debit';

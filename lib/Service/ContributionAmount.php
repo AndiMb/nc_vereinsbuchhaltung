@@ -43,15 +43,20 @@ final class ContributionAmount {
 		return self::roundedDivision($annualAmountCents * $months, 12);
 	}
 
-	/** Betrag der Zuweisung für den Zeitraum, nach der Betragsangabe ihrer Gruppe. */
-	public static function forPeriod(Assignment $assignment, ContributionGroup $group, string $from, string $to): int {
+	/**
+	 * Betrag der Zuweisung für den Zeitraum, nach der Betragsangabe ihrer Gruppe.
+	 *
+	 * @param bool $cutByPause Der Zeitraum ist wegen einer Beitragspause gekürzt: dann zählen nur seine Monate, auch wenn
+	 *                         die Gruppe ein angebrochenes Jahr sonst voll berechnet.
+	 */
+	public static function forPeriod(Assignment $assignment, ContributionGroup $group, string $from, string $to, bool $cutByPause = false): int {
 		if ($assignment->isDonation()) {
 			return $assignment->amountCents(); // Spende: der volle Betrag je Einzug, nie anteilig (#406)
 		}
 		return self::cents(
 			(int)$assignment->getMonthlyAmountCents(),
 			$assignment->getAnnualAmountCents(),
-			$group->prorates(),
+			$cutByPause || $group->prorates(),
 			$from,
 			$to,
 		);

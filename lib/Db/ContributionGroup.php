@@ -50,6 +50,10 @@ use OCP\AppFramework\Db\Entity;
  * @method void setPrenotifySubject(?string $prenotifySubject)
  * @method string|null getPrenotifyBody()
  * @method void setPrenotifyBody(?string $prenotifyBody)
+ * @method int|null getFallbackGroupId()
+ * @method void setFallbackGroupId(?int $fallbackGroupId)
+ * @method string|null getProofHint()
+ * @method void setProofHint(?string $proofHint)
  * @method int|null getMinAnnualAmountCents()
  * @method void setMinAnnualAmountCents(?int $minAnnualAmountCents)
  * @method int|null getDefaultAnnualAmountCents()
@@ -95,6 +99,11 @@ class ContributionGroup extends Entity implements \JsonSerializable {
 	protected $prenotifySubject;
 	protected $prenotifyBody;
 
+	// Ermäßigter Beitrag: die normale Gruppe, in die ein Mitglied ohne gültigen Nachweis wechselt. Leer = nicht ermäßigt.
+	protected $fallbackGroupId;
+	// Was als Nachweis gilt, für Mails und „Mein Bereich“ (z. B. „Immatrikulationsbescheinigung“).
+	protected $proofHint;
+
 	public const BASIS_MONTH = 'month';
 	public const BASIS_YEAR = 'year';
 	/** Betrag je Einzug – nur bei Spendengruppen (#406), nie anteilig. */
@@ -122,6 +131,12 @@ class ContributionGroup extends Entity implements \JsonSerializable {
 		$this->addType('minAnnualAmountCents', 'integer');
 		$this->addType('defaultAnnualAmountCents', 'integer');
 		$this->addType('accountId', 'integer');
+		$this->addType('fallbackGroupId', 'integer');
+	}
+
+	/** Ermäßigter Beitrag, für den ein Nachweis nötig ist ({@see \OCA\Vereinsbuchhaltung\Service\ReductionService})? */
+	public function isReduced(): bool {
+		return $this->fallbackGroupId !== null && !$this->isDonation();
 	}
 
 	/** Spendengruppe (#406): freiwillige Beträge je Einzug, ohne Untergrenze und ohne Anteilsrechnung. */
@@ -208,6 +223,8 @@ class ContributionGroup extends Entity implements \JsonSerializable {
 			'defaults' => $this->defaultsList,
 			'claimType' => $this->isDonation() ? OpenItem::TYPE_DONATION : OpenItem::TYPE_CONTRIBUTION,
 			'accountId' => $this->accountId,
+			'fallbackGroupId' => $this->fallbackGroupId,
+			'proofHint' => (string)$this->proofHint,
 			'prenotification' => [
 				'address' => (string)$this->prenotifyAddress,
 				'subject' => (string)$this->prenotifySubject,

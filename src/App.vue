@@ -1862,10 +1862,10 @@ export default {
 		 * je nach Ziel auf die Mitgliederliste (mit geöffneter Akte) oder in den
 		 * Einzug-Unterreiter.
 		 *
-		 * @param {{ kind: 'member'|'members'|'batch', memberId?: number }} target Ziel laut lib/tasks.js::taskTarget()
+		 * @param {{ kind: 'member'|'members'|'batch', memberId?: number, section?: string }} target Ziel laut lib/tasks.js::taskTarget()
 		 */
 		onTaskNavigate(target) {
-			if (target.kind === 'member') { this.openMember(target.memberId); return }
+			if (target.kind === 'member') { this.openMember(target.memberId, target.section); return }
 			this.activeTab = 'contributions'
 			this.contribView = target.kind === 'batch' ? 'batch' : 'members'
 		},

@@ -33,10 +33,17 @@
 					{{ t('Beitragsgruppe wechseln') }}
 				</NcButton>
 			</div>
+			<MemberReductionBox v-if="fee.reduction" :reduction="fee.reduction" :readonly="!!member.redactedAt" />
 		</div>
 		<NcButton v-if="!fees.length && !member.redactedAt" variant="secondary" @click="$emit('assign-fee')">
 			{{ t('Beitrag zuweisen') }}
 		</NcButton>
+
+		<MemberPauseBox
+			v-if="fees.length"
+			:memberId="member.id"
+			:readonly="!!member.redactedAt"
+			@changed="loadClaims" />
 
 		<h4 class="vbh-memberfee-claims">
 			{{ t('Offene Forderungen') }}
@@ -66,12 +73,17 @@
 <script>
 import { toRefs } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
+import MemberPauseBox from './MemberPauseBox.vue'
+import MemberReductionBox from './MemberReductionBox.vue'
 import { useAssignments } from '../composables/useAssignments.js'
 import { useClaimOverview } from '../composables/useClaimOverview.js'
 import { useContributionGroups } from '../composables/useContributionGroups.js'
+import { useFeeStatus } from '../composables/useFeeStatus.js'
 import { claimTypeLabel, isUnsettled } from '../lib/claims.js'
+import { clubToday } from '../lib/clubTime.js'
 import { claimStateLabel } from '../lib/debitRun.js'
 import { formatDate, formatMoney } from '../lib/format.js'
+import { currentPause } from '../lib/memberPause.js'
 import { assignmentView, isLiveAssignment } from '../lib/memberRow.js'
 
 /**
@@ -81,7 +93,7 @@ import { assignmentView, isLiveAssignment } from '../lib/memberRow.js'
  */
 export default {
 	name: 'MemberFeeSection',
-	components: { NcButton },
+	components: { MemberPauseBox, MemberReductionBox, NcButton },
 	props: {
 		member: { type: Object, required: true },
 	},
@@ -89,24 +101,30 @@ export default {
 	emits: ['change-fee', 'assign-fee', 'show-claims'],
 
 	setup() {
+		const claimOverview = useClaimOverview()
 		return {
 			...toRefs(useAssignments().state),
 			...toRefs(useContributionGroups().state),
-			claimOverview: useClaimOverview().state,
+			claimOverview: claimOverview.state,
+			loadClaims: claimOverview.load,
+			feeStatus: useFeeStatus().state,
 		}
 	},
 
 	computed: {
 		/** Spenden gehören nicht hierher, sie haben ihren eigenen Unterreiter. */
 		fees() {
+			const today = clubToday()
+			const pause = currentPause(this.feeStatus.pauses.filter((p) => p.memberId === this.member.id), today.slice(0, 7))
 			const donations = new Set(this.donationGroups.map((g) => g.id))
 			return this.assignments
 				.filter((a) => a.memberId === this.member.id && isLiveAssignment(a) && !donations.has(a.groupId))
 				.sort((a, b) => a.validFrom.localeCompare(b.validFrom))
 				.map((assignment) => ({
 					assignment,
-					view: assignmentView(assignment),
+					view: assignmentView(assignment, today, pause),
 					groupName: this.groups.find((g) => g.id === assignment.groupId)?.name ?? '–',
+					reduction: this.feeStatus.reductions.find((r) => r.assignmentId === assignment.id) ?? null,
 				}))
 		},
 

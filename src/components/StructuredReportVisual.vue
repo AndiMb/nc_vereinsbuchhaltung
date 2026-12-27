@@ -257,8 +257,9 @@ import BudgetStatusPill from './BudgetStatusPill.vue'
 import BudgetTrendChart from './BudgetTrendChart.vue'
 import api from '../api.js'
 import { useAuth } from '../composables/useAuth.js'
-import { hasChildren, monthLabel, periodMonths, statusMeta, visibleRows } from '../lib/budgetVisual.js'
+import { hasChildren, periodMonths, statusMeta, visibleRows } from '../lib/budgetVisual.js'
 import { errMsg, formatDate, formatMoney } from '../lib/format.js'
+import { monthLabel } from '../lib/months.js'
 
 const BASIS_KEY = 'vbh.structuredReport.basis'
 const VALUE_KINDS = ['line', 'account', 'footer', 'total']

@@ -161,19 +161,6 @@ export function visibleRows(rows, collapsed, filter, basis) {
 }
 
 /**
- * Monatsname mit Jahr, z. B. "Oktober 2026".
- *
- * @param {string} ym YYYY-MM
- * @param {string} locale Sprache, z. B. 'de'
- * @return {string} Beschriftung
- */
-export function monthLabel(ym, locale) {
-	const [year, month] = ym.split('-').map(Number)
-	return new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' })
-		.format(new Date(Date.UTC(year, month - 1, 1)))
-}
-
-/**
  * Monate einer Periode als `YYYY-MM`, ab dem Monat des Beginns.
  *
  * @param {string} startDate Periodenbeginn `YYYY-MM-DD`

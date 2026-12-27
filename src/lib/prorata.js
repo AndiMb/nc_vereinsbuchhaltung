@@ -38,18 +38,30 @@ export function monthsSpanned(from, to) {
  * @param {{validFrom: string, validTo: string|null, monthlyAmountCents: number, annualAmountCents?: number|null}} assignment
  * @param {{startDate: string, endDate: string}} period
  * @param {boolean} prorate angebrochenes Jahr anteilig berechnen (nur beim Jahresbetrag von Belang)
+ * @param {Array<{startMonth: string, endMonth: string|null}>} pauses Beitragspausen des Mitglieds; ihre Monate zählen nicht
  * @return {number} in Euro
  */
-export function periodAmount(assignment, period, prorate = true) {
+export function periodAmount(assignment, period, prorate = true, pauses = []) {
 	const from = assignment.validFrom > period.startDate ? assignment.validFrom : period.startDate
 	const to = assignment.validTo !== null && assignment.validTo < period.endDate ? assignment.validTo : period.endDate
-	const months = monthsSpanned(from, to)
+	const paused = pausedMonths(pauses, from, to)
+	const months = monthsSpanned(from, to) - paused
 	if (!isAnnual(assignment)) {
 		return assignment.monthlyAmountCents * months / 100
 	}
 	if (months === 0) { return 0 }
-	if (!prorate || months >= 12) { return assignment.annualAmountCents / 100 }
+	// Eine Pause kürzt auch den Jahresbetrag, der sonst nicht anteilig berechnet wird.
+	if ((!prorate && paused === 0) || months >= 12) { return assignment.annualAmountCents / 100 }
 	return Math.round(assignment.annualAmountCents * months / 12) / 100
+}
+
+/** Pausenmonate zwischen `from` und `to` (JJJJ-MM-TT). */
+function pausedMonths(pauses, from, to) {
+	return pauses.reduce((sum, pause) => {
+		const start = `${pause.startMonth}-01`
+		const end = pause.endMonth === null ? to : `${pause.endMonth}-28`
+		return sum + monthsSpanned(start > from ? start : from, end < to ? end : to)
+	}, 0)
 }
 
 /**

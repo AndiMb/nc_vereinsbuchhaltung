@@ -262,7 +262,7 @@ class SelfContributionService {
 	 *
 	 * @throws DoesNotExistException wenn die Zuweisung nicht existiert oder nicht dem eigenen Mitglied gehört
 	 */
-	private function assertOwnership(int $assignmentId): Assignment {
+	public function assertOwnership(int $assignmentId): Assignment {
 		$memberId = $this->requireMemberId();
 		$assignment = $this->assignments->find($assignmentId);
 		if ($assignment->getMemberId() !== $memberId) {

@@ -11,6 +11,7 @@ use OCA\Vereinsbuchhaltung\Db\AssignmentMapper;
 use OCA\Vereinsbuchhaltung\Db\ContributionGroup;
 use OCA\Vereinsbuchhaltung\Db\ContributionGroupMapper;
 use OCA\Vereinsbuchhaltung\Db\MemberMapper;
+use OCA\Vereinsbuchhaltung\Db\MemberPauseMapper;
 use OCA\Vereinsbuchhaltung\Db\OpenItemMapper;
 use OCA\Vereinsbuchhaltung\Db\TransactionRunner;
 use OCP\AppFramework\Db\DoesNotExistException;
@@ -57,6 +58,8 @@ class AssignmentService {
 		?ClubClock $clock = null,
 		// Externe Spender (#406) bekommen keine Beitragsgruppe.
 		private ?MemberMapper $members = null,
+		// In einer Beitragspause wirkt eine Änderung erst danach (Vorschau).
+		private ?MemberPauseMapper $pauses = null,
 	) {
 		$this->clock = $clock ?? new ClubClock($this->time);
 	}
@@ -208,6 +211,8 @@ class AssignmentService {
 					'from' => $assignment->getGroupId(), 'to' => $groupId, 'effectiveFrom' => $effectiveFrom,
 				]);
 				$assignment->setGroupId($groupId);
+				// Frist und Nachweise einer Ermäßigung gehören zur bisherigen Gruppe (ReductionService).
+				$assignment->setProofDue(null);
 				$claimsAffected = true;
 			}
 
@@ -495,7 +500,7 @@ class AssignmentService {
 	 * auseinanderlaufen - ruft dafür bewusst dieselben privaten
 	 * Prüfmethoden auf.
 	 *
-	 * @return array{effectiveFrom:string, periodStart:string, periodEnd:string, firstDueDate:string, amountCents:int}
+	 * @return array{effectiveFrom:string, periodStart:string, periodEnd:string, firstDueDate:?string, amountCents:int} firstDueDate null = Beitragspause ohne Ende
 	 * @throws \InvalidArgumentException bei ungültigen Werten
 	 * @throws DoesNotExistException wenn es die Zuweisung/Gruppe nicht gibt
 	 */
@@ -547,17 +552,22 @@ class AssignmentService {
 			$this->assertNoOverlap($assignment->getMemberId(), $groupId, $effectiveFrom, $assignment->getValidTo(), $assignment->getId());
 		}
 
-		[$periodStart, $periodEnd] = $this->contributionYear->periodContaining($effectiveIntervalMonths, $effectiveFrom);
-		$from = max($periodStart, $effectiveFrom);
+		// Ab wann die Änderung gilt, ist eine Frage der Vorabinfo; ab wann danach gezahlt wird, eine der Beitragspause.
+		$plan = new PausePlan($this->pauses?->findByMember($assignment->getMemberId()) ?? []);
+		$payingFrom = $plan->firstUnpausedDay($effectiveFrom);
+		[$periodStart, $periodEnd] = $this->contributionYear->periodContaining($effectiveIntervalMonths, $payingFrom ?? $effectiveFrom);
+		$from = max($periodStart, $payingFrom ?? $effectiveFrom);
+		$to = $plan->lastUnpausedDay($from, $periodEnd);
+		$prorate = $group->prorates() || $plan->cuts($from, $to, $periodStart, $periodEnd);
 
 		return [
 			'effectiveFrom' => $effectiveFrom,
 			'periodStart' => $periodStart,
-			'periodEnd' => $periodEnd,
-			'firstDueDate' => $this->dueDateSchedule->dueDateForPeriod($effectiveIntervalMonths, $from),
+			'periodEnd' => $to,
+			'firstDueDate' => $payingFrom !== null ? $this->dueDateSchedule->dueDateForPeriod($effectiveIntervalMonths, $from) : null,
 			'amountCents' => $annual
-				? ContributionAmount::cents(0, $effectiveAmountCents, $group->prorates(), $from, $periodEnd)
-				: ContributionAmount::cents($effectiveAmountCents, null, true, $from, $periodEnd),
+				? ContributionAmount::cents(0, $effectiveAmountCents, $prorate, $from, $to)
+				: ContributionAmount::cents($effectiveAmountCents, null, true, $from, $to),
 		];
 	}
 

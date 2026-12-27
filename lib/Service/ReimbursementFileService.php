@@ -24,7 +24,7 @@ use OCP\IL10N;
 class ReimbursementFileService {
 
 	/** Wie bei den Buchungsbelegen, siehe AttachmentController. */
-	public const MAX_SIZE = 20 * 1024 * 1024;
+	public const MAX_SIZE = ReceiptFile::MAX_SIZE;
 
 	public function __construct(
 		private AttachmentStorageService $storage,
@@ -41,23 +41,13 @@ class ReimbursementFileService {
 	 * @throws \RuntimeException wenn die Datei nicht abgelegt werden konnte
 	 */
 	public function add(Reimbursement $reimbursement, string $name, string $content): ReimbursementFile {
-		$size = strlen($content);
-		if ($size === 0) {
-			throw new \InvalidArgumentException($this->l10n->t('Die Datei ist leer.'));
-		}
-		if ($size > self::MAX_SIZE) {
-			throw new \InvalidArgumentException($this->l10n->t('Datei zu groß (max. 20 MB)'));
-		}
-		$mime = (new \finfo(FILEINFO_MIME_TYPE))->buffer($content);
-		if ($mime === false || !AttachmentWatchFolderService::isReceipt($mime)) {
-			throw new \InvalidArgumentException($this->l10n->t('Nur Bilder (JPG/PNG/GIF/WebP) und PDFs erlaubt'));
-		}
+		$mime = ReceiptFile::assertValid($content, $this->l10n);
 
 		$file = new ReimbursementFile();
 		$file->setReimbursementId($reimbursement->getId());
 		$file->setFileName(basename($name) !== '' ? basename($name) : 'beleg');
 		$file->setMimeType($mime);
-		$file->setFileSize($size);
+		$file->setFileSize(strlen($content));
 		$file->setContentHash(hash('sha256', $content));
 		$file->setUploadedAt($this->time->getDateTime()->format('Y-m-d H:i:s'));
 		$file = $this->mapper->insert($file);

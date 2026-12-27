@@ -77,6 +77,27 @@ describe('periodAmount – Jahresbetrag', () => {
 	})
 })
 
+describe('periodAmount mit Beitragspause', () => {
+	const pause = (startMonth, endMonth) => ({ startMonth, endMonth })
+	const yearly = { monthlyAmountCents: 417, annualAmountCents: 5000, validFrom: '2027-01-01', validTo: null }
+
+	it('zählt nur die zahlenden Monate', () => {
+		expect(periodAmount(assignment(), Y2027, true, [pause('2027-04', '2027-06')])).toBe(90)
+		expect(periodAmount(assignment(), Y2027, true, [pause('2027-04', null)])).toBe(30)
+		expect(periodAmount(assignment(), Y2027, true, [pause('2026-10', '2027-01')])).toBe(110)
+		expect(periodAmount(assignment(), Y2027, true, [pause('2026-10', '2026-12')])).toBe(120)
+	})
+
+	it('eine zurückgenommene Pause (Ende vor Beginn) zählt nicht', () => {
+		expect(periodAmount(assignment(), Y2027, true, [pause('2027-04', '2027-03')])).toBe(120)
+	})
+
+	it('kürzt auch einen Jahresbetrag ohne anteilige Berechnung', () => {
+		expect(periodAmount(yearly, Y2027, false, [pause('2027-01', '2027-06')])).toBe(25)
+		expect(periodAmount(yearly, Y2027, false)).toBe(50)
+	})
+})
+
 describe('nextTwelveMonths', () => {
 	it('endet am letzten Tag des elften Folgemonats – genau zwölf Monate', () => {
 		expect(nextTwelveMonths('2026-10-23')).toEqual({ startDate: '2026-10-23', endDate: '2027-09-30' })

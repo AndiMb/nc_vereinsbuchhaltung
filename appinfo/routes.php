@@ -167,6 +167,8 @@ return [
 		['name' => 'self#assignments', 'url' => '/api/self/assignments', 'verb' => 'GET'],
 		['name' => 'self#previewAssignment', 'url' => '/api/self/assignments/{id}/preview', 'verb' => 'POST'],
 		['name' => 'self#updateAssignment', 'url' => '/api/self/assignments/{id}', 'verb' => 'PUT'],
+		// Nachweis für den eigenen ermäßigten Beitrag
+		['name' => 'self#uploadReductionProof', 'url' => '/api/self/assignments/{id}/reduction-proof', 'verb' => 'POST'],
 
 		// Issue #77: informelle Beitragsbestätigung als druckfertige
 		// Live-Ansicht (Spec §3.7) - member_id kommt ausschließlich aus der
@@ -393,6 +395,17 @@ return [
 		['name' => 'assignment#update', 'url' => '/api/assignments/{id}', 'verb' => 'PUT'],
 		['name' => 'assignment#setMinAmountOverride', 'url' => '/api/assignments/{id}/min-amount-override', 'verb' => 'POST'],
 		['name' => 'assignment#end', 'url' => '/api/assignments/{id}/end', 'verb' => 'POST'],
+		// Beitragspausen
+		['name' => 'memberPause#index', 'url' => '/api/member-pauses', 'verb' => 'GET'],
+		['name' => 'memberPause#create', 'url' => '/api/member-pauses', 'verb' => 'POST'],
+		['name' => 'memberPause#update', 'url' => '/api/member-pauses/{id}', 'verb' => 'PUT'],
+		['name' => 'memberPause#destroy', 'url' => '/api/member-pauses/{id}', 'verb' => 'DELETE'],
+		// Ermäßigte Beiträge und ihre Nachweise
+		['name' => 'reduction#index', 'url' => '/api/reductions', 'verb' => 'GET'],
+		['name' => 'reduction#upload', 'url' => '/api/reductions/{assignmentId}/proof', 'verb' => 'POST'],
+		['name' => 'reduction#document', 'url' => '/api/reduction-proofs/{id}/view', 'verb' => 'GET'],
+		['name' => 'reduction#approve', 'url' => '/api/reduction-proofs/{id}/approve', 'verb' => 'POST'],
+		['name' => 'reduction#reject', 'url' => '/api/reduction-proofs/{id}/reject', 'verb' => 'POST'],
 		['name' => 'assignment#events', 'url' => '/api/assignments/{id}/events', 'verb' => 'GET'],
 
 		// Forderungen inkl. manueller Einzelforderung (Issue #68)

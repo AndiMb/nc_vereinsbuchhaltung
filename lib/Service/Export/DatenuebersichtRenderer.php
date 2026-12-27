@@ -13,8 +13,12 @@ use OCA\Vereinsbuchhaltung\Db\Mandate;
 use OCA\Vereinsbuchhaltung\Db\MandateMapper;
 use OCA\Vereinsbuchhaltung\Db\Member;
 use OCA\Vereinsbuchhaltung\Db\MemberMapper;
+use OCA\Vereinsbuchhaltung\Db\MemberPause;
+use OCA\Vereinsbuchhaltung\Db\MemberPauseMapper;
 use OCA\Vereinsbuchhaltung\Db\OpenItem;
 use OCA\Vereinsbuchhaltung\Db\OpenItemMapper;
+use OCA\Vereinsbuchhaltung\Db\ReductionProof;
+use OCA\Vereinsbuchhaltung\Db\ReductionProofMapper;
 use OCA\Vereinsbuchhaltung\Db\ReturnedDebitMapper;
 use OCA\Vereinsbuchhaltung\Service\ClaimStateResolver;
 use OCA\Vereinsbuchhaltung\Service\ClubClock;
@@ -62,6 +66,8 @@ class DatenuebersichtRenderer {
 		private ClubClock $clock,
 		private ClubCurrency $currency,
 		private MemberFieldService $memberFields,
+		private ?MemberPauseMapper $pauses = null,
+		private ?ReductionProofMapper $reductionProofs = null,
 	) {
 	}
 
@@ -80,6 +86,8 @@ class DatenuebersichtRenderer {
 		$h .= $this->mandatesSection($memberId);
 		$h .= $this->claimsSection($memberId);
 		$h .= $this->assignmentsSection($memberId);
+		$h .= $this->pausesSection($memberId);
+		$h .= $this->reductionProofsSection($memberId);
 		return PrintableReportPage::document($title, $h);
 	}
 
@@ -236,6 +244,43 @@ class DatenuebersichtRenderer {
 				. '<td>' . PrintableReportPage::escape(ReportFormat::date($assignment->getValidFrom())) . '</td>'
 				. '<td>' . PrintableReportPage::escape(ReportFormat::date($assignment->getValidTo())) . '</td>'
 				. '</tr>';
+		}
+		return $h . '</table></section>';
+	}
+
+	/** Nur, wenn es Pausen gibt: die meisten Mitglieder haben nie eine. */
+	private function pausesSection(int $memberId): string {
+		$pauses = array_filter($this->pauses?->findByMember($memberId) ?? [], static fn (MemberPause $p): bool => !$p->isWithdrawn());
+		if ($pauses === []) {
+			return '';
+		}
+		$h = '<section><h2>' . $this->l10n->t('Beitragspausen') . '</h2><table><tr><th>' . $this->l10n->t('Beginn') . '</th><th>' . $this->l10n->t('Ende') . '</th></tr>';
+		foreach ($pauses as $pause) {
+			$h .= '<tr><td>' . PrintableReportPage::escape(ReportFormat::date($pause->firstDay())) . '</td><td>'
+				. PrintableReportPage::escape($pause->lastDay() !== null ? ReportFormat::date($pause->lastDay()) : $this->l10n->t('offen')) . '</td></tr>';
+		}
+		return $h . '</table></section>';
+	}
+
+	private function reductionProofsSection(int $memberId): string {
+		$proofs = $this->reductionProofs?->findByMember($memberId) ?? [];
+		if ($proofs === []) {
+			return '';
+		}
+		$h = '<section><h2>' . $this->l10n->t('Nachweise für ermäßigte Beiträge') . '</h2><table><tr><th>' . $this->l10n->t('Eingereicht am') . '</th><th>' . $this->l10n->t('Datei')
+			. '</th><th>' . $this->l10n->t('Ergebnis') . '</th><th>' . $this->l10n->t('Ermäßigt bis') . '</th></tr>';
+		foreach ($proofs as $proof) {
+			$result = match ($proof->getStatus()) {
+				ReductionProof::STATUS_APPROVED => $this->l10n->t('anerkannt'),
+				ReductionProof::STATUS_REJECTED => $this->l10n->t('abgelehnt: %s', [(string)$proof->getRejectReason()]),
+				default => $this->l10n->t('noch nicht geprüft'),
+			};
+			$until = $proof->getStatus() !== ReductionProof::STATUS_APPROVED ? '–'
+				: ($proof->getValidUntil() !== null ? ReportFormat::date($proof->getValidUntil()) : $this->l10n->t('ohne Ablauf'));
+			$h .= '<tr><td>' . PrintableReportPage::escape(ReportFormat::date(ClubClock::localDate($proof->getUploadedAt()))) . '</td>'
+				. '<td>' . PrintableReportPage::escape($proof->getFileName() ?? $this->l10n->t('(gelöscht)')) . '</td>'
+				. '<td>' . PrintableReportPage::escape($result) . '</td>'
+				. '<td>' . PrintableReportPage::escape($until) . '</td></tr>';
 		}
 		return $h . '</table></section>';
 	}

@@ -507,6 +507,32 @@ bleiben eigenständig – siehe [letzter Abschnitt](#weiterhin-eigenständige-do
   - Der Beitrag wird auf der Seite gezeigt, geändert wird er mit denselben Dialogen wie in der Liste.
   - Das Unterschriftsdatum des Mandats ist bei der Aufnahme nicht vorbelegt: Sonst entstünde allein durch die IBAN ein aktives Mandat ohne belegte Unterschrift.
 
+### Beitragspausen
+- **Stand:** umgesetzt (noch nicht veröffentlicht).
+- **Zweck:** Ein Mitglied zahlt eine Zeit lang nicht, ohne Austritt und ohne Umweg über eine Gruppe „Ruhend“.
+- **Kernentscheidungen:**
+  - Eigene Tabelle `vbh_member_pauses` mit Start- und optionalem Endmonat **je Mitglied**, nicht je Zuweisung: So übersteht die Pause einen Gruppenwechsel.
+  - Nur ganze Monate, nie rückwirkend. Der Abrechnungszeitraum wird um die Pausenmonate zerlegt (`PausePlan`); jedes Stück wird eine eigene Forderung mit eigenem Termin.
+  - Angekündigte und bezahlte Forderungen bleiben; die Akte listet sie auf. Die App storniert nichts von selbst.
+  - Mails bei Eintrag, Änderung und Rücknahme sowie zwei Wochen vor dem Ende. Am Ende selbst keine weitere.
+  - Verworfen: die Pause als 0-€-Zuweisung. Dafür hätte jemand zwei Termine von Hand treffen müssen, und ein offenes Ende wäre nicht abbildbar.
+- **Bewusst ausgeklammert / offen:**
+  - Pause durch das Mitglied beantragen. Regelmäßige Spenden laufen weiter.
+
+### Ermäßigte Beiträge mit Nachweis
+- **Stand:** umgesetzt (noch nicht veröffentlicht).
+- **Zweck:** Ermäßigungen gelten nur so lange, wie ein geprüfter Nachweis vorliegt – ohne dass der Verein Fristen im Kopf behält.
+- **Kernentscheidungen:**
+  - Kein eigener Schalter in den Einstellungen: „ermäßigt“ ist eine Beitragsgruppe mit Rückfallgruppe (`fallback_group_id`). Ohne eine solche Gruppe ist nirgends etwas davon zu sehen.
+  - Die Rückfallgruppe muss dieselben Turnusse und dieselbe Betragsangabe haben, damit der automatische Wechsel nicht scheitern kann. Scheitert er doch, entsteht eine Aufgabe.
+  - Feste Fristen (4 Wochen zum Einreichen, mindestens 2 nach einer Ablehnung) statt Einstellungen: weniger zu erklären.
+  - Ein wartender Nachweis hält die Frist an; Versäumnisse des Vereins treffen nie das Mitglied.
+  - Prüfen dürfen alle, die Mitglieder bearbeiten (ab Buchhalter).
+  - Die Dateien liegen im App-Datenbereich, nicht in den Dateien des Vereins. Behalten wird nur der geltende Nachweis.
+- **Bewusst ausgeklammert / offen:**
+  - Hochladen ohne Nextcloud-Konto (Einmal-Link in der Mail); bis dahin lädt der Verein den Nachweis in der Akte hoch.
+  - Rückwirkende Ermäßigung bei verspätetem Nachweis.
+
 ### Geburtstage und Jubiläen
 - **Stand:** umgesetzt (Issue #320, noch nicht veröffentlicht).
 - **Zweck:** Der Vorstand sieht rechtzeitig, wem zu gratulieren und wer zu ehren ist.

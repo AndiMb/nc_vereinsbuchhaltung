@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bulletGeometry, hasChildren, monthLabel, periodMonths, statusMeta, trendDatasets, visibleRows } from './budgetVisual.js'
+import { bulletGeometry, hasChildren, periodMonths, statusMeta, trendDatasets, visibleRows } from './budgetVisual.js'
 
 describe('bulletGeometry', () => {
 	it('füllt anteilig und setzt die Zeitmarke', () => {
@@ -151,16 +151,6 @@ describe('hasChildren', () => {
 		expect(hasChildren(rows, 4)).toBe(false)
 		expect(hasChildren(rows, 5)).toBe(false)
 		expect(hasChildren(rows, 2)).toBe(false)
-	})
-})
-
-describe('monthLabel', () => {
-	it('benennt den Monat deutsch', () => {
-		expect(monthLabel('2026-10', 'de')).toBe('Oktober 2026')
-	})
-
-	it('benennt den Monat englisch', () => {
-		expect(monthLabel('2026-10', 'en')).toBe('October 2026')
 	})
 })
 

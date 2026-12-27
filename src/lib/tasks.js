@@ -72,6 +72,8 @@ export function taskTarget(task) {
 	// eines Sprungs ins Blaue.
 	switch (task.objectType) {
 		case 'member':
+			// Ermäßigung: gleich zum Nachweis statt an den Anfang der Akte.
+			if (memberId && task.kind?.startsWith('reduction_')) { return { kind: 'member', memberId, section: 'beitrag' } }
 			return memberId ? { kind: 'member', memberId } : { kind: 'members' }
 		case 'mandate':
 		case 'assignment':
@@ -102,6 +104,7 @@ export function taskKindTitle(kind) {
 	return {
 		prenotification_late: t('Vorabinfo nicht rechtzeitig verschickt'),
 		mandate_without_proof: t('Mandat ohne Nachweis'),
+		reduction_review: t('Nachweis für Ermäßigung prüfen'),
 	}[kind] || null
 }
 
