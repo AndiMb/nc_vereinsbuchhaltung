@@ -2722,7 +2722,7 @@ Mandate samt Verlauf, Beitragsgruppen, Zuweisungen, Lastschrift-Läufe, die
 Rollen, das Änderungsprotokoll und die Einstellungen des Vereins samt Logo.
 Mit dem Schalter *Belege und Dokumente mitsichern* (Vorgabe: an) kommen die
 Dateien dazu: Buchungsbelege, Rechnungs-PDF und E-Rechnungen, Belege der
-Auslagenanträge und Mandatsnachweise. Ohne den Schalter ist die Datei klein,
+Auslagenanträge, Mandatsnachweise und Dokumente der Mitglieder. Ohne den Schalter ist die Datei klein,
 im Ziel fehlen dann aber alle Dateien.
 
 **Was nicht mitkommt:** alles, was an der jeweiligen Nextcloud hängt – die
@@ -3226,6 +3226,24 @@ Mitgliederliste zeigen"** wird das Feld zur Spalte der Liste; bei Ja/Nein und
 Auswahl steht zusätzlich ein Filter darüber (mit „ohne Angabe"). Die Suche findet
 die Inhalte aller Zusatzfelder. Die Pfeile ändern die Reihenfolge.
 
+**Pflichtfeld.** Mit **„Pflichtfeld"** lässt sich ein Mitglied ohne diese Angabe nicht
+aufnehmen, und in der Akte bleibt *Speichern* aus, bis sie ergänzt ist; die Leiste
+unten nennt, was fehlt. Das gilt für alle Mitglieder, auch für ausgetretene, nicht
+aber für externe Spender. Beitrag, Mandat, Austritt und Dokumente gehen auch ohne die
+Angabe, ebenso die Änderungen des Mitglieds selbst. Schon beim Einschalten sehen Sie, bei
+wie vielen Mitgliedern sie fehlt. In der Mitgliederliste tragen diese die Marke
+**„Angabe fehlt"**; *nur Auffälligkeiten* zeigt sie auf einmal. Bei Ja/Nein ist auch
+„Nein" eine Angabe.
+
+**Statistik.** Felder vom Typ Ja/Nein und Auswahl lassen sich mit **„In der Statistik
+auswerten"** zählen. Der Unterreiter *Beiträge → Statistik* zeigt dann je Feld, wie viele
+Mitglieder welche Angabe haben, zum Beispiel aktive und passive, mit Anteil und „ohne
+Angabe". Ein Klick auf einen Wert öffnet die Mitgliederliste mit genau diesen
+Mitgliedern. Gezählt wird der heutige Stand ohne Ausgetretene, externe Spender und
+anonymisierte Mitglieder; frühere Stände speichert die App nicht. Bei „Auswahl (mehrere)"
+zählt ein Mitglied bei jeder seiner Angaben, die Summe kann also über 100 % liegen.
+**„CSV"** lädt alle Zahlen herunter, ohne Namen.
+
 - **Umbenennen** geht jederzeit, auch bei einer Auswahlmöglichkeit: Die neue
   Beschriftung gilt sofort bei allen Mitgliedern.
 - Eine Auswahlmöglichkeit, die noch bei einem Mitglied gewählt ist, lässt sich
@@ -3238,6 +3256,18 @@ die Inhalte aller Zusatzfelder. Die Pfeile ändern die Reihenfolge.
 Unter *Mein Beitrag* erscheinen die Felder nicht, wohl aber in der Datenübersicht
 (13.13), die auch das Mitglied abrufen kann. Erfassen Sie deshalb nur, was der
 Verein wirklich braucht, und keine Bemerkungen, die das Mitglied nicht lesen soll.
+
+**Dokumente.** Im Abschnitt *Dokumente* der Akte legen Sie Dateien zu einem Mitglied ab,
+zum Beispiel den Aufnahmeantrag oder eine Trainerlizenz: PDF oder Bild bis 20 MB, auf
+Wunsch mit eigener Bezeichnung. Das wirkt sofort, ohne *Speichern*; bei einem neuen
+Mitglied erscheint der Abschnitt nach dem Aufnehmen. Sehen und löschen können die Dateien
+nur Buchhalter und Verwalter. In der Datenübersicht (13.13) steht, welche Dokumente es
+gibt. Mit dem Löschen oder Anonymisieren des Mitglieds verschwinden sie.
+
+> **Führungszeugnisse gehören nicht hierher.** In der Kinder- und Jugendhilfe dürfen
+> Träger nach § 72a Abs. 5 SGB VIII nur festhalten, dass und mit welchem Datum ein
+> Führungszeugnis eingesehen wurde und ob eine einschlägige Verurteilung vorliegt, nicht
+> aber eine Kopie ablegen. Dafür eignet sich ein Zusatzfeld vom Typ Datum.
 
 ### 13.3 Viele Mitglieder auf einmal aufnehmen
 
@@ -3278,7 +3308,9 @@ Gruppe passt.
 Feld (Groß- und Kleinschreibung ist egal). Legen Sie die Felder also vor dem Import
 an. Auswahlwerte müssen einer vorhandenen Auswahlmöglichkeit entsprechen, mehrere
 trennen Sie mit Komma oder `|`; Ja/Nein-Felder verstehen `ja` und `nein`. Passt ein
-Wert nicht, meldet das Prüfen die Zeile als Fehler. So kommen auch die
+Wert nicht, meldet das Prüfen die Zeile als Fehler. Fehlt dagegen ein **Pflichtfeld**,
+wird die Zeile übernommen: Das Prüfen weist darauf hin, und das Mitglied trägt in der
+Liste die Marke „Angabe fehlt", bis Sie sie ergänzen. So kommen auch die
 Benutzerfelder aus einem anderen Vereinsprogramm mit.
 
 Den Namen liest die App so: Ist **Organisation** gefüllt, entsteht eine
@@ -4278,7 +4310,7 @@ Buchhalter und Verwalter.
 
 **Datenübersicht (Auskunft nach Art. 15 DSGVO).** Eine druckfertige Seite mit
 allem, was zu einem Mitglied gespeichert ist: Stammdaten samt Zusatzfeldern, SEPA-Lastschriftmandate
-(die IBAN maskiert) samt Rücklastschriften, Forderungen und Beitragszuweisungen.
+(die IBAN maskiert) samt Rücklastschriften, Forderungen, Beitragszuweisungen und eine Liste der abgelegten Dokumente.
 In der Akte: Abschnitt **„Datenübersicht (Art. 15 DSGVO)"** →
 **„Datenübersicht öffnen"**; das Mitglied selbst findet sie unter *Mein Beitrag →
 Meine Daten* (13.11). Wie die Beitragsbestätigung entsteht sie bei jedem Öffnen
@@ -4307,7 +4339,7 @@ schwärzt die App deshalb die Person und lässt die Zahlen stehen:
   IBAN, BIC und Kontoinhaber all seiner Mandate, auch in den eingefrorenen
   Einzugsposten der Läufe (dort samt der eingefrorenen Anschrift bei Konten
   außerhalb des EWR); IP-Adresse und Browser der elektronischen Zustimmung;
-  die hochgeladene Nachweisdatei des Mandats, soweit sie sich entfernen lässt;
+  die hochgeladene Nachweisdatei des Mandats, soweit sie sich entfernen lässt; die Dokumente der Akte (gelöscht);
   die Freitexte der Historie – Sperr-, Stundungs-, Erlass- und
   Storno-Begründungen, die Begründung einer individuellen Untergrenze,
   Vertretungsnotizen und der Freitext einer Rücklastschrift. Als Debitor der
@@ -4365,7 +4397,7 @@ den **Einzug**; was darüber hinausgeht, steht hier:
 | Im Beitragsmodul | Revisor | Buchhalter | Verwalter |
 |---|:---:|:---:|:---:|
 | Einzug ansehen: Zeitstrahl, Läufe, Forderungen, Bankabgleich (IBAN maskiert) | ✓ | ✓ | ✓ |
-| Mitglieder, Mandate, Beitragsgruppen und Zuweisungen sehen und bearbeiten (die Reiter „Mitglieder" und „Beitragsgruppen") | – | ✓ | ✓ |
+| Mitglieder, Mandate, Beitragsgruppen und Zuweisungen sehen und bearbeiten samt Dokumenten und Statistik (die Reiter „Mitglieder", „Beitragsgruppen" und „Statistik") | – | ✓ | ✓ |
 | Freigeben, Einreichen, Verwerfen, Termin verschieben, Forderungen bearbeiten, Bankabgleich beurteilen und verbuchen, anonymisieren | – | ✓ | ✓ |
 | Einzugstage im Terminplan ändern (Terminverschiebung) | – | ✓ | ✓ |
 | Aufgaben in der Kopfzeile (13.9) | – | ✓ | ✓ |

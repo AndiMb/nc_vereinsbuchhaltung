@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { FILTER_EMPTY, matchesMemberField, memberFieldFilters, memberFieldInputs, memberFieldSections, memberFieldText } from './memberFields.js'
+import { FILTER_EMPTY, matchesMemberField, memberFieldFilters, memberFieldInputs, memberFieldSections, memberFieldText, missingMandatoryFields, missingMandatoryOf } from './memberFields.js'
 
 vi.mock('./l10n.js', () => ({ t: (text) => text }))
 
@@ -41,7 +41,28 @@ describe('memberFieldSections', () => {
 	})
 })
 
+describe('Pflichtfelder', () => {
+	const fields = Object.values(FIELDS).map((field) => ({ ...field, mandatory: true }))
+
+	it('nennt leere Eingaben; „Nein“ zählt als Angabe', () => {
+		expect(missingMandatoryFields(fields, memberFieldInputs(fields, MEMBER))).toEqual([])
+		expect(missingMandatoryFields(fields, memberFieldInputs(fields, EMPTY))).toHaveLength(fields.length)
+		expect(missingMandatoryFields([{ id: 1, mandatory: true }], { 1: '  ' })).toHaveLength(1)
+		expect(missingMandatoryFields([{ id: 1, mandatory: false }], {})).toEqual([])
+	})
+
+	it('gelten nicht für externe Spender und anonymisierte Akten', () => {
+		expect(missingMandatoryOf(fields, { ...EMPTY, donorOnly: true })).toEqual([])
+		expect(missingMandatoryOf(fields, { ...EMPTY, redactedAt: '2026-01-01' })).toEqual([])
+		expect(missingMandatoryOf(fields, EMPTY)).toHaveLength(fields.length)
+	})
+})
+
 describe('Filter der Mitgliederliste', () => {
+	it('gibt es auch für Felder, die nur in der Statistik stehen', () => {
+		expect(memberFieldFilters([{ ...FIELDS.boolean, showInList: false, showInStats: true }])).toHaveLength(1)
+	})
+
 	it('gibt es nur für gezeigte Felder mit festen Werten', () => {
 		expect(memberFieldFilters(Object.values(FIELDS)).map((f) => f.field.id)).toEqual([3, 5])
 	})

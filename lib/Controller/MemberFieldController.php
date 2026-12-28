@@ -31,7 +31,7 @@ class MemberFieldController extends Controller {
 		parent::__construct(Application::APP_ID, $request);
 	}
 
-	/** @param bool $usage mit der Zahl der Mitglieder, bei denen das Feld ausgefüllt ist (liest alle Mitglieder) */
+	/** @param bool $usage mit der Zahl der Mitglieder, bei denen das Feld ausgefüllt ist bzw. fehlt (liest alle Mitglieder) */
 	#[NoAdminRequired]
 	#[RequiresRole(PermissionService::ROLE_WRITE)]
 	public function index(bool $usage = false): DataResponse {
@@ -40,9 +40,9 @@ class MemberFieldController extends Controller {
 
 	#[NoAdminRequired]
 	#[RequiresRole(PermissionService::ROLE_ADMIN)]
-	public function create(string $name = '', string $type = '', array $options = [], bool $showInList = false, string $section = ''): DataResponse {
+	public function create(string $name = '', string $type = '', array $options = [], bool $showInList = false, string $section = '', bool $mandatory = false, bool $showInStats = false): DataResponse {
 		try {
-			return new DataResponse($this->service->create($name, $type, $options, $showInList, $section), Http::STATUS_CREATED);
+			return new DataResponse($this->service->create($name, $type, $options, $showInList, $section, $mandatory, $showInStats), Http::STATUS_CREATED);
 		} catch (\InvalidArgumentException $e) {
 			return new DataResponse(['message' => $e->getMessage()], Http::STATUS_BAD_REQUEST);
 		}
@@ -50,9 +50,9 @@ class MemberFieldController extends Controller {
 
 	#[NoAdminRequired]
 	#[RequiresRole(PermissionService::ROLE_ADMIN)]
-	public function update(int $id, string $name = '', string $type = '', array $options = [], bool $showInList = false, string $section = ''): DataResponse {
+	public function update(int $id, string $name = '', string $type = '', array $options = [], bool $showInList = false, string $section = '', bool $mandatory = false, bool $showInStats = false): DataResponse {
 		try {
-			return new DataResponse($this->service->update($id, $name, $type, $options, $showInList, $section));
+			return new DataResponse($this->service->update($id, $name, $type, $options, $showInList, $section, $mandatory, $showInStats));
 		} catch (\InvalidArgumentException $e) {
 			return new DataResponse(['message' => $e->getMessage()], Http::STATUS_BAD_REQUEST);
 		} catch (DoesNotExistException) {

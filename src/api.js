@@ -260,6 +260,10 @@ export default {
 	deleteOpenItem: (id) => axios.delete(url(`/open-items/${id}`)),
 
 	// Zusatzfelder (#320): data = { name, type, options: [{ id?, label }], showInList }
+	listMemberDocuments: (memberId) => axios.get(url(`/members/${memberId}/documents`)),
+	uploadMemberDocument: (memberId, formData) => axios.post(url(`/members/${memberId}/documents`), formData),
+	memberDocumentUrl: (id) => generateUrl(base + `/member-documents/${id}/view`),
+	deleteMemberDocument: (id) => axios.delete(url(`/member-documents/${id}`)),
 	listMemberFields: ({ usage = false } = {}) => axios.get(url('/member-fields'), { params: usage ? { usage: 1 } : {} }),
 	createMemberField: (data) => axios.post(url('/member-fields'), data),
 	updateMemberField: (id, data) => axios.put(url(`/member-fields/${id}`), data),

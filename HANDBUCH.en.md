@@ -2647,8 +2647,8 @@ claims, cost centres and further dimensions (including defaults and required dim
 with their history, contribution groups, assignments, direct debit runs, the
 roles, the change log and the club settings including the logo. With the
 switch *Include receipts and documents* (default: on) the files are added:
-posting receipts, invoice PDFs and e-invoices, receipts of expense claims and
-mandate proofs. Without the switch the file is small, but the target then
+posting receipts, invoice PDFs and e-invoices, receipts of expense claims,
+mandate proofs and members' documents. Without the switch the file is small, but the target then
 lacks all files.
 
 **What is not included:** everything tied to the respective Nextcloud – the
@@ -3149,6 +3149,23 @@ member list"** turns a field into a column of the list; yes/no and selection fie
 also get a filter above it (including "not specified"). The search covers the
 contents of all custom fields. The arrows change the order.
 
+**Required field** (*Pflichtfeld*). With **"Required field"** a member can't be added
+without this entry, and *Save* in the record stays off until it is filled in; the bar at
+the bottom names what is missing. This applies to all members, including former ones, but
+not to external donors. Fee, mandate, leaving and documents work without the entry, and so
+do changes made by the member. When you switch it on, you see how many members lack the
+entry. In the member list they carry the badge **"Information missing"** (*Angabe fehlt*);
+*problems only* shows them all at once. For yes/no fields, "No" is an entry too.
+
+**Statistics** (*Statistik*). Yes/no and selection fields can be counted with **"Evaluate
+in the statistics"** (*In der Statistik auswerten*). The sub-tab *Contributions →
+Statistics* then shows for each field how many members have which entry, for example
+active and passive, with the share and "not specified". Clicking a value opens the member
+list with exactly these members. It counts today's state without former members, external
+donors and anonymized members; the app doesn't store earlier states. For "Selection
+(several)" a member counts for each of their entries, so the sum can exceed 100 %.
+**"CSV"** downloads all figures, without names.
+
 - **Renaming** is possible at any time, also for an option: the new label applies
   to all members at once.
 - An option still selected for a member cannot be removed. The **type** can only
@@ -3160,6 +3177,18 @@ contents of all custom fields. The arrows change the order.
 The fields don't appear under *My contribution*, but they do in the data overview
 (13.13), which the member can open too. So only record what the club really needs,
 and no remarks the member shouldn't read.
+
+**Documents** (*Dokumente*). In the *Documents* section of the record you store files for a
+member, such as the membership application or a coaching licence: PDF or image up to
+20 MB, with a title of your own if you like. This takes effect at once, without *Save*; for
+a new member the section appears after adding them. Only bookkeepers and administrators can
+view and delete the files. The data overview (13.13) lists which documents exist. They are
+removed when the member is deleted or anonymized.
+
+> **Criminal record certificates don't belong here.** In German child and youth welfare,
+> § 72a (5) SGB VIII only allows organizations to record that a certificate was inspected,
+> its date and whether there is a relevant conviction, not to store a copy. A custom field
+> of type date is suitable for this.
 
 ### 13.3 Adding many members at once
 
@@ -3200,7 +3229,9 @@ interval fits the group.
 field (upper and lower case don't matter). So create the fields before the import.
 Selection values must match an existing option, several are separated by a comma or
 `|`; yes/no fields understand `ja`/`yes` and `nein`/`no`. If a value doesn't fit,
-the check reports the row as faulty. This also brings along the user-defined
+the check reports the row as faulty. If a **required field** is missing, however, the row
+is imported: the check points it out, and the member carries the badge "Information missing" in
+the list until you add the entry. This also brings along the user-defined
 fields of another club program.
 
 The name is read like this: if **Organization** is filled, an organization is
@@ -4204,7 +4235,7 @@ and administrators.
 
 **Data overview (information under Art. 15 GDPR).** A print-ready page with
 everything stored about a member: master data including custom fields, SEPA direct-debit mandates (IBAN
-masked) including returned debits, claims and contribution assignments. In the
+masked) including returned debits, claims, contribution assignments and a list of the stored documents. In the
 record: section **"Data overview (Art. 15 GDPR)"** (*Datenübersicht (Art. 15
 DSGVO)*) → **"Open data overview"** (*Datenübersicht öffnen*); the member
 themselves finds it under *My contribution → My data* (*Meine Daten*, 13.11).
@@ -4234,7 +4265,7 @@ therefore blacks out the person and leaves the figures:
   IBAN, BIC and account holder of all their mandates, also in the frozen
   collection items of the runs (there together with the frozen address for
   accounts outside the EEA); IP address and browser of the electronic
-  consent; the mandate's uploaded proof file, as far as it can be removed; the
+  consent; the mandate's uploaded proof file, as far as it can be removed; the documents in the record (deleted); the
   free text of the history – reasons for suspension, deferral, waiver and
   cancellation, the reason for an individual minimum, representation notes and
   the free text of a returned debit. The claims' debtor then reads "Anonymisiertes
@@ -4291,7 +4322,7 @@ there to the **collection** only; what goes beyond it is listed here:
 | In the fees module | Auditor | Bookkeeper | Administrator |
 |---|:---:|:---:|:---:|
 | View the collection: timeline, runs, claims, bank reconciliation (IBAN masked) | ✓ | ✓ | ✓ |
-| View and edit members, mandates, contribution groups and assignments (the "Members" and "Contribution groups" tabs) | – | ✓ | ✓ |
+| View and edit members, mandates, contribution groups and assignments including documents and statistics (the "Members", "Contribution groups" and "Statistics" tabs) | – | ✓ | ✓ |
 | Release, submit, discard, reschedule, edit claims, judge and post in the bank reconciliation, anonymize | – | ✓ | ✓ |
 | Change collection days in the schedule (rescheduling) | – | ✓ | ✓ |
 | Tasks in the header (13.9) | – | ✓ | ✓ |

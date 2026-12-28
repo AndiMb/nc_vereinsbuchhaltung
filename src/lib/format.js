@@ -169,6 +169,13 @@ export function formatPercent(v) {
 	return v === null || v === undefined ? '—' : PERCENT.format(v) + ' %'
 }
 
+const SHARE = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+
+/** Anteil ohne Vorzeichen und Einheit: 12.5 → „12,5“. */
+export function formatShare(v) {
+	return SHARE.format(v)
+}
+
 export function errMsg(e, fallback) {
 	// Die Schnittstellen der App antworten mit `message`, die OCS-Schnittstelle von Nextcloud (Konto anlegen) mit `ocs.meta.message`.
 	const data = e && e.response && e.response.data

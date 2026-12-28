@@ -17,6 +17,9 @@
 				<button v-if="canWrite" :class="{ active: contribView === 'anniversaries' }" @click="showView('anniversaries')">
 					{{ t('Geburtstage und Jubiläen') }}
 				</button>
+				<button v-if="canWrite" :class="{ active: contribView === 'statistics' }" @click="showView('statistics')">
+					{{ t('Statistik') }}
+				</button>
 			</div>
 			<div v-if="canWrite && contribView === 'members' && memberPage.target === null" class="vbh-sectiontop-actions">
 				<NcButton variant="secondary" @click="$refs.membersList.openImportDialog()">
@@ -25,6 +28,13 @@
 					</template>
 					{{ t('Liste einlesen') }}
 				</NcButton>
+			</div>
+			<div v-if="hasStatistics" class="vbh-sectiontop-actions">
+				<a
+					:href="statisticsCsvHref"
+					:download="statisticsCsvName"
+					class="vbh-export-btn"
+					:title="t('Alle ausgewerteten Felder als CSV: nur Summen, keine Namen')"><NcIconSvgWrapper :path="mdiDownload" :size="16" inline /> {{ t('CSV') }}</a>
 			</div>
 		</div>
 
@@ -52,12 +62,13 @@
 				@newDonor="openMember(NEW_DONOR)"
 				@openMember="openMember" />
 			<AnniversariesPanel v-if="canWrite && contribView === 'anniversaries'" @openMember="openMember" />
+			<MemberStatisticsPanel v-if="canWrite && contribView === 'statistics'" :statistics="statistics" @showMembers="showFieldValue" />
 		</div>
 	</div>
 </template>
 
 <script>
-import { mdiTableArrowUp } from '@mdi/js'
+import { mdiDownload, mdiTableArrowUp } from '@mdi/js'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
 import AnniversariesPanel from './AnniversariesPanel.vue'
@@ -65,7 +76,13 @@ import ContributionGroupsPanel from './ContributionGroupsPanel.vue'
 import DonationPlansPanel from './DonationPlansPanel.vue'
 import EinzugPanel from './EinzugPanel.vue'
 import MembersList from './MembersList.vue'
+import MemberStatisticsPanel from './MemberStatisticsPanel.vue'
+import { useMemberFields } from '../composables/useMemberFields.js'
 import { NEW_DONOR, useMemberPage } from '../composables/useMemberPage.js'
+import { useMembers } from '../composables/useMembers.js'
+import { clubToday } from '../lib/clubTime.js'
+import { csvDataUrl } from '../lib/csv.js'
+import { memberStatistics, memberStatisticsCsv } from '../lib/memberStatistics.js'
 
 /**
  * Reiter „Beiträge": Mitgliederpflege und SEPA-Sammeleinzug, vorher zwei
@@ -78,14 +95,14 @@ import { NEW_DONOR, useMemberPage } from '../composables/useMemberPage.js'
  *
  * Rollen (Spec §3.9): der Einzug-Unterreiter ist ab Revisor lesend sichtbar
  * (IBAN maskiert, Issue #102 – schließt die in Spec §6 notierte Lücke „revisor
- * sieht die Beiträge-Sektion gar nicht“), Mitglieder, Beitragsgruppen, Spenden und
- * Jubiläen bleiben ab Buchhalter (Backend-Gate in den jeweiligen Controllern); ein
+ * sieht die Beiträge-Sektion gar nicht“), Mitglieder, Beitragsgruppen, Spenden,
+ * Jubiläen und Statistik bleiben ab Buchhalter (Backend-Gate in den jeweiligen Controllern); ein
  * Revisor bekommt deshalb nur „Einzug“. Rechtevergabe bleibt Verwaltern
  * vorbehalten.
  */
 export default {
 	name: 'ContributionsTab',
-	components: { NcButton, NcIconSvgWrapper, MembersList, EinzugPanel, ContributionGroupsPanel, DonationPlansPanel, AnniversariesPanel },
+	components: { NcButton, NcIconSvgWrapper, MembersList, EinzugPanel, ContributionGroupsPanel, DonationPlansPanel, AnniversariesPanel, MemberStatisticsPanel },
 	props: {
 		contribView: { type: String, required: true },
 		isMobile: { type: Boolean, default: false },
@@ -96,14 +113,30 @@ export default {
 
 	setup() {
 		const { state, openMember, closeMember } = useMemberPage()
-		return { memberPage: state, openMember, closeMember }
+		return { memberPage: state, openMember, closeMember, members: useMembers().state, memberFields: useMemberFields().state }
 	},
 
 	data() {
-		return { mdiTableArrowUp, NEW_DONOR }
+		return { mdiDownload, mdiTableArrowUp, NEW_DONOR }
+	},
+
+	computed: {
+		/** Der CSV-Knopf steht nur über einer Statistik mit Inhalt. */
+		hasStatistics() {
+			return this.canWrite && this.contribView === 'statistics' && this.memberFields.memberFields.some((field) => field.showInStats)
+		},
+
+		statistics() { return memberStatistics(this.memberFields.memberFields, this.members.members) },
+
+		statisticsCsvHref() { return csvDataUrl(memberStatisticsCsv(this.statistics)) },
+
+		statisticsCsvName() { return `mitglieder-statistik-${clubToday()}.csv` },
 	},
 
 	watch: {
+		// Der CSV-Knopf macht die Leiste schmaler.
+		hasStatistics() { this.$nextTick(this.revealActiveTab) },
+
 		// Ohne Schreibrecht gibt es nur den Einzug-Unterreiter: eine Adresse
 		// wie /contributions (Vorgabe „Mitglieder“) oder /contributions/groups
 		// führt dort hin, statt in eine leere Fläche.
@@ -130,6 +163,13 @@ export default {
 		showView(view) {
 			if (view === this.contribView || !this.memberPage.dirty) { this.closeMember() }
 			this.$emit('update:contrib-view', view)
+		},
+
+		/** Von einem Wert der Statistik zu den Mitgliedern dahinter. */
+		async showFieldValue(fieldId, value) {
+			if (!await this.closeMember()) { return }
+			this.$refs.membersList.showFieldValue(fieldId, value)
+			this.$emit('update:contrib-view', 'members')
 		},
 	},
 }

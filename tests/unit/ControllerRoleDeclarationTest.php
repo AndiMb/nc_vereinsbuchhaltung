@@ -64,6 +64,7 @@ class ControllerRoleDeclarationTest extends TestCase {
 		'MandateController',
 		'MandateLegalTextController',
 		'MemberController',
+		'MemberDocumentController',
 		'MemberFieldController',
 		'MemberImportController',
 		'MemberPauseController',

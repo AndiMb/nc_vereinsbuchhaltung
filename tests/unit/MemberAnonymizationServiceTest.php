@@ -32,6 +32,7 @@ use OCA\Vereinsbuchhaltung\Service\AuditService;
 use OCA\Vereinsbuchhaltung\Service\LegacyContributionTables;
 use OCA\Vereinsbuchhaltung\Service\MandateDocumentService;
 use OCA\Vereinsbuchhaltung\Service\MemberAnonymizationService;
+use OCA\Vereinsbuchhaltung\Service\MemberDocumentService;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\Files\File;
 use OCP\IL10N;
@@ -94,7 +95,7 @@ class MemberAnonymizationServiceTest extends TestCase {
 		$this->eligibility->method('isEligible')->willReturn(true);
 	}
 
-	private function service(?LegacyContributionTables $legacy = null): MemberAnonymizationService {
+	private function service(?LegacyContributionTables $legacy = null, ?MemberDocumentService $documents = null): MemberAnonymizationService {
 		$transaction = $this->createMock(TransactionRunner::class);
 		$transaction->method('run')->willReturnCallback(static fn (callable $fn) => $fn());
 		// Keine Transaktion aktiv (Testkontext) - dasselbe Verhalten wie das
@@ -128,6 +129,7 @@ class MemberAnonymizationServiceTest extends TestCase {
 			null,
 			null,
 			$legacy,
+			documents: $documents,
 		);
 	}
 
@@ -193,6 +195,15 @@ class MemberAnonymizationServiceTest extends TestCase {
 	}
 
 	// --- Mitglied --------------------------------------------------------------
+
+	public function testLoeschtDieDokumenteDerAkte(): void {
+		$this->members->method('find')->willReturn($this->member());
+		$this->members->method('update')->willReturnArgument(0);
+		$documents = $this->createMock(MemberDocumentService::class);
+		$documents->expects($this->once())->method('deleteForMember')->with(42);
+
+		$this->service(documents: $documents)->anonymize(42);
+	}
 
 	public function testSchwaertNameUndKontaktUndSetztRedactedAt(): void {
 		$member = $this->member();

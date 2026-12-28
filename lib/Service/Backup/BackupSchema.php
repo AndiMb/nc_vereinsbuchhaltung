@@ -26,7 +26,7 @@ final class BackupSchema {
 	public const PK = 'id';
 
 	/** Arten gesicherter Dateien = Ordner unter `files/` in der Sicherung. */
-	public const FILE_KINDS = ['attachments', 'reimbursements', 'invoices', 'mandates', 'donation_receipts', 'reduction_proofs'];
+	public const FILE_KINDS = ['attachments', 'reimbursements', 'invoices', 'mandates', 'donation_receipts', 'reduction_proofs', 'member_documents'];
 
 	/** Datei-ID „liegt in der app-internen Ablage“ (Rechnungsdokumente, Mandatsnachweise). */
 	public const APPDATA_FILE_ID = 0;
@@ -88,6 +88,8 @@ final class BackupSchema {
 			'vbh_member_pauses' => $plain,
 			// Nachweise ermäßigter Beiträge; die Dateien liegen immer app-intern unter der ID
 			'vbh_reduction_proofs' => $plain,
+			// Dokumente der Mitglieder (#320), Ablage wie die Nachweise
+			'vbh_member_documents' => $plain,
 			'vbh_debit_batches' => $plain,
 			'vbh_debit_items' => ['encrypted' => ['iban'], 'replace' => []],
 			'vbh_returned_debits' => $plain,

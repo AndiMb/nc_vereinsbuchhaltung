@@ -126,6 +126,24 @@
 				{{ t('Als eigene Spalte; bei Ja/Nein und Auswahl zusätzlich als Filter.') }}
 			</p>
 
+			<template v-if="countable">
+				<NcCheckboxRadioSwitch v-model="form.showInStats" type="switch">
+					{{ t('In der Statistik auswerten') }}
+				</NcCheckboxRadioSwitch>
+				<p class="vbh-hint">
+					{{ t('Zählt unter Beiträge → Statistik, wie viele Mitglieder welche Angabe haben.') }}
+				</p>
+			</template>
+			<NcCheckboxRadioSwitch v-model="form.mandatory" type="switch">
+				{{ t('Pflichtfeld') }}
+			</NcCheckboxRadioSwitch>
+			<p class="vbh-hint">
+				{{ t('Ohne diese Angabe lassen sich Mitglieder nicht aufnehmen und ihre Stammdaten nicht speichern. Für externe Spender gilt das nicht.') }}
+			</p>
+			<p v-if="mandatoryWarning" class="vbh-hint vbh-hint--warning" role="status">
+				{{ mandatoryWarning }}
+			</p>
+
 			<div class="vbh-form">
 				<NcButton variant="tertiary" :disabled="saving" @click="editing = false">
 					{{ t('Abbrechen') }}
@@ -147,7 +165,7 @@ import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
 import api from '../api.js'
 import { useConfirm } from '../composables/useConfirm.js'
 import { errMsg } from '../lib/format.js'
-import { hasOptions, memberFieldSections, memberFieldTypes } from '../lib/memberFields.js'
+import { hasOptions, isCountable, memberFieldSections, memberFieldTypes } from '../lib/memberFields.js'
 import { moved } from '../lib/reportDefinition.js'
 
 /** Zählt die Zeilen der Auswahlmöglichkeiten durch: neue haben noch keine ID vom Server. */
@@ -172,12 +190,12 @@ export default {
 			mdiDelete,
 			mdiPencil,
 			types: memberFieldTypes(),
-			/** Anders als in useMemberFields.js samt `usageCount`: die Zahl sperrt den Typ und steht in der Löschfrage. */
+			/** Anders als in useMemberFields.js samt `usageCount` (sperrt den Typ, steht in der Löschfrage) und `missingCount` (Warnung beim Pflichtfeld). */
 			memberFields: [],
 			editing: false,
 			/** Das bearbeitete Feld; null = neu. */
 			current: null,
-			form: { name: '', type: 'text', section: '', options: [], showInList: false },
+			form: { name: '', type: 'text', section: '', options: [], showInList: false, showInStats: false, mandatory: false },
 			saving: false,
 		}
 	},
@@ -186,6 +204,19 @@ export default {
 		typeLocked() { return !!this.current && this.current.usageCount > 0 },
 
 		withOptions() { return hasOptions(this.form.type) },
+
+		countable() { return isCountable(this.form.type) },
+
+		/** Was das Einschalten auslöst, bevor es gespeichert wird. */
+		mandatoryWarning() {
+			if (!this.form.mandatory || this.current?.mandatory) { return '' }
+			if (!this.current) {
+				return this.t('Bei allen bisherigen Mitgliedern fehlt diese Angabe noch. Ihre Stammdaten lassen sich erst wieder speichern, wenn sie ergänzt ist.')
+			}
+			return this.current.missingCount > 0
+				? this.n('Bei %n Mitglied fehlt diese Angabe. Seine Stammdaten lassen sich erst wieder speichern, wenn sie ergänzt ist.', 'Bei %n Mitgliedern fehlt diese Angabe. Ihre Stammdaten lassen sich erst wieder speichern, wenn sie ergänzt ist.', this.current.missingCount)
+				: ''
+		},
 
 		knownSections() { return memberFieldSections(this.memberFields).sections.map((section) => section.title) },
 
@@ -230,7 +261,9 @@ export default {
 				this.types.find((type) => type.id === field.type)?.label,
 				field.options.map((o) => o.label).join(', '),
 				field.section ? this.tRaw('Bereich „{name}“', { name: field.section }) : '',
+				field.mandatory ? this.t('Pflichtfeld') : '',
 				field.showInList ? this.t('in der Liste') : '',
+				field.showInStats ? this.t('in der Statistik') : '',
 				this.n('bei %n Mitglied ausgefüllt', 'bei %n Mitgliedern ausgefüllt', field.usageCount),
 			].filter(Boolean).join(' · ')
 		},
@@ -243,6 +276,8 @@ export default {
 				section: field?.section ?? '',
 				options: (field?.options ?? []).map((o) => ({ ...o, key: ++optionKey })),
 				showInList: field?.showInList ?? true,
+				showInStats: field?.showInStats ?? false,
+				mandatory: field?.mandatory ?? false,
 			}
 			this.editing = true
 			this.$nextTick(() => this.$refs.name?.focus())
@@ -264,6 +299,8 @@ export default {
 					: [],
 
 				showInList: this.form.showInList,
+				showInStats: this.countable && this.form.showInStats,
+				mandatory: this.form.mandatory,
 			}
 			const { current } = this
 			if (await this.write(

@@ -12,6 +12,7 @@ use OCA\Vereinsbuchhaltung\Db\DebitItemMapper;
 use OCA\Vereinsbuchhaltung\Db\Mandate;
 use OCA\Vereinsbuchhaltung\Db\MandateMapper;
 use OCA\Vereinsbuchhaltung\Db\Member;
+use OCA\Vereinsbuchhaltung\Db\MemberDocumentMapper;
 use OCA\Vereinsbuchhaltung\Db\MemberMapper;
 use OCA\Vereinsbuchhaltung\Db\MemberPause;
 use OCA\Vereinsbuchhaltung\Db\MemberPauseMapper;
@@ -68,6 +69,7 @@ class DatenuebersichtRenderer {
 		private MemberFieldService $memberFields,
 		private ?MemberPauseMapper $pauses = null,
 		private ?ReductionProofMapper $reductionProofs = null,
+		private ?MemberDocumentMapper $documents = null,
 	) {
 	}
 
@@ -88,6 +90,7 @@ class DatenuebersichtRenderer {
 		$h .= $this->assignmentsSection($memberId);
 		$h .= $this->pausesSection($memberId);
 		$h .= $this->reductionProofsSection($memberId);
+		$h .= $this->documentsSection($memberId);
 		return PrintableReportPage::document($title, $h);
 	}
 
@@ -281,6 +284,21 @@ class DatenuebersichtRenderer {
 				. '<td>' . PrintableReportPage::escape($proof->getFileName() ?? $this->l10n->t('(gelöscht)')) . '</td>'
 				. '<td>' . PrintableReportPage::escape($result) . '</td>'
 				. '<td>' . PrintableReportPage::escape($until) . '</td></tr>';
+		}
+		return $h . '</table></section>';
+	}
+
+	private function documentsSection(int $memberId): string {
+		$documents = $this->documents?->findByMember($memberId) ?? [];
+		if ($documents === []) {
+			return '';
+		}
+		$h = '<section><h2>' . $this->l10n->t('Dokumente') . '</h2><table><tr><th>' . $this->l10n->t('Bezeichnung') . '</th><th>' . $this->l10n->t('Datei')
+			. '</th><th>' . $this->l10n->t('Abgelegt am') . '</th></tr>';
+		foreach ($documents as $document) {
+			$h .= '<tr><td>' . PrintableReportPage::escape($document->getTitle()) . '</td>'
+				. '<td>' . PrintableReportPage::escape($document->getFileName()) . '</td>'
+				. '<td>' . PrintableReportPage::escape(ReportFormat::date(ClubClock::localDate($document->getUploadedAt()))) . '</td></tr>';
 		}
 		return $h . '</table></section>';
 	}

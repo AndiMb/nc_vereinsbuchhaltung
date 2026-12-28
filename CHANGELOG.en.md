@@ -22,6 +22,12 @@ German-speaking accounts (`de`, `de_DE`), `npm run build` generates
 
 ## [Unreleased]
 
+**New:**
+- **Required fields (#320):** custom fields for members can be made required. Without the entry, a member can't be added and their master data can't be saved; fee, mandate and leaving still work. The CSV import accepts such rows and marks them with “Information missing” in the member list.
+- **Statistics (#320):** *Contributions → Statistics* shows for selected custom fields (yes/no and selection) how many members have which entry. A click opens the matching members, “CSV” downloads the totals (manual, chapter 13.2).
+- **Documents in the record (#320):** PDFs and images can be stored for each member, for example the membership application. Only bookkeepers and administrators can see them.
+- **Member list:** the filter “including former members” hides members who have left.
+
 ## [0.65.0] – 2026-12-28
 
 **New:**

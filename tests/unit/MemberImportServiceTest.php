@@ -137,7 +137,7 @@ class MemberImportServiceTest extends TestCase {
 		$result = $this->service()->import($csv, true);
 
 		$this->assertNull($result['error']);
-		$this->assertSame(['ok' => 1, 'skipped' => 0, 'failed' => 0, 'mandates' => 0, 'assignments' => 0, 'warnings' => 0], $result['summary']);
+		$this->assertSame(['ok' => 1, 'skipped' => 0, 'failed' => 0, 'mandates' => 0, 'assignments' => 0, 'warnings' => 0, 'incomplete' => 0], $result['summary']);
 		$this->assertNotNull($result['rows'][0]['memberId']);
 		$this->assertNull($result['rows'][0]['mandateId']);
 		$this->assertNull($result['rows'][0]['assignmentId']);
@@ -928,11 +928,22 @@ class MemberImportServiceTest extends TestCase {
 		$l10n->method('t')->willReturnCallback(static fn (string $text, array $parameters = []): string => vsprintf($text, $parameters));
 		$fields = new MemberFieldService($mapper, $this->memberMapper, $this->createMock(TransactionRunner::class), $this->createMock(AuditService::class), $l10n);
 
-		$result = $this->service(memberFields: $fields)->import("Name;Status\nAnna Muster;Passiv\nBen Muster;\nCleo Muster;weg\n");
+		$service = $this->service(memberFields: $fields);
+		$result = $service->import("Name;Status\nAnna Muster;Passiv\nBen Muster;\nCleo Muster;weg\n");
 
 		$this->assertSame(2, $result['summary']['ok']);
 		$this->assertSame(['Unbekannte Auswahl für „Status“: weg'], $result['rows'][2]['errors']);
 		$this->assertSame([4 => 2], $this->inserted[0]->customFieldValues());
 		$this->assertNull($this->inserted[1]->getCustomValues());
+
+		// Pflichtfeld: eine Lücke ist nur ein Hinweis, auch wenn die ganze Spalte fehlt; ein falscher Wert bleibt ein Fehler.
+		$field->setMandatory(1);
+		$result = $service->import("Name;Status\nDora Muster;aktiv\nEmil Muster;\nFinn Muster;weg\n");
+		$this->assertSame(['ok' => 2, 'failed' => 1, 'incomplete' => 1], array_intersect_key($result['summary'], ['ok' => 1, 'failed' => 1, 'incomplete' => 1]));
+		$this->assertSame([], $result['rows'][0]['warnings']);
+		$this->assertSame(['Angabe fehlt: Status'], $result['rows'][1]['warnings']);
+		$result = $service->import("Name\nGerd Muster\n");
+		$this->assertSame(1, $result['summary']['ok']);
+		$this->assertSame(1, $result['summary']['incomplete']);
 	}
 }

@@ -150,6 +150,7 @@ class ResetServiceTest extends TestCase {
 		'vbh_assignment_events',
 		'vbh_member_pauses',
 		'vbh_reduction_proofs',
+		'vbh_member_documents',
 		'vbh_permissions',
 		'vbh_tasks',
 		'vbh_audit_log',

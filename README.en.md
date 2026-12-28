@@ -97,7 +97,8 @@ A lightweight accounting app for nonprofit clubs, integrated directly into Nextc
 ### Membership fees & SEPA direct debit
 An optional add-on module (the "Contributions" tab, appears automatically once a member exists, or can be switched on under Nextcloud settings → Vereinsbuchhaltung → Fees & SEPA), available to administrators **and bookkeepers** (the collection tab read-only for auditors as well) – only the basic settings (creditor ID, collecting account) remain reserved for administrators.
 - **Members** (person or organization, also without a Nextcloud account; an account link only arises after confirmation, except for an account you just created) with a three-step intake wizard: master data → SEPA mandate → contribution
-- **Custom fields for members**: your own fields such as status, role, group or licence (text, number, date, yes/no, selection), as a column and filter in the member list and in the CSV import
+- **Custom fields for members**: your own fields such as status, role, group or licence (text, number, date, yes/no, selection), as a column and filter in the member list and in the CSV import, optionally required and with statistics (also as CSV)
+- **Documents per member**: membership application, licence and other files (PDF or image) right in the record
 - **Contribution pauses**: a member does not pay from a given month, with an open or fixed end, with emails at start and end
 - **Reduced contributions with proof** (optional): members upload their proof, the club confirms it until a date; without a new proof the regular contribution then applies automatically; members can request a reduction themselves
 - **Birthdays and anniversaries** of the members as a list for the coming months or a whole year
@@ -258,7 +259,8 @@ vereinsbuchhaltung/
 | `vbh_periods` | fiscal years (label, from/to) including finalization (when, by whom) |
 | `vbh_audit_log` | change log (timestamp, user, action, object, details) |
 | `vbh_members` | members (person or organization, contact details, member number, join/leave dates, optional link to a Nextcloud account) |
-| `vbh_member_fields` | custom member fields (name, type, section, options); the values are stored with the member |
+| `vbh_member_fields` | custom member fields (name, type, section, options, required, statistics); the values are stored with the member |
+| `vbh_member_documents` | members' documents (title, file name, time); the files are in the app data area |
 | `vbh_mandates` (+ `vbh_mandate_amendments`, `_events`, `_legal_text_versions`, `_activation_tokens`) | SEPA direct debit mandates with a lifecycle (draft, active, suspended, ended), bank-detail amendments, event history, legal-text versions and one-time links |
 | `vbh_contribution_groups`, `vbh_assignments` (+ `vbh_assignment_events`) | contribution groups and the members' assignments (monthly fee, interval, payment method, validity) |
 | `vbh_debit_batches`, `vbh_debit_items` | direct debit runs (released, submitted, discarded) and their items, frozen at release – kept as history even after a run is discarded |

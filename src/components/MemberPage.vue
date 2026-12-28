@@ -149,7 +149,11 @@
 						<h3 class="vbh-modal-subtitle">
 							{{ area.title }}
 						</h3>
-						<MemberCustomFields v-model="form.customFields" :fields="area.fields" :disabled="isRedacted" />
+						<MemberCustomFields
+							v-model="form.customFields"
+							:fields="area.fields"
+							:disabled="isRedacted"
+							:enforceMandatory="enforceMandatory" />
 					</section>
 
 					<section class="vbh-akte-section">
@@ -164,7 +168,8 @@
 							v-if="fieldSections.rest.length"
 							v-model="form.customFields"
 							:fields="fieldSections.rest"
-							:disabled="isRedacted" />
+							:disabled="isRedacted"
+							:enforceMandatory="enforceMandatory" />
 						<div class="vbh-fieldgrid">
 							<label class="vbh-span-6">{{ t('Interne Notiz') }}
 								<textarea v-model="form.internalNote" rows="3" :placeholder="t('nicht im Self-Service sichtbar')" />
@@ -460,6 +465,10 @@
 						</section>
 					</div>
 
+					<div v-if="!isRedacted" id="vbh-member-dokumente" class="vbh-memberpage-group">
+						<MemberDocumentsSection :memberId="member.id" />
+					</div>
+
 					<div id="vbh-member-datenschutz" class="vbh-memberpage-group">
 						<section class="vbh-akte-section">
 							<h3 class="vbh-modal-subtitle">
@@ -597,6 +606,7 @@ import CountrySelect from './CountrySelect.vue'
 import DonationReceiptSection from './DonationReceiptSection.vue'
 import MandatePanel from './MandatePanel.vue'
 import MemberCustomFields from './MemberCustomFields.vue'
+import MemberDocumentsSection from './MemberDocumentsSection.vue'
 import MemberFeeSection from './MemberFeeSection.vue'
 import NextcloudAccountDialog from './NextcloudAccountDialog.vue'
 import NextcloudAccountFields from './NextcloudAccountFields.vue'
@@ -616,7 +626,7 @@ import { defaultCountry } from '../lib/countryDefault.js'
 import { errMsg, formatCurrency, formatDate } from '../lib/format.js'
 import { intervalLabel } from '../lib/frequency.js'
 import { linkConfirmText, linkedAccountText, linkMailMessage, pendingAccountText } from '../lib/memberAccount.js'
-import { memberFieldInputs, memberFieldSections } from '../lib/memberFields.js'
+import { memberFieldInputs, memberFieldSections, missingMandatoryFields } from '../lib/memberFields.js'
 import { settingsUrl } from '../lib/settingsUrl.js'
 
 function emptyForm(member, donorOnly = false, memberFields = []) {
@@ -729,6 +739,7 @@ export default {
 		DonationReceiptSection,
 		MandatePanel,
 		MemberCustomFields,
+		MemberDocumentsSection,
 		MemberFeeSection,
 		NextcloudAccountDialog,
 		NextcloudAccountFields,
@@ -845,6 +856,7 @@ export default {
 				...(isEuro() ? [mandate] : []),
 				...(this.member.donorOnly ? [] : [account]),
 				{ id: 'vbh-member-bescheinigungen', label: this.t('Bescheinigungen') },
+				...(this.isRedacted ? [] : [{ id: 'vbh-member-dokumente', label: this.t('Dokumente') }]),
 				{ id: 'vbh-member-datenschutz', label: this.t('Austritt und Datenschutz') },
 			]
 		},
@@ -886,10 +898,16 @@ export default {
 			return this.missingHint === ''
 		},
 
+		enforceMandatory() { return !this.form.donorOnly && !this.isRedacted },
+
 		/** Was zum Speichern noch fehlt, statt nur den Knopf auszugrauen. */
 		missingHint() {
 			if (this.form.memberType === 'organisation' ? !this.form.organizationName.trim() : !this.form.lastName.trim()) {
 				return this.form.memberType === 'organisation' ? this.t('Es fehlt noch der Name der Organisation.') : this.t('Es fehlt noch der Nachname.')
+			}
+			const missing = this.enforceMandatory ? missingMandatoryFields(this.memberFields, this.form.customFields) : []
+			if (missing.length > 0) {
+				return this.tRaw('Es fehlt noch: {felder}', { felder: missing.map((field) => field.name).join(', ') })
 			}
 			if (this.isEdit) { return '' }
 			// Aufnahme: die optionalen Zusätze müssen vollständig sein, sobald sie eingeschaltet sind.

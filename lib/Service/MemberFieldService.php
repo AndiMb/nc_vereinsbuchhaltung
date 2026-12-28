@@ -45,16 +45,27 @@ class MemberFieldService {
 		return $this->mapper->findAll();
 	}
 
-	/** @return list<array<string, mixed>> die Felder samt Zahl der Mitglieder, bei denen sie ausgefüllt sind */
+	/**
+	 * @return list<array<string, mixed>> die Felder samt Zahl der Mitglieder, bei denen sie
+	 *                                    ausgefüllt sind (`usageCount`) bzw. als Pflichtfeld fehlen würden (`missingCount`)
+	 */
 	public function listWithUsage(): array {
 		$usage = [];
+		$filled = [];
+		$obliged = 0;
 		foreach ($this->members->findAll() as $member) {
+			$isObliged = self::isObliged($member);
+			$obliged += $isObliged ? 1 : 0;
 			foreach (array_keys($member->customFieldValues()) as $fieldId) {
 				$usage[$fieldId] = ($usage[$fieldId] ?? 0) + 1;
+				$filled[$fieldId] = ($filled[$fieldId] ?? 0) + ($isObliged ? 1 : 0);
 			}
 		}
 		return array_map(
-			static fn (MemberField $field): array => $field->jsonSerialize() + ['usageCount' => $usage[(int)$field->getId()] ?? 0],
+			static fn (MemberField $field): array => $field->jsonSerialize() + [
+				'usageCount' => $usage[(int)$field->getId()] ?? 0,
+				'missingCount' => $obliged - ($filled[(int)$field->getId()] ?? 0),
+			],
 			$this->mapper->findAll(),
 		);
 	}
@@ -63,7 +74,7 @@ class MemberFieldService {
 	 * @param array<mixed> $options Liste von {label}
 	 * @throws \InvalidArgumentException bei ungültigen Eingaben
 	 */
-	public function create(string $name, string $type, array $options = [], bool $showInList = false, string $section = ''): MemberField {
+	public function create(string $name, string $type, array $options = [], bool $showInList = false, string $section = '', bool $mandatory = false, bool $showInStats = false): MemberField {
 		$existing = $this->mapper->findAll();
 		if (count($existing) >= self::MAX_FIELDS) {
 			throw new \InvalidArgumentException($this->l10n->t('Mehr als %d Zusatzfelder sind nicht möglich.', [self::MAX_FIELDS]));
@@ -73,6 +84,7 @@ class MemberFieldService {
 		$field->setType($this->requireType($type));
 		$field->setOptionLabels($this->normalizeOptions($field, $options));
 		$field->setShowInList($showInList ? 1 : 0);
+		$this->applyRoles($field, $mandatory, $showInStats);
 		$field->setSection($this->normalizeSection($section, null, $existing));
 		$field->setSortOrder($existing === [] ? 0 : max(array_map(static fn (MemberField $f): int => (int)$f->getSortOrder(), $existing)) + 1);
 		$field = $this->mapper->insert($field);
@@ -88,8 +100,8 @@ class MemberFieldService {
 	 * @throws DoesNotExistException
 	 * @throws \InvalidArgumentException bei ungültigen Eingaben
 	 */
-	public function update(int $id, string $name, string $type, array $options = [], bool $showInList = false, string $section = ''): MemberField {
-		return $this->transaction->run(function () use ($id, $name, $type, $options, $showInList, $section): MemberField {
+	public function update(int $id, string $name, string $type, array $options = [], bool $showInList = false, string $section = '', bool $mandatory = false, bool $showInStats = false): MemberField {
+		return $this->transaction->run(function () use ($id, $name, $type, $options, $showInList, $section, $mandatory, $showInStats): MemberField {
 			$field = $this->mapper->find($id);
 			$before = $field->getName();
 			$existing = $this->mapper->findAll();
@@ -119,10 +131,17 @@ class MemberFieldService {
 			}
 			$field->setOptionLabels($labels);
 			$field->setShowInList($showInList ? 1 : 0);
+			$this->applyRoles($field, $mandatory, $showInStats);
 			$field = $this->mapper->update($field);
 			$this->audit->log('Zusatzfeld geändert', 'member_field', $id, ['von' => $before, 'nach' => $field->getName()]);
 			return $field;
 		});
+	}
+
+	/** Ausgezählt werden nur feste Werte; bei anderen Typen bleibt der Schalter aus. */
+	private function applyRoles(MemberField $field, bool $mandatory, bool $showInStats): void {
+		$field->setMandatory($mandatory ? 1 : 0);
+		$field->setShowInStats($showInStats && $field->isCountable() ? 1 : 0);
 	}
 
 	/**
@@ -191,6 +210,37 @@ class MemberFieldService {
 			}
 		}
 		$member->setCustomFieldValues($values);
+	}
+
+	/** Pflichtangaben gelten für Mitglieder, nicht für externe Spender und anonymisierte Akten. */
+	private static function isObliged(Member $member): bool {
+		return !$member->isDonorOnly() && !$member->isRedacted();
+	}
+
+	/**
+	 * @param iterable<MemberField> $fields
+	 * @param array<int, mixed> $values Feld-ID => Wert
+	 * @return list<string> die Bezeichnungen der Pflichtfelder ohne Angabe
+	 */
+	public static function missingMandatory(iterable $fields, array $values): array {
+		$missing = [];
+		foreach ($fields as $field) {
+			if ($field->getMandatory() === 1 && !array_key_exists((int)$field->getId(), $values)) {
+				$missing[] = $field->getName();
+			}
+		}
+		return $missing;
+	}
+
+	/** @throws \InvalidArgumentException wenn eine Pflichtangabe fehlt */
+	public function assertMandatory(Member $member): void {
+		if (!self::isObliged($member)) {
+			return;
+		}
+		$missing = self::missingMandatory($this->mapper->findAll(), $member->customFieldValues());
+		if ($missing !== []) {
+			throw new \InvalidArgumentException($this->l10n->t('Es fehlen Pflichtangaben: %s', [implode(', ', $missing)]));
+		}
 	}
 
 	/**
