@@ -1,5 +1,6 @@
 import { formatDate } from './format.js'
 import { t } from './l10n.js'
+import { isRegularMember } from './memberKind.js'
 
 // Zusatzfelder der Mitglieder (#320): Anzeige, Eingabe und Filter. Die
 // gespeicherte Form je Typ beschreibt lib/Service/MemberFieldService.php;
@@ -84,8 +85,39 @@ export function memberFieldSections(fields) {
 	}
 }
 
+/** Felder mit festen Werten: sie lassen sich filtern und auszählen. */
+export function isCountable(type) {
+	return hasOptions(type) || type === 'boolean'
+}
+
 /**
- * Ein Filter je Feld mit festen Werten, das in der Liste steht. Freie Texte,
+ * Die Pflichtfelder ohne Angabe. „Nein“ ist eine Angabe.
+ *
+ * @param {Array<object>} fields
+ * @param {object} values Feld-ID → gespeicherter Wert oder Eingabewert
+ * @return {Array<object>}
+ */
+export function missingMandatoryFields(fields, values) {
+	return fields.filter((field) => field.mandatory && String(values?.[field.id] ?? '').trim() === '')
+}
+
+/** Pflichtangaben gelten für Mitglieder, nicht für externe Spender und anonymisierte Akten. */
+export function missingMandatoryOf(fields, member) {
+	return isRegularMember(member) ? missingMandatoryFields(fields, member.customFields) : []
+}
+
+/** Die Werte eines Felds mit festen Werten, zuletzt „ohne Angabe“. */
+export function memberFieldChoices(field) {
+	return [
+		...(field.type === 'boolean'
+			? [{ value: true, label: t('Ja') }, { value: false, label: t('Nein') }]
+			: field.options.map((o) => ({ value: o.id, label: o.label }))),
+		{ value: FILTER_EMPTY, label: t('ohne Angabe') },
+	]
+}
+
+/**
+ * Ein Filter je Feld mit festen Werten, das in der Liste oder der Statistik steht. Freie Texte,
  * Zahlen und Datumsangaben findet die Suche.
  *
  * @param {Array<object>} fields
@@ -93,16 +125,8 @@ export function memberFieldSections(fields) {
  */
 export function memberFieldFilters(fields) {
 	return fields
-		.filter((field) => field.showInList && (hasOptions(field.type) || field.type === 'boolean'))
-		.map((field) => ({
-			field,
-			choices: [
-				...(field.type === 'boolean'
-					? [{ value: true, label: t('Ja') }, { value: false, label: t('Nein') }]
-					: field.options.map((o) => ({ value: o.id, label: o.label }))),
-				{ value: FILTER_EMPTY, label: t('ohne Angabe') },
-			],
-		}))
+		.filter((field) => (field.showInList || field.showInStats) && isCountable(field.type))
+		.map((field) => ({ field, choices: memberFieldChoices(field) }))
 }
 
 /**

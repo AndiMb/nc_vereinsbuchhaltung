@@ -491,8 +491,29 @@ bleiben eigenständig – siehe [letzter Abschnitt](#weiterhin-eigenständige-do
   - Bereiche (eigene Überschriften in Akte und Datenübersicht) sind bloßer Text am Feld (`section`), keine eigene Tabelle: Einen Bereich gibt es, solange ein Feld ihn nennt; die Reihenfolge folgt den Feldern.
   - Festgelegt werden die Felder in den Einstellungen, nur vom Verwalter; ausgefüllt von allen, die Mitglieder bearbeiten (ab Buchhalter). Im Self-Service nur über die Datenübersicht, weil Art. 15 DSGVO sie einschließt.
 - **Bewusst ausgeklammert / offen:**
-  - Rechte je Feld, Pflichtfelder, Bearbeiten durch das Mitglied.
+  - Rechte je Feld, Bearbeiten durch das Mitglied.
   - Aus demselben Issue: Mitglieder als eigener Hauptreiter.
+- **Quelle:** Issue #320 (keine Spec)
+
+### Pflichtfelder und Statistik der Zusatzfelder
+- **Stand:** umgesetzt, noch nicht veröffentlicht (Issue #320).
+- **Zweck:** Der Verein stellt sicher, dass wichtige Angaben (Status, Eintrittsart) vorliegen, und sieht ihre Verteilung ohne Umweg über eine Tabellenkalkulation.
+- **Kernentscheidungen:**
+  - Fehlt eine Pflichtangabe, sperrt das die Stammdaten, auch im Bestand; der Server prüft mit. Beitrag, Mandat, Austritt, Dokumente und Self-Service bleiben frei. Beim Einschalten nennt die App die Zahl der Lücken. Verworfen: im Bestand nur hinweisen.
+  - Der CSV-Import übernimmt Zeilen mit Lücke und markiert sie („Angabe fehlt“), damit ein Umstieg nicht an alten Daten scheitert; falsche Werte bleiben Fehler. Verworfen: Zeile ablehnen.
+  - Externe Spender und Anonymisierte sind ausgenommen, Ausgetretene nicht.
+  - Ausgewertet werden nur Ja/Nein und Auswahl, gerechnet im Browser aus der geladenen Mitgliederliste. Der CSV-Export enthält nur Summen.
+- **Bewusst ausgeklammert / offen:** Stichtage (frühere Werte werden nicht gespeichert), Druckfassung, Kreuztabellen; Bestandserhebung an Verbände und Trainerverwaltung sind eigene Themen.
+- **Quelle:** Issue #320 (keine Spec)
+
+### Dokumente je Mitglied
+- **Stand:** umgesetzt, noch nicht veröffentlicht (Issue #320).
+- **Zweck:** Aufnahmeantrag, Lizenzen und Ähnliches liegen beim Mitglied statt in einem getrennten Ordner.
+- **Kernentscheidungen:**
+  - Eigener Abschnitt in der Akte mit Tabelle `vbh_member_documents` statt eines Feldtyps „Datei“: Filter, Statistik und Import passen nicht zu Dateien, und ein Mitglied hat oft mehrere.
+  - Ablage im App-Datenbereich wie die Ermäßigungsnachweise, nicht in einem Nextcloud-Ordner: So gilt allein das Recht der App (ab Buchhalter).
+  - Sicherung, Zurücksetzen, Löschen und Anonymisierung erfassen die Dateien; die Datenübersicht nennt sie.
+- **Bewusst ausgeklammert / offen:** Hochladen und Ansehen durch das Mitglied, Ablaufdaten. Für Führungszeugnisse nicht gedacht (§ 72a Abs. 5 SGB VIII lässt keine Kopie zu).
 - **Quelle:** Issue #320 (keine Spec)
 
 ### Mitglieder-Seite statt Dialog

@@ -3,7 +3,7 @@
 		<template v-for="field in fields" :key="field.id">
 			<!-- Ein NcSelect bringt sein Eingabefeld selbst mit, deshalb eine verknüpfte statt einer umschließenden Beschriftung. -->
 			<div v-if="field.type === 'multiselect'" class="vbh-field">
-				<label :for="'vbh-customfield-' + field.id">{{ field.name }}</label>
+				<label :for="'vbh-customfield-' + field.id">{{ labelOf(field) }}</label>
 				<NcSelect
 					:inputId="'vbh-customfield-' + field.id"
 					:labelOutside="true"
@@ -17,17 +17,20 @@
 					:placeholder="t('Auswählen …')"
 					@update:modelValue="set(field, $event)" />
 			</div>
-			<label v-else-if="field.type === 'textarea'" class="vbh-span-6">{{ field.name }}
+			<label v-else-if="field.type === 'textarea'" class="vbh-span-6">{{ labelOf(field) }}
 				<textarea
 					:value="modelValue[field.id] ?? ''"
 					rows="3"
 					maxlength="5000"
 					@input="set(field, $event.target.value)" />
 			</label>
-			<label v-else>{{ field.name }}
+			<label v-else>{{ labelOf(field) }}
 				<select v-if="field.type === 'select' || field.type === 'boolean'" :value="modelValue[field.id] ?? ''" @change="set(field, chosen(field, $event.target.value))">
-					<option value="">
+					<option v-if="!isRequired(field)" value="">
 						{{ t('– keine Angabe –') }}
+					</option>
+					<option v-else-if="(modelValue[field.id] ?? '') === ''" value="" disabled>
+						{{ t('Bitte auswählen') }}
 					</option>
 					<template v-if="field.type === 'boolean'">
 						<option :value="true">{{ t('Ja') }}</option>
@@ -63,11 +66,17 @@ export default {
 		/** Feld-ID → Eingabewert */
 		modelValue: { type: Object, required: true },
 		disabled: { type: Boolean, default: false },
+		/** Ob Pflichtfelder hier gelten (nicht bei externen Spendern). */
+		enforceMandatory: { type: Boolean, default: false },
 	},
 
 	emits: ['update:modelValue'],
 
 	methods: {
+		isRequired(field) { return this.enforceMandatory && field.mandatory },
+
+		labelOf(field) { return this.isRequired(field) ? this.tRaw('{name} (Pflichtfeld)', { name: field.name }) : field.name },
+
 		set(field, value) {
 			this.$emit('update:modelValue', { ...this.modelValue, [field.id]: value })
 		},

@@ -85,7 +85,8 @@ use OCP\IL10N;
  * - Nicht übernommene Mandate und Beiträge des früheren Beitragsmoduls
  *   (Issue #450, {@see LegacyContributionTables}): werden gelöscht.
  * - {@see \OCA\Vereinsbuchhaltung\Db\ReductionProof} (Nachweise ermäßigter
- *   Beiträge): werden samt Datei gelöscht.
+ *   Beiträge) und {@see \OCA\Vereinsbuchhaltung\Db\MemberDocument} (Dokumente
+ *   der Akte, #320): werden samt Datei gelöscht.
  *
  * **Bekannte, bewusst nicht adressierte Lücke** (siehe PR-Beschreibung
  * Issue #78): generierte Ereignistexte
@@ -126,6 +127,7 @@ class MemberAnonymizationService {
 		private ?DonationReceiptService $donationReceipts = null,
 		private ?LegacyContributionTables $legacyTables = null,
 		private ?ReductionService $reductions = null,
+		private ?MemberDocumentService $documents = null,
 	) {
 	}
 
@@ -158,6 +160,7 @@ class MemberAnonymizationService {
 			$this->legacyTables?->deleteForMember($memberId);
 			// Ermäßigungsnachweise samt Dateien; Beginn und Ende der Beitragspausen bleiben als strukturierte Angaben.
 			$this->reductions?->deleteForMember($memberId);
+			$this->documents?->deleteForMember($memberId);
 			$this->redactAssignments($memberId);
 			$this->redactDebtors($memberId, $now);
 			$this->redactMember($member, $now);

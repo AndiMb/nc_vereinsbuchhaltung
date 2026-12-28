@@ -21,6 +21,10 @@ use OCP\AppFramework\Db\Entity;
  * @method void setOptions(?string $options)
  * @method int getShowInList()
  * @method void setShowInList(int $showInList)
+ * @method int getMandatory()
+ * @method void setMandatory(int $mandatory)
+ * @method int getShowInStats()
+ * @method void setShowInStats(int $showInStats)
  * @method string|null getSection()
  * @method void setSection(?string $section)
  * @method int getSortOrder()
@@ -43,17 +47,27 @@ class MemberField extends Entity implements \JsonSerializable {
 	protected $type;
 	protected $options;
 	protected $showInList = 0;
+	/** Pflichtfeld: ohne Angabe lassen sich die Stammdaten eines Mitglieds nicht speichern. */
+	protected $mandatory = 0;
+	protected $showInStats = 0;
 	/** Überschrift in der Akte; null = „Weitere Angaben“ */
 	protected $section;
 	protected $sortOrder = 0;
 
 	public function __construct() {
 		$this->addType('showInList', 'integer');
+		$this->addType('mandatory', 'integer');
+		$this->addType('showInStats', 'integer');
 		$this->addType('sortOrder', 'integer');
 	}
 
 	public function hasOptions(): bool {
 		return in_array($this->type, [self::TYPE_SELECT, self::TYPE_MULTISELECT], true);
+	}
+
+	/** Nur feste Werte lassen sich auszählen. */
+	public function isCountable(): bool {
+		return $this->hasOptions() || $this->type === self::TYPE_BOOLEAN;
 	}
 
 	/** @return array<int, string> Options-ID => Beschriftung, in der festgelegten Reihenfolge */
@@ -81,6 +95,8 @@ class MemberField extends Entity implements \JsonSerializable {
 			'type' => $this->type,
 			'options' => json_decode((string)$this->options, true) ?: [],
 			'showInList' => (int)$this->showInList === 1,
+			'mandatory' => (int)$this->mandatory === 1,
+			'showInStats' => (int)$this->showInStats === 1,
 			'section' => $this->section,
 			'sortOrder' => (int)$this->sortOrder,
 		];

@@ -69,6 +69,7 @@ import { useMembers } from '../composables/useMembers.js'
 import { anniversaries, anniversaryRange, BIRTHDAY, MEMBERSHIP } from '../lib/anniversaries.js'
 import { clubToday } from '../lib/clubTime.js'
 import { formatDate } from '../lib/format.js'
+import { isCurrentMember } from '../lib/memberKind.js'
 
 /** Unterreiter „Geburtstage und Jubiläen“ (#320), errechnet aus der Mitgliederliste. */
 export default {
@@ -94,7 +95,7 @@ export default {
 		},
 
 		withoutBirthDate() {
-			return this.members.filter((m) => m.memberType === 'person' && m.active && !m.donorOnly && !m.redactedAt && !m.birthDate).length
+			return this.members.filter((m) => m.memberType === 'person' && isCurrentMember(m) && !m.birthDate).length
 		},
 	},
 

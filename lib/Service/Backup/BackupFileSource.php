@@ -7,6 +7,7 @@ namespace OCA\Vereinsbuchhaltung\Service\Backup;
 use OCA\Vereinsbuchhaltung\AppInfo\Application;
 use OCA\Vereinsbuchhaltung\Db\AttachmentMapper;
 use OCA\Vereinsbuchhaltung\Db\MandateMapper;
+use OCA\Vereinsbuchhaltung\Db\MemberDocumentMapper;
 use OCA\Vereinsbuchhaltung\Db\ReductionProofMapper;
 use OCA\Vereinsbuchhaltung\Db\ReimbursementFileMapper;
 use OCA\Vereinsbuchhaltung\Service\AttachmentStorageService;
@@ -14,12 +15,13 @@ use OCA\Vereinsbuchhaltung\Service\BrandingService;
 use OCA\Vereinsbuchhaltung\Service\DonationReceipt\DonationReceiptStorage;
 use OCA\Vereinsbuchhaltung\Service\Invoice\InvoiceDocumentStorage;
 use OCA\Vereinsbuchhaltung\Service\MandateDocumentService;
+use OCA\Vereinsbuchhaltung\Service\MemberDocumentStorage;
 use OCA\Vereinsbuchhaltung\Service\ReductionProofStorage;
 
 /**
  * Die Dateien, die zu einem Bestand gehören (Issue #111): Buchungsbelege,
  * Belege der Auslagenanträge, Rechnungsdokumente, Mandats- und
- * Ermäßigungsnachweise und das Logo. Gelesen wird über die Dienste, die die Dateien auch sonst ausliefern
+ * Ermäßigungsnachweise, Dokumente der Mitglieder und das Logo. Gelesen wird über die Dienste, die die Dateien auch sonst ausliefern
  * – wo immer sie liegen (app-intern, Nutzerordner, Wächter-Ordner).
  *
  * Jede Datei wird erst beim Aufruf von `read` geladen, damit nie mehr als
@@ -38,6 +40,8 @@ class BackupFileSource {
 		private ?DonationReceiptStorage $donationReceipts = null,
 		private ?ReductionProofMapper $reductionProofs = null,
 		private ?ReductionProofStorage $reductionProofFiles = null,
+		private ?MemberDocumentMapper $memberDocuments = null,
+		private ?MemberDocumentStorage $memberDocumentFiles = null,
 	) {
 	}
 
@@ -78,6 +82,9 @@ class BackupFileSource {
 			}
 		}
 		yield from $this->reductionProofFiles();
+		foreach ($this->memberDocuments?->findAll() ?? [] as $document) {
+			yield ['kind' => MemberDocumentStorage::APPDATA_FOLDER, 'id' => (int)$document->getId(), 'label' => $document->getFileName(), 'read' => fn (): ?string => $this->memberDocumentFiles?->readOrNull($document)];
+		}
 	}
 
 	/** @return \Generator<int, array{kind: string, id: int, label: string, read: callable(): ?string}> */

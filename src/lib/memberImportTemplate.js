@@ -1,3 +1,5 @@
+import { csvDataUrl } from './csv.js'
+
 // Vorlage zum Download unter „Liste einlesen" (MemberImportDialog.vue): alle
 // Spalten, die MemberCsvParser kennt, mit drei Beispielzeilen. Als Modul
 // herausgelöst, damit sich Aufbau und Datumsangaben ohne Dialog prüfen lassen.
@@ -110,11 +112,11 @@ export function memberImportTemplate(today = new Date()) {
 }
 
 /**
- * Die Vorlage als Daten-URL: kein zusätzlicher Endpunkt nötig.
+ * Die Vorlage als Daten-URL.
  *
  * @param {Date} [today]
  * @return {string}
  */
 export function memberImportTemplateUrl(today = new Date()) {
-	return 'data:text/csv;charset=utf-8,' + encodeURIComponent(memberImportTemplate(today))
+	return csvDataUrl(memberImportTemplate(today))
 }

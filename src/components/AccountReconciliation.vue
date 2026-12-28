@@ -286,6 +286,7 @@ import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
 import api from '../api.js'
+import { csvDataUrl } from '../lib/csv.js'
 import { amountClass, errMsg, formatDate, formatMoney } from '../lib/format.js'
 import { bookingLink, breakdownRows, isClean, reconciliationCsv } from '../lib/reconciliation.js'
 
@@ -351,7 +352,7 @@ export default {
 
 		csvHref() {
 			if (!this.result) { return '' }
-			return 'data:text/csv;charset=utf-8,' + encodeURIComponent(reconciliationCsv(this.result, {
+			return csvDataUrl(reconciliationCsv(this.result, {
 				surplus: this.t('Zu viel in der App'),
 				missing: this.t('Fehlt in der App'),
 				shifted: this.t('Zeitlich verschoben'),

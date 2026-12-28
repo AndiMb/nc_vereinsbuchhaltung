@@ -35,9 +35,10 @@ import NcButton from '@nextcloud/vue/components/NcButton'
 import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import { errMsg } from '../lib/format.js'
+import { t } from '../lib/l10n.js'
 import { RECEIPT_ACCEPT } from '../lib/reimbursementFiles.js'
 
-/** Lädt den Nachweis sofort nach der Auswahl hoch, mit `confirmLabel` erst nach einem zweiten Klick. */
+/** Lädt eine Datei (Vorgabe: einen Ermäßigungsnachweis) sofort nach der Auswahl hoch, mit `confirmLabel` erst nach einem zweiten Klick. */
 export default {
 	name: 'ProofUploadButton',
 	components: { NcButton, NcIconSvgWrapper, NcLoadingIcon },
@@ -46,6 +47,8 @@ export default {
 		variant: { type: String, default: 'secondary' },
 		/** Beschriftung des Knopfs, der die ausgewählte Datei absendet. */
 		confirmLabel: { type: String, default: '' },
+		successMessage: { type: String, default: () => t('Nachweis hochgeladen.') },
+		failureMessage: { type: String, default: () => t('Nachweis konnte nicht hochgeladen werden') },
 		/** Lädt die FormData hoch und liefert die Antwort des Servers. */
 		upload: { type: Function, required: true },
 	},
@@ -76,10 +79,11 @@ export default {
 				const form = new FormData()
 				form.append('file', file)
 				const { data } = await this.upload(form)
-				showSuccess(this.t('Nachweis hochgeladen.'))
+				this.file = null
+				showSuccess(this.successMessage)
 				this.$emit('uploaded', data)
 			} catch (e) {
-				showError(errMsg(e, this.t('Nachweis konnte nicht hochgeladen werden')))
+				showError(errMsg(e, this.failureMessage))
 			} finally {
 				this.busy = false
 			}

@@ -53,12 +53,12 @@ class MemberServiceTest extends TestCase {
 		$this->audit = $this->createMock(AuditService::class);
 	}
 
-	private function service(?ClubClock $clock = null): MemberService {
+	private function service(?ClubClock $clock = null, ?MemberFieldService $memberFields = null): MemberService {
 		$l10n = $this->createMock(IL10N::class);
 		$l10n->method('t')->willReturnCallback(
 			static fn (string $text, array $parameters = []): string => vsprintf(str_replace('%s', '%1$s', $text), $parameters),
 		);
-		return new MemberService($this->mapper, $this->mandateMapper, $this->assignmentMapper, $this->openItemMapper, $this->userManager, $l10n, $clock ?? ClubClockStub::system(), $this->mandateService, $this->audit, $this->createMock(MemberFieldService::class));
+		return new MemberService($this->mapper, $this->mandateMapper, $this->assignmentMapper, $this->openItemMapper, $this->userManager, $l10n, $clock ?? ClubClockStub::system(), $this->mandateService, $this->audit, $memberFields ?? $this->createMock(MemberFieldService::class));
 	}
 
 	// --- splitLabel(): reine Split-Heuristik (Spec §3.1 "Umbaupfad") ---
@@ -217,6 +217,32 @@ class MemberServiceTest extends TestCase {
 		$this->assertSame('1980-02-29', $person->getBirthDate());
 		$organization = $this->service()->create(['memberType' => Member::TYPE_ORGANIZATION, 'organizationName' => 'Verein', 'birthDate' => '1980-02-29']);
 		$this->assertNull($organization->getBirthDate());
+	}
+
+	/** Pflichtfelder (#320) sperren Aufnahme und Stammdaten, nicht die Kontaktdaten im Self-Service. */
+	public function testFehlendePflichtangabeSperrtDieStammdaten(): void {
+		$fields = $this->createMock(MemberFieldService::class);
+		$fields->method('assertMandatory')->willThrowException(new \InvalidArgumentException('Es fehlen Pflichtangaben: Status'));
+		$member = new Member();
+		$member->setId(1);
+		$member->setLastName('Brunner');
+		$this->mapper->method('find')->willReturn($member);
+		$this->mapper->expects($this->never())->method('insert');
+		// Nur der Self-Service schreibt.
+		$this->mapper->expects($this->once())->method('update')->willReturnArgument(0);
+		$service = $this->service(memberFields: $fields);
+
+		$refused = 0;
+		foreach ([static fn () => $service->create(['lastName' => 'Brunner']), static fn () => $service->update(1, ['lastName' => 'Brunner'])] as $save) {
+			try {
+				$save();
+			} catch (\InvalidArgumentException $e) {
+				$this->assertStringContainsString('Status', $e->getMessage());
+				$refused++;
+			}
+		}
+		$this->assertSame(2, $refused);
+		$service->updateOwnContactData(1, ['phone' => '0123']);
 	}
 
 	// --- create(): Erfolgsfall ---

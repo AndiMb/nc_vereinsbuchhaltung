@@ -197,6 +197,10 @@ return [
 		['name' => 'rule#destroy', 'url' => '/api/rules/{id}', 'verb' => 'DELETE'],
 
 		// Zusatzfelder der Mitglieder (#320)
+		['name' => 'memberDocument#index', 'url' => '/api/members/{memberId}/documents', 'verb' => 'GET'],
+		['name' => 'memberDocument#create', 'url' => '/api/members/{memberId}/documents', 'verb' => 'POST'],
+		['name' => 'memberDocument#view', 'url' => '/api/member-documents/{id}/view', 'verb' => 'GET'],
+		['name' => 'memberDocument#destroy', 'url' => '/api/member-documents/{id}', 'verb' => 'DELETE'],
 		['name' => 'memberField#index', 'url' => '/api/member-fields', 'verb' => 'GET'],
 		['name' => 'memberField#create', 'url' => '/api/member-fields', 'verb' => 'POST'],
 		['name' => 'memberField#reorder', 'url' => '/api/member-fields/order', 'verb' => 'POST'],

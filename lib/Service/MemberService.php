@@ -36,6 +36,7 @@ class MemberService {
 		private ?ReimbursementDraftCleaner $drafts = null,
 		private ?MemberPauseMapper $pauses = null,
 		private ?ReductionService $reductions = null,
+		private ?MemberDocumentService $documents = null,
 	) {
 	}
 
@@ -197,6 +198,7 @@ class MemberService {
 		$this->drafts?->deleteAllForMember($id);
 		$this->pauses?->deleteByMember($id);
 		$this->reductions?->deleteForMember($id);
+		$this->documents?->deleteForMember($id);
 		$this->mapper->delete($member);
 	}
 
@@ -564,6 +566,7 @@ class MemberService {
 		if (is_array($data['customFields'] ?? null)) {
 			$this->memberFields->applyValues($member, $data['customFields']);
 		}
+		$this->memberFields->assertMandatory($member);
 	}
 
 	/**

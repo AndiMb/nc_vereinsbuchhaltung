@@ -23,7 +23,11 @@
 			<div class="vbh-memberfilter">
 				<label class="vbh-memberfilter-search">{{ t('Suchen') }}
 					<!-- Bewusst ohne v-model: gefiltert wird erst über das entprellte search (onSearchInput). -->
-					<input type="search" :placeholder="memberFields.length ? t('Name, IBAN, Mitgliedsnummer, E-Mail oder Zusatzfeld') : t('Name, IBAN, Mitgliedsnummer oder E-Mail')" @input="onSearchInput">
+					<input
+						ref="searchInput"
+						type="search"
+						:placeholder="memberFields.length ? t('Name, IBAN, Mitgliedsnummer, E-Mail oder Zusatzfeld') : t('Name, IBAN, Mitgliedsnummer oder E-Mail')"
+						@input="onSearchInput">
 				</label>
 				<!-- Zusatzfelder (#320) mit festen Werten, z. B. Status oder Gruppe. -->
 				<label v-for="filter in fieldFilters" :key="filter.field.id" class="vbh-memberfilter-field">{{ filter.field.name }}
@@ -37,6 +41,9 @@
 				</NcCheckboxRadioSwitch>
 				<NcCheckboxRadioSwitch v-if="donorCount > 0" v-model="withDonors">
 					{{ t('auch externe Spender ({anzahl})', { anzahl: donorCount }) }}
+				</NcCheckboxRadioSwitch>
+				<NcCheckboxRadioSwitch v-if="leftCount > 0" v-model="withLeft">
+					{{ t('auch Ausgetretene ({anzahl})', { anzahl: leftCount }) }}
 				</NcCheckboxRadioSwitch>
 				<!-- Für Sammelmails: die Adressen der gerade gezeigten Mitglieder, also auch nur die Treffer der Suche. -->
 				<NcButton
@@ -117,6 +124,7 @@
 									<span v-if="row.member.memberNumber" class="vbh-hint">#{{ row.member.memberNumber }}</span>
 									<span v-if="row.member.donorOnly" class="vbh-pill vbh-pill--quiet">{{ t('Spender') }}</span>
 									<span v-if="!row.member.active" class="vbh-pill vbh-pill--muted">{{ t('ausgetreten') }}</span>
+									<span v-if="row.missingText" class="vbh-pill vbh-pill--warning" :title="row.missingText">{{ t('Angabe fehlt') }}</span>
 									<span v-if="row.reviewLabel" class="vbh-pill vbh-pill--warning">{{ row.reviewLabel }}</span>
 									<span v-if="!row.email" class="vbh-pill vbh-pill--quiet" :title="t('keine E-Mail – keine Vorankündigung möglich')">
 										<NcIconSvgWrapper :path="mdiEmailOffOutline" :size="14" inline />
@@ -240,7 +248,7 @@ import { createMandateForMember } from '../lib/mandateCreate.js'
 import { linkConfirmText, linkMailMessage } from '../lib/memberAccount.js'
 import { memberColumns, memberTableWidth, readHiddenColumns, writeHiddenColumns } from '../lib/memberColumns.js'
 import { collectEmails, EMAIL_SEPARATOR } from '../lib/memberEmails.js'
-import { matchesMemberField, memberFieldFilters, memberFieldText } from '../lib/memberFields.js'
+import { matchesMemberField, memberFieldFilters, memberFieldText, missingMandatoryOf } from '../lib/memberFields.js'
 import { listNeighbours } from '../lib/memberPaging.js'
 import { currentPause } from '../lib/memberPause.js'
 import { buildMemberRow, groupByMember, isLiveAssignment, nextDueDates } from '../lib/memberRow.js'
@@ -326,6 +334,7 @@ export default {
 			onlyProblems: false,
 			/** Externe Spender (#406) sind keine Mitglieder; ihre Akte öffnet sonst der Unterreiter „Spenden“. */
 			withDonors: false,
+			withLeft: true,
 			/** Ausgeblendete Spalten der Tabelle (lib/memberColumns.js). */
 			hiddenColumns: readHiddenColumns(),
 			/**
@@ -370,6 +379,7 @@ export default {
 			const reductions = groupByMember(this.feeStatus.reductions)
 			// Einmal bestimmt: der Tag des Vereins kostet je Aufruf eine Zeitzonen-Umrechnung.
 			const today = clubToday()
+			const mandatoryFields = this.memberFields.filter((field) => field.mandatory)
 			return this.members
 				.filter((member) => this.withDonors || !member.donorOnly)
 				.map((member) => {
@@ -384,7 +394,8 @@ export default {
 					const fieldTexts = Object.fromEntries(this.memberFields.map((field) => [field.id, memberFieldText(field, member)]))
 					const searchText = [row.displayName, row.email, member.memberNumber, row.mandate?.iban, row.mandate?.mandateReference, ...Object.values(fieldTexts)]
 						.filter(Boolean).join('\n').toLowerCase()
-					return { ...row, fieldTexts, searchText }
+					const missingText = missingMandatoryOf(mandatoryFields, member).map((field) => field.name).join(', ')
+					return { ...row, fieldTexts, searchText, missingText }
 				})
 				.sort((a, b) => deCollator.compare(a.displayName, b.displayName))
 		},
@@ -412,11 +423,14 @@ export default {
 			return { minWidth: `${memberTableWidth(this.visibleColumns)}px` }
 		},
 
+		leftCount() { return this.members.filter((m) => !m.active && !m.donorOnly).length },
+
 		donorCount() { return this.members.filter((m) => m.donorOnly).length },
 
 		filteredRows() {
 			const suche = this.search.trim().toLowerCase()
 			return this.rows.filter((r) => {
+				if (!this.withLeft && !r.member.active) { return false }
 				if (this.onlyProblems && !this.hasProblem(r)) { return false }
 				if (!this.fieldFilters.every(({ field }) => matchesMemberField(field, r.member, this.fieldFilterValues[field.id]))) { return false }
 				return r.searchText.includes(suche)
@@ -514,6 +528,17 @@ export default {
 		},
 
 		formatMoney,
+		/** Aus der Statistik: genau die dort gezählten Mitglieder, alle anderen Filter zurückgesetzt. */
+		showFieldValue(fieldId, value) {
+			clearTimeout(this.searchTimer)
+			this.$refs.searchInput.value = ''
+			this.search = ''
+			this.onlyProblems = false
+			this.withDonors = false
+			this.withLeft = false
+			this.fieldFilterValues = { [fieldId]: value }
+		},
+
 		/** Von der Kopfzeile in ContributionsTab.vue per $refs aufgerufen. */
 		openImportDialog() { this.importDialogOpen = true },
 
@@ -594,10 +619,10 @@ export default {
 			}
 		},
 
-		/** Was der Verwalter sehen sollte: fehlende Adresse, Lastschrift ohne einzugsfähiges Mandat (auch ein Entwurf oder ausgesetztes Mandat zieht nicht ein; in einer Beitragspause fehlt keines). */
+		/** Was der Verwalter sehen sollte: fehlende Adresse oder Pflichtangabe, Lastschrift ohne einzugsfähiges Mandat (auch ein Entwurf oder ausgesetztes Mandat zieht nicht ein; in einer Beitragspause fehlt keines). */
 		hasProblem(row) {
 			if (row.fee && row.fee.active && !row.fee.paused && row.fee.needsMandate && (!row.mandate || row.mandate.statusTag)) { return true }
-			return !row.email
+			return !row.email || row.missingText !== ''
 		},
 
 		/** Die Vorschläge für die Spalte „Nextcloud-Konto?“; ohne sie bleibt die Liste benutzbar (dann „Nein“), deshalb still. */

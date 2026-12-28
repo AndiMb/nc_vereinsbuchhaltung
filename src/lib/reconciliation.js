@@ -1,6 +1,7 @@
 // Kontoabstimmung (Issue #159): reine Helfer für die Ansicht – Zerlegung der
 // Saldendifferenz, Sprungziele und der CSV-Export des Ergebnisses. Nicht der
 // „Bankabgleich“ des SEPA-Moduls (bankReconciliation.js).
+import { csvDocument, csvLine } from './csv.js'
 
 /**
  * Posten, aus denen sich die Differenz am Ende zusammensetzt (Differenz =
@@ -64,28 +65,6 @@ function csvAmount(cents) {
 }
 
 /**
- * Ein Betrag, wie ihn csvAmount() schreibt – der einzige Zellinhalt, der mit
- * einem Minus beginnen darf.
- */
-const CSV_AMOUNT = /^-?\d+,\d{2}$/
-
-/**
- * Texte des Auszugs bestimmt, wer überweist. Beginnt einer mit einem Zeichen,
- * das eine Tabellenkalkulation als Formel liest, erzwingt ein Apostroph die
- * Text-Deutung – wie in den Server-Exporten (CsvFormatter::safeField()).
- *
- * @param {Array<string|number|null|undefined>} cells
- * @return {string}
- */
-function csvLine(cells) {
-	return cells.map((cell) => {
-		let value = cell === null || cell === undefined ? '' : String(cell)
-		if (/^[=+\-@\t\r]/.test(value) && !CSV_AMOUNT.test(value)) { value = '\'' + value }
-		return /[;"\r\n]/.test(value) ? '"' + value.replace(/"/g, '""') + '"' : value
-	}).join(';')
-}
-
-/**
  * Das Ergebnis der Abstimmung als CSV (Semikolon, BOM, CRLF). Leere Listen
  * und eine fehlende Saldenprüfung entfallen.
  *
@@ -130,5 +109,5 @@ export function reconciliationCsv(result, labels) {
 			...breakdown.map((row) => csvLine([labels.breakdown[row.key], csvAmount(row.cents)])),
 		])
 	}
-	return '\uFEFF' + sections.map((lines) => lines.join('\r\n')).join('\r\n\r\n') + '\r\n'
+	return csvDocument(sections.flatMap((lines, index) => (index ? ['', ...lines] : lines)))
 }

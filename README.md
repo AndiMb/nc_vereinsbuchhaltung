@@ -96,7 +96,8 @@ Eine schlanke Buchhaltungs-App für Vereine, direkt in Nextcloud integriert. Kon
 ### Mitgliedsbeiträge & SEPA-Lastschrift
 Optionales Zusatzmodul (Reiter „Beiträge", erscheint automatisch sobald ein Mitglied angelegt ist oder über Nextcloud-Einstellungen → Vereinsbuchhaltung → Beiträge & SEPA einschaltbar), erreichbar für Verwalter **und Buchhalter** (der Einzug lesend auch für Revisoren) – nur die Grundeinstellungen (Gläubiger-ID, einziehendes Konto) bleiben Verwaltern vorbehalten.
 - **Mitglieder** (Person oder Organisation, auch ohne Nextcloud-Konto; eine Kontoverknüpfung entsteht nur nach Bestätigung, außer bei einem gerade selbst angelegten Konto) mit einem dreistufigen Aufnahme-Assistenten: Stammdaten → SEPA-Mandat → Beitrag
-- **Zusatzfelder für Mitglieder**: eigene Felder wie Status, Funktion, Gruppe oder Lizenz (Text, Zahl, Datum, Ja/Nein, Auswahl), als Spalte und Filter in der Mitgliederliste und im CSV-Import
+- **Zusatzfelder für Mitglieder**: eigene Felder wie Status, Funktion, Gruppe oder Lizenz (Text, Zahl, Datum, Ja/Nein, Auswahl), als Spalte und Filter in der Mitgliederliste und im CSV-Import, auf Wunsch als Pflichtfeld und mit Statistik (auch als CSV)
+- **Dokumente je Mitglied**: Aufnahmeantrag, Lizenz und andere Dateien (PDF oder Bild) direkt in der Akte
 - **Beitragspausen**: ein Mitglied zahlt ab einem Monat nicht, mit offenem oder festem Ende, mit Mail bei Beginn und Ende
 - **Ermäßigte Beiträge mit Nachweis** (freiwillig): Mitglieder laden ihren Nachweis hoch, der Verein bestätigt ihn bis zu einem Datum; ohne neuen Nachweis gilt danach automatisch der normale Beitrag; Mitglieder können eine Ermäßigung selbst beantragen
 - **Geburtstage und Jubiläen** der Mitglieder als Liste für die nächsten Monate oder ein ganzes Jahr
@@ -258,7 +259,8 @@ vereinsbuchhaltung/
 | `vbh_periods` | Geschäftsjahre (Bezeichnung, Von/Bis) samt Festschreibung (wann, von wem) |
 | `vbh_audit_log` | Änderungsprotokoll (Zeitpunkt, Nutzer, Aktion, Objekt, Details) |
 | `vbh_members` | Mitglieder (Person oder Organisation, Kontaktdaten, Mitgliedsnummer, Ein-/Austritt, optionale Verknüpfung mit einem Nextcloud-Konto) |
-| `vbh_member_fields` | Zusatzfelder der Mitglieder (Bezeichnung, Typ, Bereich, Auswahlmöglichkeiten); die Werte stehen am Mitglied |
+| `vbh_member_fields` | Zusatzfelder der Mitglieder (Bezeichnung, Typ, Bereich, Auswahlmöglichkeiten, Pflichtfeld, Statistik); die Werte stehen am Mitglied |
+| `vbh_member_documents` | Dokumente der Mitglieder (Bezeichnung, Dateiname, Zeitpunkt); die Dateien liegen im App-Datenbereich |
 | `vbh_mandates` (+ `vbh_mandate_amendments`, `_events`, `_legal_text_versions`, `_activation_tokens`) | SEPA-Lastschriftmandate mit Lebenszyklus (Entwurf, aktiv, ausgesetzt, erloschen), Änderungen der Bankverbindung, Ereignisverlauf, Rechtstext-Fassungen und Einmal-Links |
 | `vbh_contribution_groups`, `vbh_assignments` (+ `vbh_assignment_events`) | Beitragsgruppen und die Zuweisungen der Mitglieder (Monatsbeitrag, Turnus, Zahlungsart, Gültigkeit) |
 | `vbh_debit_batches`, `vbh_debit_items` | Lastschriftläufe (freigegeben, eingereicht, verworfen) und ihre bei der Freigabe eingefrorenen Posten – bleiben auch nach einem Verwerfen als Historie bestehen |

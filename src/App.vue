@@ -611,6 +611,7 @@ const ROUTE_META = {
 	'contributions-groups': { tab: 'contributions', contribView: 'groups' },
 	'contributions-donations': { tab: 'contributions', contribView: 'donations' },
 	'contributions-anniversaries': { tab: 'contributions', contribView: 'anniversaries' },
+	'contributions-statistics': { tab: 'contributions', contribView: 'statistics' },
 	self: { tab: 'self', selfView: 'beitrag' },
 	'self-reimbursements': { tab: 'self', selfView: 'auslagen' },
 }
@@ -1326,7 +1327,7 @@ export default {
 					if (this.memberPage.target === NEW_DONOR) { return { name: 'contributions-donor-new', query } }
 					return { name: 'contributions-member', params: { memberId: this.memberPage.target }, query }
 				}
-				const contribNames = { batch: 'contributions-batch', groups: 'contributions-groups', donations: 'contributions-donations', anniversaries: 'contributions-anniversaries' }
+				const contribNames = { batch: 'contributions-batch', groups: 'contributions-groups', donations: 'contributions-donations', anniversaries: 'contributions-anniversaries', statistics: 'contributions-statistics' }
 				return { name: contribNames[this.contribView] || 'contributions', query }
 			}
 			if (this.activeTab === 'self') {

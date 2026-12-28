@@ -1,3 +1,5 @@
+import { csvDataUrl } from './csv.js'
+
 // Vorlage zum Download im Dialog „Rechnungen aus Tabelle“ (#243,
 // InvoiceBatchImportDialog.vue): die Spalten, die BatchSheetParser kennt, mit
 // Beispielzeilen für Ansatz A – eine Zeile pro Position.
@@ -44,7 +46,7 @@ export function invoiceBatchTemplate() {
 	return BOM + [BATCH_TEMPLATE_HEADERS, ...rows].map((cells) => cells.join(';')).join('\r\n')
 }
 
-/** Die Vorlage als Daten-URL: kein zusätzlicher Endpunkt nötig. */
+/** Die Vorlage als Daten-URL. */
 export function invoiceBatchTemplateUrl() {
-	return 'data:text/csv;charset=utf-8,' + encodeURIComponent(invoiceBatchTemplate())
+	return csvDataUrl(invoiceBatchTemplate())
 }

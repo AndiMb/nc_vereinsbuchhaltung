@@ -176,6 +176,8 @@ class MemberImportService {
 	 * Zusatzfelder (#320): aus den Texten der Zeile die Werte der Felder. Was
 	 * nicht passt, ist ein Zeilenfehler – der Import gleicht nie ab, ein
 	 * weggelassener Wert ließe sich also nicht mit derselben Datei nachholen.
+	 * Eine fehlende Pflichtangabe hält die Zeile dagegen nicht auf: wer umsteigt,
+	 * ergänzt sie später in der Akte.
 	 *
 	 * @param array<string, mixed> $row
 	 * @param array<int, MemberField> $fields
@@ -194,6 +196,11 @@ class MemberImportService {
 			}
 		}
 		$row['customFields'] = $values;
+		$missing = MemberFieldService::missingMandatory($fields, $values);
+		$row['incomplete'] = $missing !== [];
+		if ($missing !== []) {
+			$row['warnings'][] = $this->l10n->t('Angabe fehlt: %s', [implode(', ', $missing)]);
+		}
 		return $row;
 	}
 
@@ -595,6 +602,7 @@ class MemberImportService {
 			'skipped' => $skipped,
 			'skipReason' => $skipReason,
 			'warnings' => $warnings,
+			'incomplete' => $row['incomplete'],
 			'errors' => $errors,
 		];
 	}
@@ -618,13 +626,14 @@ class MemberImportService {
 			$summary['mandates'] += $row['willCreateMandate'] ? 1 : 0;
 			$summary['assignments'] += $row['willCreateAssignment'] ? 1 : 0;
 			$summary['warnings'] += $row['warnings'] !== [] ? 1 : 0;
+			$summary['incomplete'] += $row['incomplete'] ? 1 : 0;
 		}
 		return $summary;
 	}
 
 	/** @return array<string, int> */
 	private function emptySummary(): array {
-		return ['ok' => 0, 'skipped' => 0, 'failed' => 0, 'mandates' => 0, 'assignments' => 0, 'warnings' => 0];
+		return ['ok' => 0, 'skipped' => 0, 'failed' => 0, 'mandates' => 0, 'assignments' => 0, 'warnings' => 0, 'incomplete' => 0];
 	}
 
 	private function today(): string {

@@ -229,6 +229,37 @@ class MemberFieldServiceTest extends TestCase {
 		$this->assertSame(['C', 'A', 'B'], array_column($service->listWithUsage(), 'name'));
 	}
 
+	public function testPflichtfeldBrauchtEineAngabe(): void {
+		$service = $this->service();
+		$photo = $service->create('Fotofreigabe', 'boolean', mandatory: true)->getId();
+		$service->create('Hobby', 'text');
+		$member = $this->memberWith([]);
+		// „Nein“ ist eine Angabe.
+		$service->applyValues($member, [$photo => false]);
+		$service->assertMandatory($member);
+
+		$donor = $this->memberWith([]);
+		$donor->setDonorOnly(1);
+		$redacted = $this->memberWith([]);
+		$redacted->setRedactedAt('2026-01-01 00:00:00');
+		$service->assertMandatory($donor);
+		$service->assertMandatory($redacted);
+
+		$this->memberWith([]);
+		$this->assertSame([1, 2], array_column($service->listWithUsage(), 'missingCount'));
+
+		$this->expectExceptionMessage('Es fehlen Pflichtangaben: Fotofreigabe');
+		$service->assertMandatory(new Member());
+	}
+
+	public function testStatistikNurBeiFestenWerten(): void {
+		$service = $this->service();
+		$this->assertSame(0, $service->create('Hobby', 'text', showInStats: true)->getShowInStats());
+		$field = $service->create('Status', 'select', self::options(['aktiv']), showInStats: true);
+		$this->assertTrue($field->jsonSerialize()['showInStats']);
+		$this->assertSame(0, $service->update($field->getId(), 'Status', 'date', showInStats: true)->getShowInStats());
+	}
+
 	/** @return array<string, array{0: string, 1: string, 2: mixed}> */
 	public static function csvTexte(): array {
 		return [

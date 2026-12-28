@@ -83,6 +83,10 @@
 					<span v-if="importSummary.warnings"> {{ n('%n Zeile mit Warnung – wird trotzdem angelegt.', '%n Zeilen mit Warnung – werden trotzdem angelegt.', importSummary.warnings) }}</span>
 				</p>
 
+				<p v-if="importSummary.incomplete" class="vbh-hint vbh-hint--warning vbh-imp-incomplete">
+					{{ n('Bei %n Zeile fehlt eine Pflichtangabe. Die Zeile wird trotzdem übernommen; ergänzen Sie die Angabe danach in der Akte.', 'Bei %n Zeilen fehlt eine Pflichtangabe. Die Zeilen werden trotzdem übernommen; ergänzen Sie die Angaben danach in den Akten.', importSummary.incomplete) }}
+				</p>
+
 				<div class="vbh-tablecard">
 					<table class="vbh-table vbh-stack">
 						<thead>
@@ -180,7 +184,7 @@ import { errMsg, formatMoney } from '../lib/format.js'
 import { memberImportTemplateUrl } from '../lib/memberImportTemplate.js'
 
 function emptySummary() {
-	return { ok: 0, skipped: 0, failed: 0, mandates: 0, assignments: 0, warnings: 0 }
+	return { ok: 0, skipped: 0, failed: 0, mandates: 0, assignments: 0, warnings: 0, incomplete: 0 }
 }
 
 /**
@@ -326,6 +330,10 @@ export default {
 </script>
 
 <style scoped>
+.vbh-imp-incomplete {
+	margin-top: 8px;
+}
+
 /* Die Vorlage gehört nicht zum Ablauf Datei wählen → Prüfen: rechts abgesetzt, damit sie nicht für „Prüfen“ gehalten wird. */
 .vbh-importtemplate {
 	margin-inline-start: auto;

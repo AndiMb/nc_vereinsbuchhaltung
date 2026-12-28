@@ -22,7 +22,9 @@ const API = `${BASE_URL}/index.php/apps/vereinsbuchhaltung/api`
 const MEMBER_IBAN = 'DE89370400440532013000'
 
 /** Was vor dem Sichern und nach dem Einspielen gleich sein muss. */
-async function snapshot(request, attachmentId) {
+async function snapshot(request, attachmentId, memberId) {
+	const documents = await api.getJson(request, `/members/${memberId}/documents`)
+	const document = await api.raw(request, 'GET', `/member-documents/${documents[0]?.id ?? 0}/view`)
 	const beleg = await request.get(`${API}/attachments/${attachmentId}/download`, { headers: authHeaders('admin') })
 	return {
 		accounts: await api.listAccounts(request),
@@ -30,6 +32,8 @@ async function snapshot(request, attachmentId) {
 		members: await api.listMembers(request),
 		mandates: await api.listMandates(request),
 		periods: await api.listPeriods(request),
+		documents,
+		document: document.ok() ? (await document.body()).toString('base64') : '',
 		belegStatus: beleg.status(),
 		beleg: beleg.ok() ? (await beleg.body()).toString('base64') : '',
 	}
@@ -42,6 +46,7 @@ test.describe('Sicherung und Umzug', () => {
 	let before
 	let attachmentId
 	let clubName
+	let memberId
 
 	test.beforeAll(async ({ request }) => {
 		// Frisch anmelden: Nextcloud verlangt für diese Aktionen eine
@@ -58,10 +63,16 @@ test.describe('Sicherung und Umzug', () => {
 		const journal = await api.listJournal(request)
 		attachmentId = (await api.addAttachment(request, journal[0].journal.id)).id
 		const member = await api.createMember(request, { firstName: 'Sina', lastName: 'Sicherung', email: 'sina.sicherung@example.org' })
+		memberId = member.id
+		await api.raw(request, 'POST', `/members/${memberId}/documents`, {
+			multipart: { title: 'Aufnahmeantrag', file: { name: 'antrag.png', mimeType: 'image/png', buffer: BELEG_PNG } },
+			expectOk: true,
+		})
 		await api.createMandate(request, { memberId: member.id, iban: MEMBER_IBAN, accountHolder: 'Sina Sicherung', signedAt: '2026-01-15' })
 
 		clubName = (await api.backupStatus(request)).clubName
-		before = await snapshot(request, attachmentId)
+		before = await snapshot(request, attachmentId, memberId)
+		expect(before.document).toBe(BELEG_PNG.toString('base64'))
 		expect(before.journal.length).toBeGreaterThan(0)
 		expect(before.beleg).toBe(BELEG_PNG.toString('base64'))
 		expect(JSON.stringify(before.mandates)).toContain(MEMBER_IBAN)
@@ -127,7 +138,7 @@ test.describe('Sicherung und Umzug', () => {
 		await section.locator('[data-test="backup-import"]').click()
 		await expect(section.locator('[data-test="backup-result"]')).toContainText('Die Sicherung ist eingespielt.', { timeout: 60000 })
 
-		const after = await snapshot(request, attachmentId)
+		const after = await snapshot(request, attachmentId, memberId)
 		expect(after.belegStatus).toBe(200)
 		expect(after).toEqual(before)
 	})

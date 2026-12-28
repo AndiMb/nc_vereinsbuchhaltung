@@ -2,6 +2,7 @@
 // sind Kalendertage als JJJJ-MM-TT, ohne Uhrzeit und Zeitzone.
 import { deCollator } from './collator.js'
 import { isLeapYear } from './dueDateSchedule.js'
+import { isRegularMember } from './memberKind.js'
 
 export const BIRTHDAY = 'birthday'
 export const MEMBERSHIP = 'membership'
@@ -80,7 +81,7 @@ export function anniversaries(members, { from, to }) {
 		})
 	}
 	for (const member of members) {
-		if (member.donorOnly || member.redactedAt) { continue }
+		if (!isRegularMember(member)) { continue }
 		for (let year = Number(from.slice(0, 4)); year <= Number(to.slice(0, 4)); year++) {
 			if (member.birthDate) { add(member, BIRTHDAY, member.birthDate, year) }
 			if (member.joinedAt) { add(member, MEMBERSHIP, member.joinedAt, year) }
