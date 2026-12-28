@@ -138,7 +138,7 @@ test.describe('Mitglieder-Seite', () => {
 		const member = await api.createMember(request, { firstName: 'Nele', lastName: `Navigation-${unique()}` })
 		const region = await openMember(page, member)
 		const nav = region.getByRole('navigation', { name: 'Abschnitte' })
-		await expect(nav.getByRole('link')).toHaveText(['Stammdaten', 'Beitrag', 'SEPA-Mandat', 'Nextcloud-Konto', 'Bescheinigungen', 'Austritt und Datenschutz'])
+		await expect(nav.getByRole('link')).toHaveText(['Stammdaten', 'Beitrag', 'SEPA-Mandat', 'Nextcloud-Konto', 'Bescheinigungen', 'Dokumente', 'Austritt und Datenschutz'])
 		await expect(region.getByRole('heading', { name: 'Austritt', exact: true })).not.toBeInViewport()
 		await nav.getByRole('link', { name: 'Austritt und Datenschutz' }).click()
 		await expect(region.getByRole('heading', { name: 'Austritt', exact: true })).toBeInViewport()
