@@ -25,6 +25,15 @@ import { compareVersions, isNewerVersion } from '../lib/version.js'
 export function buildWhatsNewEntries() {
 	return [
 		{
+			version: '0.66.0',
+			roles: ['verwalter', 'buchhalter'],
+			items: [
+				t('Neu: Zusatzfelder für Mitglieder lassen sich als Pflichtfeld festlegen. Wer noch eine Lücke hat, trägt in der Mitgliederliste die Marke „Angabe fehlt“.'),
+				t('Neu: Beiträge → Statistik zeigt, wie viele Mitglieder welche Angabe haben, zum Beispiel aktiv oder passiv. Ein Klick öffnet die passenden Mitglieder, die Summen gibt es auch als CSV (Handbuch, Kapitel 13.2).'),
+				t('Neu: In der Akte eines Mitglieds lassen sich Dokumente wie der Aufnahmeantrag ablegen, als PDF oder Bild.'),
+			],
+		},
+		{
 			version: '0.65.0',
 			roles: ['verwalter', 'buchhalter'],
 			items: [
