@@ -1,5 +1,8 @@
 # Konzepte und Entwurfsentscheidungen
 
+> **Zum Nachschlagen.** Was gilt und was offen ist, steht allein in
+> [`anforderungen.md`](anforderungen.md). Diese Datei erklärt nur das Warum.
+
 Verdichtete Fassung der früheren Konzept-, Anforderungs-, Design- und
 Review-Dokumente (Stand: Version 0.60.0, Dezember 2026). Sie hält fest, was
 sich weder aus dem Code noch aus dem [Handbuch](../HANDBUCH.md) ablesen lässt:
@@ -12,14 +15,7 @@ Architekturentscheidungen mit Dauerwirkung stehen als ADR unter
 [`docs/adr/`](adr/). Dokumente, auf deren Abschnittsnummern der Code verweist,
 bleiben eigenständig – siehe [letzter Abschnitt](#weiterhin-eigenständige-dokumente).
 
-**Noch nicht umgesetzt** (Einzelheiten im jeweiligen Abschnitt):
-
-- Belegerkennung mit lokaler KI (Stufe 2) – Entwurf in
-  `specs/beleg-erkennung-design.md`
-- Kreuzbericht über zwei Buchungsdimensionen
-- Folgethemen der Schnittstelle für Buchungsvorschläge
-- offene Befunde aus dem Code-Review des Mitglieder- und SEPA-Moduls (Issues #447–#451)
-- Ausbaustufen des Rechnungsmoduls (Abschnitt „Später" in `specs/rechnungsmodul-design.md`)
+Noch nicht Umgesetztes sammelt [`anforderungen.md`, Abschnitt 18](anforderungen.md#18-offen).
 
 ## Grundlagen
 
@@ -598,15 +594,13 @@ bleiben eigenständig – siehe [letzter Abschnitt](#weiterhin-eigenständige-do
 - **Quelle:** `BEITRAEGE-REVIEW.md`
 
 ### Code-Review des Mitglieder- und SEPA-Moduls (v0.34.5–v0.35.0)
-- **Stand:** teilweise abgearbeitet. Nachweislich behoben: doppelter Einzug bei gleichzeitiger Freigabe (Issue #301), wirkungsloser Brute-Force-Schutz am Einmal-Link (#259), „heute" in UTC (#263), Lücken der Anonymisierung (#296, #303; Vermerke in Ereignissen werden geleert), nicht wiederaufsetzbare Migration 138 (prüft jetzt je Zeile). Die volle IBAN auf einem verbrauchten Einmal-Link ist ebenfalls behoben (wird maskiert). Der Rest steht als Issues #447–#451.
+- **Stand:** teilweise abgearbeitet. Nachweislich behoben: doppelter Einzug bei gleichzeitiger Freigabe (Issue #301), wirkungsloser Brute-Force-Schutz am Einmal-Link (#259), „heute" in UTC (#263), Lücken der Anonymisierung (#296, #303; Vermerke in Ereignissen werden geleert), nicht wiederaufsetzbare Migration 138 (prüft jetzt je Zeile). Die volle IBAN auf einem verbrauchten Einmal-Link ist ebenfalls behoben (wird maskiert). Der Rest (Issues #447–#451) ist seit v0.61.0 behoben.
 - **Zweck:** Durchsicht des großen Beitrags eines zweiten Entwicklers (Mitglieder, Mandate, Lastschriftläufe, Mahnwesen, Selbstbedienung) auf Sicherheit, Datenübernahme und Release-Disziplin.
 - **Kernentscheidungen:**
   - Ergebnis: keine Injection-Funde; Geld durchgehend in ganzen Cent; jede neue Controller-Methode mit Rollenprüfung; Selbstbedienung bestimmt das Mitglied serverseitig; Einmal-Link mit gehashtem Token, Ablauf und Einmalnutzung; das Journal bleibt unangetastet.
   - Bleibende Folge für die Arbeit: Seit v0.35.0 gibt es eine Produktivabhängigkeit (QR-Code-Bibliothek), `vendor/` gehört ins Release-Paket. Lokale Testfehler ohne `composer install` oder bei CRLF-Checkout sind umgebungsbedingt.
   - Reihenfolge-Leitlinie: Befunde am Update-Pfad zuerst, weil sie jede bestehende Installation treffen; danach Geld und Datenschutz.
 - **Bewusst ausgeklammert / offen:**
-  - Beiträge aus dem Altmodul, die sich nicht in gleiche Monatsbeträge teilen lassen (z. B. 50 € jährlich), werden bei der Übernahme nicht übertragen, sondern nur als Notiz vermerkt (Issue #447).
-  - Bis zu ein Monat Doppelabrechnung beim Umstieg (#448); Mailversand vor Protokollierung (#449); Alttabellen ohne lesenden Code, von Zurücksetzen und Anonymisierung nicht erfasst (#450); Mandatsreferenz ohne Formatprüfung (#451).
   - Bewusst so entschieden und im Code begründet: Wer den Aktivierungslink versenden darf, bekommt ihn auch angezeigt. Offen bleibt, dass damit eine Zustimmung im Namen des Mitglieds möglich wäre.
   - Kleinere, nicht erfasste Punkte: Die Übernahme der E-Mail-Adressen in Migration 158 liest eine Spalte, die es nie gab; übernommene Mitglieder tragen das Update-Datum als Eintrittsdatum.
   - Entwicklerskripte unter `tests/dev/` enthalten weiterhin lokale Pfade als Vorgabewerte.

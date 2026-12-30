@@ -1,3 +1,10 @@
+## Anforderungen
+
+Alle geltenden Anforderungen stehen in `docs/anforderungen.md`. Vor Änderungen am
+Verhalten die passenden Abschnitte dort lesen und mit der Änderung aktualisieren;
+bei Widerspruch gilt diese Datei. `docs/konzepte.md` (Begründungen) und
+`docs/specs/` (Einzelheiten) nur bei Bedarf nachschlagen.
+
 ## Agent skills
 
 ### Issue tracker
@@ -12,9 +19,9 @@ Standard-Triage-Labels (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-
 
 Single-Context: `CONTEXT.md` + `docs/adr/` im Repo-Root. Siehe `docs/agents/domain.md`.
 
-Frühere Konzepte, Anforderungen und Reviews stehen verdichtet in `docs/konzepte.md`
-(Entscheidungen, verworfene Alternativen, offene Punkte). Neue Konzepte dort
-nachtragen, sobald sie umgesetzt sind, statt Einzeldateien liegen zu lassen.
+Umgesetzte Konzepte nicht als Einzeldateien liegen lassen: Regeln nach
+`docs/anforderungen.md`, Begründungen und verworfene Alternativen nach
+`docs/konzepte.md`.
 
 ## Frontend-Konventionen
 
