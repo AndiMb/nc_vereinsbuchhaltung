@@ -597,6 +597,10 @@ used instead.
 code. Overlapping or repeated exports and a row changing from *pending* to
 *completed* create no duplicates.
 
+**Rejected debits:** PayPal lists a rejected debit and its reversal under the
+same transaction code. The app imports both; they cancel each other out.
+Assign both to the same account.
+
 **Top-up from the bank account:** the "Bankgutschrift auf PayPal-Konto"
 also appears on the current account's statement. It is a transfer between
 two of your own cash accounts and is handled like any other transfer (rule

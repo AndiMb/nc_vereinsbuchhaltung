@@ -33,16 +33,25 @@ class ImportServicePayPalTest extends TestCase {
 	private BankTransactionMapper&MockObject $txMapper;
 	/** @var list<string> */
 	private array $storedHashes = [];
+	/** @var list<array{date: string, valueDate: ?string, amount: int, text: string}> */
+	private array $storedKeys = [];
 
 	protected function setUp(): void {
 		$this->storedHashes = [];
+		$this->storedKeys = [];
 		$this->txMapper = $this->createMock(BankTransactionMapper::class);
 		$this->txMapper->method('findExistingHashes')->willReturnCallback(
 			fn (string $userId, array $hashes): array => array_values(array_intersect($hashes, $this->storedHashes))
 		);
-		$this->txMapper->method('findDedupKeys')->willReturn([]);
+		$this->txMapper->method('findDedupKeys')->willReturnCallback(fn (): array => $this->storedKeys);
 		$this->txMapper->method('insert')->willReturnCallback(function (BankTransaction $tx): BankTransaction {
 			$this->storedHashes[] = $tx->getHash();
+			$this->storedKeys[] = [
+				'date' => (string)$tx->getBookingDate(),
+				'valueDate' => $tx->getValueDate(),
+				'amount' => $tx->getAmountCents(),
+				'text' => $tx->getCounterparty() . $tx->getPurpose(),
+			];
 			return $tx;
 		});
 	}
@@ -134,5 +143,22 @@ class ImportServicePayPalTest extends TestCase {
 		$this->assertSame(4, $first['new']);
 		$this->assertSame(0, $second['new']);
 		$this->assertSame(4, $second['duplicate']);
+	}
+
+	public function testRueckbuchungKommtNachSchonImportierterAbbuchung(): void {
+		// Issue #491: gleicher Code, gleicher Tag, gleicher Betrag mit anderem Vorzeichen.
+		$header = $this->fixtureLines()[0];
+		$cols = array_fill(0, 41, '');
+		$line = static fn (array $values): string => '"' . implode('","', array_replace($cols, [0 => '20.12.2026', 6 => 'EUR', 8 => '0,00', 12 => '9XY87654ZW3210987', 29 => '407,63'], $values)) . '"';
+		$debit = $line([1 => '19:30:14', 4 => 'Von Nutzer eingeleitete Abbuchung', 5 => 'Ausstehend', 7 => '-5,19', 9 => '-5,19', 10 => 'kasse@example.org', 40 => 'Soll']);
+		$reversal = $line([1 => '19:30:26', 4 => 'Rückbuchung von ACH-Abbuchung', 5 => 'Abgelehnt', 7 => '5,19', 9 => '5,19', 11 => 'kasse@example.org', 40 => 'Haben']);
+		$service = $this->service();
+		$both = implode("\r\n", [$header, $debit, $reversal]);
+
+		$this->assertSame(1, $service->commit('book', $header . "\r\n" . $debit, false)['new']);
+		$second = $service->commit('book', $both, false);
+		$this->assertSame(1, $second['new']);
+		$this->assertSame(1, $second['duplicate']);
+		$this->assertSame(0, $service->commit('book', $both, false)['new']);
 	}
 }
