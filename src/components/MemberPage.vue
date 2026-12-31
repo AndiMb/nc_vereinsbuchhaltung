@@ -130,18 +130,46 @@
 						</div>
 					</section>
 
-					<section v-if="!form.donorOnly" class="vbh-akte-section">
+					<!-- Externe Spender haben keine Mitgliedschaft, ihr Austritt beendet aber Spende und Mandat. -->
+					<section v-if="!form.donorOnly || isEdit" class="vbh-akte-section">
 						<h3 class="vbh-modal-subtitle">
-							{{ t('Mitgliedschaft') }}
+							{{ form.donorOnly ? t('Austritt') : t('Mitgliedschaft') }}
 						</h3>
-						<div class="vbh-fieldgrid">
+						<div v-if="!form.donorOnly" class="vbh-fieldgrid">
 							<label>{{ t('Mitgliedsnummer') }}
 								<input v-model="form.memberNumber" :placeholder="t('optional')">
 							</label>
-							<label>{{ t('Beigetreten am') }}
+							<label>{{ t('Eintrittsdatum') }}
 								<input v-model="form.joinedAt" type="date">
 							</label>
 						</div>
+						<template v-if="isEdit">
+							<div v-if="member.leftAt" class="vbh-form">
+								<span>{{ t('Austritt zum {datum}.', { datum: formatDate(member.leftAt) }) }}</span>
+								<NcButton
+									variant="tertiary"
+									:disabled="leaving"
+									@click="doReactivate">
+									{{ t('Austritt zurücknehmen') }}
+								</NcButton>
+							</div>
+							<template v-else>
+								<div class="vbh-form">
+									<label>{{ t('Austrittsdatum') }}
+										<input v-model="leaveDate" type="date">
+									</label>
+									<NcButton
+										variant="secondary"
+										:disabled="leaving || !leaveDate"
+										@click="doLeave">
+										{{ t('Austritt erklären') }}
+									</NcButton>
+								</div>
+								<p class="vbh-hint">
+									{{ t('Der Austritt gilt erst mit „Austritt erklären“ und wirkt sofort, ohne „Speichern“.') }}
+								</p>
+							</template>
+						</template>
 					</section>
 
 					<!-- Bereiche der Zusatzfelder; Felder ohne Bereich stehen unter „Weitere Angaben“. -->
@@ -472,32 +500,6 @@
 					<div id="vbh-member-datenschutz" class="vbh-memberpage-group">
 						<section class="vbh-akte-section">
 							<h3 class="vbh-modal-subtitle">
-								{{ t('Austritt') }}
-							</h3>
-							<div v-if="member.leftAt" class="vbh-form">
-								<span>{{ t('Austritt zum {datum}.', { datum: formatDate(member.leftAt) }) }}</span>
-								<NcButton
-									variant="tertiary"
-									:disabled="leaving"
-									@click="doReactivate">
-									{{ t('Austritt zurücknehmen') }}
-								</NcButton>
-							</div>
-							<div v-else class="vbh-form">
-								<label>{{ t('Austrittsdatum') }}
-									<input v-model="leaveDate" type="date">
-								</label>
-								<NcButton
-									variant="secondary"
-									:disabled="leaving || !leaveDate"
-									@click="doLeave">
-									{{ t('Austritt erklären') }}
-								</NcButton>
-							</div>
-						</section>
-
-						<section class="vbh-akte-section">
-							<h3 class="vbh-modal-subtitle">
 								{{ t('Datenübersicht (Art. 15 DSGVO)') }}
 							</h3>
 							<p class="vbh-hint">
@@ -794,7 +796,8 @@ export default {
 			linking: false,
 			leaving: false,
 			deleting: false,
-			leaveDate: clubToday(),
+			// Ohne Vorgabe: neben dem Eintrittsdatum sähe ein vorbelegtes Datum nach einem schon erklärten Austritt aus.
+			leaveDate: '',
 			assignmentPreview: null,
 			certificateYears: [],
 			certificateYear: null,
@@ -857,7 +860,7 @@ export default {
 				...(this.member.donorOnly ? [] : [account]),
 				{ id: 'vbh-member-bescheinigungen', label: this.t('Bescheinigungen') },
 				...(this.isRedacted ? [] : [{ id: 'vbh-member-dokumente', label: this.t('Dokumente') }]),
-				{ id: 'vbh-member-datenschutz', label: this.t('Austritt und Datenschutz') },
+				{ id: 'vbh-member-datenschutz', label: this.t('Datenschutz') },
 			]
 		},
 

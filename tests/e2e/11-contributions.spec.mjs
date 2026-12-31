@@ -97,7 +97,7 @@ test.describe('Beiträge und SEPA-Lastschrift', () => {
 		await ensureMemberWithFee(request)
 
 		await openApp(page, USERS.verwalter)
-		await switchTab(page, 'Beiträge')
+		await switchTab(page, 'Mitglieder')
 		const row = visibleSection(page).locator('table.vbh-table:visible tr', { hasText: MEMBER })
 		await expect(row).toContainText(IBAN)
 		await expect(row).toContainText('60,00')
@@ -122,7 +122,7 @@ test.describe('Beiträge und SEPA-Lastschrift', () => {
 		await createClaim(request, member.id, dueDate)
 
 		await openApp(page, USERS.verwalter)
-		await switchTab(page, 'Beiträge')
+		await switchTab(page, 'Mitglieder')
 		const row = visibleSection(page).locator('table.vbh-table:visible tr', { hasText: MEMBER })
 		// Spalte „Nächste Fälligkeit“ (die fünfte): alle Forderungen dieses Mitglieds in dieser
 		// Spec haben denselben Termin, /reset hat die aus früheren Specs entfernt.

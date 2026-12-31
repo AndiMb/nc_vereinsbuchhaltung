@@ -121,7 +121,7 @@ test.describe('Aufgaben-Katalog', () => {
 		await item.getByRole('button', { name: 'Zur Akte' }).click()
 
 		await expect(dialog).toBeHidden()
-		await expect(tabButton(page, 'Beiträge')).toHaveClass(/active/)
+		await expect(tabButton(page, 'Mitglieder')).toHaveClass(/active/)
 		await expect(page.getByRole('heading', { name: new RegExp(name(member)) })).toBeVisible()
 	})
 

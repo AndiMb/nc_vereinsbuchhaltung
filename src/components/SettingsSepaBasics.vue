@@ -9,7 +9,7 @@
 			<p class="vbh-hint">
 				{{ t('Diese Schalter wirken sofort, ein Speichern ist nicht nötig.') }}
 			</p>
-			<SettingsToggle :modelValue="membershipEnabled" :label="t('Reiter „Beiträge“ anzeigen')" @update:modelValue="changeMembershipEnabled">
+			<SettingsToggle :modelValue="membershipEnabled" :label="t('Reiter „Mitglieder“ und „Beiträge“ anzeigen')" @update:modelValue="changeMembershipEnabled">
 				{{ t('Mitgliederliste und Sammeleinzug in der Hauptnavigation. Ist der Schalter aus, bleibt der Reiter ausgeblendet – auch wenn bereits Mitglieder angelegt sind; die Daten bleiben erhalten.') }}
 			</SettingsToggle>
 			<SettingsToggle :modelValue="selfServiceEnabled" :label="t('Self-Service „Mein Beitrag“ freischalten')" @update:modelValue="changeSelfServiceEnabled">

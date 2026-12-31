@@ -2527,8 +2527,8 @@ On mobile devices (up to 640 px wide) the app automatically switches to a
   button** for new postings.
 - **Cards instead of tables:** the journal (grouped by month), bank
   transactions, trial balance, reporting groups, account statement, as well as
-  – where used – the member list and fee collection (the "Contributions"
-  tab, chapter 13), appear as cards instead of a wide table. Handy for a
+  – where used – the member list ("Members" tab) and fee collection (the
+  "Contributions" tab, chapter 13), appear as cards instead of a wide table. Handy for a
   quick check during choir practice or a board meeting whether a fee was
   collected. Accounts and reporting groups have a list/detail view with a
   "‹ Back" bar.
@@ -2771,7 +2771,7 @@ the section that describes it in detail.
 |---|---|---|---|
 | **1. Set up** | creditor ID, collecting account, lead times before collection, legal text of the mandate | *Nextcloud settings → Vereinsbuchhaltung → Contributions & SEPA* | 13.1 |
 | **2. Create contribution groups** | the rules per kind of member: lower limit, default fee, allowed intervals | *Contributions → Contribution groups* tab | 13.4 |
-| **3. Add members** | one by one with the intake wizard (master data → mandate → contribution) or as a list via CSV | *Contributions → Members* | 13.2, 13.3 |
+| **3. Add members** | one by one with the intake wizard (master data → mandate → contribution) or as a list via CSV | *Members* tab | 13.2, 13.3 |
 | **4. Obtain mandates** | signature on paper or via one-time link; only an **active** mandate can be collected | menu ⋯ → *Manage mandate* | 13.2 |
 | **5. Assign and maintain fees** | assignment to a contribution group; later change the fee, switch the group, pause or end it | menu ⋯ on the member row, *Contribution groups* | 13.4 |
 | **6. Collect** | date, pre-notification to members, release, submission of the SEPA file to the bank | *Contributions → Collection* | 13.5 |
@@ -2797,8 +2797,8 @@ to read it in order.
 Enter the creditor ID and the collecting account under *Nextcloud settings →
 Vereinsbuchhaltung → Fees & SEPA* in the *Direct debit: creditor ID and account*
 card. Above it, in the *Contributions module* card, is the toggle that shows
-the **"Contributions"** tab in the main
-navigation (see 13.2) – if a member has already been created, it appears
+the **"Members"** and **"Contributions"** tabs in the main
+navigation (see 13.2) – if a member has already been created, they appear
 automatically, even without the toggle.
 
 > **Do almost all members pay the same fee** (e.g. €8 monthly, the normal
@@ -2816,7 +2816,7 @@ only:
 
 | Card / section | What you set there |
 |---|---|
-| *Fees & SEPA → Contributions module* (*Beitragsmodul*) | the toggle for the "Contributions" tab, the toggle for the "My contribution" self-service and the additional toggle that lets members **switch their payment method to bank transfer** themselves there (13.11) |
+| *Fees & SEPA → Contributions module* (*Beitragsmodul*) | the toggle for the "Members" and "Contributions" tabs, the toggle for the "My contribution" self-service and the additional toggle that lets members **switch their payment method to bank transfer** themselves there (13.11) |
 | *… → Direct debit: creditor ID and account* (*Lastschrift: Gläubiger-ID und Konto*) | **SEPA creditor ID** and **Collecting account** |
 | *… → Contribution year and collection cycle* (*Beitragsjahr und Einzugszyklus*) | **Contribution year begins in** (month, default January – independent of the fiscal year; determines the contribution periods and the contribution confirmation, 13.12) and the three **deadlines before the collection** – **warning window** (default 21 days), **pre-notification lead time** (default 14) and **release lead time** (default 5; all 13.5). An example line converts them to a collection date, and a note appears for an unusual order |
 | *… → Storage of the collection file (XML)* (*Ablage der Einzugsdatei*) | an additional copy of the pain.008 file in a Nextcloud folder (13.5), off by default |
@@ -2826,9 +2826,9 @@ only:
 | *Welcome email* (*Willkommens-Mail*, a section of its own directly below) | subject and text of the email to newly admitted members (13.2) |
 | *Collection pre-notification* (*Vorabinfo zum Einzug*, a section of its own directly below) | form of address, subject and text of the collection notice, change deadline, one email for several members with the same account (13.5) |
 
-If the "Contributions" tab is switched off, the section only shows the
+If the "Members" and "Contributions" tabs are switched off, the section only shows the
 *Contributions module* card; *Direct debit: creditor ID and account*, all
-other cards and the three sections below appear as soon as it is on. The
+other cards and the three sections below appear as soon as they are on. The
 switches of the *Contributions module* card take effect immediately and save
 only themselves; creditor ID and account are saved by the button of their card.
 
@@ -2850,7 +2850,7 @@ same strip for information only.
 
 ### 13.2 Members, mandates and contributions
 
-In the **"Contributions" tab → Members** (main navigation, not the Nextcloud
+In the **"Members" tab** (main navigation, not the Nextcloud
 settings – that's ongoing work, not a setting) you keep the members, as far
 as the app needs them for the money: name (person or organization), contact
 details, member number, and join and leave dates. For the address you choose the **country** from the
@@ -2940,7 +2940,7 @@ possible to add at any time:
 
 **The IBAN lives on the mandate, not on the member** – a member without a
 mandate simply has no bank details in the app. The **"+ Member"**
-(*＋ Mitglied*) button ("Contributions" tab → Members) opens the page
+(*＋ Mitglied*) button ("Members" tab) opens the page
 **"Add member"** (the **intake wizard**): master data → mandate → contribution. Mandate and contribution can
 be skipped and added later – the mandate in the member's record (menu ⋯ →
 **"Manage mandate"** (*Mandat verwalten*)), the contribution in the *Contribution
@@ -3099,7 +3099,8 @@ new text"** shows the text and confirms in the signed-in session – no email de
 as with every change a receipt email follows, and the history names the account
 instead of an email address.
 
-**Leaving and deleting.** In the record, **"Declare leaving"** (*Austritt
+**Leaving and deleting.** In the record, the *leaving date* is in the *Membership*
+section next to the joining date. **"Declare leaving"** (*Austritt
 erklären*) sets the member's leaving as of a date (also in the future); it
 can be withdrawn as long as it doesn't have to take effect yet. A member can
 only be **deleted** as long as nothing is attached to them: no mandate (not
@@ -3119,7 +3120,7 @@ the order and with the filter of the list you came from.
 **Columns of the list.** Use **"Columns"** in the member list to hide what you don't
 need; the browser remembers your choice.
 
-**Birthdays and anniversaries** (*Geburtstage und Jubiläen*). The sub-tab shows who has
+**Birthdays and anniversaries** (*Geburtstage und Jubiläen*). The sub-tab of *Members* shows who has
 a birthday in the next three months, this year or next year (enter the *date of birth*
 in the master data) or celebrates a membership anniversary: after 10, 20, 25, 30, 40
 years and so on from joining. Milestone birthdays (18, then every ten years, from 70
@@ -3158,7 +3159,7 @@ entry. In the member list they carry the badge **"Information missing"** (*Angab
 *problems only* shows them all at once. For yes/no fields, "No" is an entry too.
 
 **Statistics** (*Statistik*). Yes/no and selection fields can be counted with **"Evaluate
-in the statistics"** (*In der Statistik auswerten*). The sub-tab *Contributions →
+in the statistics"** (*In der Statistik auswerten*). The sub-tab *Members →
 Statistics* then shows for each field how many members have which entry, for example
 active and passive, with the share and "not specified". Clicking a value opens the member
 list with exactly these members. It counts today's state without former members, external
@@ -3193,7 +3194,7 @@ removed when the member is deleted or anonymized.
 ### 13.3 Adding many members at once
 
 For a choir with 200 voices, the form is the wrong way. In the
-"Contributions" tab → Members, use the **"Import list"** button: a **CSV
+"Members" tab, use the **"Import list"** button: a **CSV
 file**, one row per member.
 
 The following columns are expected – **order and spelling don't matter**,
@@ -3374,7 +3375,7 @@ joins. If the member is entered so late that the pre-notification can no longer
 go out in time, the first claim goes along with the cycle's next date – the
 preview already says so when creating the assignment.
 
-**The member list** (*Contributions → Members* tab) shows for each member
+**The member list** (*Members* tab) shows for each member
 the mandate (IBAN, marked *Draft* or *suspended* where applicable) and
 the assignment: *Amount* is the amount per period (monthly fee × interval),
 *Frequency* the interval, *Active* names the state of the assignment
@@ -3386,8 +3387,8 @@ the menu (⋯) at the end of the row: **"Edit member"** (*Mitglied bearbeiten*)
 opens the file (master data, Nextcloud account, leaving), **"Manage mandate"**
 opens the file at the mandate, and **"Manage fee"** opens **"Change fee"**
 right in the list (amount and interval; without a fee: **"Create assignment"**
-with the member preselected). With several assignments the entry leads to the
-*Contribution groups* tab. Clicking the name also opens the file.
+with the member preselected). With several assignments the entry leads to
+*Contributions → Contribution groups*. Clicking the name also opens the file.
 *problems only* shows members without an email address and those whose direct-debit
 assignment has no mandate.
 
@@ -3397,7 +3398,7 @@ A member is abroad for half a year or temporarily cannot pay? Enter a
 **contribution pause**. Membership, contribution group and mandate stay as they
 are; there is just no contribution due.
 
-**How to do it:** *Contributions → Members* → click the member → section
+**How to do it:** *Members* tab → click the member → section
 **Contribution** → **"Pause contribution"** (*Beitrag pausieren*).
 
 1. Choose the **first month without contribution** (the current month at the earliest).

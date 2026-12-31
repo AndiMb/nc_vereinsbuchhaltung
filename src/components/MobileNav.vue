@@ -1,5 +1,5 @@
 <template>
-	<nav class="vbh-bottomnav" :aria-label="t('Hauptnavigation')">
+	<nav class="vbh-bottomnav" :class="{ 'vbh-bottomnav--dense': tabs.length > 7 }" :aria-label="t('Hauptnavigation')">
 		<template v-if="canWrite">
 			<div v-if="menuOpen" class="vbh-fabscrim" @click="menuOpen = false" />
 			<ul

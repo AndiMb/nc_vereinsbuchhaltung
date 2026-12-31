@@ -487,7 +487,7 @@ test.describe('Kontoverknüpfung in der Akte (Protokoll 3.6, 3.7)', () => {
 
 			// Die Verwaltung öffnet die Akte. Vor dem Klick steht dort noch nichts „Verknüpft mit …“.
 			await openApp(page, USERS.buchhalter)
-			await switchTab(page, 'Beiträge')
+			await switchTab(page, 'Mitglieder')
 			await visibleSection(page).locator('tr', { hasText: member.displayName }).getByRole('button', { name: 'Akte öffnen' }).click()
 			const akte = page.getByRole('region', { name: `Mitglied: ${member.displayName}` })
 			await expect(akte).toBeVisible()
@@ -551,10 +551,10 @@ test.describe('Kontoverknüpfung in der Akte: Hinweise ohne Vorschlag (Protokoll
 		await switchModuleOff(request)
 	})
 
-	/** Öffnet die Akte des Mitglieds über Beiträge → Mitglieder → Name. */
+	/** Öffnet die Akte des Mitglieds über Mitglieder → Name. */
 	async function openAkte(page, member) {
 		await openApp(page, USERS.buchhalter)
-		await switchTab(page, 'Beiträge')
+		await switchTab(page, 'Mitglieder')
 		await visibleSection(page).locator('tr', { hasText: member.displayName }).getByRole('button', { name: 'Akte öffnen' }).click()
 		const akte = page.getByRole('region', { name: `Mitglied: ${member.displayName}` })
 		await expect(akte).toBeVisible()

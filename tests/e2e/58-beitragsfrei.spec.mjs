@@ -99,7 +99,7 @@ test.describe('Beitragsfreie Zuweisung (0 €)', () => {
 
 	test('die Mitgliederliste zeigt „beitragsfrei“ und keine Auffälligkeit, obwohl ein Mandat fehlt', async ({ page }) => {
 		await openApp(page, USERS.buchhalter)
-		await switchTab(page, 'Beiträge')
+		await switchTab(page, 'Mitglieder')
 		const row = visibleSection(page).locator('table.vbh-table:visible tr', { hasText: member.displayName })
 		await expect(row).toContainText('beitragsfrei')
 		await expect(row).not.toContainText('kein Mandat')
@@ -124,7 +124,7 @@ test.describe('Beitragsfreie Zuweisung (0 €)', () => {
 		const csv = ['Name;E-Mail;Beitragsgruppe;Betrag', `${name};import.ruhend-${suffix()}@example.org;${GROUP_NAME};0,00`].join('\r\n')
 
 		await openApp(page, USERS.buchhalter)
-		await switchTab(page, 'Beiträge')
+		await switchTab(page, 'Mitglieder')
 		await visibleSection(page).getByRole('button', { name: 'Liste einlesen', exact: true }).click()
 		const dialog = page.getByRole('dialog', { name: 'Mitgliederliste einlesen' })
 		await expect(dialog).toBeVisible()

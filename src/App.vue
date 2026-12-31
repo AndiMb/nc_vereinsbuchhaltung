@@ -299,7 +299,22 @@
 					@snapshotsChanged="loadBudgetSnapshots" />
 			</section>
 
-			<!-- ============ BEITRÄGE (MITGLIEDER + SEPA-SAMMELEINZUG) ============ -->
+			<!-- ============ MITGLIEDER ============ -->
+			<section
+				v-if="visitedTabs.members && canWrite && membershipActive"
+				v-show="activeTab === 'members'"
+				class="vbh-section vbh-flex-col"
+				:class="{ 'vbh-fadein': sectionFade }">
+				<MembersTab
+					:membersView="membersView"
+					:isMobile="isMobile"
+					@update:membersView="membersView = $event"
+					@manageAssignments="showContributions('groups')"
+					@showClaims="showMemberClaims"
+					@donorCreated="showContributions('donations')" />
+			</section>
+
+			<!-- ============ BEITRÄGE (SEPA-SAMMELEINZUG, GRUPPEN, SPENDEN) ============ -->
 			<section
 				v-if="visitedTabs.contributions && canRead && membershipActive"
 				v-show="activeTab === 'contributions'"
@@ -482,7 +497,7 @@
 </template>
 
 <script>
-import { mdiAccountCashOutline, mdiAccountPlusOutline, mdiCardAccountDetailsOutline, mdiChartBar, mdiFileDocumentOutline, mdiFileTreeOutline, mdiHelpCircleOutline, mdiPlus, mdiPrinter, mdiSwapHorizontal, mdiViewDashboardOutline } from '@mdi/js'
+import { mdiAccountCashOutline, mdiAccountGroupOutline, mdiAccountPlusOutline, mdiCardAccountDetailsOutline, mdiChartBar, mdiFileDocumentOutline, mdiFileTreeOutline, mdiHelpCircleOutline, mdiPlus, mdiPrinter, mdiSwapHorizontal, mdiViewDashboardOutline } from '@mdi/js'
 import { showError, showInfo, showSuccess, showUndo } from '@nextcloud/dialogs'
 import { defineAsyncComponent, toRef, toRefs } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
@@ -552,6 +567,7 @@ import { mergeSplitRows, mixedSignAccountIds } from './lib/splitMerge.js'
 // beim ersten Anzeigen geladen (Sichtbarkeit steuern v-if / visitedTabs).
 const ReportsTab = defineAsyncComponent(() => import(/* webpackChunkName: "vbh-reportstab" */ './components/ReportsTab.vue'))
 const InvoicesTab = defineAsyncComponent(() => import(/* webpackChunkName: "vbh-invoicestab" */ './components/InvoicesTab.vue'))
+const MembersTab = defineAsyncComponent(() => import(/* webpackChunkName: "vbh-memberstab" */ './components/MembersTab.vue'))
 const ContributionsTab = defineAsyncComponent(() => import(/* webpackChunkName: "vbh-contributionstab" */ './components/ContributionsTab.vue'))
 const MyAreaTab = defineAsyncComponent(() => import(/* webpackChunkName: "vbh-myareatab" */ './components/MyAreaTab.vue'))
 const SetupWizard = defineAsyncComponent(() => import(/* webpackChunkName: "vbh-setupwizard" */ './components/SetupWizard.vue'))
@@ -603,15 +619,15 @@ const ROUTE_META = {
 	'reports-budget': { tab: 'reports', reportView: 'budget' },
 	'reports-structure': { tab: 'reports', reportView: 'structure' },
 	'reports-audit': { tab: 'reports', reportView: 'audit' },
-	contributions: { tab: 'contributions', contribView: 'members' },
-	'contributions-member-new': { tab: 'contributions', contribView: 'members', memberTarget: NEW_MEMBER },
-	'contributions-donor-new': { tab: 'contributions', contribView: 'members', memberTarget: NEW_DONOR },
-	'contributions-member': { tab: 'contributions', contribView: 'members' },
+	members: { tab: 'members', membersView: 'list' },
+	'members-new': { tab: 'members', membersView: 'list', memberTarget: NEW_MEMBER },
+	'members-donor-new': { tab: 'members', membersView: 'list', memberTarget: NEW_DONOR },
+	'members-detail': { tab: 'members', membersView: 'list' },
+	'members-anniversaries': { tab: 'members', membersView: 'anniversaries' },
+	'members-statistics': { tab: 'members', membersView: 'statistics' },
 	'contributions-batch': { tab: 'contributions', contribView: 'batch' },
 	'contributions-groups': { tab: 'contributions', contribView: 'groups' },
 	'contributions-donations': { tab: 'contributions', contribView: 'donations' },
-	'contributions-anniversaries': { tab: 'contributions', contribView: 'anniversaries' },
-	'contributions-statistics': { tab: 'contributions', contribView: 'statistics' },
 	self: { tab: 'self', selfView: 'beitrag' },
 	'self-reimbursements': { tab: 'self', selfView: 'auslagen' },
 }
@@ -643,6 +659,7 @@ export default {
 		AccountsTab,
 		BookingsTab,
 		ReportsTab,
+		MembersTab,
 		ContributionsTab,
 		InvoicesTab,
 		MyAreaTab,
@@ -760,9 +777,11 @@ export default {
 				{ id: 'invoices', label: this.t('Rechnungen'), need: 'read', icon: mdiFileDocumentOutline },
 				{ id: 'accounts', label: this.t('Konten'), need: 'read', icon: mdiFileTreeOutline },
 				{ id: 'reports', label: this.t('Berichte'), need: 'read', icon: mdiChartBar },
-				// Nur sichtbar, wenn das Beitragsmodul genutzt wird (visibleTabs
-				// unten) - ab Revisor, der darin nur den Einzug-Unterreiter lesend
-				// sieht (Spec §3.9, siehe ContributionsTab.vue).
+				// Mitglieder und Beiträge gibt es nur, wenn das Beitragsmodul genutzt
+				// wird (visibleTabs unten). Mitglieder ab Buchhalter; Beiträge ab
+				// Revisor, der darin nur den Einzug-Unterreiter lesend sieht
+				// (Spec §3.9, siehe ContributionsTab.vue).
+				{ id: 'members', label: this.t('Mitglieder'), need: 'write', icon: mdiAccountGroupOutline },
 				{ id: 'contributions', label: this.t('Beiträge'), need: 'read', icon: mdiAccountCashOutline },
 				// Self-Service (Spec §3.4): additiv neben dem Buchhaltungs-Tab bei
 				// Personalunion, unabhaengig von der vbh-Rolle - siehe
@@ -796,7 +815,8 @@ export default {
 			// 'table' | 'visual'; in der URL als view=visual (Startwert: URL,
 			// sonst localStorage)
 			structuredView: storedStructuredView(),
-			contribView: 'members',
+			membersView: 'list',
+			contribView: 'batch',
 			budgetData: null,
 			// Vergleich im Finanzplan (Issue #114): null = Periode davor (wählt
 			// der Server), 0 = kein Vergleich, sonst die ID der Vergleichsperiode
@@ -946,7 +966,7 @@ export default {
 
 	computed: {
 		memberPageOpen() {
-			return this.activeTab === 'contributions' && this.contribView === 'members' && this.canWrite && this.memberPage.target !== null
+			return this.activeTab === 'members' && this.membersView === 'list' && this.canWrite && this.memberPage.target !== null
 		},
 
 		/** Ein Formular füllt die Seite: der schwebende „+“-Knopf läge über dessen Speicherleiste. */
@@ -1024,9 +1044,9 @@ export default {
 
 		visibleTabs() {
 			return this.allTabs.filter((t) => {
-				// Eigenes Zusatzmodul: ohne genutzte Beitragsverwaltung kein fuenfter
-				// Reiter, siehe NAVIGATION-KONZEPT.md Abschnitt 4.
-				if (t.id === 'contributions' && !this.membershipActive) { return false }
+				// Eigenes Zusatzmodul: ohne genutzte Beitragsverwaltung keine
+				// eigenen Reiter, siehe NAVIGATION-KONZEPT.md Abschnitt 4.
+				if (['members', 'contributions'].includes(t.id) && !this.membershipActive) { return false }
 				if (t.id === 'invoices' && !this.invoicesActive) { return false }
 				// "Mein Bereich" folgt der Kontoverknuepfung, nicht der vbh-Rolle
 				// (Spec §3.4) - unabhaengig von canRead/canWrite/isAdmin.
@@ -1058,7 +1078,7 @@ export default {
 		// Hilfe-Kapitel, das zum gerade aktiven Tab passt (HelpModal-Default)
 		helpTopic() {
 			if (this.helpForcedTopic) { return this.helpForcedTopic }
-			const map = { dashboard: 'setup', bookings: 'bookings', accounts: 'accounts', reports: 'reports', contributions: 'sepa' }
+			const map = { dashboard: 'setup', bookings: 'bookings', accounts: 'accounts', reports: 'reports', members: 'sepa', contributions: 'sepa' }
 			return map[this.activeTab] || 'setup'
 		},
 
@@ -1321,14 +1341,18 @@ export default {
 				if (this.reportView === 'allocations' && this.allocationDimensionId !== null) { query.dimension = this.allocationDimensionId }
 				return { name: names[this.reportView] || 'reports', query }
 			}
-			if (this.activeTab === 'contributions') {
+			if (this.activeTab === 'members') {
 				if (this.memberPageOpen) {
-					if (this.memberPage.target === NEW_MEMBER) { return { name: 'contributions-member-new', query } }
-					if (this.memberPage.target === NEW_DONOR) { return { name: 'contributions-donor-new', query } }
-					return { name: 'contributions-member', params: { memberId: this.memberPage.target }, query }
+					if (this.memberPage.target === NEW_MEMBER) { return { name: 'members-new', query } }
+					if (this.memberPage.target === NEW_DONOR) { return { name: 'members-donor-new', query } }
+					return { name: 'members-detail', params: { memberId: this.memberPage.target }, query }
 				}
-				const contribNames = { batch: 'contributions-batch', groups: 'contributions-groups', donations: 'contributions-donations', anniversaries: 'contributions-anniversaries', statistics: 'contributions-statistics' }
-				return { name: contribNames[this.contribView] || 'contributions', query }
+				const names = { anniversaries: 'members-anniversaries', statistics: 'members-statistics' }
+				return { name: names[this.membersView] || 'members', query }
+			}
+			if (this.activeTab === 'contributions') {
+				const names = { groups: 'contributions-groups', donations: 'contributions-donations' }
+				return { name: names[this.contribView] || 'contributions-batch', query }
 			}
 			if (this.activeTab === 'self') {
 				return { name: this.selfView === 'auslagen' ? 'self-reimbursements' : 'self', query }
@@ -1365,8 +1389,8 @@ export default {
 
 		// Wer die Mitglieder-Seite öffnet, von wo auch immer, landet dort.
 		'memberPage.openings': function() {
-			this.activeTab = 'contributions'
-			this.contribView = 'members'
+			this.activeTab = 'members'
+			this.membersView = 'list'
 		},
 
 		bookingView(v) {
@@ -1652,7 +1676,8 @@ export default {
 			}
 			if (tab === 'reports' && this.reportView !== meta.reportView) { this.reportView = meta.reportView }
 			if (tab === 'contributions' && this.contribView !== meta.contribView) { this.contribView = meta.contribView }
-			if (tab === 'contributions' && meta.contribView === 'members' && this.canWrite) {
+			if (tab === 'members' && this.membersView !== meta.membersView) { this.membersView = meta.membersView }
+			if (tab === 'members' && meta.membersView === 'list') {
 				const target = meta.memberTarget ?? (route.params.memberId ? Number(route.params.memberId) : null)
 				if (this.memberPage.target !== target && !await (target === null ? this.closeMember() : this.openMember(target))) {
 					// Zurück im Browser, aber die Eingaben sollen bleiben: die Adresse wieder auf die offene Seite stellen.
@@ -1859,16 +1884,32 @@ export default {
 		},
 
 		/**
-		 * Sprung aus dem Aufgaben-Flyout (TasksFlyout.vue): in den Beiträge-Reiter,
-		 * je nach Ziel auf die Mitgliederliste (mit geöffneter Akte) oder in den
-		 * Einzug-Unterreiter.
+		 * Sprung aus dem Aufgaben-Flyout (TasksFlyout.vue): je nach Ziel auf die
+		 * Mitgliederliste (mit geöffneter Akte) oder in Beiträge → Einzug.
 		 *
 		 * @param {{ kind: 'member'|'members'|'batch', memberId?: number, section?: string }} target Ziel laut lib/tasks.js::taskTarget()
 		 */
 		onTaskNavigate(target) {
 			if (target.kind === 'member') { this.openMember(target.memberId, target.section); return }
+			if (target.kind === 'batch') { this.showContributions('batch'); return }
+			this.activeTab = 'members'
+			this.membersView = 'list'
+		},
+
+		/**
+		 * In den Reiter „Beiträge“ wechseln.
+		 *
+		 * @param {'batch'|'groups'|'donations'} view Unterreiter
+		 */
+		showContributions(view) {
 			this.activeTab = 'contributions'
-			this.contribView = target.kind === 'batch' ? 'batch' : 'members'
+			this.contribView = view
+		},
+
+		/** Von der Mitglieder-Seite zu den Forderungen; mit ungespeicherten Eingaben bleibt sie im Hintergrund stehen. */
+		showMemberClaims() {
+			if (!this.memberPage.dirty) { this.closeMember() }
+			this.showContributions('batch')
 		},
 
 		goToUnassigned() {
@@ -1896,8 +1937,7 @@ export default {
 		 */
 		goToClaims(memberId) {
 			this.requestEinzugClaims(memberId)
-			this.activeTab = 'contributions'
-			this.contribView = 'batch'
+			this.showContributions('batch')
 		},
 
 		/**
@@ -3087,7 +3127,7 @@ export default {
 			if (id === 'booking') { this.openNewBooking() } else if (id === 'member') { this.requestNewMember() } else if (id === 'invoice') { this.requestNewInvoice('invoice') }
 		},
 
-		/** „+ → Mitglied“: zu Beiträge → Mitglieder wechseln und dort die Aufnahme-Seite öffnen. */
+		/** „+ → Mitglied“: zum Reiter „Mitglieder“ wechseln und dort die Aufnahme-Seite öffnen. */
 		requestNewMember() {
 			this.openMember(NEW_MEMBER)
 		},

@@ -49,7 +49,7 @@ test.describe('Sofort-Fokus beim Öffnen von NcModal-Dialogen', () => {
 		await enableMembership(request)
 
 		await openApp(page, USERS.verwalter)
-		await switchTab(page, 'Beiträge')
+		await switchTab(page, 'Mitglieder')
 		await neuAnlegen(page, 'Mitglied')
 
 		const dialog = page.getByRole('region', { name: 'Mitglied aufnehmen' })
@@ -76,7 +76,7 @@ test.describe('Sofort-Fokus beim Öffnen von NcModal-Dialogen', () => {
 		await api.activateMandate(request, mandate.id)
 
 		await openApp(page, USERS.verwalter)
-		await switchTab(page, 'Beiträge')
+		await switchTab(page, 'Mitglieder')
 		const row = visibleSection(page).locator('tr', { hasText: member.displayName })
 		await row.getByRole('button', { name: 'Aktionen' }).click()
 		await page.getByRole('menuitem', { name: 'Mandat verwalten' }).click()

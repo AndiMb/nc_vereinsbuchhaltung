@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { api, BASE_URL, memberPage, neuAnlegen, openApp, openSettingsPage, switchTab, USERS, visibleSection } from './fixtures/nextcloud.mjs'
+import { api, BASE_URL, memberPage, neuAnlegen, openApp, openSettingsPage, switchTab, tabButton, USERS, visibleSection } from './fixtures/nextcloud.mjs'
 
 // Die Seite eines Mitglieds (MemberPage.vue): Aufnahme und Akte an der Stelle
 // der Liste, mit eigener Adresse, Sprungleiste, Speicherleiste und Rückfrage bei
@@ -18,7 +18,7 @@ const unsaved = (region) => region.getByText('Nicht gespeicherte Änderungen')
 
 async function openList(page, user = USERS.buchhalter) {
 	await openApp(page, user)
-	await switchTab(page, 'Beiträge')
+	await switchTab(page, 'Mitglieder')
 }
 
 async function openMember(page, member, user = USERS.buchhalter) {
@@ -54,7 +54,7 @@ test.describe('Mitglieder-Seite', () => {
 		const region = memberPage(page, member.displayName)
 		await expect(region).toBeVisible()
 		await expect(search).toBeHidden()
-		await expect(page).toHaveURL(new RegExp(`/contributions/members/${member.id}`))
+		await expect(page).toHaveURL(new RegExp(`/members/${member.id}`))
 
 		await page.goBack()
 		await expect(region).toBeHidden()
@@ -106,16 +106,22 @@ test.describe('Mitglieder-Seite', () => {
 		const region = await openMember(page, member)
 		await region.getByLabel('Telefon').fill('555')
 
-		await subtab(page, 'Einzug').click()
+		await subtab(page, 'Statistik').click()
 		await expect(region).toBeHidden()
-		await subtab(page, 'Mitglieder').click()
+		await subtab(page, 'Mitgliederliste').click()
+		await expect(region.getByLabel('Telefon')).toHaveValue('555')
+
+		// Auch der andere Hauptreiter verwirft nichts.
+		await switchTab(page, 'Beiträge')
+		await expect(region).toBeHidden()
+		await switchTab(page, 'Mitglieder')
 		await expect(region.getByLabel('Telefon')).toHaveValue('555')
 
 		await region.getByRole('button', { name: 'Zur Mitgliederliste' }).click()
 		await leaveDialog(page).getByRole('button', { name: 'Abbrechen' }).click()
 		await expect(region.getByLabel('Telefon')).toHaveValue('555')
 
-		await subtab(page, 'Mitglieder').click()
+		await subtab(page, 'Mitgliederliste').click()
 		await leaveDialog(page).getByRole('button', { name: 'Verwerfen' }).click()
 		await expect(region).toBeHidden()
 		await expect(row(page, member)).toBeVisible()
@@ -138,33 +144,66 @@ test.describe('Mitglieder-Seite', () => {
 		const member = await api.createMember(request, { firstName: 'Nele', lastName: `Navigation-${unique()}` })
 		const region = await openMember(page, member)
 		const nav = region.getByRole('navigation', { name: 'Abschnitte' })
-		await expect(nav.getByRole('link')).toHaveText(['Stammdaten', 'Beitrag', 'SEPA-Mandat', 'Nextcloud-Konto', 'Bescheinigungen', 'Dokumente', 'Austritt und Datenschutz'])
-		await expect(region.getByRole('heading', { name: 'Austritt', exact: true })).not.toBeInViewport()
-		await nav.getByRole('link', { name: 'Austritt und Datenschutz' }).click()
-		await expect(region.getByRole('heading', { name: 'Austritt', exact: true })).toBeInViewport()
+		await expect(nav.getByRole('link')).toHaveText(['Stammdaten', 'Beitrag', 'SEPA-Mandat', 'Nextcloud-Konto', 'Bescheinigungen', 'Dokumente', 'Datenschutz'])
+		await expect(region.getByRole('heading', { name: 'Anonymisierung (Art. 17 DSGVO)' })).not.toBeInViewport()
+		await nav.getByRole('link', { name: 'Datenschutz' }).click()
+		await expect(region.getByRole('heading', { name: 'Anonymisierung (Art. 17 DSGVO)' })).toBeInViewport()
 		await expect(nav).toBeInViewport()
 	})
 
 	test('Adresse eines unbekannten Mitglieds: Meldung und zurück zur Liste', async ({ page }) => {
 		await openList(page)
-		await page.goto(`${APP}/contributions/members/99999999`)
+		await page.goto(`${APP}/members/99999999`)
 		await expect(page.getByText('Das Mitglied wurde nicht gefunden').first()).toBeVisible()
 		await expect(visibleSection(page).getByRole('searchbox', { name: 'Suchen' })).toBeVisible()
 		await expect(page).not.toHaveURL(/99999999/)
 	})
 
+	test('alte Adressen unter „Beiträge“ führen weiter ans Ziel (#484)', async ({ page, request }) => {
+		const member = await api.createMember(request, { firstName: 'Alma', lastName: `Altlink-${unique()}` })
+		await openList(page)
+		await page.goto(`${APP}/contributions/members/${member.id}?period=all`)
+		await expect(memberPage(page, member.displayName)).toBeVisible()
+		await expect(page).toHaveURL(new RegExp(`/members/${member.id}\\?period=all$`))
+		await expect(page).not.toHaveURL(/contributions/)
+		for (const [old, target] of [['members/new', 'members/new'], ['anniversaries', 'members/anniversaries'], ['statistics', 'members/statistics'], ['', 'contributions/batch']]) {
+			await page.goto(`${APP}/contributions/${old}`)
+			await expect(page).toHaveURL(new RegExp(`vereinsbuchhaltung/${target}(\\?|$)`))
+			await expect(tabButton(page, target.startsWith('members') ? 'Mitglieder' : 'Beiträge')).toHaveClass(/active/)
+		}
+	})
+
+	test('Austritt steht im Abschnitt „Mitgliedschaft“ neben dem Eintritt und lässt begonnene Eingaben stehen (#485)', async ({ page, request }) => {
+		const member = await api.createMember(request, { firstName: 'Ada', lastName: `Austritt-${unique()}` })
+		const region = await openMember(page, member)
+		const membership = region.locator('.vbh-akte-section', { has: page.getByRole('heading', { name: 'Mitgliedschaft', exact: true }) })
+		await expect(membership.getByLabel('Eintrittsdatum')).toBeVisible()
+		await region.getByLabel('Telefon').fill('777')
+
+		await membership.getByLabel('Austrittsdatum').fill('2031-12-31')
+		await membership.getByRole('button', { name: 'Austritt erklären' }).click()
+		await expect(membership.getByText('Austritt zum 31.12.2031.')).toBeVisible()
+		await expect(region.getByLabel('Telefon')).toHaveValue('777')
+		expect((await api.listMembers(request)).find((m) => m.id === member.id)).toMatchObject({ leftAt: '2031-12-31' })
+
+		await membership.getByRole('button', { name: 'Austritt zurücknehmen' }).click()
+		await expect(membership.getByLabel('Austrittsdatum')).toBeVisible()
+	})
+
 	test('Revisor bekommt über die Adresse keine Mitglieder-Seite', async ({ page, request }) => {
 		const member = await api.createMember(request, { firstName: 'Rita', lastName: `Revision-${unique()}` })
 		await openApp(page, USERS.revisor)
-		await page.goto(`${APP}/contributions/members/${member.id}`)
-		await expect(visibleSection(page).getByRole('tab', { name: 'Zeitstrahl & Läufe' })).toBeVisible()
+		await page.goto(`${APP}/members/${member.id}`)
+		await expect(tabButton(page, 'Übersicht')).toHaveClass(/active/)
+		await expect(tabButton(page, 'Beiträge')).toBeVisible()
+		await expect(tabButton(page, 'Mitglieder')).toHaveCount(0)
 		await expect(page.getByRole('region', { name: /^Mitglied: / })).toHaveCount(0)
 	})
 
 	test('externen Spender aufnehmen: eigene Adresse, ohne Beitrag, danach zurück zu den Spenden', async ({ page, request }) => {
 		const lastName = `Spenderin-${unique()}`
 		await openList(page)
-		await page.goto(`${APP}/contributions/members/new-donor`)
+		await page.goto(`${APP}/members/new-donor`)
 		const region = page.getByRole('region', { name: 'Externen Spender aufnehmen' })
 		await expect(region.getByRole('heading', { name: 'Externen Spender aufnehmen' })).toBeVisible()
 		await expect(region.getByRole('heading', { name: 'Beitrag (optional)' })).toHaveCount(0)

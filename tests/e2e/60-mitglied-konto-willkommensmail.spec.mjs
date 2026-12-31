@@ -114,7 +114,7 @@ test.describe('Nextcloud-Konto und Willkommens-Mail', () => {
 		await api.linkMember(request, ja.id, 'e2e.verknuepft')
 
 		await openApp(page, USERS.buchhalter)
-		await switchTab(page, 'Beiträge')
+		await switchTab(page, 'Mitglieder')
 		await expect(visibleSection(page).locator('table.vbh-table:visible thead').getByText('Nextcloud-Konto?')).toBeVisible()
 
 		await expect(accountCell(page, 'Jana Verknuepft')).toHaveText('Ja')
@@ -143,7 +143,7 @@ test.describe('Nextcloud-Konto und Willkommens-Mail', () => {
 
 	test('Aufnehmen mit Nextcloud-Konto und Willkommens-Mail: Konto angelegt, verknüpft, Mail verschickt', async ({ page, request }) => {
 		await openApp(page, USERS.admin)
-		await switchTab(page, 'Beiträge')
+		await switchTab(page, 'Mitglieder')
 		const dialog = await openAdmitDialog(page)
 
 		await dialog.getByRole('textbox', { name: 'Vorname', exact: true }).fill('Mona')
@@ -187,7 +187,7 @@ test.describe('Nextcloud-Konto und Willkommens-Mail', () => {
 	test('Aufnehmen mit neuem Konto ohne Passwort: eine Mail mit „Passwort festlegen“, keine Einladung von Nextcloud', async ({ page, request }) => {
 		await clearCapturedMails()
 		await openApp(page, USERS.admin)
-		await switchTab(page, 'Beiträge')
+		await switchTab(page, 'Mitglieder')
 		const dialog = await openAdmitDialog(page)
 
 		await dialog.getByRole('textbox', { name: 'Vorname', exact: true }).fill('Paula')
@@ -213,7 +213,7 @@ test.describe('Nextcloud-Konto und Willkommens-Mail', () => {
 
 	test('Aufnehmen ohne Nextcloud-Konto: Willkommens-Mail geht trotzdem raus, die Liste sagt „Nein“', async ({ page, request }) => {
 		await openApp(page, USERS.buchhalter)
-		await switchTab(page, 'Beiträge')
+		await switchTab(page, 'Mitglieder')
 		const dialog = await openAdmitDialog(page)
 
 		// Ohne Mailadresse bleibt der Schalter gesperrt und sagt warum.
@@ -237,7 +237,7 @@ test.describe('Nextcloud-Konto und Willkommens-Mail', () => {
 
 	test('Für Buchhalter ohne Nextcloud-Adminrechte fehlt der Abschnitt „Nextcloud-Konto“', async ({ page }) => {
 		await openApp(page, USERS.buchhalter)
-		await switchTab(page, 'Beiträge')
+		await switchTab(page, 'Mitglieder')
 		const dialog = await openAdmitDialog(page)
 
 		await expect(dialog.getByRole('heading', { name: 'Willkommens-Mail (optional)' })).toBeVisible()
@@ -248,7 +248,7 @@ test.describe('Nextcloud-Konto und Willkommens-Mail', () => {
 		const member = await ensureMember(request, 'Nora', 'Nachholer', 'nora.nachholer@example.org')
 
 		await openApp(page, USERS.admin)
-		await switchTab(page, 'Beiträge')
+		await switchTab(page, 'Mitglieder')
 		const akte = await openAkte(page, 'Nora Nachholer')
 
 		await akte.getByRole('button', { name: 'Neues Nextcloud-Konto anlegen' }).click()
@@ -300,7 +300,7 @@ test.describe('Nextcloud-Konto und Willkommens-Mail', () => {
 		try {
 			await clearCapturedMails()
 			await openApp(page, USERS.admin)
-			await switchTab(page, 'Beiträge')
+			await switchTab(page, 'Mitglieder')
 			const akte = await openAkte(page, 'Mira Mandat')
 			await akte.getByRole('button', { name: 'Per Mail anfragen' }).click()
 			await expect(page.getByText('Anfrage an mira.mandat@example.org verschickt.').first()).toBeVisible()

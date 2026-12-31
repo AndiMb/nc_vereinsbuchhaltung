@@ -131,7 +131,7 @@
 					{{ t('In der Statistik auswerten') }}
 				</NcCheckboxRadioSwitch>
 				<p class="vbh-hint">
-					{{ t('Zählt unter Beiträge → Statistik, wie viele Mitglieder welche Angabe haben.') }}
+					{{ t('Zählt unter Mitglieder → Statistik, wie viele Mitglieder welche Angabe haben.') }}
 				</p>
 			</template>
 			<NcCheckboxRadioSwitch v-model="form.mandatory" type="switch">

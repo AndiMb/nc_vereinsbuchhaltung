@@ -95,7 +95,7 @@ A lightweight accounting app for nonprofit clubs, integrated directly into Nextc
 - **Audit guide** (Reports → Evaluation): a print-ready one-page quick guide for auditors – role, audit steps, where to find what; with the club name in the header
 
 ### Membership fees & SEPA direct debit
-An optional add-on module (the "Contributions" tab, appears automatically once a member exists, or can be switched on under Nextcloud settings → Vereinsbuchhaltung → Fees & SEPA), available to administrators **and bookkeepers** (the collection tab read-only for auditors as well) – only the basic settings (creditor ID, collecting account) remain reserved for administrators.
+An optional add-on module (the "Members" and "Contributions" tabs, which appear automatically once a member exists, or can be switched on under Nextcloud settings → Vereinsbuchhaltung → Fees & SEPA), available to administrators **and bookkeepers** (the collection tab read-only for auditors as well) – only the basic settings (creditor ID, collecting account) remain reserved for administrators.
 - **Members** (person or organization, also without a Nextcloud account; an account link only arises after confirmation, except for an account you just created) with a three-step intake wizard: master data → SEPA mandate → contribution
 - **Custom fields for members**: your own fields such as status, role, group or licence (text, number, date, yes/no, selection), as a column and filter in the member list and in the CSV import, optionally required and with statistics (also as CSV)
 - **Documents per member**: membership application, licence and other files (PDF or image) right in the record
@@ -327,7 +327,7 @@ On the very first start, a **setup wizard** greets you with three options (take 
 4. Tab **Bookings → To assign** → assign each bank transaction a counter-account (apply suggestions with one click; rules automate recurring postings).
 5. Tab **Overview** → dashboard with KPI tiles and monthly chart.
 6. Tab **Reports** → evaluation (incl. treasurer's report, short report, receipt ZIP and audit guide), reporting groups, financial plan (incl. plan notes, plan snapshots and CSV export), structured report, spheres, reserves, log.
-7. If membership fees are collected via SEPA direct debit: the **"Contributions"** tab (appears after Settings → Vereinsbuchhaltung → Fees & SEPA → toggle in the *Contributions module* card, or automatically on the first mandate).
+7. If membership fees are collected via SEPA direct debit: the **"Members"** and **"Contributions"** tabs (appear after Settings → Vereinsbuchhaltung → Fees & SEPA → toggle in the *Contributions module* card, or automatically on the first mandate).
 8. After the audit and formal discharge: **Settings → Vereinsbuchhaltung → Fiscal year → Periods** → close (finalize) the period.
 
 ## Roadmap

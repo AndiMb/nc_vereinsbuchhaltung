@@ -1842,6 +1842,14 @@ span.vbh-attachment-name.vbh-attachment-name { font-size: 0.9em; color: var(--co
 	.vbh-bottomnav-item.vbh-bottomnav-item { flex: 1 1 auto; }
 }
 
+/* Mit allen Modulen sind es acht Reiter: „Mein Bereich“ bricht um, damit die
+   übrigen Namen ganz zu lesen sind. Unter 350px reicht auch das nicht, dort
+   bleibt es bei gekürzten Namen. */
+@media (min-width: 350px) and (max-width: 640px) {
+	.vbh-bottomnav--dense .vbh-bottomnav-item.vbh-bottomnav-item { min-width: min-content; justify-content: flex-start; font-size: 0.62em; }
+	.vbh-bottomnav--dense .vbh-bottomnav-label { overflow: visible; line-height: 1.15; white-space: normal; }
+}
+
 /* Tablets bedienen per Finger, bekommen aber ab 641px das Desktop-Layout.
    Die Mindestgröße der Tippziele hängt deshalb zusätzlich am Eingabegerät,
    nicht nur an der Breite: "pointer: coarse" trifft Finger- und Stiftbedienung

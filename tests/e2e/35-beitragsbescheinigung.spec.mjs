@@ -56,7 +56,7 @@ test.describe('Beitragsbestätigung', () => {
 		}
 
 		await openApp(page, USERS.buchhalter)
-		await switchTab(page, 'Beiträge')
+		await switchTab(page, 'Mitglieder')
 		const row = visibleSection(page).locator('tr', { hasText: 'Petra Beitragspflichtig' })
 		// Der Name der Zeile öffnet die Akte (der eine Weg dorthin); das Zeilenmenü führt nur zum Mandat.
 		await row.getByRole('button', { name: 'Akte öffnen' }).click()

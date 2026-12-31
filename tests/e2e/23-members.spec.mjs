@@ -32,7 +32,7 @@ test.describe('Mitglieder-Stammdaten', () => {
 		// Personenakte zeigt unmaskierte Kontaktdaten, anders als der
 		// Einzug-Unterreiter.
 		await openApp(page, USERS.buchhalter)
-		await switchTab(page, 'Beiträge')
+		await switchTab(page, 'Mitglieder')
 		await neuAnlegen(page, 'Mitglied')
 
 		const dialog = page.getByRole('region', { name: 'Mitglied aufnehmen' })
@@ -74,7 +74,7 @@ test.describe('Mitglieder-Stammdaten', () => {
 
 	test('Organisation als Mitglied anlegen', async ({ page }) => {
 		await openApp(page, USERS.buchhalter)
-		await switchTab(page, 'Beiträge')
+		await switchTab(page, 'Mitglieder')
 		await neuAnlegen(page, 'Mitglied')
 
 		const dialog = page.getByRole('region', { name: 'Mitglied aufnehmen' })
@@ -96,7 +96,7 @@ test.describe('Mitglieder-Stammdaten', () => {
 		const member = await api.createMember(request, { firstName: 'Ver', lastName, email })
 
 		await openApp(page, USERS.buchhalter)
-		await switchTab(page, 'Beiträge')
+		await switchTab(page, 'Mitglieder')
 		const row = visibleSection(page).locator('tr', { hasText: member.displayName })
 		// Der Name der Zeile öffnet die Akte (der eine Weg dorthin); das Zeilenmenü führt nur zum Mandat.
 		await row.getByRole('button', { name: 'Akte öffnen' }).click()
@@ -155,7 +155,7 @@ test.describe('Mitglieder-Stammdaten', () => {
 		await api.activateMandate(request, mandate.id)
 
 		await openApp(page, USERS.buchhalter)
-		await switchTab(page, 'Beiträge')
+		await switchTab(page, 'Mitglieder')
 		const row = visibleSection(page).locator('tr', { hasText: member.displayName })
 		// Der Name der Zeile öffnet die Akte (der eine Weg dorthin); das Zeilenmenü führt nur zum Mandat.
 		await row.getByRole('button', { name: 'Akte öffnen' }).click()

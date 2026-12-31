@@ -173,7 +173,7 @@ test.describe.serial('Vorabinfo-Vorlage und regelmäßige Spenden (#405, #406)',
 		await expect(row).not.toContainText('kein Mandat')
 
 		// Kein Mitglied: fehlt in der Liste, bis man externe Spender einblendet
-		await section.getByRole('button', { name: 'Mitglieder', exact: true }).click()
+		await switchTab(page, 'Mitglieder')
 		await expect(section.getByRole('button', { name: `Akte öffnen: ${donor}` })).toHaveCount(0)
 		await section.getByText(/auch externe Spender/).click()
 		await expect(section.getByRole('button', { name: `Akte öffnen: ${donor}` }).first()).toBeVisible()

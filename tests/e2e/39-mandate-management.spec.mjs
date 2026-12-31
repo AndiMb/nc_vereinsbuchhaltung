@@ -58,7 +58,7 @@ async function createActiveMandate(request, member, { iban = IBAN } = {}) {
 /** Öffnet die Akte eines Mitglieds über „Mandat verwalten“ im Zeilenmenü; liefert den Dialog. */
 async function openMandate(page, name) {
 	await openApp(page, USERS.buchhalter)
-	await switchTab(page, 'Beiträge')
+	await switchTab(page, 'Mitglieder')
 	const row = visibleSection(page).locator('tr', { hasText: name })
 	await row.getByRole('button', { name: 'Aktionen' }).click()
 	await page.getByRole('menuitem', { name: 'Mandat verwalten' }).click()
@@ -339,13 +339,13 @@ test.describe('Mandat-Verwaltung in der Akte', () => {
 		const unchanged = await api.mandatesByMember(request, member.id)
 		expect(unchanged[0].status).toBe('aktiv')
 
-		// Oberfläche: der Mitglieder-Unterreiter (mit der Akte) bleibt für den Revisor unsichtbar –
+		// Oberfläche: der Reiter „Mitglieder“ (mit der Akte) bleibt für den Revisor unsichtbar –
 		// gleichgültig, ob er den Reiter „Beiträge“ (nur Einzug, lesend) überhaupt zu sehen bekommt.
 		await openApp(page, USERS.revisor)
 		if (await tabButton(page, 'Beiträge').count()) {
 			await switchTab(page, 'Beiträge')
-			await expect(visibleSection(page).getByRole('button', { name: 'Mitglieder', exact: true })).toHaveCount(0)
 		}
+		await expect(tabButton(page, 'Mitglieder')).toHaveCount(0)
 		await expect(page.locator('section.vbh-mandate-panel')).toHaveCount(0)
 	})
 })
@@ -364,7 +364,7 @@ test.describe('Mandat-Verwaltung auf dem Handy', () => {
 		await createActiveMandate(request, member)
 
 		await openApp(page, USERS.buchhalter)
-		await page.locator('.vbh-bottomnav').getByRole('button', { name: 'Beiträge' }).click()
+		await page.locator('.vbh-bottomnav').getByRole('button', { name: 'Mitglieder' }).click()
 		const card = visibleSection(page).locator('.vbh-membercard', { hasText: member.displayName })
 		await card.getByRole('button', { name: 'Aktionen' }).click()
 		await page.getByRole('menuitem', { name: 'Mandat verwalten' }).click()
