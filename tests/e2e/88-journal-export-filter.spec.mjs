@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { expect, test } from '@playwright/test'
-import { api, BANK_ACCOUNT, INCOME_ACCOUNT, openApp, switchTab, USERS, visibleSection } from './fixtures/nextcloud.mjs'
+import { api, BANK_ACCOUNT, INCOME_ACCOUNT, openApp, switchTab, today, USERS, visibleSection } from './fixtures/nextcloud.mjs'
 
 // CSV-Export der Buchungsliste: ist die Liste gefiltert, enthält die Datei
 // genau die angezeigten Buchungen – nicht wieder das ganze Journal.
@@ -22,15 +22,15 @@ test.describe('CSV-Export der gefilterten Buchungsliste', () => {
 		await api.resetBook(request)
 		await api.seedDefaultAccounts(request)
 		const [bank, income] = await api.accountsByNumber(request, BANK_ACCOUNT, INCOME_ACCOUNT)
-		const booking = (description, date) => api.createBooking(request, {
-			date,
+		const booking = (description) => api.createBooking(request, {
+			date: today(),
 			description,
 			debitAccountId: bank.id,
 			creditAccountId: income.id,
 			amount: 12,
 		}).then((r) => r.json())
-		const mitBeleg = await booking(MIT_BELEG, '2026-04-10')
-		await booking(OHNE_BELEG, '2026-04-11')
+		const mitBeleg = await booking(MIT_BELEG)
+		await booking(OHNE_BELEG)
 		await api.addAttachment(request, mitBeleg.id)
 	})
 

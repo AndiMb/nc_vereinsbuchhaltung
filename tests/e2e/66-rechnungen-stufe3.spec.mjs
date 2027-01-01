@@ -147,10 +147,14 @@ test.describe.serial('Rechnungen Stufe 3', () => {
 	})
 
 	test('Eine überfällige Rechnung hat die Zahlungserinnerung als nächste Stufe, der Dialog nennt Text und Adresse', async ({ request }) => {
+		// Die Rechnung liegt in einem früheren Jahr als die zuletzt vergebene Nummer.
+		// Das geht nur, wenn die Nummer dem Leistungsdatum (heute) folgt.
+		await api.updateSettings(request, { invoice_number_basis: 'delivery' })
 		const draft = await (await api.raw(request, 'POST', '/invoices', {
-			data: { debtorId: debtor.id, issueDate: '2026-01-05', dueDate: '2026-01-12', deliveryDate: '2026-01-05', lines: [{ name: 'Sponsoring', quantity: 1, unitCode: 'LS', unitPriceCents: 20000, accountId: income.id }] },
+			data: { debtorId: debtor.id, issueDate: '2026-01-05', dueDate: '2026-01-12', deliveryDate: TODAY, lines: [{ name: 'Sponsoring', quantity: 1, unitCode: 'LS', unitPriceCents: 20000, accountId: income.id }] },
 		})).json()
 		const invoice = await (await api.raw(request, 'POST', `/invoices/${draft.id}/issue`, { data: { issueDate: '2026-01-05' } })).json()
+		await api.updateSettings(request, { invoice_number_basis: 'issue' })
 
 		const row = (await api.getJson(request, '/invoices')).find((i) => i.id === invoice.id)
 		expect(row.overdue).toBe(true)

@@ -1059,6 +1059,15 @@ export const api = {
 	},
 }
 
+/**
+ * Heute als JJJJ-MM-TT. Für Buchungen, die in der Oberfläche zu sehen sein
+ * müssen: die App öffnet mit dem laufenden Zeitraum, ein festes Datum
+ * verschwindet beim nächsten Jahreswechsel aus der Liste.
+ */
+export function today() {
+	return new Date().toISOString().slice(0, 10)
+}
+
 /** Fixture-Datei (Kontoauszüge usw.) als String. */
 export function fixture(name) {
 	return readFileSync(join(FIXTURES_DIR, name), 'utf-8')

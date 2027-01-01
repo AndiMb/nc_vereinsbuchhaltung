@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { api, BANK_ACCOUNT, INCOME_ACCOUNT, openApp, USERS, visibleSection } from './fixtures/nextcloud.mjs'
+import { api, BANK_ACCOUNT, INCOME_ACCOUNT, openApp, today, USERS, visibleSection } from './fixtures/nextcloud.mjs'
 
 // Die Ansicht für unterwegs: untere Navigationsleiste, Buchungen als
 // Karten statt Tabelle, schwebender Buchen-Knopf.
@@ -45,7 +45,7 @@ test.describe('Mobile Ansicht', () => {
 		await api.seedDefaultAccounts(request)
 		const [bank, income] = await api.accountsByNumber(request, BANK_ACCOUNT, INCOME_ACCOUNT)
 		await api.createBooking(request, {
-			date: '2026-05-05',
+			date: today(),
 			description: 'Mobil sichtbare Buchung',
 			debitAccountId: bank.id,
 			creditAccountId: income.id,
