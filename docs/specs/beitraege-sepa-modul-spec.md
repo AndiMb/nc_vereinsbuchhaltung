@@ -2,7 +2,7 @@
 
 **Stand:** umgesetzt seit v0.35.0 (PR [#98](https://github.com/AndiMb/nc_vereinsbuchhaltung/pull/98)), im Dezember 2026 auf den geltenden Stand verdichtet. Die ausführliche Fassung mit Umbaupfad, Ticketzuordnung und Prototypen steht in der Git-Historie dieser Datei.
 
-Diese Datei hält die Einzelheiten des Moduls zum Nachschlagen fest; die geltenden Anforderungen stehen in [anforderungen.md](../anforderungen.md). Maßgeblich für das Verhalten ist der Code, für die Bedienung das [Handbuch](../../HANDBUCH.md) (Kapitel 13).
+Diese Datei hält die Einzelheiten des Moduls zum Nachschlagen fest; die geltenden Anforderungen stehen in [anforderungen.md](../anforderungen.md). Die Bedienung beschreibt das [Handbuch](../../HANDBUCH.md) (Kapitel 13).
 
 - **Abschnittsnummern nicht verschieben.** Hunderte Kommentare in Code und Tests verweisen darauf („Spec §3.5“).
 - Kürzel wie **T31** in Code-Kommentaren meinen Tickets eines Entscheidungsprozesses außerhalb dieses Repos. Ihr Ergebnis steht im jeweils danebenstehenden Abschnitt.
@@ -376,7 +376,8 @@ GiroCode mit `chillerlan/php-qrcode`. Fehlt `gd` oder die Bibliothek, geht die M
 
 ## 6. Oberfläche
 
-- Reiter **Beiträge** mit *Mitglieder*, *Einzug*, *Beitragsgruppen* und *Spenden*. Revisoren sehen nur *Einzug*.
+- Reiter **Mitglieder** mit Mitgliederliste, *Geburtstage und Jubiläen* und *Statistik*; Revisoren sehen ihn nicht.
+- Reiter **Beiträge** mit *Einzug*, *Beitragsgruppen* und *Spenden*. Revisoren sehen nur *Einzug*.
 - *Einzug* enthält Zeitstrahl und Läufe, Forderungen und den Bankabgleich.
 - Die Akte ist seit v0.65.0 eine eigene Seite an der Stelle der Liste.
 - Aufgaben stehen in einem Flyout mit Zähler, erreichbar aus der ganzen App.

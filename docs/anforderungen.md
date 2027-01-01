@@ -2,7 +2,7 @@
 
 **Dieses Dokument ist die einzige maßgebliche Liste der geltenden Anforderungen.**
 Wer etwas ändert oder neu baut, prüft gegen diese Datei; andere Dokumente müssen
-dafür nicht gelesen werden. Stand: 30.12.2026, Version 0.65.0 samt
+dafür nicht gelesen werden. Stand: 01.01.2027, Version 0.65.0 samt
 unveröffentlichter Änderungen.
 
 - **Zitieren:** Jede Anforderung hat eine Kennung (z. B. `BU-3`). Kennungen werden
@@ -259,10 +259,11 @@ Noch **keine** geltenden Anforderungen. Wünsche aus Issues sind nicht zugesagt.
 
 | Issue | Thema | Stand |
 |---|---|---|
+| [#492](https://github.com/AndiMb/nc_vereinsbuchhaltung/issues/492) | DOSB-Bestandserhebung für Sportvereine | nicht entschieden, Rückfragen gestellt; berührt G-9 |
+| [#490](https://github.com/AndiMb/nc_vereinsbuchhaltung/issues/490) | Qualifikationen: Lizenzen, Fortbildungen, Führungszeugnis | nicht entschieden; berührt MI-9 |
 | [#488](https://github.com/AndiMb/nc_vereinsbuchhaltung/issues/488) | Kleinbetragsrechnungen bis 250 € als eigene Rechnungsart (§ 33 UStDV) | im Issue ausgearbeitet; ungeklärt, ob auch wiederkehrend |
 | [#487](https://github.com/AndiMb/nc_vereinsbuchhaltung/issues/487) | Regeln hängen einen im Zweck genannten Beleg an | Rückfragen gestellt; berührt BE-2 |
-| [#485](https://github.com/AndiMb/nc_vereinsbuchhaltung/issues/485) | Feste Felder Geschlecht und aktiv/passiv, Austritt beim Eintritt zeigen | nicht entschieden |
-| [#484](https://github.com/AndiMb/nc_vereinsbuchhaltung/issues/484) | Mitglieder als eigener Hauptreiter | nicht entschieden |
+| [#485](https://github.com/AndiMb/nc_vereinsbuchhaltung/issues/485) | Feste Felder Geschlecht und aktiv/passiv | nicht entschieden; der Austritt steht bereits beim Eintritt |
 | [#426](https://github.com/AndiMb/nc_vereinsbuchhaltung/issues/426) | Rechnungen aus Vertrags-PDFs, Verträge erstellen | nicht entschieden |
 | [#417](https://github.com/AndiMb/nc_vereinsbuchhaltung/issues/417) | Vor- und Umsatzsteuer über Steuercodes am Konto buchen | nicht entschieden |
 | [#346](https://github.com/AndiMb/nc_vereinsbuchhaltung/issues/346) | Getrennte Bücher je Abteilung | zurückgestellt; bis dahin Kostenstellen oder eigene Instanz; berührt G-9 |
