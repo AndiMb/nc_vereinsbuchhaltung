@@ -376,12 +376,12 @@ export function memberPage(page, name) {
 }
 
 /**
- * Öffnet die Akte eines Mitglieds über „Mandat verwalten“ im Zeilenmenü des Tabs Beiträge; liefert die Seite des Mitglieds.
+ * Öffnet die Akte eines Mitglieds über „Mandat verwalten“ im Zeilenmenü des Tabs Mitglieder; liefert die Seite des Mitglieds.
  * Voraussetzung: eingeschaltete Mitgliederverwaltung (siehe `api.enableMembership`).
  */
 export async function openAkte(page, user, name) {
 	await openApp(page, user)
-	await switchTab(page, 'Beiträge')
+	await switchTab(page, 'Mitglieder')
 	const row = visibleSection(page).locator('tr', { hasText: name })
 	await row.getByRole('button', { name: 'Aktionen' }).click()
 	await page.getByRole('menuitem', { name: 'Mandat verwalten' }).click()

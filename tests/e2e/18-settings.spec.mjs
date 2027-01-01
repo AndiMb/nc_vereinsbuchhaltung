@@ -546,7 +546,7 @@ test.describe('Einstellungsseite: Inhaltsverzeichnis, Module und Speichern je Ka
 			expect((await api.getSettings(request)).sepa_creditor_id).toBe('DE98ZZZ09999999999')
 			await expect(creditor).toHaveValue('DE00 halb')
 
-			await section.getByText('Reiter „Beiträge“ anzeigen').click()
+			await section.getByText('Reiter „Mitglieder“ und „Beiträge“ anzeigen').click()
 			await expect(section.getByTestId('settings-module-off-beitraege')).toContainText('Gläubiger-ID und Konto')
 			await expect(creditor).toHaveCount(0)
 			await expect.poll(async () => (await api.getSettings(request)).membership_enabled).toBe(false)

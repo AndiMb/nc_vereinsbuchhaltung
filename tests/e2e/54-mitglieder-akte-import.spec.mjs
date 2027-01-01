@@ -94,7 +94,7 @@ function memberRow(page, name) {
 /** Öffnet die Akte über den Namen der Zeile (der eine Weg dorthin); liefert den Dialog. */
 async function openAkte(page, member) {
 	await openApp(page, USERS.buchhalter)
-	await switchTab(page, 'Beiträge')
+	await switchTab(page, 'Mitglieder')
 	await memberRow(page, member.displayName).getByRole('button', { name: 'Akte öffnen' }).click()
 	const dialog = page.getByRole('region', { name: `Mitglied: ${member.displayName}` })
 	await expect(dialog).toBeVisible()
@@ -116,7 +116,7 @@ test.describe('Mitglieder: Aufnahme-Dialog, Liste, Akte und CSV-Import', () => {
 
 	test('Aufnahme-Dialog: Abschnitte „SEPA-Mandat (optional)“ und „Beitrag (optional)“, Hinweis auf die Akte, Vorname sofort bedienbar', async ({ page }) => {
 		await openApp(page, USERS.buchhalter)
-		await switchTab(page, 'Beiträge')
+		await switchTab(page, 'Mitglieder')
 		await neuAnlegen(page, 'Mitglied')
 
 		const dialog = page.getByRole('region', { name: 'Mitglied aufnehmen' })
@@ -143,7 +143,7 @@ test.describe('Mitglieder: Aufnahme-Dialog, Liste, Akte und CSV-Import', () => {
 	test('Land: eine Auswahl mit allen Ländern statt eines Textfelds, mit Vorgabe; gespeichert wird der Ländercode', async ({ page, request }) => {
 		const nachname = `Landtest${Date.now() % 100000}`
 		await openApp(page, USERS.buchhalter)
-		await switchTab(page, 'Beiträge')
+		await switchTab(page, 'Mitglieder')
 		await neuAnlegen(page, 'Mitglied')
 		const dialog = page.getByRole('region', { name: 'Mitglied aufnehmen' })
 		await expect(dialog).toBeVisible()
@@ -184,7 +184,7 @@ test.describe('Mitglieder: Aufnahme-Dialog, Liste, Akte und CSV-Import', () => {
 		await createAssignment(request, active, group, { intervalMonths: 12, monthlyAmount: 10 })
 
 		await openApp(page, USERS.buchhalter)
-		await switchTab(page, 'Beiträge')
+		await switchTab(page, 'Mitglieder')
 
 		// Ohne Filter stehen beide da – damit steht auch fest, dass die Liste geladen ist, bevor
 		// unten das Verschwinden der einen Zeile etwas beweist.
@@ -215,7 +215,7 @@ test.describe('Mitglieder: Aufnahme-Dialog, Liste, Akte und CSV-Import', () => {
 		})
 
 		await openApp(page, USERS.buchhalter)
-		await switchTab(page, 'Beiträge')
+		await switchTab(page, 'Mitglieder')
 		const row = memberRow(page, member.displayName)
 		// Spalten wie in 37: 4 = „Nächste Fälligkeit“, 5 = Zuweisungsstatus.
 		await expect(row.locator('td').nth(4)).toHaveText(german(dueDate))
@@ -249,7 +249,7 @@ test.describe('Mitglieder: Aufnahme-Dialog, Liste, Akte und CSV-Import', () => {
 			// „Löschen“ ist der letzte Abschnitt der Akte: steht er da, ist alles darüber gerendert,
 			// und die Zählungen unten sehen den fertigen Stand, nicht einen halben.
 			await expect(dialog.getByRole('heading', { name: 'Löschen', exact: true })).toBeVisible()
-			for (const heading of ['Anonymisierung (Art. 17 DSGVO)', 'Löschen', 'Austritt']) {
+			for (const heading of ['Anonymisierung (Art. 17 DSGVO)', 'Löschen', 'Mitgliedschaft']) {
 				await expect(dialog.getByRole('heading', { name: heading, exact: true }), `Abschnitt „${heading}“ genau einmal`).toHaveCount(1)
 			}
 			await expect(dialog.getByText(`Verknüpft mit „${USERS.englisch}".`)).toHaveCount(1)
@@ -287,7 +287,7 @@ test.describe('Mitglieder: Aufnahme-Dialog, Liste, Akte und CSV-Import', () => {
 		])
 
 		await openApp(page, USERS.buchhalter)
-		await switchTab(page, 'Beiträge')
+		await switchTab(page, 'Mitglieder')
 		await visibleSection(page).getByRole('button', { name: 'Liste einlesen', exact: true }).click()
 
 		const dialog = page.getByRole('dialog', { name: 'Mitgliederliste einlesen' })

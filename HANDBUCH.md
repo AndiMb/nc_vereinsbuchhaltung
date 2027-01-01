@@ -2603,7 +2603,8 @@ Auf Mobilgeräten (bis 640 px Breite) schaltet die App automatisch in eine
   **„+"-Knopf** für neue Buchungen.
 - **Karten statt Tabellen:** Journal (nach Monaten gruppiert), Bankbuchungen,
   Saldenliste, Auswertungsgruppen, Kontoauszug sowie – wo genutzt – die
-  Mitgliederliste und der Einzug (Reiter „Beiträge", Kapitel 13) erscheinen
+  Mitgliederliste (Reiter „Mitglieder") und der Einzug (Reiter „Beiträge",
+  Kapitel 13) erscheinen
   als Karten statt als breite Tabelle. Praktisch, um in der Chorprobe oder
   Vorstandssitzung kurz nachzusehen, ob ein Beitrag abgebucht ist. Konten und
   Auswertungsgruppen haben eine Listen-/Detail-Ansicht mit „‹ Zurück"-Leiste.
@@ -2851,7 +2852,7 @@ auf den Abschnitt, der ihn genau beschreibt.
 |---|---|---|---|
 | **1. Einrichten** | Gläubiger-ID, einziehendes Konto, Fristen vor dem Einzug, Rechtstext des Mandats | *Nextcloud-Einstellungen → Vereinsbuchhaltung → Beiträge & SEPA* | 13.1 |
 | **2. Beitragsgruppen anlegen** | das Regelwerk je Mitgliedsart: Untergrenze, Standardbeitrag, erlaubte Turnusse | Reiter *Beiträge → Beitragsgruppen* | 13.4 |
-| **3. Mitglieder aufnehmen** | einzeln mit dem Aufnahme-Assistenten (Stammdaten → Mandat → Beitrag) oder als Liste per CSV | *Beiträge → Mitglieder* | 13.2, 13.3 |
+| **3. Mitglieder aufnehmen** | einzeln mit dem Aufnahme-Assistenten (Stammdaten → Mandat → Beitrag) oder als Liste per CSV | Reiter *Mitglieder* | 13.2, 13.3 |
 | **4. Mandate einholen** | Unterschrift auf Papier oder per Einmal-Link; erst ein **aktives** Mandat ist einzugsfähig | Menü ⋯ → *Mandat verwalten* | 13.2 |
 | **5. Beiträge zuweisen und pflegen** | Zuweisung zu einer Beitragsgruppe; später Beitrag ändern, Gruppe wechseln, pausieren, beenden | Menü ⋯ der Mitgliederzeile, *Beitragsgruppen* | 13.4 |
 | **6. Einziehen** | Termin, Vorabinfo an die Mitglieder, Freigabe, Einreichung der SEPA-Datei bei der Bank | *Beiträge → Einzug* | 13.5 |
@@ -2877,8 +2878,8 @@ müssen es nicht der Reihe nach lesen.
 Gläubiger-ID und einziehendes Konto tragen Sie unter *Nextcloud-Einstellungen
 → Vereinsbuchhaltung → Beiträge & SEPA* in der Karte *Lastschrift: Gläubiger-ID
 und Konto* ein. Darüber, in der Karte *Beitragsmodul*, steht der Schalter, der
-den Reiter **„Beiträge"** in der Hauptnavigation
-einblendet (siehe 13.2) – ist bereits ein Mitglied angelegt, erscheint er
+die Reiter **„Mitglieder"** und **„Beiträge"** in der Hauptnavigation
+einblendet (siehe 13.2) – ist bereits ein Mitglied angelegt, erscheinen sie
 automatisch, auch ohne den Schalter.
 
 > **Zahlen fast alle Mitglieder denselben Beitrag** (z. B. 8 € monatlich, der
@@ -2896,7 +2897,7 @@ zugänglich:
 
 | Karte / Abschnitt | Was Sie dort einstellen |
 |---|---|
-| *Beiträge & SEPA → Beitragsmodul* | der Schalter für den Reiter „Beiträge", der Schalter für den Self-Service „Mein Beitrag" und der Zusatzschalter, ob Mitglieder dort ihre **Zahlungsart selbst auf Überweisung** umstellen dürfen (13.11) |
+| *Beiträge & SEPA → Beitragsmodul* | der Schalter für die Reiter „Mitglieder" und „Beiträge", der Schalter für den Self-Service „Mein Beitrag" und der Zusatzschalter, ob Mitglieder dort ihre **Zahlungsart selbst auf Überweisung** umstellen dürfen (13.11) |
 | *… → Lastschrift: Gläubiger-ID und Konto* | **SEPA-Gläubiger-ID** und **Einziehendes Konto** |
 | *… → Beitragsjahr und Einzugszyklus* | **Beitragsjahr beginnt im** (Monat, Standard Januar – unabhängig vom Geschäftsjahr; bestimmt die Beitragsperioden und die Beitragsbestätigung, 13.12) und die drei **Fristen vor dem Einzug** – **Vorwarnfenster** (Standard 21 Tage), **Vorabinfo-Vorlauf** (Standard 14) und **Freigabe-Vorlauf** (Standard 5; alle 13.5). Eine Beispielzeile rechnet sie auf einen Einzugstermin um, ein Hinweis erscheint bei unüblicher Reihenfolge |
 | *… → Ablage der Einzugsdatei (XML)* | zusätzliche Kopie der pain.008-Datei in einem Nextcloud-Ordner (13.5), standardmäßig aus |
@@ -2906,9 +2907,9 @@ zugänglich:
 | *Willkommens-Mail* (eigener Abschnitt direkt darunter) | Betreff und Text der Mail an neu aufgenommene Mitglieder (13.2) |
 | *Vorabinfo zum Einzug* (eigener Abschnitt direkt darunter) | Anrede, Betreff und Text der Einzugsankündigung, Änderungsfrist, eine Mail für mehrere Mitglieder mit demselben Konto (13.5) |
 
-Ist der Reiter „Beiträge" ausgeschaltet, zeigt der Abschnitt nur die Karte
+Sind die Reiter „Mitglieder" und „Beiträge" ausgeschaltet, zeigt der Abschnitt nur die Karte
 *Beitragsmodul*; *Lastschrift: Gläubiger-ID und Konto*, alle übrigen Karten
-und die drei Abschnitte darunter erscheinen, sobald er an ist. Die Schalter
+und die drei Abschnitte darunter erscheinen, sobald sie an sind. Die Schalter
 der Karte *Beitragsmodul* wirken sofort und speichern nur sich selbst,
 Gläubiger-ID und Konto speichert der Knopf ihrer Karte.
 
@@ -2929,10 +2930,10 @@ Beispieltermin um; im Terminplan steht dieselbe Leiste nur zur Ansicht.
 
 ### 13.2 Mitglieder, Mandate und Beiträge
 
-Im **Reiter „Beiträge" → Mitglieder** (Hauptnavigation, nicht die
+Im **Reiter „Mitglieder"** (Hauptnavigation, nicht die
 Nextcloud-Einstellungen – das ist laufende Arbeit, keine Einstellung) führen Sie
 die Mitglieder, soweit die App sie für das Geld braucht: Name (Person oder
-Organisation), Kontaktdaten, Mitgliedsnummer sowie Beitritts- und
+Organisation), Kontaktdaten, Mitgliedsnummer sowie Eintritts- und
 Austrittsdatum. Bei der Anschrift wählen Sie das **Land** aus der Liste aller
 Länder; vorbelegt ist das Land der Person, die die App gerade bedient (aus ihrer
 Nextcloud-Sprache, sonst aus dem Browser, sonst Deutschland), bei einem
@@ -3021,7 +3022,7 @@ nachzutragen:
 
 **Die IBAN steht am Mandat, nicht am Mitglied** – ein Mitglied ohne Mandat hat
 in der App schlicht keine Bankverbindung. Der Knopf **„＋ Mitglied"** (Reiter
-„Beiträge" → Mitglieder) öffnet die Seite **„Mitglied aufnehmen"** (den **Aufnahme-Assistenten**):
+„Mitglieder") öffnet die Seite **„Mitglied aufnehmen"** (den **Aufnahme-Assistenten**):
 Stammdaten → Mandat → Beitrag. Mandat und Beitrag lassen sich überspringen und
 später nachholen – das Mandat in der Personenakte (Menü ⋯ → **„Mandat
 verwalten"**), den Beitrag im Reiter *Beitragsgruppen* (13.4):
@@ -3176,8 +3177,9 @@ aktualisiert"**: **„Neuen Text lesen und bestätigen"** zeigt den Text und bes
 der angemeldeten Sitzung – ohne Mail-Umweg; wie bei jeder Änderung kommt eine
 Quittungsmail, und im Verlauf steht der Konto-Name statt einer Mailadresse.
 
-**Austritt und Löschen.** In der Akte erklären Sie mit **„Austritt erklären"**
-den Austritt zu einem Datum (auch in der Zukunft); er lässt sich zurücknehmen,
+**Austritt und Löschen.** In der Akte steht das *Austrittsdatum* im Abschnitt
+*Mitgliedschaft* neben dem Eintrittsdatum. Mit **„Austritt erklären"** gilt
+der Austritt zum gewählten Datum (auch in der Zukunft); er lässt sich zurücknehmen,
 solange er noch nicht wirksam sein muss. **Löschen** lässt sich ein Mitglied nur,
 solange nichts an ihm hängt: kein Mandat (auch kein Entwurf und kein beendetes –
 sie bleiben als Nachweis erhalten), keine Zuweisung und keine Forderung. Sonst
@@ -3196,7 +3198,7 @@ aus der Sie kommen.
 **Spalten der Liste.** Über **„Spalten"** blenden Sie in der Mitgliederliste aus, was
 Sie nicht brauchen; der Browser merkt sich die Auswahl.
 
-**Geburtstage und Jubiläen.** Der Unterreiter zeigt, wer in den nächsten drei Monaten,
+**Geburtstage und Jubiläen.** Der Unterreiter von *Mitglieder* zeigt, wer in den nächsten drei Monaten,
 in diesem oder im nächsten Jahr Geburtstag hat (dafür das *Geburtsdatum* in den
 Stammdaten eintragen) oder ein Vereinsjubiläum feiert: nach 10, 20, 25, 30, 40 Jahren
 und so weiter ab dem Beitritt. Runde Geburtstage (18, dann alle zehn Jahre, ab 70 alle
@@ -3236,7 +3238,7 @@ wie vielen Mitgliedern sie fehlt. In der Mitgliederliste tragen diese die Marke
 „Nein" eine Angabe.
 
 **Statistik.** Felder vom Typ Ja/Nein und Auswahl lassen sich mit **„In der Statistik
-auswerten"** zählen. Der Unterreiter *Beiträge → Statistik* zeigt dann je Feld, wie viele
+auswerten"** zählen. Der Unterreiter *Mitglieder → Statistik* zeigt dann je Feld, wie viele
 Mitglieder welche Angabe haben, zum Beispiel aktive und passive, mit Anteil und „ohne
 Angabe". Ein Klick auf einen Wert öffnet die Mitgliederliste mit genau diesen
 Mitgliedern. Gezählt wird der heutige Stand ohne Ausgetretene, externe Spender und
@@ -3272,7 +3274,7 @@ gibt. Mit dem Löschen oder Anonymisieren des Mitglieds verschwinden sie.
 ### 13.3 Viele Mitglieder auf einmal aufnehmen
 
 Für einen Chor mit 200 Stimmen ist das Formular der falsche Weg. Nutzen Sie
-im Reiter „Beiträge" → Mitglieder den Knopf **„Liste einlesen"**: eine
+im Reiter „Mitglieder" den Knopf **„Liste einlesen"**: eine
 **CSV-Datei**, eine Zeile je Mitglied.
 
 Erwartet werden diese Spalten – **Reihenfolge und Schreibweise sind egal**, und
@@ -3449,7 +3451,7 @@ Mitglied so spät erfasst, dass die Vorabinfo nicht mehr rechtzeitig rausgehen
 kann, fährt die erste Forderung mit dem nächsten Termin des Turnus mit – das
 sagt schon die Vorschau beim Anlegen.
 
-**Die Mitgliederliste** (Reiter *Beiträge → Mitglieder*) zeigt je Mitglied das
+**Die Mitgliederliste** (Reiter *Mitglieder*) zeigt je Mitglied das
 Mandat (IBAN, bei Bedarf mit der Marke *Entwurf* oder *ausgesetzt*) und die
 Zuweisung: *Betrag* ist der Betrag je Periode (Monatsbeitrag × Turnus),
 *Frequenz* der Turnus, *Aktiv* nennt den Zustand der Zuweisung (*aktiv*,
@@ -3464,7 +3466,7 @@ Nextcloud-Konto, Austritt), **„Mandat verwalten"** die Akte beim Mandat und
 mit dem Mitglied vorbelegt), **„Beitragsgruppe wechseln"** den Wechsel in eine
 andere Gruppe: deren Standardbeitrag ist eingetragen, die Vorschau prüft Untergrenze
 und erlaubten Turnus der neuen Gruppe. Hat ein Mitglied mehrere Zuweisungen, führen
-beide Einträge in den Reiter *Beitragsgruppen*.
+beide Einträge zu *Beiträge → Beitragsgruppen*.
 Ein Klick auf den Namen öffnet ebenfalls die Akte. *nur
 Auffälligkeiten* zeigt Mitglieder ohne E-Mail-Adresse und solche, deren
 Lastschrift-Zuweisung kein Mandat hat.
@@ -3475,7 +3477,7 @@ Ein Mitglied ist ein halbes Jahr im Ausland oder kann vorübergehend nicht zahle
 Tragen Sie eine **Beitragspause** ein. Mitgliedschaft, Beitragsgruppe und Mandat
 bleiben, wie sie sind; es fällt nur kein Beitrag an.
 
-**So geht es:** *Beiträge → Mitglieder* → Mitglied anklicken → Abschnitt
+**So geht es:** Reiter *Mitglieder* → Mitglied anklicken → Abschnitt
 **Beitrag** → **„Beitrag pausieren"**.
 
 1. **Erster Monat ohne Beitrag** wählen (frühestens der laufende Monat).

@@ -122,7 +122,7 @@ test.describe('Mitgliederliste zeigt Mandat und Beitrag des neuen Modells', () =
 	test('Zeilen zeigen IBAN, Betrag je Periode und Turnus statt „kein Mandat"', async ({ page, request }) => {
 		await ensureSeed(request)
 		await openApp(page, USERS.buchhalter)
-		await switchTab(page, 'Beiträge')
+		await switchTab(page, 'Mitglieder')
 
 		// Aktives Papier-Mandat + Zuweisung: 10 €/Monat, Turnus 12 → 120 € je Periode.
 		const anna = memberRow(page, 'Anna Aktiv')
@@ -188,7 +188,7 @@ test.describe('Mitgliederliste zeigt Mandat und Beitrag des neuen Modells', () =
 		await claim('Offen spät (Fälligkeitsspalte)', '2026-03-10')
 
 		await openApp(page, USERS.buchhalter)
-		await switchTab(page, 'Beiträge')
+		await switchTab(page, 'Mitglieder')
 		await expect(memberRow(page, 'Bernd Entwurf').locator('td').nth(4)).toHaveText('10.02.2026')
 		// Ein Mitglied ohne Forderung behält den Strich.
 		await expect(memberRow(page, 'Cora Ueberweisung').locator('td').nth(4)).toHaveText('–')
@@ -197,7 +197,7 @@ test.describe('Mitgliederliste zeigt Mandat und Beitrag des neuen Modells', () =
 	test('„nur Auffälligkeiten": Lastschrift ohne Mandat fällt auf, Überweisung nicht', async ({ page, request }) => {
 		await ensureSeed(request)
 		await openApp(page, USERS.buchhalter)
-		await switchTab(page, 'Beiträge')
+		await switchTab(page, 'Mitglieder')
 
 		// NcCheckboxRadioSwitch legt die sichtbare Beschriftung über das Eingabefeld: dort klicken, nicht ins Feld.
 		await visibleSection(page).getByText('nur Auffälligkeiten', { exact: true }).click()
@@ -211,7 +211,7 @@ test.describe('Mitgliederliste zeigt Mandat und Beitrag des neuen Modells', () =
 	test('„Beitrag ändern" im Zeilenmenü öffnet den Dialog an Ort und Stelle, ohne den Reiter zu wechseln', async ({ page, request }) => {
 		await ensureSeed(request)
 		await openApp(page, USERS.buchhalter)
-		await switchTab(page, 'Beiträge')
+		await switchTab(page, 'Mitglieder')
 
 		await memberRow(page, 'Anna Aktiv').getByRole('button', { name: 'Aktionen' }).click()
 		await page.getByRole('menuitem', { name: 'Beitrag ändern' }).click()
@@ -227,7 +227,7 @@ test.describe('Mitgliederliste zeigt Mandat und Beitrag des neuen Modells', () =
 		await createAssignment(request, member, group, { intervalMonths: 12, monthlyAmount: 10, paymentMethod: 'ueberweisung' })
 
 		await openApp(page, USERS.buchhalter)
-		await switchTab(page, 'Beiträge')
+		await switchTab(page, 'Mitglieder')
 		await memberRow(page, 'Paula Mehrzahler').getByRole('button', { name: 'Aktionen' }).click()
 		await page.getByRole('menuitem', { name: 'Beitrag ändern' }).click()
 
@@ -260,7 +260,7 @@ test.describe('Mitgliederliste zeigt Mandat und Beitrag des neuen Modells', () =
 		await createAssignment(request, member, group, { intervalMonths: 12, monthlyAmount: 10, paymentMethod: 'ueberweisung' })
 
 		await openApp(page, USERS.buchhalter)
-		await switchTab(page, 'Beiträge')
+		await switchTab(page, 'Mitglieder')
 		await memberRow(page, 'Gerda Gruppenwechsel').getByRole('button', { name: 'Aktionen' }).click()
 		await page.getByRole('menuitem', { name: 'Beitragsgruppe wechseln' }).click()
 
@@ -316,7 +316,7 @@ test.describe('Mitgliederliste zeigt Mandat und Beitrag des neuen Modells', () =
 		const group = await ensureGroup(request)
 
 		await openApp(page, USERS.buchhalter)
-		await switchTab(page, 'Beiträge')
+		await switchTab(page, 'Mitglieder')
 		await neuAnlegen(page, 'Mitglied')
 
 		const dialog = page.getByRole('region', { name: 'Mitglied aufnehmen' })
@@ -359,7 +359,7 @@ test.describe('Mitgliederliste auf dem Handy', () => {
 		})
 
 		await openApp(page, USERS.buchhalter)
-		await page.locator('.vbh-bottomnav').getByRole('button', { name: 'Beiträge' }).click()
+		await page.locator('.vbh-bottomnav').getByRole('button', { name: 'Mitglieder' }).click()
 
 		const anna = visibleSection(page).locator('.vbh-membercard', { hasText: 'Anna Aktiv' })
 		await expect(anna).toContainText(IBAN)

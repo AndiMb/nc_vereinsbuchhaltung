@@ -1,6 +1,6 @@
 # Mitgliederliste einlesen – Vorlage und Hinweise
 
-Die Vorlage `vorlage-mitglieder-import.csv` ist die Datei für **Beiträge → Mitglieder → „Liste einlesen“**.
+Die Vorlage `vorlage-mitglieder-import.csv` ist die Datei für **Mitglieder → „Liste einlesen“**.
 Sie ist UTF-8 mit Semikolon als Trennzeichen und lässt sich direkt in Excel/LibreOffice öffnen. Die vier
 Beispielzeilen zeigen die häufigsten Fälle (Person mit Mandat und Beitrag, Kontoinhaber ≠ Mitglied,
 Mitglied ohne Mandat, Organisation); ersetze sie durch eure Daten. Die App bringt unter „Liste einlesen“ →

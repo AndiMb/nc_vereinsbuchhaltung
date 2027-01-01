@@ -17,7 +17,7 @@ const feeCard = (region) => region.locator('#vbh-member-beitrag')
 
 async function openList(page) {
 	await openApp(page, USERS.buchhalter)
-	await switchTab(page, 'Beiträge')
+	await switchTab(page, 'Mitglieder')
 }
 
 async function openMember(page, member) {
@@ -155,7 +155,7 @@ test.describe('Geburtstage und Jubiläen', () => {
 		await openList(page)
 		const section = visibleSection(page)
 		await section.getByRole('button', { name: 'Geburtstage und Jubiläen' }).click()
-		await expect(page).toHaveURL(/\/contributions\/anniversaries/)
+		await expect(page).toHaveURL(/\/members\/anniversaries/)
 
 		const entry = (member) => visibleSection(page).locator('.vbh-anniversaries tbody tr', { hasText: member.displayName })
 		await expect(entry(birthday)).toContainText('wird 50 Jahre alt')
@@ -177,7 +177,7 @@ test.describe('Geburtstage und Jubiläen', () => {
 		await api.createMember(request, { firstName: 'Mona', lastName: `Mobil-${unique()}`, birthDate: yearsBefore(inDays(5), 30) })
 		await page.setViewportSize({ width: 390, height: 844 })
 		await openApp(page, USERS.buchhalter)
-		await page.goto(`${BASE_URL}/index.php/apps/vereinsbuchhaltung/contributions/anniversaries`)
+		await page.goto(`${BASE_URL}/index.php/apps/vereinsbuchhaltung/members/anniversaries`)
 		await expect(visibleSection(page).getByText('wird 30 Jahre alt').first()).toBeVisible()
 		await expect(visibleSection(page).locator('.vbh-subtabs button.active')).toBeInViewport({ ratio: 0.95 })
 		const overflow = await visibleSection(page).locator('.vbh-sectionbody').evaluate((el) => el.scrollWidth - el.clientWidth)

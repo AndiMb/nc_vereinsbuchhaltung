@@ -16,7 +16,7 @@ test.describe('Dokumente der Mitglieder', () => {
 	test('ablegen, ansehen, Auskunft, löschen', async ({ page, request }) => {
 		const member = await api.createMember(request, { firstName: 'Dora', lastName: `Dokument-${unique()}` })
 		await openApp(page, USERS.buchhalter)
-		await switchTab(page, 'Beiträge')
+		await switchTab(page, 'Mitglieder')
 		await visibleSection(page).getByRole('button', { name: `Akte öffnen: ${member.displayName}` }).click()
 		const akte = memberPage(page, member.displayName)
 		await akte.getByRole('navigation', { name: 'Abschnitte' }).getByRole('link', { name: 'Dokumente' }).click()
@@ -65,7 +65,7 @@ test.describe('Dokumente der Mitglieder', () => {
 
 	test('bei der Aufnahme gibt es den Abschnitt noch nicht', async ({ page }) => {
 		await openApp(page, USERS.buchhalter)
-		await page.goto('/index.php/apps/vereinsbuchhaltung/contributions/members/new')
+		await page.goto('/index.php/apps/vereinsbuchhaltung/members/new')
 		await expect(page.getByRole('region', { name: 'Mitglied aufnehmen' })).toBeVisible()
 		await expect(page.locator('#vbh-member-dokumente')).toHaveCount(0)
 	})
