@@ -16,7 +16,7 @@ function memberRow(page, name) {
 
 async function openMembers(page) {
 	await openApp(page, USERS.buchhalter)
-	await switchTab(page, 'Beiträge')
+	await switchTab(page, 'Mitglieder')
 }
 
 async function openFieldSettings(page) {
@@ -86,7 +86,7 @@ test.describe('Zusatzfelder der Mitglieder', () => {
 		}).toEqual([1, [1, 3], '2026-03-01', false, '2019 Jugend\n2024 Vorstand'])
 
 		// Die Adresse der Seite führt nach dem Neuladen wieder dorthin
-		await expect(page).toHaveURL(new RegExp(`/contributions/members/${anna.id}`))
+		await expect(page).toHaveURL(new RegExp(`/members/${anna.id}`))
 		await page.reload()
 		await expect(akte.getByLabel('Werdegang')).toHaveValue('2019 Jugend\n2024 Vorstand')
 		await expect(akte.getByText('Nicht gespeicherte Änderungen')).toBeHidden()

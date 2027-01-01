@@ -31,7 +31,7 @@ async function ensureGroup(request, name, { defaultMonthlyAmount, defaultInterva
 /** Öffnet „Liste einlesen“, lädt die CSV und prüft sie; liefert den Dialog. */
 async function checkCsv(page, csv) {
 	await openApp(page, USERS.buchhalter)
-	await switchTab(page, 'Beiträge')
+	await switchTab(page, 'Mitglieder')
 	await visibleSection(page).getByRole('button', { name: 'Liste einlesen', exact: true }).click()
 	const dialog = page.getByRole('dialog', { name: 'Mitgliederliste einlesen' })
 	await expect(dialog).toBeVisible()

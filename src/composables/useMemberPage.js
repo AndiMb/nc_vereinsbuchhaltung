@@ -17,7 +17,7 @@ const state = reactive({
 	target: null,
 	/** Abschnitt, zu dem beim Öffnen gescrollt wird, z. B. 'mandate'. */
 	section: '',
-	/** Zählt jedes Öffnen: App.vue zeigt daraufhin Beiträge → Mitglieder. */
+	/** Zählt jedes Öffnen: App.vue zeigt daraufhin den Reiter „Mitglieder“. */
 	openings: 0,
 	/** Es gibt ungespeicherte Eingaben (meldet MemberPage.vue). */
 	dirty: false,

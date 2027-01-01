@@ -107,7 +107,7 @@
 					</NcButton>
 				</div>
 				<p v-else-if="settingsLoaded" class="vbh-hint vbh-hint--info" data-testid="settings-module-off-beitraege">
-					{{ t('Das Beitragsmodul ist ausgeschaltet. Gläubiger-ID und Konto, Beitragsjahr und Fristen, Mandate, Rücklastschriften, Zusatzfelder, Mandats-Rechtstext, Willkommens-Mail und Vorabinfo erscheinen hier, sobald Sie den Reiter „Beiträge“ einschalten.') }}
+					{{ t('Das Beitragsmodul ist ausgeschaltet. Gläubiger-ID und Konto, Beitragsjahr und Fristen, Mandate, Rücklastschriften, Zusatzfelder, Mandats-Rechtstext, Willkommens-Mail und Vorabinfo erscheinen hier, sobald Sie die Reiter „Mitglieder“ und „Beiträge“ einschalten.') }}
 				</p>
 			</NcSettingsSection>
 		</div>

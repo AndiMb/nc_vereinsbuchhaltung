@@ -42,16 +42,24 @@ export default createRouter({
 		{ path: '/reports/structure', name: 'reports-structure', component: RouteHost },
 		{ path: '/reports/audit', name: 'reports-audit', component: RouteHost },
 
-		{ path: '/contributions', name: 'contributions', component: RouteHost },
+		{ path: '/members', name: 'members', component: RouteHost },
 		// Mitglieder-Seite (MemberPage.vue): Aufnahme und Akte
-		{ path: '/contributions/members/new', name: 'contributions-member-new', component: RouteHost },
-		{ path: '/contributions/members/new-donor', name: 'contributions-donor-new', component: RouteHost },
-		{ path: '/contributions/members/:memberId(\\d+)', name: 'contributions-member', component: RouteHost },
+		{ path: '/members/new', name: 'members-new', component: RouteHost },
+		{ path: '/members/new-donor', name: 'members-donor-new', component: RouteHost },
+		{ path: '/members/:memberId(\\d+)', name: 'members-detail', component: RouteHost },
+		{ path: '/members/anniversaries', name: 'members-anniversaries', component: RouteHost },
+		{ path: '/members/statistics', name: 'members-statistics', component: RouteHost },
+
 		{ path: '/contributions/batch', name: 'contributions-batch', component: RouteHost },
 		{ path: '/contributions/groups', name: 'contributions-groups', component: RouteHost },
 		{ path: '/contributions/donations', name: 'contributions-donations', component: RouteHost },
-		{ path: '/contributions/anniversaries', name: 'contributions-anniversaries', component: RouteHost },
-		{ path: '/contributions/statistics', name: 'contributions-statistics', component: RouteHost },
+		{ path: '/contributions', redirect: { name: 'contributions-batch' } },
+		// Bis 0.65 standen die Mitglieder unter „Beiträge“ (#484): alte Lesezeichen und Links führen weiter ans Ziel.
+		{ path: '/contributions/members/new', redirect: { name: 'members-new' } },
+		{ path: '/contributions/members/new-donor', redirect: { name: 'members-donor-new' } },
+		{ path: '/contributions/members/:memberId(\\d+)', redirect: { name: 'members-detail' } },
+		{ path: '/contributions/anniversaries', redirect: { name: 'members-anniversaries' } },
+		{ path: '/contributions/statistics', redirect: { name: 'members-statistics' } },
 
 		// Self-Service ("Mein Beitrag", Spec §3.4) - eigene Route, damit
 		// Personalunion-Nutzer (Rolle + Kontoverknüpfung) den Tab per Deep-Link

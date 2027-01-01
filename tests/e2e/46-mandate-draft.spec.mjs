@@ -73,7 +73,7 @@ async function createActiveMandate(request, member, { iban = IBAN } = {}) {
 /** Öffnet die Akte eines Mitglieds über „Mandat verwalten“ im Zeilenmenü; liefert den Dialog. */
 async function openMandate(page, name) {
 	await openApp(page, USERS.buchhalter)
-	await switchTab(page, 'Beiträge')
+	await switchTab(page, 'Mitglieder')
 	const row = visibleSection(page).locator('tr', { hasText: name })
 	await row.getByRole('button', { name: 'Aktionen' }).click()
 	await page.getByRole('menuitem', { name: 'Mandat verwalten' }).click()
@@ -566,7 +566,7 @@ test.describe('Entwurf-Mandat auf dem Handy', () => {
 		await createElectronicDraft(request, member, { withLink: true })
 
 		await openApp(page, USERS.buchhalter)
-		await page.locator('.vbh-bottomnav').getByRole('button', { name: 'Beiträge' }).click()
+		await page.locator('.vbh-bottomnav').getByRole('button', { name: 'Mitglieder' }).click()
 		const card = visibleSection(page).locator('.vbh-membercard', { hasText: member.displayName })
 		await card.getByRole('button', { name: 'Aktionen' }).click()
 		await page.getByRole('menuitem', { name: 'Mandat verwalten' }).click()

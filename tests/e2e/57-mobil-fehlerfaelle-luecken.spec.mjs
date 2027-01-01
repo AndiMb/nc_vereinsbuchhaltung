@@ -119,11 +119,11 @@ test.describe('Tastatur und Namen', () => {
 		const nachname = `Abbruch-${suffix()}`
 
 		await openApp(page, USERS.buchhalter)
-		await switchTab(page, 'Beiträge')
+		await switchTab(page, 'Mitglieder')
 		await neuAnlegen(page, 'Mitglied')
 		const seite = page.getByRole('region', { name: 'Mitglied aufnehmen' })
 		await expect(seite.getByRole('textbox', { name: 'Vorname', exact: true })).toBeFocused()
-		await expect(page).toHaveURL(/\/contributions\/members\/new/)
+		await expect(page).toHaveURL(/\/members\/new/)
 		await expect(seite.getByText('Es fehlt noch der Nachname.')).toBeVisible()
 		const feld = seite.getByRole('textbox', { name: 'Nachname', exact: true })
 		await feld.fill(nachname)
@@ -133,7 +133,7 @@ test.describe('Tastatur und Namen', () => {
 		await page.goBack()
 		await rueckfrage.getByRole('button', { name: 'Abbrechen' }).click()
 		await expect(feld).toHaveValue(nachname)
-		await expect(page).toHaveURL(/\/contributions\/members\/new/)
+		await expect(page).toHaveURL(/\/members\/new/)
 
 		await seite.getByRole('button', { name: 'Abbrechen' }).click()
 		await rueckfrage.getByRole('button', { name: 'Verwerfen' }).click()
@@ -144,7 +144,7 @@ test.describe('Tastatur und Namen', () => {
 
 	test('15.5 · „Mitgliederliste einlesen“ schließt mit Escape', async ({ page }) => {
 		await openApp(page, USERS.buchhalter)
-		await switchTab(page, 'Beiträge')
+		await switchTab(page, 'Mitglieder')
 		await visibleSection(page).getByRole('button', { name: 'Liste einlesen', exact: true }).click()
 		const dialog = page.getByRole('dialog', { name: 'Mitgliederliste einlesen' })
 		await expect(dialog).toBeVisible()

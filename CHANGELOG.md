@@ -26,9 +26,13 @@ sonst `CHANGELOG.en.md`. Für deutschsprachige Konten (`de`, `de_DE`) erzeugt
 
 **Neu:**
 - **Pflichtfelder (#320):** Zusatzfelder für Mitglieder lassen sich als Pflichtfeld festlegen. Fehlt die Angabe, lässt sich ein Mitglied nicht aufnehmen und seine Stammdaten nicht speichern; Beitrag, Mandat und Austritt gehen weiter. Beim CSV-Import werden solche Zeilen übernommen und in der Mitgliederliste mit „Angabe fehlt“ markiert.
-- **Statistik (#320):** *Beiträge → Statistik* zeigt für ausgewählte Zusatzfelder (Ja/Nein und Auswahl), wie viele Mitglieder welche Angabe haben. Ein Klick öffnet die passenden Mitglieder, „CSV“ lädt die Summen herunter (Handbuch, Kapitel 13.2).
+- **Statistik (#320):** *Mitglieder → Statistik* zeigt für ausgewählte Zusatzfelder (Ja/Nein und Auswahl), wie viele Mitglieder welche Angabe haben. Ein Klick öffnet die passenden Mitglieder, „CSV“ lädt die Summen herunter (Handbuch, Kapitel 13.2).
 - **Dokumente in der Akte (#320):** Zu jedem Mitglied lassen sich PDF und Bilder ablegen, zum Beispiel der Aufnahmeantrag. Sichtbar sind sie nur für Buchhalter und Verwalter.
 - **Mitgliederliste:** Der Filter „auch Ausgetretene“ blendet ausgetretene Mitglieder aus.
+
+**Geändert:**
+- **„Mitglieder“ ist ein eigener Hauptreiter (#484)** mit Mitgliederliste, Geburtstagen und Jubiläen sowie Statistik. Unter *Beiträge* bleiben Einzug, Beitragsgruppen und Spenden. Alte Lesezeichen führen weiter ans Ziel.
+- **Austritt neben dem Eintritt (#485):** In der Akte steht das Austrittsdatum im Abschnitt *Mitgliedschaft*. Die Felder heißen jetzt einheitlich „Eintrittsdatum“ und „Austrittsdatum“.
 
 ## [0.65.0] – 2026-12-28
 

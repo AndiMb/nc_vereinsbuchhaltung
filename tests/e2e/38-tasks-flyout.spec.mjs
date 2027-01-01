@@ -209,7 +209,7 @@ test.describe('Aufgaben-Flyout', () => {
 		await dialog.locator('.vbh-tasks-item', { hasText: name(TESSA) }).getByRole('button', { name: 'Zur Akte' }).click()
 
 		await expect(dialog).toBeHidden()
-		await expect(tabButton(page, 'Beiträge')).toHaveClass(/active/)
+		await expect(tabButton(page, 'Mitglieder')).toHaveClass(/active/)
 		// Die Akte des Mitglieds, um das es in der Aufgabe geht - nicht irgendeine.
 		await expect(page.getByRole('heading', { name: new RegExp(name(TESSA)) })).toBeVisible()
 	})

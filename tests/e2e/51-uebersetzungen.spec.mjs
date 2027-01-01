@@ -166,7 +166,7 @@ test.describe('Übersetzungen (Issue #106)', () => {
 		const section = visibleSection(page)
 
 		const subtabs = section.locator('.vbh-subtabs')
-		await expect(subtabs.getByRole('button', { name: 'Members', exact: true })).toBeVisible()
+		await expect(tabButton(page, 'Members')).toBeVisible()
 		await expect(subtabs.getByRole('button', { name: 'Contribution groups', exact: true })).toBeVisible()
 		await subtabs.getByRole('button', { name: 'Collection', exact: true }).click()
 
@@ -229,9 +229,8 @@ test.describe('Übersetzungen (Issue #106)', () => {
 		const mandate = await activeMandate(request, member, { accountHolder: shown })
 
 		await openApp(page, USERS.englisch)
-		await tabButton(page, 'Contributions').click()
+		await tabButton(page, 'Members').click()
 		const section = visibleSection(page)
-		await section.locator('.vbh-subtabs').getByRole('button', { name: 'Members', exact: true }).click()
 
 		const row = section.locator('tr', { hasText: shown })
 		await row.getByRole('button', { name: 'Actions' }).click()

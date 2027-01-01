@@ -45,7 +45,7 @@ test.describe('DSGVO: Datenübersicht & Anonymisierung', () => {
 		const member = await api.createMember(request, MEMBER)
 
 		await openApp(page, USERS.buchhalter)
-		await switchTab(page, 'Beiträge')
+		await switchTab(page, 'Mitglieder')
 		const row = visibleSection(page).locator('tr', { hasText: 'Nora Neumitglied' })
 		// Der Name der Zeile öffnet die Akte (der eine Weg dorthin); das Zeilenmenü führt nur zum Mandat.
 		await row.getByRole('button', { name: 'Akte öffnen' }).click()

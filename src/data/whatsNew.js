@@ -29,8 +29,10 @@ export function buildWhatsNewEntries() {
 			roles: ['verwalter', 'buchhalter'],
 			items: [
 				t('Neu: Zusatzfelder für Mitglieder lassen sich als Pflichtfeld festlegen. Wer noch eine Lücke hat, trägt in der Mitgliederliste die Marke „Angabe fehlt“.'),
-				t('Neu: Beiträge → Statistik zeigt, wie viele Mitglieder welche Angabe haben, zum Beispiel aktiv oder passiv. Ein Klick öffnet die passenden Mitglieder, die Summen gibt es auch als CSV (Handbuch, Kapitel 13.2).'),
+				t('Neu: Mitglieder → Statistik zeigt, wie viele Mitglieder welche Angabe haben, zum Beispiel aktiv oder passiv. Ein Klick öffnet die passenden Mitglieder, die Summen gibt es auch als CSV (Handbuch, Kapitel 13.2).'),
 				t('Neu: In der Akte eines Mitglieds lassen sich Dokumente wie der Aufnahmeantrag ablegen, als PDF oder Bild.'),
+				t('Geändert: „Mitglieder“ ist ein eigener Hauptreiter mit Mitgliederliste, Geburtstagen und Jubiläen sowie Statistik. Unter „Beiträge“ bleiben Einzug, Beitragsgruppen und Spenden.'),
+				t('Geändert: Das Austrittsdatum steht in der Akte neben dem Eintrittsdatum, im Abschnitt „Mitgliedschaft“.'),
 			],
 		},
 		{

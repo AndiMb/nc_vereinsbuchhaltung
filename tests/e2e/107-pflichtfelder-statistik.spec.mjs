@@ -12,7 +12,7 @@ const rows = (page) => visibleSection(page).locator('table.vbh-mlist-table tbody
 
 async function openMembers(page) {
 	await openApp(page, USERS.buchhalter)
-	await switchTab(page, 'Beiträge')
+	await switchTab(page, 'Mitglieder')
 }
 
 test.describe('Pflichtfelder und Statistik', () => {
@@ -96,7 +96,7 @@ test.describe('Pflichtfelder und Statistik', () => {
 
 	test('die Aufnahme verlangt die Angabe', async ({ page }) => {
 		await openApp(page, USERS.buchhalter)
-		await page.goto('/index.php/apps/vereinsbuchhaltung/contributions/members/new')
+		await page.goto('/index.php/apps/vereinsbuchhaltung/members/new')
 		// Nicht über den Namen der Seite: er wechselt mit „nur Spender“.
 		const form = page.locator('.vbh-memberpage')
 		await form.getByLabel('Nachname').fill('Neuling')
@@ -131,7 +131,7 @@ test.describe('Pflichtfelder und Statistik', () => {
 	test('Statistik: Zahlen, Sprung in die Liste und CSV', async ({ page }) => {
 		await openMembers(page)
 		await visibleSection(page).getByRole('button', { name: 'Statistik', exact: true }).click()
-		await expect(page).toHaveURL(/\/contributions\/statistics/)
+		await expect(page).toHaveURL(/\/members\/statistics/)
 		// Aktiva, Passivus, Luecke, Neuling, Import – ohne die Spenderin und das ausgetretene Mitglied.
 		await expect(visibleSection(page).getByText('5 Mitglieder', { exact: true })).toBeVisible()
 		const block = page.getByRole('region', { name: 'Status' })
@@ -151,7 +151,7 @@ test.describe('Pflichtfelder und Statistik', () => {
 		await expect(rows(page)).toHaveCount(2)
 
 		// Die Adresse führt nach dem Neuladen wieder zur Statistik.
-		await page.goto('/index.php/apps/vereinsbuchhaltung/contributions/statistics')
+		await page.goto('/index.php/apps/vereinsbuchhaltung/members/statistics')
 		await expect(block).toBeVisible()
 	})
 
@@ -160,5 +160,6 @@ test.describe('Pflichtfelder und Statistik', () => {
 		await switchTab(page, 'Beiträge')
 		await expect(visibleSection(page).getByRole('button', { name: 'Einzug', exact: true })).toBeVisible()
 		await expect(visibleSection(page).getByRole('button', { name: 'Statistik', exact: true })).toHaveCount(0)
+		await expect(page.locator('.vbh-tabs').getByRole('button', { name: 'Mitglieder' })).toHaveCount(0)
 	})
 })

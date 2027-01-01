@@ -94,7 +94,7 @@ Eine schlanke Buchhaltungs-App für Vereine, direkt in Nextcloud integriert. Kon
 - **Prüfleitfaden** (Berichte → Auswertung): druckfertige 1-Seiten-Kurzanleitung für Kassenprüfer/innen – Rolle, Prüfschritte, wo was zu finden ist; mit Vereinsname im Kopf
 
 ### Mitgliedsbeiträge & SEPA-Lastschrift
-Optionales Zusatzmodul (Reiter „Beiträge", erscheint automatisch sobald ein Mitglied angelegt ist oder über Nextcloud-Einstellungen → Vereinsbuchhaltung → Beiträge & SEPA einschaltbar), erreichbar für Verwalter **und Buchhalter** (der Einzug lesend auch für Revisoren) – nur die Grundeinstellungen (Gläubiger-ID, einziehendes Konto) bleiben Verwaltern vorbehalten.
+Optionales Zusatzmodul (Reiter „Mitglieder" und „Beiträge", erscheinen automatisch sobald ein Mitglied angelegt ist oder über Nextcloud-Einstellungen → Vereinsbuchhaltung → Beiträge & SEPA einschaltbar), erreichbar für Verwalter **und Buchhalter** (der Einzug lesend auch für Revisoren) – nur die Grundeinstellungen (Gläubiger-ID, einziehendes Konto) bleiben Verwaltern vorbehalten.
 - **Mitglieder** (Person oder Organisation, auch ohne Nextcloud-Konto; eine Kontoverknüpfung entsteht nur nach Bestätigung, außer bei einem gerade selbst angelegten Konto) mit einem dreistufigen Aufnahme-Assistenten: Stammdaten → SEPA-Mandat → Beitrag
 - **Zusatzfelder für Mitglieder**: eigene Felder wie Status, Funktion, Gruppe oder Lizenz (Text, Zahl, Datum, Ja/Nein, Auswahl), als Spalte und Filter in der Mitgliederliste und im CSV-Import, auf Wunsch als Pflichtfeld und mit Statistik (auch als CSV)
 - **Dokumente je Mitglied**: Aufnahmeantrag, Lizenz und andere Dateien (PDF oder Bild) direkt in der Akte
@@ -327,7 +327,7 @@ Beim allerersten Start begrüßt ein **Setup-Assistent** mit drei Wegen (xbuc ü
 4. Tab **Buchungen → Zuzuordnen** → jede Bankbuchung einem Gegenkonto zuordnen (Vorschläge per Klick übernehmen; Regeln automatisieren wiederkehrende Buchungen).
 5. Tab **Übersicht** → Dashboard mit KPI-Kacheln und Monatschart.
 6. Tab **Berichte** → Auswertung (inkl. Kassenbericht, Kurzbericht, Beleg-ZIP und Prüfleitfaden), Auswertungsgruppen, Finanzplan (inkl. Plan-Notizen, Plan-Ständen und CSV-Export), Gliederung, Sphären, Rücklagen, Protokoll.
-7. Werden Mitgliedsbeiträge per SEPA-Lastschrift eingezogen: Reiter **„Beiträge"** (erscheint nach Einstellungen → Vereinsbuchhaltung → Beiträge & SEPA → Schalter im *Beitragsmodul*, oder automatisch beim ersten Mandat).
+7. Werden Mitgliedsbeiträge per SEPA-Lastschrift eingezogen: Reiter **„Mitglieder"** und **„Beiträge"** (erscheinen nach Einstellungen → Vereinsbuchhaltung → Beiträge & SEPA → Schalter im *Beitragsmodul*, oder automatisch beim ersten Mandat).
 8. Nach Kassenprüfung und Entlastung: **Einstellungen → Vereinsbuchhaltung → Geschäftsjahr → Zeiträume** → Zeitraum abschließen (festschreiben).
 
 ## Roadmap

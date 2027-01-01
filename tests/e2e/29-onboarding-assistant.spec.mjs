@@ -46,7 +46,7 @@ test.describe('Aufnahme-Assistent & voller CSV-Import', () => {
 		const group = await ensureGroup(request)
 
 		await openApp(page, USERS.buchhalter)
-		await switchTab(page, 'Beiträge')
+		await switchTab(page, 'Mitglieder')
 		await neuAnlegen(page, 'Mitglied')
 
 		const dialog = page.getByRole('region', { name: 'Mitglied aufnehmen' })
@@ -86,7 +86,7 @@ test.describe('Aufnahme-Assistent & voller CSV-Import', () => {
 
 	test('Papier-Mandat ohne Unterschriftsdatum bleibt Entwurf', async ({ page, request }) => {
 		await openApp(page, USERS.buchhalter)
-		await switchTab(page, 'Beiträge')
+		await switchTab(page, 'Mitglieder')
 		await neuAnlegen(page, 'Mitglied')
 
 		const dialog = page.getByRole('region', { name: 'Mitglied aufnehmen' })
@@ -109,7 +109,7 @@ test.describe('Aufnahme-Assistent & voller CSV-Import', () => {
 
 	test('Elektronisches Mandat: Entwurf bleibt bis zur Zustimmung, Einmal-Link geht sofort raus', async ({ page, request }) => {
 		await openApp(page, USERS.buchhalter)
-		await switchTab(page, 'Beiträge')
+		await switchTab(page, 'Mitglieder')
 		await neuAnlegen(page, 'Mitglied')
 
 		const dialog = page.getByRole('region', { name: 'Mitglied aufnehmen' })
@@ -146,7 +146,7 @@ test.describe('Aufnahme-Assistent & voller CSV-Import', () => {
 		const group = await ensureGroup(request)
 
 		await openApp(page, USERS.buchhalter)
-		await switchTab(page, 'Beiträge')
+		await switchTab(page, 'Mitglieder')
 		await neuAnlegen(page, 'Mitglied')
 
 		const dialog = page.getByRole('region', { name: 'Mitglied aufnehmen' })
@@ -184,7 +184,7 @@ test.describe('Aufnahme-Assistent & voller CSV-Import', () => {
 		].join('\r\n')
 
 		await openApp(page, USERS.buchhalter)
-		await switchTab(page, 'Beiträge')
+		await switchTab(page, 'Mitglieder')
 		await visibleSection(page).getByRole('button', { name: 'Liste einlesen', exact: true }).click()
 
 		const dialog = page.getByRole('dialog', { name: 'Mitgliederliste einlesen' })
