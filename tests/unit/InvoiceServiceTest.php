@@ -956,7 +956,8 @@ class InvoiceServiceTest extends TestCase {
 
 		$credit = $s->cancel((int)$original->getId(), 'Grund');
 
-		$this->assertSame('RE-2026-0002', $credit->getNumber(), 'Im Test liefert der Nummernkreis-Dienst eine laufende Nummer.');
+		// Die Stornorechnung trägt das heutige Datum.
+		$this->assertSame('RE-' . substr((string)$credit->getIssueDate(), 0, 4) . '-0002', $credit->getNumber(), 'Im Test liefert der Nummernkreis-Dienst eine laufende Nummer.');
 	}
 
 	private function regularDraft(InvoiceService $s, ?array $lines = null): Invoice {

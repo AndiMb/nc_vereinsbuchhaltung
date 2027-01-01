@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { api, BANK_ACCOUNT, INCOME_ACCOUNT, openApp, switchTab, tabButton, USERS, visibleSection } from './fixtures/nextcloud.mjs'
+import { api, BANK_ACCOUNT, INCOME_ACCOUNT, openApp, switchTab, tabButton, today, USERS, visibleSection } from './fixtures/nextcloud.mjs'
 
 // Rollen: der Revisor liest alles und ändert nichts, der Buchhalter bucht,
 // aber verwaltet keine Rechte – geprüft in der Oberfläche UND direkt an der
@@ -13,7 +13,7 @@ test.describe('Rollen und Berechtigungen', () => {
 		await api.seedDefaultAccounts(request)
 		;[bank, income] = await api.accountsByNumber(request, BANK_ACCOUNT, INCOME_ACCOUNT)
 		await api.createBooking(request, {
-			date: '2026-02-01',
+			date: today(),
 			description: 'Sichtbar für alle Rollen',
 			debitAccountId: bank.id,
 			creditAccountId: income.id,

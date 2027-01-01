@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { api, BANK_ACCOUNT, BELEG_PNG, INCOME_ACCOUNT, neuAnlegen, openApp, pickNcSelectOption, switchTab, USERS, visibleSection } from './fixtures/nextcloud.mjs'
+import { api, BANK_ACCOUNT, BELEG_PNG, INCOME_ACCOUNT, neuAnlegen, openApp, pickNcSelectOption, switchTab, today, USERS, visibleSection } from './fixtures/nextcloud.mjs'
 
 // Belegablage (app-intern): Beleg an eine Buchung hängen, Büroklammer im
 // Journal, Download und das Prüf-ZIP für die Kassenprüfung.
@@ -13,7 +13,7 @@ async function ensureBookingWithAttachment(request) {
 	if (!booking) {
 		const [bank, income] = await api.accountsByNumber(request, BANK_ACCOUNT, INCOME_ACCOUNT)
 		booking = await (await api.createBooking(request, {
-			date: '2026-04-10',
+			date: today(),
 			description: 'Buchung mit Beleg',
 			debitAccountId: bank.id,
 			creditAccountId: income.id,
@@ -61,7 +61,7 @@ test.describe('Belegablage', () => {
 		// Issue #34 Textfelder, die ihren Wert selbst formatieren.
 		await dialog.getByLabel('Betrag (€)', { exact: true }).fill('42')
 		await pickNcSelectOption(dialog, '– Kategorie wählen –', 'Mitgliedsbeiträge')
-		await dialog.locator('input[type="date"]').fill('2026-05-04')
+		await dialog.locator('input[type="date"]').fill(today())
 		await dialog.getByPlaceholder('z. B. Mitgliedsbeitrag Max Mustermann').fill('Beleg direkt beim Anlegen')
 
 		// Was der Server ablehnen wuerde, faellt schon hier auf – sonst kaeme das
@@ -93,7 +93,7 @@ test.describe('Belegablage', () => {
 		expect(download.status()).toBe(200)
 		expect((await download.body()).length).toBe(BELEG_PNG.length)
 
-		const period = await api.periodIdForDate(request, '2026-04-10')
+		const period = await api.periodIdForDate(request, today())
 		const zip = await api.raw(request, 'GET', `/export/attachments?period=${period}`, { user: USERS.revisor })
 		expect(zip.status()).toBe(200)
 		expect((await zip.body()).slice(0, 2).toString()).toBe('PK')

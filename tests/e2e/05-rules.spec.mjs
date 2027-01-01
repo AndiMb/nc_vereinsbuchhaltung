@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { api, CAMT_STATEMENT, fixture, INCOME_ACCOUNT, openApp, pickNcSelectOption, switchTab, USERS, visibleSection } from './fixtures/nextcloud.mjs'
+import { api, CAMT_STATEMENT, fixture, INCOME_ACCOUNT, openApp, pickNcSelectOption, selectPeriod, switchTab, USERS, visibleSection } from './fixtures/nextcloud.mjs'
 
 // Auto-Zuordnungsregeln: eine Regel auf den Verwendungszweck ordnet
 // wiederkehrende Umsätze schon beim Import zu.
@@ -25,6 +25,8 @@ test.describe('Zuordnungsregeln', () => {
 		// Die automatisch zugeordneten Umsätze stehen als Buchungen im Journal.
 		await openApp(page, USERS.verwalter)
 		await switchTab(page, 'Buchungen')
+		// Der Auszug ist von 2026, die App öffnet mit dem laufenden Jahr.
+		await selectPeriod(page, 'Alle Zeiträume')
 		await expect(visibleSection(page).getByText('Mitgliedsbeitrag 2026 Max Mustermann').first()).toBeVisible()
 	})
 

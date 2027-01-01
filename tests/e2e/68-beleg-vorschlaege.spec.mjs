@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { api, BANK_ACCOUNT, dav, INCOME_ACCOUNT, neuAnlegen, openApp, skipBookingTour, switchTab, USERS, visibleSection } from './fixtures/nextcloud.mjs'
+import { api, BANK_ACCOUNT, dav, INCOME_ACCOUNT, neuAnlegen, openApp, skipBookingTour, switchTab, today, USERS, visibleSection } from './fixtures/nextcloud.mjs'
 import { textPdf } from './fixtures/textPdf.mjs'
 
 // Belegvorschläge (#222): die Seitenleiste „Aus Ordner wählen" zeigt oben die
@@ -56,7 +56,7 @@ test.describe('Belegvorschläge im Buchungsdialog', () => {
 
 async function seedBooking(request, description, amount, incomeId, bankId) {
 	return (await api.createBooking(request, {
-		date: '2026-10-05',
+		date: today(),
 		description,
 		debitAccountId: bankId,
 		creditAccountId: incomeId,

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { join } from 'path'
-import { api, BANK_ACCOUNT, BANK_ACCOUNT_IBAN, CAMT_STATEMENT, fixture, FIXTURES_DIR, INCOME_ACCOUNT, openApp, pickNcSelectOption, switchTab, USERS, visibleSection } from './fixtures/nextcloud.mjs'
+import { api, BANK_ACCOUNT, BANK_ACCOUNT_IBAN, CAMT_STATEMENT, fixture, FIXTURES_DIR, INCOME_ACCOUNT, openApp, pickNcSelectOption, selectPeriod, switchTab, USERS, visibleSection } from './fixtures/nextcloud.mjs'
 
 // Kontoauszug-Import: alle drei Formate, Dublettenerkennung (auch
 // formatübergreifend) und die Zuordnung eines Umsatzes über die Oberfläche.
@@ -137,6 +137,8 @@ test.describe('Kontoauszug-Import mit Regeln', () => {
 
 		await openApp(page, USERS.verwalter)
 		await switchTab(page, 'Buchungen')
+		// Der Auszug ist von 2026, die App öffnet mit dem laufenden Jahr.
+		await selectPeriod(page, 'Alle Zeiträume')
 		const section = visibleSection(page)
 		await expect(section.getByRole('button', { name: 'Umsätze importieren' })).toBeVisible()
 		await expect(section.getByText('Mitgliedsbeitrag 2026 Max Mustermann')).toHaveCount(0)

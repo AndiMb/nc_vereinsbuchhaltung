@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { jpegPhoto, zugferdPdf } from './fixtures/eInvoice.mjs'
-import { api, BANK_ACCOUNT, BELEG_PNG, dav, findBooking, INCOME_ACCOUNT, neuAnlegen, openApp, openSettingsPage, pickNcSelectOption, skipBookingTour, switchTab, USERS, visibleSection } from './fixtures/nextcloud.mjs'
+import { api, BANK_ACCOUNT, BELEG_PNG, dav, findBooking, INCOME_ACCOUNT, neuAnlegen, openApp, openSettingsPage, pickNcSelectOption, skipBookingTour, switchTab, today, USERS, visibleSection } from './fixtures/nextcloud.mjs'
 
 // Der Wächter-Ordner für Belege: was in der Dateien-App abgelegt wird, meldet
 // die Übersicht als „noch keiner Buchung zugewiesen" und lässt sich beim
@@ -339,7 +339,7 @@ test.describe('Wächter-Ordner für Belege', () => {
 	})
 
 	test('Beleg für markierte Buchungen: Übernehmen steht rechts unten im Dialog, nicht unter der Liste', async ({ page, request }) => {
-		await createBooking(request, 'Fußzeile im Ordner-Dialog', '2026-10-01')
+		await createBooking(request, 'Fußzeile im Ordner-Dialog', today())
 		const booking = findBooking(await api.listJournal(request), 'Fußzeile im Ordner-Dialog')
 		await dav.put(request, 'admin', `${FOLDER}/2026/fusszeile.png`, BELEG_PNG, 'image/png')
 
