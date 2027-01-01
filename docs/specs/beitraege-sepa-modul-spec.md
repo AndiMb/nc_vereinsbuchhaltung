@@ -2,7 +2,7 @@
 
 **Stand:** umgesetzt seit v0.35.0 (PR [#98](https://github.com/AndiMb/nc_vereinsbuchhaltung/pull/98)), im Dezember 2026 auf den geltenden Stand verdichtet. Die ausführliche Fassung mit Umbaupfad, Ticketzuordnung und Prototypen steht in der Git-Historie dieser Datei.
 
-Diese Datei hält die Fachregeln des Moduls fest. Maßgeblich für das Verhalten ist der Code, für die Bedienung das [Handbuch](../../HANDBUCH.md) (Kapitel 13).
+Diese Datei hält die Einzelheiten des Moduls zum Nachschlagen fest; die geltenden Anforderungen stehen in [anforderungen.md](../anforderungen.md). Die Bedienung beschreibt das [Handbuch](../../HANDBUCH.md) (Kapitel 13).
 
 - **Abschnittsnummern nicht verschieben.** Hunderte Kommentare in Code und Tests verweisen darauf („Spec §3.5“).
 - Kürzel wie **T31** in Code-Kommentaren meinen Tickets eines Entscheidungsprozesses außerhalb dieses Repos. Ihr Ergebnis steht im jeweils danebenstehenden Abschnitt.
@@ -73,7 +73,7 @@ Einmalige Konfiguration: Name, IBAN, Gläubiger-Identifikationsnummer.
 | `nc_user_id` | optional, eindeutig; sagt „dieses Konto *ist* dieses Mitglied“, ist kein Zugriffsrecht (§3.1) |
 | `internal_note` | im Self-Service nicht sichtbar |
 
-Kontaktdaten pflegt das Mitglied, Vereinsdaten der Verein. Bewusst nicht erfasst: Anrede und Geburtsdatum (kein Zweck).
+Kontaktdaten pflegt das Mitglied, Vereinsdaten der Verein. Bewusst nicht erfasst: Anrede. Das Geburtsdatum (`birth_date`, optional) kam in v0.65.0 für Geburtstage und Jubiläen hinzu.
 
 Wird das Nextcloud-Konto gelöscht, leert das nur `nc_user_id`. Die Mailadresse des Kontos wandert nach `member.email`, **nur wenn das Feld leer ist**, und es entsteht eine Aufgabe.
 
@@ -376,9 +376,10 @@ GiroCode mit `chillerlan/php-qrcode`. Fehlt `gd` oder die Bibliothek, geht die M
 
 ## 6. Oberfläche
 
-- Reiter **Beiträge** mit *Mitglieder*, *Einzug*, *Beitragsgruppen* und *Spenden*. Revisoren sehen nur *Einzug*.
+- Reiter **Mitglieder** mit Mitgliederliste, *Geburtstage und Jubiläen* und *Statistik*; Revisoren sehen ihn nicht.
+- Reiter **Beiträge** mit *Einzug*, *Beitragsgruppen* und *Spenden*. Revisoren sehen nur *Einzug*.
 - *Einzug* enthält Zeitstrahl und Läufe, Forderungen und den Bankabgleich.
-- Die Akte öffnet als Seitenleiste neben der stehenbleibenden Liste.
+- Die Akte ist seit v0.65.0 eine eigene Seite an der Stelle der Liste.
 - Aufgaben stehen in einem Flyout mit Zähler, erreichbar aus der ganzen App.
 - Einstellungen liegen unter *Nextcloud-Einstellungen → Vereinsbuchhaltung*.
 
