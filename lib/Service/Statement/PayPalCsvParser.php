@@ -32,6 +32,9 @@ use OCP\IL10N;
  *   PayPal ändert Status, Betreff und Name nachträglich (Ausstehend →
  *   Abgeschlossen); ein Hash über diese Felder ließe jeden neu geladenen
  *   Download als lauter neue Umsätze erscheinen.
+ * - Eine abgelehnte Abbuchung und ihre Rückbuchung tragen denselben Code
+ *   (Issue #491). Beide werden übernommen; die Rückbuchung bekommt einen
+ *   eigenen Hash, siehe {@see reversalLines()}.
  * - Die Kennung des Kontos ist die häufigste eigene Adresse der Datei
  *   (Soll → Absender, Haben → Empfänger), siehe {@see PayPalAddresses::key()}.
  *
@@ -260,22 +263,25 @@ final class PayPalCsvParser implements StatementParser, StatementBalanceReader {
 		$ownLabel = $ownLabels[array_key_first($ownCounts)];
 		$ownAccount = PayPalAddresses::key($ownLabel);
 
+		$accepted = array_values(array_filter(
+			$entries,
+			fn (array $entry): bool => $this->side($entry['effect']) !== null && $entry['currency'] === $clubCurrency,
+		));
+		$skipped = count($entries) - count($accepted);
+		$reversals = $this->reversalLines($accepted);
+
 		$rows = [];
 		$chain = [];
-		$skipped = 0;
 		$seen = [];
-		foreach ($entries as $entry) {
-			if ($this->side($entry['effect']) === null || $entry['currency'] !== $clubCurrency) {
-				$skipped++;
-				continue;
-			}
+		foreach ($accepted as $entry) {
+			$reversal = $reversals[$entry['line']] ?? null;
 
 			// Der Code ist der einzige Anker des Hashs: ohne ihn oder bei Doppelung
 			// würden Umsätze als Dublette verworfen bzw. nie wiedererkannt.
 			if ($entry['code'] === '') {
 				throw new UserFacingException($this->msg('Zeile %d: Transaktionscode fehlt.', [$entry['line']]));
 			}
-			if (isset($seen[$entry['code']])) {
+			if (isset($seen[$entry['code']]) && $reversal === null) {
 				throw new UserFacingException($this->msg('Zeile %d: Transaktionscode %s kommt mehrfach vor.', [$entry['line'], $entry['code']]));
 			}
 			$seen[$entry['code']] = true;
@@ -296,12 +302,19 @@ final class PayPalCsvParser implements StatementParser, StatementBalanceReader {
 
 			$balance = $entry['balance'] === '' ? null : $this->parseAmount($entry['balance']);
 			if ($balance !== null) {
-				$chain[] = ['date' => $date, 'time' => $entry['time'], 'net' => $net, 'balance' => $balance];
+				// Nennt PayPal bei Abbuchung und Rückbuchung dasselbe Guthaben, ist
+				// das der Stand nach beiden: keine der Zeilen bewegt ihn.
+				$chain[] = ['date' => $date, 'time' => $entry['time'], 'net' => ($reversal['sameBalance'] ?? false) ? 0 : $net, 'balance' => $balance];
 			}
 
 			$code = $entry['code'];
 			$counterparty = $entry['name'] !== '' ? $entry['name'] : ($names[$entry['related']] ?? '');
-			$text = implode(' / ', array_filter([$entry['subject'], $entry['note'], $entry['item']], static fn (string $s) => $s !== ''));
+			$isReversal = $reversal['isReversal'] ?? false;
+			// Der Typ unterscheidet die Rückbuchung auch im weichen Abgleich mit
+			// vorhandenen Umsätzen, der den Betrag ohne Vorzeichen vergleicht.
+			$texts = [$isReversal ? $entry['type'] : '', $entry['subject'], $entry['note'], $entry['item']];
+			$text = implode(' / ', array_filter($texts, static fn (string $s) => $s !== ''));
+			$hashBase = 'paypal|' . $code . ($isReversal ? '|reversal' : '');
 			$purpose = ($text !== '' ? $text . ' · ' : '') . 'PayPal ' . $code;
 
 			$row = $this->normalizer->build([
@@ -315,7 +328,7 @@ final class PayPalCsvParser implements StatementParser, StatementBalanceReader {
 				'currency' => $entry['currency'],
 			]);
 			if ($row !== null) {
-				$row['hash'] = hash('sha256', 'paypal|' . $code . '|gross');
+				$row['hash'] = hash('sha256', $hashBase . '|gross');
 				$row['ownAccountLabel'] = $ownLabel;
 				$rows[] = $row;
 			}
@@ -332,7 +345,7 @@ final class PayPalCsvParser implements StatementParser, StatementBalanceReader {
 					'currency' => $entry['currency'],
 				]);
 				if ($feeRow !== null) {
-					$feeRow['hash'] = hash('sha256', 'paypal|' . $code . '|fee');
+					$feeRow['hash'] = hash('sha256', $hashBase . '|fee');
 					$feeRow['ownAccountLabel'] = $ownLabel;
 					$rows[] = $feeRow;
 				}
@@ -340,6 +353,46 @@ final class PayPalCsvParser implements StatementParser, StatementBalanceReader {
 		}
 
 		return ['rows' => $rows, 'skipped' => $skipped, 'chain' => $chain, 'ownAccount' => $ownAccount];
+	}
+
+	/**
+	 * Zeilenpaare mit demselben Transaktionscode, die sich genau aufheben:
+	 * Abbuchung und Rückbuchung (Issue #491). Alles andere mit doppeltem Code
+	 * bleibt ein Fehler, denn dann ist unklar, ob ein Umsatz doppelt dasteht.
+	 *
+	 * Als Rückbuchung gilt die spätere Zeile, unabhängig von der Folge in der
+	 * Datei, damit jede Datei dieselben Hashes ergibt.
+	 *
+	 * @param list<array<string, mixed>> $entries übernommene Zeilen
+	 * @return array<int, array{isReversal: bool, sameBalance: bool}> je Zeilennummer
+	 */
+	private function reversalLines(array $entries): array {
+		$byCode = [];
+		foreach ($entries as $entry) {
+			if ($entry['code'] !== '') {
+				$byCode[$entry['code']][] = $entry;
+			}
+		}
+
+		$lines = [];
+		foreach ($byCode as $pair) {
+			if (count($pair) !== 2) {
+				continue;
+			}
+			$gross = array_map(fn (array $entry): ?int => $this->parseAmount($entry['gross']), $pair);
+			$net = array_map(fn (array $entry): ?int => $this->parseAmount($entry['net']), $pair);
+			if (in_array(null, [...$gross, ...$net], true) || $gross[0] === 0 || $gross[0] !== -$gross[1]) {
+				continue;
+			}
+			// Bei gleicher Sekunde zählt die Abbuchung als die frühere Zeile.
+			$first = [$this->parseDate($pair[0]['date']), $pair[0]['time'], $gross[0]];
+			$second = [$this->parseDate($pair[1]['date']), $pair[1]['time'], $gross[1]];
+			$later = $first <=> $second;
+			$sameBalance = $net[0] === -$net[1] && $pair[0]['balance'] !== '' && $pair[0]['balance'] === $pair[1]['balance'];
+			$lines[$pair[0]['line']] = ['isReversal' => $later > 0, 'sameBalance' => $sameBalance];
+			$lines[$pair[1]['line']] = ['isReversal' => $later < 0, 'sameBalance' => $sameBalance];
+		}
+		return $lines;
 	}
 
 	/** 'soll' oder 'haben'; alles andere (Memo, leer) wird nicht übernommen. */

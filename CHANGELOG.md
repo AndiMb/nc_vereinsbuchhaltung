@@ -34,6 +34,9 @@ sonst `CHANGELOG.en.md`. Für deutschsprachige Konten (`de`, `de_DE`) erzeugt
 - **„Mitglieder“ ist ein eigener Hauptreiter (#484)** mit Mitgliederliste, Geburtstagen und Jubiläen sowie Statistik. Unter *Beiträge* bleiben Einzug, Beitragsgruppen und Spenden. Alte Lesezeichen führen weiter ans Ziel.
 - **Austritt neben dem Eintritt (#485):** In der Akte steht das Austrittsdatum im Abschnitt *Mitgliedschaft*. Die Felder heißen jetzt einheitlich „Eintrittsdatum“ und „Austrittsdatum“.
 
+**Behoben:**
+- **PayPal-Import (#491):** Der Import bricht nicht mehr ab, wenn eine abgelehnte Abbuchung und ihre Rückbuchung denselben Transaktionscode haben. Beide Umsätze werden übernommen und heben sich auf.
+
 ## [0.65.0] – 2026-12-28
 
 **Neu:**

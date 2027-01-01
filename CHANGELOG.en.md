@@ -32,6 +32,9 @@ German-speaking accounts (`de`, `de_DE`), `npm run build` generates
 - **“Members” is a main tab of its own (#484)** with the member list, birthdays and anniversaries, and statistics. Collection, contribution groups and donations stay under *Contributions*. Old bookmarks still lead to the right place.
 - **Leaving next to joining (#485):** in the member record the leaving date is now in the *Membership* section. The fields are now consistently called “Joining date” and “Leaving date”.
 
+**Fixed:**
+- **PayPal import (#491):** the import no longer stops when a rejected debit and its reversal have the same transaction code. Both transactions are imported and cancel each other out.
+
 ## [0.65.0] – 2026-12-28
 
 **New:**

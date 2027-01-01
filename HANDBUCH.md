@@ -609,6 +609,10 @@ Name der zugehörigen Transaktion.
 überschneidende oder wiederholte Exporte und der Wechsel einer Zeile von
 *Ausstehend* auf *Abgeschlossen* erzeugen keine Dubletten.
 
+**Abgelehnte Abbuchungen:** PayPal führt eine abgelehnte Abbuchung und ihre
+Rückbuchung unter demselben Transaktionscode. Die App übernimmt beide; sie
+heben sich auf. Ordnen Sie beide demselben Konto zu.
+
 **Aufladung vom Bankkonto:** Die „Bankgutschrift auf PayPal-Konto" steht
 auch im Auszug des Girokontos. Das ist eine Umbuchung zwischen zwei eigenen
 Geldkonten und wird wie jede andere Umbuchung behandelt (Regel oder

@@ -160,6 +160,56 @@ class PayPalCsvParserTest extends TestCase {
 		}
 	}
 
+	/**
+	 * Abgelehnte Abbuchung (Issue #491): PayPal führt die Abbuchung und ihre
+	 * Rückbuchung unter demselben Code, beide mit demselben Guthaben.
+	 *
+	 * @param list<int> $order 0 = Abbuchung, 1 = Rückbuchung
+	 * @param array<int, string> $reversal Abweichungen der Rückbuchung (Spalte => Wert)
+	 */
+	private function rejectedDebit(array $order, array $reversal = []): string {
+		$common = [0 => '06.03.2026', 3 => '', 8 => '0,00', 12 => '9XY87654ZW3210987', 29 => '48,40'];
+		return $this->variant($order, [
+			0 => [1 => '19:30:14', 4 => 'Von Nutzer eingeleitete Abbuchung', 5 => 'Ausstehend', 7 => '-5,19', 9 => '-5,19', 10 => 'kasse@example.org', 11 => '', 40 => 'Soll'] + $common,
+			1 => $reversal + [1 => '19:30:26', 4 => 'Rückbuchung von ACH-Abbuchung', 5 => 'Abgelehnt', 7 => '5,19', 9 => '5,19', 10 => '', 11 => 'kasse@example.org', 40 => 'Haben'] + $common,
+		]);
+	}
+
+	public function testRueckbuchungMitGleichemCodeWirdUebernommen(): void {
+		$rows = $this->parser->parse($this->rejectedDebit([0, 1]));
+
+		$this->assertSame([-519, 519], array_column($rows, 'amountCents'));
+		// Die Abbuchung behält den bisherigen Hash: sie kann schon importiert sein.
+		$this->assertSame(hash('sha256', 'paypal|9XY87654ZW3210987|gross'), $rows[0]['hash']);
+		$this->assertNotSame($rows[0]['hash'], $rows[1]['hash']);
+	}
+
+	public function testRueckbuchungHashUnabhaengigVonDateireihenfolge(): void {
+		$expected = array_column($this->parser->parse($this->rejectedDebit([0, 1])), 'hash', 'amountCents');
+		$actual = array_column($this->parser->parse($this->rejectedDebit([1, 0])), 'hash', 'amountCents');
+		$this->assertSame($expected[-519], $actual[-519]);
+		$this->assertSame($expected[519], $actual[519]);
+	}
+
+	public function testRueckbuchungMitGleichemGuthabenIstKeineSaldenluecke(): void {
+		$b = $this->parser->balances($this->rejectedDebit([0, 1]))[0];
+		$this->assertSame([], $b->gaps);
+		$this->assertSame(4840, $b->openingCents);
+		$this->assertSame(4840, $b->closingCents);
+	}
+
+	public function testGleicherCodeOhneAufhebungBleibtFehler(): void {
+		$this->expectException(UserFacingException::class);
+		$this->expectExceptionMessage('Zeile 3: Transaktionscode 9XY87654ZW3210987 kommt mehrfach vor.');
+		$this->parser->parse($this->rejectedDebit([0, 1], [7 => '5,00', 9 => '5,00']));
+	}
+
+	public function testDritteZeileMitGleichemCodeBleibtFehler(): void {
+		$this->expectException(UserFacingException::class);
+		$this->expectExceptionMessage('kommt mehrfach vor');
+		$this->parser->parse($this->rejectedDebit([0, 1, 1]));
+	}
+
 	public function testMemoZeileOhneCodeStoertNicht(): void {
 		// Nicht übernommene Zeilen (Memo) brauchen keinen Code.
 		$rows = $this->parser->parse($this->variant([0, 1], [0 => [40 => 'Memo', 12 => '']]));

@@ -70,6 +70,7 @@ Gelten für jede Funktion.
 - **BU-11 Buchungsliste:** alle Zeilen bleiben im DOM (Strg+F funktioniert), Suche auch nach Beträgen in deutscher Schreibweise. „Zuzuordnen“ zeigt zunächst 200 Umsätze.
 - **BU-12 Filtersaldo:** über alle Treffer. Ohne Kontofilter Einnahmen minus Ausgaben, mit Kontofilter Soll minus Haben samt Unterkonten.
 - **BU-13** Aktionen im Kontoauszug verhalten sich genau wie unter „Buchungen“.
+- **BU-14 PayPal-Import:** Wiedererkannt wird ein Umsatz am Transaktionscode. Haben genau zwei Zeilen denselben Code und heben ihre Beträge sich auf (abgelehnte Abbuchung und Rückbuchung), werden beide übernommen. Jeder andere doppelte Code bricht den Import mit Fehlermeldung ab.
 
 ## 4. Belege
 
