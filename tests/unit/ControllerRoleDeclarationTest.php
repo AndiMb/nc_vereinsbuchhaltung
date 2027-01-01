@@ -106,6 +106,7 @@ class ControllerRoleDeclarationTest extends TestCase {
 	private const EXEMPT_CONTROLLERS = [
 		'SelfController' => 'Self-Service unter /api/self/* (Spec §3.4): Zugang über Kontoverknüpfung und `self_service_enabled`, keine Rolle – zentral in PermissionMiddleware::authorizeSelfService().',
 		'SelfReimbursementController' => 'Auslagenerstattung des Mitglieds unter /api/self/reimbursements (docs/specs/reimbursement-design.md): Zugang über Kontoverknüpfung und `reimbursement_enabled`, keine Rolle – zentral in PermissionMiddleware::authorizeSelfReimbursement().',
+		'InvoiceSubmissionController' => 'Rechnungen einreichen unter /api/invoice-submissions (#498): Zugang für die vom Verwalter freigeschalteten Nextcloud-Konten, keine Rolle – zentral in PermissionMiddleware::authorizeInvoiceSubmission().',
 		'MandateConsentController' => 'Öffentliche, login-lose Zustimmungsseite des Einmal-Links (Spec §2.2, Issue #67): die Absicherung ist der kryptographisch geprüfte Token; die Middleware überspringt den Controller.',
 		'MemberLinkController' => 'Bestätigungsseite der Kontoverknüpfung (#295): das angemeldete Konto hat noch keine Rolle; die Absicherung sind der geprüfte Token und die Anmeldung mit genau dem verknüpften Konto, die Middleware überspringt den Controller.',
 	];

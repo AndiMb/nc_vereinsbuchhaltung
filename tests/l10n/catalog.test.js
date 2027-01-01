@@ -161,7 +161,7 @@ describe('Sie-Form im Quelltext, Du-Fassung in l10n/de.json', () => {
 			/^lib\/Controller\/MemberLinkController\.php$/,
 			/^lib\/Activity\//,
 			/^lib\/Service\/Sepa\/ReturnReasonClassifier\.php$/,
-			/^src\/components\/(SelfService|SelfReimbursement|SelfReduction)[A-Za-z]*\.vue$/,
+			/^src\/components\/(SelfService|SelfReimbursement|SelfReduction|SelfInvoiceSubmission)[A-Za-z]*\.vue$/,
 		]
 		const formal = /\b(Sie|Ihr|Ihre|Ihren|Ihrem|Ihrer|Ihres|Ihnen|Ihrerseits)\b|^Guten Tag/
 		// Der Dialog MandateDraftDiscardDialog.vue dient Verwaltung und Mitglied; seine zwei Mitgliedertexte

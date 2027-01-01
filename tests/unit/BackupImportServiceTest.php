@@ -7,6 +7,7 @@ namespace OCA\Vereinsbuchhaltung\Tests\Unit;
 use OCA\Vereinsbuchhaltung\Db\ReimbursementEvent;
 use OCA\Vereinsbuchhaltung\Exception\UserFacingException;
 use OCA\Vereinsbuchhaltung\Service\Backup\BackupSchema;
+use OCA\Vereinsbuchhaltung\Service\InvoiceSubmissionSettings;
 use OCA\Vereinsbuchhaltung\Service\ReimbursementEventLog;
 use OCA\Vereinsbuchhaltung\Tests\Unit\Support\AppConfigStub;
 use OCA\Vereinsbuchhaltung\Tests\Unit\Support\BackupTestKit;
@@ -626,5 +627,25 @@ class BackupImportServiceTest extends TestCase {
 			['kind' => 'attachments', 'id' => 6, 'label' => ''],
 			['kind' => 'mandates', 'id' => 3, 'label' => str_repeat('x', 200)],
 		], $result['missingFiles']);
+	}
+
+	/**
+	 * Eingereichte Rechnungen (#498) gehören einer Nextcloud-Kennung. Auf einer
+	 * anderen Instanz sähe ein gleichnamiges Konto fremde Rechnungen, und die
+	 * Liste der Berechtigten gälte für andere Menschen.
+	 */
+	public function testSicherungEinerAnderenInstanzLoestEingereichteRechnungenVonIhrenKonten(): void {
+		$source = $this->instance('quelle', true);
+		$source['tables']->data['vbh_reimbursements'] = [
+			5 => ['id' => 5, 'kind' => 'invoice', 'submitted_by' => 'alice', 'iban' => ''],
+			6 => ['id' => 6, 'kind' => 'expense', 'submitted_by' => 'alice', 'iban' => ''],
+		];
+		$target = $this->instance('ziel', false);
+
+		$target['import']->import($source['export']->export(self::PASSWORD, false)['path'], self::PASSWORD, 'importer');
+
+		$this->assertSame(['', 'alice'], array_column($target['tables']->all('vbh_reimbursements'), 'submitted_by'));
+		$this->assertFalse(BackupSchema::isBackedUpConfigKey(InvoiceSubmissionSettings::SETTING_USERS));
+		$this->assertFalse(BackupSchema::isBackedUpConfigKey(InvoiceSubmissionSettings::SETTING_GROUPS));
 	}
 }

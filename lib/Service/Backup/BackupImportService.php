@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OCA\Vereinsbuchhaltung\Service\Backup;
 
 use OCA\Vereinsbuchhaltung\AppInfo\Application;
+use OCA\Vereinsbuchhaltung\Db\Reimbursement;
 use OCA\Vereinsbuchhaltung\Db\ReimbursementEvent;
 use OCA\Vereinsbuchhaltung\Db\TransactionRunner;
 use OCA\Vereinsbuchhaltung\Exception\UserFacingException;
@@ -461,6 +462,14 @@ class BackupImportService {
 							'id' => $principal,
 							'role' => (string)($row['role'] ?? ''),
 						];
+						break;
+					case 'vbh_reimbursements':
+						// Eingereichte Rechnungen (#498) gehören einer Nextcloud-Kennung. Stammt die
+						// Sicherung nicht von hier, sähe ein gleichnamiges Konto fremde Rechnungen.
+						// Wer eingereicht hat, steht weiter in der Historie.
+						if (($row['kind'] ?? '') === Reimbursement::KIND_INVOICE && $seen->origin !== BackupInstanceMarker::ORIGIN_SAME) {
+							$row['submitted_by'] = '';
+						}
 						break;
 					case 'vbh_members':
 						if (is_string($row['nc_user_id'] ?? null) && $row['nc_user_id'] !== '') {

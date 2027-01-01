@@ -38,6 +38,8 @@
 				<span>{{ t('Offene Auslagen') }}</span>
 				<strong>{{ n('%n Antrag', '%n Anträge', reimbursementSummary.count) }} · {{ formatMoney(reimbursementSummary.totalCents / 100) }}</strong>
 				<small>{{ reimbursementDetail }}</small>
+				<small v-if="reimbursementSummary.toTransfer > 0"><b>{{ t('Zu überweisen: {amount}', { amount: formatMoney(reimbursementSummary.toTransferCents / 100) }) }}</b></small>
+				<small v-if="reimbursementSummary.overdue > 0" class="vbh-total-delta bad">{{ n('%n überfällig', '%n überfällig', reimbursementSummary.overdue) }}</small>
 				<NcButton variant="primary" size="small" @click="$emit('go-reimbursements')">
 					{{ t('Ansehen') }}
 				</NcButton>
@@ -384,7 +386,7 @@ export default {
 			suggestionNames: {},
 			suggestionRequest: 0,
 			// Zahlen für die Kachel „Offene Auslagen“ (nur Verwaltungssicht)
-			reimbursementSummary: { count: 0, totalCents: 0, awaitingApproval: 0, toTransfer: 0, awaitingBooking: 0 },
+			reimbursementSummary: { count: 0, totalCents: 0, awaitingApproval: 0, toTransfer: 0, toTransferCents: 0, overdue: 0, awaitingBooking: 0 },
 		}
 	},
 

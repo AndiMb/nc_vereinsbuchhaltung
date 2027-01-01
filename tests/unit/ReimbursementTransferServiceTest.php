@@ -7,6 +7,7 @@ namespace OCA\Vereinsbuchhaltung\Tests\Unit;
 use OCA\Vereinsbuchhaltung\Db\Member;
 use OCA\Vereinsbuchhaltung\Db\MemberMapper;
 use OCA\Vereinsbuchhaltung\Db\Reimbursement;
+use OCA\Vereinsbuchhaltung\Db\ReimbursementEvent;
 use OCA\Vereinsbuchhaltung\Service\EpcQrCodeGenerator;
 use OCA\Vereinsbuchhaltung\Service\ReimbursementService;
 use OCA\Vereinsbuchhaltung\Service\ReimbursementTransferService;
@@ -156,5 +157,67 @@ class ReimbursementTransferServiceTest extends TestCase {
 
 		$this->assertNull($data['qrPng']);
 		$this->assertSame('DE02120300000000202051', $data['iban']);
+	}
+
+	// --- Rechnungen (#498) -----------------------------------------------------
+
+	private function invoice(?string $invoiceNumber = 'RE 4711', string $iban = 'DE02120300000000202051'): Reimbursement {
+		$r = $this->reimbursement(iban: $iban);
+		$r->setKind(Reimbursement::KIND_INVOICE);
+		$r->setMemberId(Reimbursement::NO_MEMBER);
+		$r->setAccountHolder(null);
+		$r->setSupplier('Stadthalle GmbH');
+		$r->setProject('Internes Projekt');
+		$r->setExpenseDate('2026-10-20');
+		$r->setInvoiceNumber($invoiceNumber);
+		return $r;
+	}
+
+	private function event(string $action, array $data = []): ReimbursementEvent {
+		$event = new ReimbursementEvent();
+		$event->setAction($action);
+		$event->setActorUid('bert');
+		$event->setCreatedAt('2026-11-02 10:00:00');
+		$event->setData(json_encode($data));
+		return $event;
+	}
+
+	public function testRechnungGehtAnDenRechnungsstellerMitBeidenNummern(): void {
+		$this->service->method('find')->willReturn($this->invoice());
+		$this->service->method('history')->willReturn([$this->event(ReimbursementEvent::ACTION_APPROVED)]);
+
+		$data = $this->transfer()->prepare(12);
+
+		$this->assertSame('Stadthalle GmbH', $data['recipient']);
+		$this->assertSame('Rechnung RE 4711 - AUSL-2026-0012', $data['remittance']);
+		$this->assertStringNotContainsString('Internes Projekt', $data['remittance']);
+		$this->assertNull($data['bankDetailsChanged']);
+	}
+
+	public function testVerwendungszweckBehaeltUnsereNummerAuchBeiLangerRechnungsnummer(): void {
+		$this->assertSame('Rechnung vom 20.10.2026 - AUSL-2026-0012', ReimbursementTransferService::invoiceRemittance($this->invoice(null)));
+
+		$long = $this->invoice(str_repeat('9', 100));
+		$long->setNumber(str_repeat('A', 60));
+		$text = ReimbursementTransferService::invoiceRemittance($long);
+		$this->assertSame(140, mb_strlen($text));
+		$this->assertStringEndsWith(' - ' . str_repeat('A', 60), $text);
+	}
+
+	public function testRechnungOhneIbanLaesstSichNichtUeberweisen(): void {
+		$this->service->method('find')->willReturn($this->invoice(iban: ''));
+		$this->expectException(\InvalidArgumentException::class);
+		$this->expectExceptionMessage('IBAN des Rechnungsstellers fehlt');
+		$this->transfer()->prepare(12);
+	}
+
+	public function testNachDerFreigabeGeaenderteIbanWirdGemeldet(): void {
+		$this->service->method('find')->willReturn($this->invoice());
+		$this->service->method('history')->willReturn([
+			$this->event(ReimbursementEvent::ACTION_APPROVED),
+			$this->event(ReimbursementEvent::ACTION_DETAILS_CHANGED, ['changes' => ['iban' => ['from' => null, 'to' => 'DE02…2051']]]),
+		]);
+
+		$this->assertSame(['name' => 'bert', 'at' => '2026-11-02 10:00:00'], $this->transfer()->prepare(12)['bankDetailsChanged']);
 	}
 }

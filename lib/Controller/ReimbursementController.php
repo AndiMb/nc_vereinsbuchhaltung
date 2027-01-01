@@ -12,8 +12,11 @@ use OCA\Vereinsbuchhaltung\Exception\ForbiddenException;
 use OCA\Vereinsbuchhaltung\Http\ReceiptPreviewPolicy;
 use OCA\Vereinsbuchhaltung\Middleware\RequiresRole;
 use OCA\Vereinsbuchhaltung\Service\ActorContextService;
+use OCA\Vereinsbuchhaltung\Service\AuditService;
 use OCA\Vereinsbuchhaltung\Service\CostCenter\AllocationRules;
 use OCA\Vereinsbuchhaltung\Service\CostCenter\RequiredDimensionGuard;
+use OCA\Vereinsbuchhaltung\Service\InvoiceSubmissionService;
+use OCA\Vereinsbuchhaltung\Service\InvoiceSubmissionSettings;
 use OCA\Vereinsbuchhaltung\Service\NumberRangeService;
 use OCA\Vereinsbuchhaltung\Service\PermissionService;
 use OCA\Vereinsbuchhaltung\Service\ReimbursementFileService;
@@ -26,6 +29,7 @@ use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\Attribute\NoCSRFRequired;
+use OCP\AppFramework\Http\Attribute\PasswordConfirmationRequired;
 use OCP\AppFramework\Http\DataDownloadResponse;
 use OCP\AppFramework\Http\DataResponse;
 use OCP\IL10N;
@@ -57,6 +61,9 @@ class ReimbursementController extends Controller {
 		private NumberRangeService $numberRanges,
 		private IL10N $l10n,
 		private RequiredDimensionGuard $requiredDimensions,
+		private InvoiceSubmissionService $submissions,
+		private InvoiceSubmissionSettings $submissionSettings,
+		private AuditService $audit,
 	) {
 		parent::__construct(Application::APP_ID, $request);
 	}
@@ -134,8 +141,8 @@ class ReimbursementController extends Controller {
 
 	#[NoAdminRequired]
 	#[RequiresRole(PermissionService::ROLE_ADMIN)]
-	public function approve(int $id): DataResponse {
-		return $this->decide(fn () => $this->service->approve($id, $this->uid()));
+	public function approve(int $id, ?int $revision = null): DataResponse {
+		return $this->decide(fn () => $this->service->approve($id, $this->uid(), $revision));
 	}
 
 	#[NoAdminRequired]
@@ -152,12 +159,54 @@ class ReimbursementController extends Controller {
 	#[RequiresRole(PermissionService::ROLE_ADMIN)]
 	public function correct(int $id, string $amount = '', string $reason = ''): DataResponse {
 		return $this->decide(function () use ($id, $amount, $reason) {
-			$normalized = str_replace(',', '.', trim($amount));
-			if (!preg_match('/^\d{1,9}(\.\d{1,2})?$/', $normalized)) {
-				throw new \InvalidArgumentException($this->l10n->t('Bitte einen gültigen Betrag angeben, z. B. 12,50.'));
-			}
-			return $this->service->correctAmount($id, $this->uid(), (int)round(((float)$normalized) * 100), $reason);
+			return $this->service->correctAmount($id, $this->uid(), AmountParam::cents($amount, $this->l10n), $reason);
 		});
+	}
+
+	/**
+	 * Angaben einer eingereichten Rechnung aus dem Dokument ergänzen (#498).
+	 * Nur übergebene Felder ändern sich; `amount` in Euro, leer = noch offen.
+	 */
+	#[NoAdminRequired]
+	#[RequiresRole(PermissionService::ROLE_WRITE)]
+	public function updateDetails(int $id): DataResponse {
+		return $this->decide(function () use ($id) {
+			$params = $this->request->getParams();
+			$details = array_intersect_key($params, array_flip(['project', 'purpose', 'supplier', 'invoiceNumber', 'expenseDate', 'dueDate', 'iban', 'accountHolder', 'costCenterId']));
+			if (array_key_exists('amount', $params)) {
+				$details['amountCents'] = in_array($params['amount'], ['', null], true) ? 0 : AmountParam::cents($params['amount'], $this->l10n);
+			}
+			return $this->submissions->updateDetails($id, $this->uid(), $details);
+		});
+	}
+
+	/** Wer Rechnungen einreichen darf, und mit wie vielen Freigaben (#498). */
+	#[NoAdminRequired]
+	#[RequiresRole(PermissionService::ROLE_ADMIN)]
+	public function submissionSettings(): DataResponse {
+		return new DataResponse($this->submissionSettings->describe());
+	}
+
+	/**
+	 * Vergibt wie die Rollenvergabe Zugriff auf die App, deshalb mit
+	 * Passwortbestätigung und Eintrag im Änderungsprotokoll.
+	 *
+	 * @param list<string> $users
+	 * @param list<string> $groups
+	 */
+	#[NoAdminRequired]
+	#[PasswordConfirmationRequired]
+	#[RequiresRole(PermissionService::ROLE_ADMIN)]
+	public function saveSubmissionSettings(bool $enabled, int $requiredApprovals, array $users = [], array $groups = []): DataResponse {
+		$strings = static fn (array $list): array => array_values(array_filter($list, static fn ($v): bool => is_string($v) && $v !== ''));
+		try {
+			$this->submissionSettings->save($enabled, $requiredApprovals, $strings($users), $strings($groups));
+		} catch (\InvalidArgumentException $e) {
+			return new DataResponse(['message' => $e->getMessage()], Http::STATUS_BAD_REQUEST);
+		}
+		$saved = $this->submissionSettings->describe();
+		$this->audit->log('Rechnungseinreichung eingestellt', 'permission', null, array_diff_key($saved, ['approverCount' => true]));
+		return new DataResponse($saved);
 	}
 
 	/**

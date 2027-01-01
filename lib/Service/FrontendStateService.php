@@ -43,6 +43,7 @@ class FrontendStateService {
 		private PermissionService $permissions,
 		private SelfServiceService $selfService,
 		private ReimbursementAccess $reimbursementAccess,
+		private InvoiceSubmissionAccess $invoiceSubmissionAccess,
 		private PeriodService $periods,
 		private JournalMapper $journalMapper,
 		private BudgetMapper $budgetMapper,
@@ -78,6 +79,8 @@ class FrontendStateService {
 		// Auslagenerstattung: steuert den Unterreiter „Auslagen“ unter „Mein Bereich“ und den Reiter
 		// in der Verwaltungssicht, siehe ReimbursementAccess.
 		$data['reimbursement'] = $this->reimbursementAccess->describeCurrent();
+		// Rechnungen einreichen (#498): Unterreiter „Rechnungen“ unter „Mein Bereich“.
+		$data['invoiceSubmission'] = $this->invoiceSubmissionAccess->describeCurrent();
 		// Zeitzone des Vereins (#263): die Oberfläche rechnet „heute“ darin.
 		// Hier statt nur in settings(), weil Konten ohne Leserolle („Mein
 		// Bereich“) keinen Einstellungssatz bekommen.

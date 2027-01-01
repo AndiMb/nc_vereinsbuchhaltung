@@ -84,7 +84,7 @@ opens the matching chapter of this handbook. The sections come in this order:
 |---|---|
 | Basics | Club with club name, club currency, corporate design and club details (2.5, 2.6) · Permissions (2.1) · Receipts (2.4) · Automatically import bank statements (3.3) · Fiscal year (8.1) |
 | Lists and reports | Display – amounts in the posting lists neutral or with sign and color, the same for all users; notices about new versions (12.0) · Status in the structured report (7.5) |
-| Modules | Fees & SEPA (13.1) · Custom fields for members (13.2) · Mandate legal text (13.2) · Welcome email (13.2) · Collection pre-notification (13.5) · Donation receipts (13.12) · Invoices (15.1) · Expense reimbursement (4.6) · Cost centres (5.8) |
+| Modules | Fees & SEPA (13.1) · Custom fields for members (13.2) · Mandate legal text (13.2) · Welcome email (13.2) · Collection pre-notification (13.5) · Donation receipts (13.12) · Invoices (15.1) · Expense reimbursement (4.6) · Submitting invoices (4.7) · Cost centres (5.8) |
 | Data and backup | Data import from "zero Buchhaltung" (3.1) · Backup and migration (12.3) · Reset with *Delete all data* (12.1) |
 
 **Modules that are switched off** only show their switch and a note; their
@@ -1260,7 +1260,8 @@ As long as no approval exists, they can add receipts, remove them (one stays) or
 **withdraw** the request.
 
 **Approving (administrator).** *Bookings → Expenses* lists all requests; the
-**To review** filter comes first, with the requests that still need your approval.
+**To review** filter comes first, with the requests that still need your approval,
+followed by **To transfer** with the approved ones and their total.
 Each request has a detail view with the invoice details, bank details, receipts, the
 history and these buttons (the approvals replace the "factually correct" and
 "arithmetically correct" marks of the paper form: who approved when is in the history):
@@ -1352,6 +1353,66 @@ partial approvals send no email.
 existing ones stay visible and can still be processed. A member with unfinished
 requests cannot be anonymized (13.13); after anonymization the reimbursement IBAN
 is deleted, the receipt stays.
+
+### 4.7 Submitting invoices for payment
+
+Project leads receive invoices that the association should pay, for example for
+renting a venue. Instead of emailing them, they submit the invoice, contract and
+other documents in the app. The association checks them and transfers the money
+**directly to the supplier**. Anything a person has already paid themselves belongs
+under expense claims (4.6).
+
+**Switching on (administrator).** *Nextcloud settings → Vereinsbuchhaltung →
+Expense reimbursement*, card **Submit invoices**: the switch, the **groups and
+users** allowed to submit, and the number of required approvals (1 by default).
+Nextcloud asks for your password when you save. The feature is independent of
+expense reimbursement and off by default.
+
+- The selected people need **no role and no member record**. They see only the
+  form and their own submissions, nothing from the accounts.
+- Administrators and bookkeepers can also submit only if they are selected.
+- Nobody approves their own invoice. One approval therefore requires at least two
+  administrators.
+
+**Submitting.** Under *My area → Invoices*, a **document and the project** are
+enough. Cost centre, comment, amount, due date, supplier, invoice date and IBAN are
+optional. The list shows where each invoice stands: *awaiting approval*, *to be
+transferred*, *transfer is on its way* or *Paid* with the date. Until the first
+approval, documents can be added and the invoice can be withdrawn.
+
+**Adding details (bookkeeper, administrator).** The invoice appears under
+*Bookings → Expenses*, marked *Invoice*. **Edit details** links the documents and
+asks for what is missing:
+
+- before approval: amount, supplier and invoice date,
+- before the transfer: the IBAN.
+
+The history records every change with the old and new value and the person's name.
+If the amount, supplier or invoice date changes after approval, the **approvals
+lapse**. A new IBAN leaves them in place; the transfer dialog then says who entered
+it and when. After the transfer, the details are locked.
+
+**Approving (administrator).** As with expense claims. The person who added the
+details may also approve. If the invoice has changed since you opened it, the app
+refuses the approval and shows the current state.
+
+**Transferring.** The **To transfer** filter is the work list: all approved invoices
+and expense claims, earliest due date first, with the total and overdue ones in red.
+**Transfer** opens the GiroCode and the documents. Compare the recipient and IBAN
+with the document. The payment reference contains the supplier's invoice number and
+our number, not the project. The invoice then sits under **Awaiting bank
+transaction** until you assign the transaction as described in 4.6; the requested
+cost centre is already filled in. All documents are then attached to the entry.
+
+**Emails.** A new invoice is emailed to administrators and bookkeepers (except the
+submitter). The submitter receives an email on approval, rejection and payment, if
+their Nextcloud account has an address.
+
+**Switching off, accounts and moving.** When the feature is off or a person is no
+longer selected, nothing new comes in; their own submissions stay readable. When a
+Nextcloud account is deleted, its permission lapses and its invoices no longer belong
+to any account. The list of selected people is not part of the backup: select them
+again after moving to another instance.
 
 ---
 
@@ -4032,7 +4093,8 @@ never those of other members; the record's internal note stays invisible to the
 member.
 
 If **expense reimbursement** (4.6) is switched on too, "My area" has a second
-sub-tab **Expenses**. If only one of the two features is on, the tab shows its
+sub-tab **Expenses**. People who may submit invoices for payment (4.7) find the
+sub-tab **Invoices** there. If only one of the features is on, the tab shows its
 content without a sub-tab bar.
 
 | Area | The member can | The member cannot |

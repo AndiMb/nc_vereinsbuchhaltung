@@ -618,6 +618,20 @@ Noch nicht Umgesetztes sammelt [`anforderungen.md`, Abschnitt 18](anforderungen.
   - Kein php-scoper in diesem Paket; Namensraum-Präfixe für Bibliotheken wurden als eigenes Issue (#275, geschlossen) abgetrennt.
 - **Quelle:** `plans/2026-11-01-review-issues-249.md` (keine Spec; maßgeblich waren die Issue-Texte)
 
+## Rechnungen einreichen
+
+### Rechnungen zur Zahlung durch den Verein (#498)
+- **Stand:** umgesetzt.
+- **Zweck:** Projektverantwortliche bekommen Rechnungen, die der Verein zahlen soll (z. B. Saalmiete mit Vertrag). Sie reichen sie in der App ein, statt sie per Mail zu schicken; der Schatzmeister sieht, was noch zu überweisen ist.
+- **Kernentscheidungen:**
+  - Dritte Antragsart `invoice` in `vbh_reimbursements` statt eines eigenen Moduls: Freigabe, Hash-Kette, offener Posten, GiroCode, Zuordnung des Kontoumsatzes, Sicherung und Zurücksetzen gelten damit ohne zweite Fassung. `member_id` ist 0, der Antrag gehört dem Konto in `submitted_by`.
+  - Berechtigung als Liste von Nutzern und Gruppen, keine Rolle: Die Rollen bauen aufeinander auf und öffnen alle die Buchhaltung, der Einreicher soll nichts davon sehen. Ein Mitgliedseintrag ist nicht nötig, Projektverantwortliche sind nicht immer Mitglied.
+  - Niederschwellig: nur Dokument und Projekt. Die übrigen Angaben stehen im Dokument; wer bezahlt, prüft sie dort ohnehin.
+  - Betrag, Rechnungssteller und Datum heben beim Ändern die Freigabe auf, die IBAN nicht, denn sie darf erst nach der Freigabe ergänzt werden. Dafür nennt die Überweisung, wer sie danach geändert hat, und verlinkt das Dokument zum Vergleich.
+  - Das Projekt steht nicht im Verwendungszweck: Es ist intern, der Empfänger braucht seine Rechnungsnummer.
+- **Verworfen:** Pflicht-IBAN beim Einreichen; Erklärung zum Ankreuzen wie bei Auslagen; zusätzlicher Bestätigungsklick für die IBAN; Projekte als eigene Stammdaten (Freitext und Kostenstelle genügen).
+- **Bewusst ausgeklammert / offen:** Texterkennung, Sammelüberweisung (pain.001), Teilzahlungen, wiederkehrende Rechnungen, Verbindlichkeitskonto.
+
 ## Öffentlichkeitsarbeit
 
 ### Werbevideo „Für den Vorstand“

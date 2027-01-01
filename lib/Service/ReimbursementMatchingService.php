@@ -91,6 +91,9 @@ class ReimbursementMatchingService {
 	}
 
 	private function memberName(Reimbursement $reimbursement): string {
+		if ($reimbursement->isInvoice()) {
+			return (string)$reimbursement->getSupplier();
+		}
 		$id = $reimbursement->getMemberId();
 		if (!isset($this->memberNames[$id])) {
 			try {

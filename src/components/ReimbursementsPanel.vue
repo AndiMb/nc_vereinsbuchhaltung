@@ -6,7 +6,7 @@
 				v-model="search"
 				type="search"
 				class="vbh-search vbh-reimb-search"
-				:placeholder="t('Suche (Zweck, Name, Betrag)…')">
+				:placeholder="t('Suche (Zweck, Projekt, Name, Betrag)…')">
 			<div class="vbh-reimb-chips" role="group" :aria-label="t('Status')">
 				<button
 					v-for="f in filterOptions"
@@ -19,6 +19,11 @@
 				</button>
 			</div>
 
+			<p v-if="statusFilter === 'transfer' && filteredItems.length" class="vbh-reimb-sum">
+				<strong>{{ t('Zu überweisen: {amount}', { amount: formatMoney(filteredCents / 100) }) }}</strong>
+				<span v-if="overdueCount" class="vbh-reimb-overdue">{{ n('%n überfällig', '%n überfällig', overdueCount) }}</span>
+			</p>
+
 			<div v-if="filteredItems.length" class="vbh-tablecard">
 				<table class="vbh-table vbh-stack">
 					<thead>
@@ -26,7 +31,7 @@
 							<th class="nowrap">
 								{{ t('Eingereicht') }}
 							</th>
-							<th>{{ t('Mitglied') }}</th>
+							<th>{{ t('Eingereicht von') }}</th>
 							<th>
 								{{ t('Verwendungszweck') }}
 							</th>
@@ -34,6 +39,7 @@
 								{{ t('Betrag') }}
 							</th>
 							<th>{{ t('Status') }}</th>
+							<th v-if="showTransferAction" />
 						</tr>
 					</thead>
 					<tbody>
@@ -51,18 +57,41 @@
 								{{ item.memberName }}
 							</td>
 							<td class="vbh-purpose vbh-stack-title">
-								<span class="vbh-clamp"><span v-if="item.number" class="vbh-reimb-number">{{ item.number }}</span> <span v-if="item.kind === 'travel'" class="vbh-reimb-kind">{{ t('Reisekosten') }}</span> {{ item.purpose }}</span>
+								<span class="vbh-clamp"><span v-if="item.number" class="vbh-reimb-number">{{ item.number }}</span> <span v-if="item.kind === 'travel'" class="vbh-reimb-kind">{{ t('Reisekosten') }}</span><span v-if="item.kind === 'invoice'" class="vbh-reimb-kind">{{ t('Rechnung') }}</span> {{ subject(item) }}</span>
+								<span v-if="item.kind === 'invoice' && item.supplier" class="vbh-reimb-supplier">{{ tRaw('an {name}', { name: item.supplier }) }}</span>
 							</td>
 							<td class="num strong">
-								{{ formatMoney(item.amountCents / 100) }}
+								{{ amountText(item) }}
 							</td>
 							<td>
 								<span class="vbh-reimb-status">
-									<ReimbursementStatusTag :status="item.status" />
+									<ReimbursementStatusTag :status="item.status" :kind="item.kind" />
 									<span v-if="progressText(item)" class="vbh-reimb-progress">{{ progressText(item) }}</span>
 									<span v-if="item.canApprove" class="vbh-reimb-todo">{{ t('Ihre Freigabe') }}</span>
 									<span v-if="item.status === 'approved' && item.transferredAt" class="vbh-reimb-progress">{{ t('Überweisung angewiesen') }}</span>
+									<span v-if="item.openForDecision && item.missing.length" class="vbh-reimb-todo">{{ t('Angaben fehlen') }}</span>
+									<span v-if="item.dueDate && !item.paidAt" :class="isOverdue(item) ? 'vbh-reimb-overdue' : 'vbh-reimb-progress'">{{ isOverdue(item) ? t('überfällig seit {date}', { date: formatDate(item.dueDate) }) : t('fällig am {date}', { date: formatDate(item.dueDate) }) }}</span>
 								</span>
+							</td>
+							<td
+								v-if="showTransferAction"
+								class="right"
+								@click.stop
+								@keydown.enter.stop>
+								<NcButton
+									v-if="item.ibanMasked"
+									variant="primary"
+									:aria-label="tRaw('{number} überweisen', { number: item.number || `#${item.id}` })"
+									@click="transferId = item.id">
+									{{ t('Überweisen') }}
+								</NcButton>
+								<NcButton
+									v-else-if="item.canEditDetails"
+									variant="secondary"
+									:aria-label="tRaw('IBAN zu {number} ergänzen', { number: item.number || `#${item.id}` })"
+									@click="openDetails(item.id)">
+									{{ t('IBAN ergänzen') }}
+								</NcButton>
 							</td>
 						</tr>
 					</tbody>
@@ -84,43 +113,64 @@
 			@update:show="detail = $event ? detail : null">
 			<div class="vbh-modal-inner">
 				<h2 id="vbh-modal-title-reimb-staff" class="vbh-modal-title">
-					{{ detail.kind === 'travel'
-						? tRaw('Reisekosten {number} von {name}', { number: detail.number || `#${detail.id}`, name: detail.memberName })
-						: tRaw('Auslage {number} von {name}', { number: detail.number || `#${detail.id}`, name: detail.memberName }) }}
+					{{ detailTitle }}
 				</h2>
 				<dl class="vbh-selfservice-fields">
 					<dt>{{ t('Betrag') }}</dt>
 					<dd>
-						{{ formatMoney(detail.amountCents / 100) }}
+						{{ amountText(detail) }}
 						<span v-if="detail.originalAmountCents !== null && detail.originalAmountCents !== undefined" class="vbh-reimb-original">
 							{{ t('(beantragt: {amount}, korrigiert)', { amount: formatMoney(detail.originalAmountCents / 100) }) }}
 						</span>
 					</dd>
 					<template v-if="detail.kind !== 'travel'">
 						<dt>{{ t('Rechnungsdatum') }}</dt>
-						<dd>{{ formatDate(detail.expenseDate) }}</dd>
+						<dd>{{ detail.expenseDate ? formatDate(detail.expenseDate) : '–' }}</dd>
+					</template>
+					<template v-if="detail.dueDate">
+						<dt>{{ t('Fällig am') }}</dt>
+						<dd>
+							{{ formatDate(detail.dueDate) }}
+							<span v-if="isOverdue(detail)" class="vbh-reimb-overdue">{{ t('überfällig') }}</span>
+						</dd>
 					</template>
 					<template v-if="detail.invoiceNumber">
 						<dt>{{ t('Rechnungsnummer') }}</dt>
 						<dd>{{ detail.invoiceNumber }}</dd>
 					</template>
-					<template v-if="detail.supplier">
-						<dt>{{ t('Lieferant / Shop') }}</dt>
-						<dd>{{ detail.supplier }}</dd>
+					<template v-if="detail.kind === 'invoice'">
+						<dt>{{ t('Rechnungssteller') }}</dt>
+						<dd>{{ detail.supplier || '–' }}</dd>
+						<dt>{{ t('Projekt') }}</dt>
+						<dd>{{ detail.project }}</dd>
+						<template v-if="detail.purpose">
+							<dt>{{ t('Bemerkung') }}</dt>
+							<dd>{{ detail.purpose }}</dd>
+						</template>
+						<template v-if="costCenterName(detail)">
+							<dt>{{ t('Kostenstelle') }}</dt>
+							<dd>{{ costCenterName(detail) }}</dd>
+						</template>
 					</template>
-					<dt>{{ t('Verwendungszweck') }}</dt>
-					<dd>{{ detail.purpose }}</dd>
+					<template v-else>
+						<template v-if="detail.supplier">
+							<dt>{{ t('Lieferant / Shop') }}</dt>
+							<dd>{{ detail.supplier }}</dd>
+						</template>
+						<dt>{{ t('Verwendungszweck') }}</dt>
+						<dd>{{ detail.purpose }}</dd>
+					</template>
 					<template v-if="detail.accountHolder">
 						<dt>{{ t('Kontoinhaber') }}</dt>
 						<dd>{{ detail.accountHolder }}</dd>
 					</template>
 					<dt>{{ t('IBAN') }}</dt>
 					<dd class="vbh-reimb-iban">
-						{{ formatIban(detail.iban || detail.ibanMasked) }}
+						{{ formatIban(detail.iban || detail.ibanMasked) || '–' }}
 					</dd>
 					<dt>{{ t('Status') }}</dt>
 					<dd>
-						<ReimbursementStatusTag :status="detail.status" />
+						<ReimbursementStatusTag :status="detail.status" :kind="detail.kind" />
 						<span v-if="progressText(detail)" class="vbh-reimb-progress">{{ progressText(detail) }}</span>
 					</dd>
 					<template v-if="detail.rejectionReason">
@@ -140,6 +190,9 @@
 
 				<p v-if="detail.status === 'approved' && detail.transferredAt" class="vbh-hint vbh-hint--info" role="note">
 					{{ t('Die Überweisung ist angewiesen. Sobald der Kontoumsatz da ist, ordnen Sie ihn unter Buchungen → Zuzuordnen dieser Auslage zu; dort erscheint er mit dem Hinweis auf die Auslagennummer.') }}
+				</p>
+				<p v-if="detail.openForDecision && detail.missing.length" class="vbh-hint vbh-hint--info" role="note">
+					{{ t('Vor der Freigabe fehlen noch: {fields}. Sie stehen im Dokument und lassen sich unter „Angaben bearbeiten“ eintragen.', { fields: detail.missing.map(fieldLabel).join(', ') }) }}
 				</p>
 				<p v-if="detail.duplicateHint" class="vbh-hint vbh-hint--warning" role="note">
 					{{ t('Mindestens ein Beleg dieses Antrags liegt schon in einem anderen Antrag vor. Bitte prüfen, ob die Auslage doppelt eingereicht wurde.') }}
@@ -164,7 +217,7 @@
 				<h4 class="vbh-selfservice-subhead">
 					{{ t('Verlauf') }}
 				</h4>
-				<ReimbursementHistory :events="detail.history" :staff="true" />
+				<ReimbursementHistory :events="detail.history" :staff="true" :kind="detail.kind" />
 
 				<p v-if="error" class="vbh-hint vbh-hint--error" role="alert">
 					{{ error }}
@@ -179,6 +232,13 @@
 						:disabled="busy"
 						@click="openCorrect">
 						{{ t('Betrag korrigieren') }}
+					</NcButton>
+					<NcButton
+						v-if="detail.canEditDetails && canWrite"
+						:variant="needsDetails ? 'primary' : 'secondary'"
+						:disabled="busy"
+						@click="detailsOpen = true">
+						{{ t('Angaben bearbeiten') }}
 					</NcButton>
 					<NcButton
 						v-if="detail.canReject"
@@ -219,9 +279,9 @@
 					</NcButton>
 					<NcButton
 						v-if="detail.canPay && canWrite"
-						:variant="detail.transferredAt ? 'secondary' : 'primary'"
-						:disabled="busy"
-						@click="transferOpen = true">
+						:variant="detail.transferredAt || needsDetails ? 'secondary' : 'primary'"
+						:disabled="busy || needsDetails"
+						@click="transferId = detail.id">
 						{{ t('Überweisung vorbereiten') }}
 					</NcButton>
 				</div>
@@ -230,10 +290,17 @@
 
 		<!-- Überweisung vorbereiten: Girocode, dann Auszahlung buchen -->
 		<ReimbursementTransferDialog
-			v-if="transferOpen"
-			:itemId="detail.id"
-			@close="transferOpen = false"
+			v-if="transferId"
+			:itemId="transferId"
+			@close="transferId = null"
 			@done="markTransferred" />
+
+		<!-- Angaben einer Rechnung aus dem Dokument ergänzen (#498) -->
+		<InvoiceDetailsDialog
+			v-if="detailsOpen && detail"
+			:item="detail"
+			@close="detailsOpen = false"
+			@saved="onDetailsSaved" />
 
 		<!-- Betrag korrigieren (#353) -->
 		<NcModal
@@ -286,10 +353,12 @@
 			@update:show="rejectOpen = $event">
 			<div class="vbh-modal-inner">
 				<h2 id="vbh-modal-title-reimb-reject" class="vbh-modal-title">
-					{{ t('Auslage ablehnen') }}
+					{{ detail.kind === 'invoice' ? t('Rechnung ablehnen') : t('Auslage ablehnen') }}
 				</h2>
 				<p class="vbh-hint vbh-hint--warning">
-					{{ t('Die Ablehnung gilt sofort und endgültig, eine zweite Freigabe ist nicht nötig. Das Mitglied bekommt die Begründung per Mail.') }}
+					{{ detail.kind === 'invoice'
+						? t('Die Ablehnung gilt sofort und endgültig. Wer die Rechnung eingereicht hat, bekommt die Begründung per Mail.')
+						: t('Die Ablehnung gilt sofort und endgültig, eine zweite Freigabe ist nicht nötig. Das Mitglied bekommt die Begründung per Mail.') }}
 				</p>
 				<label>{{ t('Begründung (Pflicht)') }}
 					<textarea
@@ -319,21 +388,28 @@ import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import NcModal from '@nextcloud/vue/components/NcModal'
 import AmountInput from './AmountInput.vue'
+import InvoiceDetailsDialog from './InvoiceDetailsDialog.vue'
 import ReimbursementHistory from './ReimbursementHistory.vue'
 import ReimbursementStatusTag from './ReimbursementStatusTag.vue'
 import ReimbursementTransferDialog from './ReimbursementTransferDialog.vue'
 import TravelClaimDetails from './TravelClaimDetails.vue'
 import api from '../api.js'
+import { useBookingCostCenters } from '../composables/useBookingCostCenters.js'
 import { useConfirm } from '../composables/useConfirm.js'
 import { errMsg, formatDate, formatFileSize, formatMoney } from '../lib/format.js'
 import { formatIban } from '../lib/iban.js'
+import { todayIso } from '../lib/invoices.js'
 import { focusOnOpen } from '../lib/modalFocus.js'
 import {
-	countByStatus,
+	compareForTransfer,
+	invoiceFieldLabel,
+	isReimbursementOverdue,
+	matchesReimbursementFilter,
 	matchesReimbursementSearch,
-	REIMBURSEMENT_STATUSES,
+	REIMBURSEMENT_FILTERS,
+	reimbursementFilterLabel,
 	reimbursementProgressText,
-	reimbursementStatusLabel,
+	reimbursementSubject,
 } from '../lib/reimbursements.js'
 
 /**
@@ -342,11 +418,12 @@ import {
  * zeigt die Ansicht nur Verwaltern; ob jemand ausgerechnet diesen Antrag
  * freigeben darf (nicht den eigenen, nicht doppelt), sagt der Server mit
  * `canApprove`/`canReject`. Die Auszahlung beginnt mit „Überweisung vorbereiten“ (Girocode); gebucht wird
- * mit dem Kontoumsatz unter „Zuzuordnen“. Nur ohne Kontoumsatz öffnet „Ohne Kontoumsatz buchen“ den Buchungsdialog (App.vue).
+ * mit dem Kontoumsatz unter „Zuzuordnen“. Der Filter „Zu überweisen“ ist die Arbeitsliste des Schatzmeisters:
+ * nach Fälligkeit sortiert, mit Summe und Überweisen-Knopf je Zeile (#498). Nur ohne Kontoumsatz öffnet „Ohne Kontoumsatz buchen“ den Buchungsdialog (App.vue).
  */
 export default {
 	name: 'ReimbursementsPanel',
-	components: { NcButton, NcEmptyContent, NcLoadingIcon, NcModal, AmountInput, ReimbursementHistory, ReimbursementStatusTag, ReimbursementTransferDialog, TravelClaimDetails },
+	components: { NcButton, NcEmptyContent, NcLoadingIcon, NcModal, AmountInput, InvoiceDetailsDialog, ReimbursementHistory, ReimbursementStatusTag, ReimbursementTransferDialog, TravelClaimDetails },
 
 	props: {
 		canWrite: { type: Boolean, default: false },
@@ -357,7 +434,7 @@ export default {
 	emits: ['booking-changed', 'pay'],
 
 	setup() {
-		return { askConfirm: useConfirm().askConfirm }
+		return { askConfirm: useConfirm().askConfirm, costCentersById: useBookingCostCenters().bookingCostCentersById }
 	},
 
 	data() {
@@ -367,7 +444,9 @@ export default {
 			search: '',
 			statusFilter: 'todo',
 			detail: null,
-			transferOpen: false,
+			/** Antrag, dessen Überweisung gerade vorbereitet wird: aus der Zeile oder der Einzelansicht. */
+			transferId: null,
+			detailsOpen: false,
 			busy: false,
 			error: '',
 			rejectOpen: false,
@@ -379,14 +458,33 @@ export default {
 
 	computed: {
 		filterOptions() {
-			const counts = countByStatus(this.items)
-			const todo = this.items.filter((i) => i.canApprove).length
-			return [
-				{ key: 'todo', label: this.t('Zu prüfen'), count: todo },
-				{ key: 'all', label: this.t('Alle'), count: this.items.length },
-				...REIMBURSEMENT_STATUSES.map((status) => ({ key: status, label: reimbursementStatusLabel(status), count: counts[status] || 0 })),
-			]
+			return REIMBURSEMENT_FILTERS.map((key) => ({
+				key,
+				label: reimbursementFilterLabel(key),
+				count: this.items.filter((i) => matchesReimbursementFilter(i, key, this.canWrite)).length,
+			}))
 		},
+
+		detailTitle() {
+			const { kind, number, id, memberName } = this.detail
+			const values = { number: number || `#${id}`, name: memberName || this.t('gelöschtes Konto') }
+			switch (kind) {
+				case 'travel': return this.tRaw('Reisekosten {number} von {name}', values)
+				case 'invoice': return this.tRaw('Rechnung {number} von {name}', values)
+				default: return this.tRaw('Auslage {number} von {name}', values)
+			}
+		},
+
+		/** Einer Rechnung fehlt etwas für den nächsten Schritt: die Freigabe oder, danach, die IBAN. */
+		needsDetails() {
+			return this.detail.canEditDetails && (this.detail.missing.length > 0 || (this.detail.status === 'approved' && !this.detail.ibanMasked))
+		},
+
+		showTransferAction() { return this.canWrite && this.statusFilter === 'transfer' },
+
+		filteredCents() { return this.filteredItems.reduce((sum, i) => sum + i.amountCents, 0) },
+
+		overdueCount() { return this.filteredItems.filter((i) => this.isOverdue(i)).length },
 
 		/** Ein neuer, anderer Betrag über 0 und eine Begründung. */
 		canSubmitCorrection() {
@@ -395,11 +493,8 @@ export default {
 		},
 
 		filteredItems() {
-			return this.items.filter((item) => {
-				if (this.statusFilter === 'todo' && !item.canApprove) { return false }
-				if (this.statusFilter !== 'todo' && this.statusFilter !== 'all' && item.status !== this.statusFilter) { return false }
-				return matchesReimbursementSearch(item, this.search)
-			})
+			const items = this.items.filter((item) => matchesReimbursementFilter(item, this.statusFilter, this.canWrite) && matchesReimbursementSearch(item, this.search))
+			return this.statusFilter === 'transfer' ? items.sort(compareForTransfer) : items
 		},
 	},
 
@@ -409,8 +504,8 @@ export default {
 
 	async mounted() {
 		await this.load()
-		// „Zu prüfen“ ist nur dann der richtige Einstieg, wenn es etwas zu prüfen gibt.
-		if (!this.items.some((i) => i.canApprove)) { this.statusFilter = 'all' }
+		// Einstieg ist der erste Schritt, in dem etwas zu tun ist.
+		this.statusFilter = ['todo', 'transfer'].find((key) => this.items.some((i) => matchesReimbursementFilter(i, key, this.canWrite))) || 'all'
 	},
 
 	methods: {
@@ -419,6 +514,31 @@ export default {
 		formatIban,
 		formatMoney,
 		progressText: reimbursementProgressText,
+		subject: reimbursementSubject,
+		fieldLabel: invoiceFieldLabel,
+
+		isOverdue(item) { return isReimbursementOverdue(item, todayIso()) },
+
+		/** Der Betrag einer Rechnung kann noch offen sein. */
+		amountText(item) { return item.kind === 'invoice' && !item.amountCents ? this.t('noch offen') : formatMoney(item.amountCents / 100) },
+
+		costCenterName(item) {
+			const costCenter = this.costCentersById[item.costCenterId]
+			return costCenter ? `${costCenter.code} ${costCenter.name}`.trim() : ''
+		},
+
+		/** Aus der Liste direkt ins Formular, die Einzelansicht liegt dahinter. */
+		async openDetails(id) {
+			await this.openDetail(id)
+			this.detailsOpen = !!this.detail
+		},
+
+		async onDetailsSaved(item) {
+			this.detailsOpen = false
+			this.detail = item
+			showSuccess(this.t('Angaben gespeichert.'))
+			await this.load()
+		},
 
 		async load() {
 			try {
@@ -438,6 +558,7 @@ export default {
 
 		async openDetail(id) {
 			this.error = ''
+			this.detailsOpen = false
 			try {
 				this.detail = await this.fetchDetail(id)
 			} catch (e) {
@@ -469,7 +590,7 @@ export default {
 		},
 
 		approve() {
-			return this.decide(() => api.approveReimbursement(this.detail.id), this.t('Freigabe erteilt.'), this.t('Die Freigabe war nicht möglich.'))
+			return this.decide(() => api.approveReimbursement(this.detail.id, this.detail.revision), this.t('Freigabe erteilt.'), this.t('Die Freigabe war nicht möglich.'))
 		},
 
 		openCorrect() {
@@ -499,8 +620,21 @@ export default {
 
 		/** Die Überweisung ist angewiesen; gebucht wird mit dem Kontoumsatz (Buchungen → Zuzuordnen). */
 		async markTransferred() {
-			this.transferOpen = false
-			await this.decide(() => api.markReimbursementTransferred(this.detail.id), this.t('Überweisung vorgemerkt.'), this.t('Die Überweisung ließ sich nicht vormerken.'))
+			const id = this.transferId
+			const failure = this.t('Die Überweisung ließ sich nicht vormerken.')
+			this.transferId = null
+			if (this.detail) {
+				await this.decide(() => api.markReimbursementTransferred(id), this.t('Überweisung vorgemerkt.'), failure)
+				return
+			}
+			// Aus der Liste: dort bleiben, die nächste Überweisung wartet schon.
+			try {
+				await api.markReimbursementTransferred(id)
+				showSuccess(this.t('Überweisung vorgemerkt.'))
+			} catch (e) {
+				showError(errMsg(e, failure))
+			}
+			await this.load()
 		},
 
 		/** Falsch angeklickt: der Antrag zeigt wieder „zu überweisen“. */
@@ -549,6 +683,7 @@ export default {
 }
 
 .vbh-reimb-search {
+	width: min(360px, 100%);
 	margin: 12px 0 0;
 }
 
@@ -582,6 +717,27 @@ export default {
 	margin-inline-start: 0;
 	color: var(--color-text-maxcontrast);
 	font-size: 0.9em;
+}
+
+/* Zweite Zeile unter dem Projekt: an wen das Geld geht. */
+.vbh-reimb-supplier {
+	display: block;
+	color: var(--color-text-maxcontrast);
+	font-size: 0.9em;
+}
+
+.vbh-reimb-sum {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 12px;
+	align-items: baseline;
+	margin: 0 0 12px;
+}
+
+.vbh-reimb-overdue {
+	color: var(--color-error-text);
+	font-size: 0.9em;
+	font-weight: 600;
 }
 
 /* „Wartet auf Sie": auffällig genug zum Finden, aber kein Alarm. */

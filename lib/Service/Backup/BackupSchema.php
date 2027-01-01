@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace OCA\Vereinsbuchhaltung\Service\Backup;
 
+use OCA\Vereinsbuchhaltung\Service\InvoiceSubmissionSettings;
+
 /**
  * Verzeichnis der Sicherung (Issue #111): welche Tabellen und Einstellungen
  * in eine Sicherung gehören und was beim Einspielen in einer anderen
@@ -199,6 +201,8 @@ final class BackupSchema {
 			'mail_inbox_account', 'mail_inbox_password', 'mail_inbox_state',
 			// Freigabe der KI-Vorschläge (#5): siehe AiSuggestionSettings.
 			'ai_suggestions_consent',
+			// Wer Rechnungen einreichen darf (#498): gleichnamige Konten gehören im Ziel womöglich anderen Menschen.
+			InvoiceSubmissionSettings::SETTING_USERS, InvoiceSubmissionSettings::SETTING_GROUPS,
 		];
 	}
 

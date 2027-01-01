@@ -49,11 +49,13 @@ Gelten für jede Funktion.
 | Verwalter | zusätzlich Einstellungen, Rollen, Jahresabschluss, Zurücksetzen, Sicherung; Rechnungen festschreiben, versenden, stornieren; Auslagen freigeben |
 | Nextcloud-Admin | immer wie Verwalter |
 | Mitglied (keine Rolle) | „Mein Bereich“ über die bestätigte Kontoverknüpfung |
+| Einreicher (keine Rolle) | nur Rechnungen einreichen und die eigenen Einreichungen verfolgen; vom Verwalter freigeschaltete Nextcloud-Nutzer und -Gruppen |
 
 - **RO-1** Der Server prüft jedes Recht; Verstecken in der Oberfläche genügt nicht.
 - **RO-2** Controller-Methoden des Beitragsmoduls tragen ausdrücklich `#[RequiresRole]`; ebenso jeder POST, der nur liest.
 - **RO-3** Bei Personalunion entscheidet der Weg: „Mein Bereich“ handelt als Mitglied, die Akte als Verein.
-- **RO-4** Zurücksetzen, Sicherung und Rollenvergabe verlangen die Passwortbestätigung.
+- **RO-4** Zurücksetzen, Sicherung, Rollenvergabe und die Freischaltung zum Einreichen von Rechnungen verlangen die Passwortbestätigung.
+- **RO-5** Das Einreichen von Rechnungen ist keine Rolle und folgt aus keiner: Auch ein Verwalter braucht die Freischaltung. Geprüft wird an der Kennung des angemeldeten Kontos; Fremdes verhält sich wie nicht vorhanden. Mit dem Nextcloud-Konto verfallen Freischaltung und Zugriff.
 
 ## 3. Buchen, Bank und Import
 
@@ -92,6 +94,7 @@ Gelten für jede Funktion.
 - **SI-1** Sicherung nur verschlüsselt mit Pflicht-Passwort, das nirgends gespeichert wird. Eingespielt wird nur in einen leeren Bestand derselben App-Version.
 - **SI-2** Beim Einspielen werden IBANs mit dem Schlüssel des Ziels neu verschlüsselt, das vorhandene Änderungsprotokoll bleibt, und wer einspielt, wird Verwalter.
 - **SI-3** Jede Tabelle und Einstellung ist als gesichert oder ausgenommen eingetragen (`BackupSchema`).
+- **SI-4** Die Liste der Konten, die Rechnungen einreichen dürfen, kommt nicht in die Sicherung. Stammt die Sicherung von einer anderen Instanz, lösen sich eingereichte Rechnungen von ihren Konten.
 
 ## 6. Planung und Berichte
 
@@ -219,6 +222,11 @@ Gelten für jede Funktion.
 - **AU-6** Gebucht wird mit dem Kontoumsatz (erkannt an der Nummer `AUSL-…`), bei Barzahlung ohne ihn. Der Betrag muss stimmen.
 - **AU-7** Doppelte Belege ergeben einen Hinweis, keine Sperre. Mitglieder sehen nie den Wächter-Ordner.
 - **AU-8** Ausschalten sperrt nur neue Anträge.
+- **AU-9** Rechnungen einreichen (#498): Freigeschaltete Konten reichen unbezahlte Rechnungen ein, der Verein zahlt an den Rechnungssteller. Eigener Schalter, ab Werk aus, unabhängig von den Auslagen. Pflicht sind nur Dokument und Projekt.
+- **AU-10** Betrag, Rechnungssteller und Rechnungsdatum müssen vor der Freigabe feststehen, die IBAN vor der Überweisung. Buchhalter und Verwalter ergänzen sie; jede Änderung steht mit altem und neuem Wert und Namen in der Historie, die IBAN nur maskiert. Nach der Überweisung ändert sich nichts mehr.
+- **AU-11** Eigene Zahl nötiger Freigaben (Standard 1), nie durch den Einreicher. Ändern sich Betrag, Rechnungssteller oder Rechnungsdatum, verfallen die Freigaben; eine neue IBAN lässt sie bestehen, die Überweisung weist darauf hin. Eine Freigabe gilt nur für den Stand, den die freigebende Person gesehen hat.
+- **AU-12** Wer nicht mehr einreichen darf, sieht die eigenen Einreichungen weiter, lädt aber nichts mehr hoch.
+- **AU-13** „Zu überweisen“ zeigt alle freigegebenen Anträge nach Fälligkeit mit Summe und Überfälligen.
 
 ## 15. Datenschutz und Löschen
 

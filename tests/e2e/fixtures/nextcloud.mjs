@@ -1010,6 +1010,25 @@ export const api = {
 		return call(request, 'POST', `/reimbursements/${id}/revert-payment`, { user, expectOk })
 	},
 
+	// --- Rechnungen zur Zahlung durch den Verein (#498) --------------------------------
+
+	async saveInvoiceSubmissionSettings(request, { enabled = true, requiredApprovals = 1, users = [], groups = [] } = {}, { user = 'admin', expectOk = true } = {}) {
+		return call(request, 'PUT', '/reimbursements/submission-settings', { user, expectOk, data: { enabled, requiredApprovals, users, groups } })
+	},
+
+	/** Reicht eine Rechnung ein; nur `project` und die Datei sind Pflicht. */
+	async submitInvoice(request, { user, project, expectOk = true, ...details }) {
+		return call(request, 'POST', '/invoice-submissions', {
+			user,
+			expectOk,
+			multipart: { ...(project !== undefined ? { project } : {}), ...details, 'files[]': { name: 'rechnung.png', mimeType: 'image/png', buffer: BELEG_PNG } },
+		})
+	},
+
+	async updateInvoiceDetails(request, id, details, { user = 'admin', expectOk = true } = {}) {
+		return call(request, 'POST', `/reimbursements/${id}/details`, { user, expectOk, data: details })
+	},
+
 	/** Nummernkreis der Auslagen lesen bzw. ändern. */
 	async reimbursementNumberRange(request, { user = 'admin' } = {}) {
 		return (await call(request, 'GET', '/reimbursements/number-range', { user })).json()

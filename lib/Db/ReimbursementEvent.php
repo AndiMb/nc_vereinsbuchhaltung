@@ -62,9 +62,19 @@ class ReimbursementEvent extends Entity implements \JsonSerializable {
 	/** Ein Verwalter hat den Betrag korrigiert (#353); data: from, to (Cent), comment: Begründung. Frühere Freigaben verfallen. */
 	public const ACTION_AMOUNT_CORRECTED = 'amount_corrected';
 
+	/** Angaben einer Rechnung ergänzt oder geändert (#498); data.changes: Feld => {from, to}. */
+	public const ACTION_DETAILS_CHANGED = 'details_changed';
+	/** Wie {@see ACTION_DETAILS_CHANGED}, aber Betrag, Rechnungssteller oder Datum einer schon freigegebenen Rechnung: frühere Freigaben verfallen. */
+	public const ACTION_DETAILS_RESET = 'details_reset';
+
+	/** Nach diesen Ereignissen zählen frühere Freigaben nicht mehr. */
+	public const ACTIONS_VOIDING_APPROVALS = [self::ACTION_AMOUNT_CORRECTED, self::ACTION_DETAILS_RESET];
+
 	/** Wer gehandelt hat: das Mitglied selbst oder jemand aus der Verwaltung. */
 	public const ROLE_MEMBER = 'member';
 	public const ROLE_STAFF = 'staff';
+	/** Ein Konto, das Rechnungen einreichen darf (#498). */
+	public const ROLE_SUBMITTER = 'submitter';
 
 	public function __construct() {
 		$this->addType('reimbursementId', 'integer');

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OCA\Vereinsbuchhaltung\Middleware;
 
+use OCA\Vereinsbuchhaltung\Controller\InvoiceSubmissionController;
 use OCA\Vereinsbuchhaltung\Controller\MandateConsentController;
 use OCA\Vereinsbuchhaltung\Controller\MemberLinkController;
 use OCA\Vereinsbuchhaltung\Controller\PageController;
@@ -15,6 +16,7 @@ use OCA\Vereinsbuchhaltung\Exception\PaymentTransferredException;
 use OCA\Vereinsbuchhaltung\Exception\PeriodClosedException;
 use OCA\Vereinsbuchhaltung\Exception\PeriodNotFoundException;
 use OCA\Vereinsbuchhaltung\Service\ActorContextService;
+use OCA\Vereinsbuchhaltung\Service\InvoiceSubmissionAccess;
 use OCA\Vereinsbuchhaltung\Service\PermissionService;
 use OCA\Vereinsbuchhaltung\Service\ReimbursementAccess;
 use OCA\Vereinsbuchhaltung\Service\SelfServiceService;
@@ -57,6 +59,7 @@ class PermissionMiddleware extends Middleware {
 		private PermissionService $permissions,
 		private SelfServiceService $selfService,
 		private ReimbursementAccess $reimbursementAccess,
+		private InvoiceSubmissionAccess $invoiceSubmissionAccess,
 		private ActorContextService $actorContext,
 		private IRequest $request,
 		private IL10N $l10n,
@@ -81,6 +84,10 @@ class PermissionMiddleware extends Middleware {
 		}
 		if ($controller instanceof SelfReimbursementController) {
 			$this->authorizeSelfReimbursement();
+			return;
+		}
+		if ($controller instanceof InvoiceSubmissionController) {
+			$this->authorizeInvoiceSubmission();
 			return;
 		}
 
@@ -148,6 +155,21 @@ class PermissionMiddleware extends Middleware {
 			throw new ForbiddenException($this->l10n->t('Kein Zugang zur Auslagenerstattung.'));
 		}
 		$this->actorContext->setMemberChannel($member->getId());
+	}
+
+	/**
+	 * Zugang zu „Rechnungen einreichen“ (#498): weder Rolle noch Mitglied,
+	 * sondern die vom Verwalter freigeschalteten Konten, siehe
+	 * {@see InvoiceSubmissionAccess}. Der Controller gibt nur Einreichungen des
+	 * angemeldeten Kontos heraus.
+	 *
+	 * @throws ForbiddenException wenn das Konto weder einreichen darf noch eigene Einreichungen hat
+	 */
+	private function authorizeInvoiceSubmission(): void {
+		if ($this->invoiceSubmissionAccess->currentUid() === null) {
+			throw new ForbiddenException($this->l10n->t('Das Einreichen von Rechnungen ist für dieses Konto nicht freigeschaltet.'));
+		}
+		$this->actorContext->setSubmitterChannel();
 	}
 
 	/**

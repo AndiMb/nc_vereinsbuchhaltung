@@ -9,10 +9,11 @@ export default {
 	name: 'ReimbursementStatusTag',
 	props: {
 		status: { type: String, required: true },
+		kind: { type: String, default: 'expense' },
 	},
 
 	computed: {
-		label() { return reimbursementStatusLabel(this.status) },
+		label() { return reimbursementStatusLabel(this.status, this.kind) },
 		statusClass() { return reimbursementStatusClass(this.status) },
 	},
 }

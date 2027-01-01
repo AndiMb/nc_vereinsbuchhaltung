@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace OCA\Vereinsbuchhaltung\Listener;
 
 use OCA\Vereinsbuchhaltung\Db\PermissionMapper;
+use OCA\Vereinsbuchhaltung\Db\ReimbursementMapper;
 use OCA\Vereinsbuchhaltung\Service\AuditService;
+use OCA\Vereinsbuchhaltung\Service\InvoiceSubmissionSettings;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
 use OCP\Group\Events\GroupDeletedEvent;
@@ -28,14 +30,33 @@ class PermissionPrincipalDeletedListener implements IEventListener {
 	public function __construct(
 		private PermissionMapper $permissions,
 		private AuditService $audit,
+		private InvoiceSubmissionSettings $submissions,
+		private ReimbursementMapper $reimbursements,
 	) {
 	}
 
 	public function handle(Event $event): void {
 		if ($event instanceof UserDeletedEvent) {
-			$this->revoke('user', $event->getUser()->getUID());
+			$uid = $event->getUser()->getUID();
+			$this->revoke('user', $uid);
+			$this->revokeSubmission('user', $uid);
+			// Auch die eigenen Einreichungen hängen an der Kennung (#498).
+			$this->reimbursements->detachInvoiceSubmitter($uid);
 		} elseif ($event instanceof GroupDeletedEvent) {
 			$this->revoke('group', $event->getGroup()->getGID());
+			$this->revokeSubmission('group', $event->getGroup()->getGID());
+		}
+	}
+
+	/** @param 'user'|'group' $type */
+	private function revokeSubmission(string $type, string $id): void {
+		if ($this->submissions->forgetPrincipal($type, $id)) {
+			$this->audit->log('Berechtigung entfernt', 'permission', null, [
+				'typ' => $type,
+				'wer' => $id,
+				'rolle' => 'Rechnungen einreichen',
+				'grund' => $type === 'user' ? 'Nextcloud-Nutzer gelöscht' : 'Nextcloud-Gruppe gelöscht',
+			]);
 		}
 	}
 

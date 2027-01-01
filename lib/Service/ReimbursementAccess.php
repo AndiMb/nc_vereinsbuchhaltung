@@ -26,6 +26,7 @@ class ReimbursementAccess {
 		private ReimbursementSettings $settings,
 		private SelfServiceService $selfService,
 		private ReimbursementMapper $mapper,
+		private InvoiceSubmissionSettings $invoices,
 	) {
 	}
 
@@ -44,14 +45,15 @@ class ReimbursementAccess {
 	/**
 	 * Für die „me"-Auskunft der SPA: ob das Mitglied den Unterreiter „Auslagen"
 	 * sieht (`available`) und ob die Verwaltungssicht unter „Buchungen" den
-	 * Reiter zeigt (`staffVisible`: Funktion an oder es gibt Anträge).
+	 * Reiter zeigt (`staffVisible`: Auslagen oder Rechnungseinreichung an, oder es
+	 * gibt Anträge).
 	 *
 	 * @return array{available: bool, staffVisible: bool}
 	 */
 	public function describeCurrent(): array {
 		return [
 			'available' => $this->currentMember() !== null,
-			'staffVisible' => $this->settings->isEnabled() || $this->mapper->countAll() > 0,
+			'staffVisible' => $this->settings->isEnabled() || $this->invoices->isEnabled() || $this->mapper->countAll() > 0,
 		];
 	}
 }

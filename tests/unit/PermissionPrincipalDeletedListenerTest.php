@@ -6,8 +6,10 @@ namespace OCA\Vereinsbuchhaltung\Tests\Unit;
 
 use OCA\Vereinsbuchhaltung\Db\Permission;
 use OCA\Vereinsbuchhaltung\Db\PermissionMapper;
+use OCA\Vereinsbuchhaltung\Db\ReimbursementMapper;
 use OCA\Vereinsbuchhaltung\Listener\PermissionPrincipalDeletedListener;
 use OCA\Vereinsbuchhaltung\Service\AuditService;
+use OCA\Vereinsbuchhaltung\Service\InvoiceSubmissionSettings;
 use OCP\EventDispatcher\Event;
 use OCP\Group\Events\GroupDeletedEvent;
 use OCP\IGroup;
@@ -25,14 +27,18 @@ class PermissionPrincipalDeletedListenerTest extends TestCase {
 
 	private PermissionMapper&MockObject $mapper;
 	private AuditService&MockObject $audit;
+	private InvoiceSubmissionSettings&MockObject $submissions;
+	private ReimbursementMapper&MockObject $reimbursements;
 
 	protected function setUp(): void {
 		$this->mapper = $this->createMock(PermissionMapper::class);
 		$this->audit = $this->createMock(AuditService::class);
+		$this->submissions = $this->createMock(InvoiceSubmissionSettings::class);
+		$this->reimbursements = $this->createMock(ReimbursementMapper::class);
 	}
 
 	private function listener(): PermissionPrincipalDeletedListener {
-		return new PermissionPrincipalDeletedListener($this->mapper, $this->audit);
+		return new PermissionPrincipalDeletedListener($this->mapper, $this->audit, $this->submissions, $this->reimbursements);
 	}
 
 	private function grant(int $id, string $role): Permission {
@@ -72,6 +78,18 @@ class PermissionPrincipalDeletedListenerTest extends TestCase {
 		$user->method('getUID')->willReturn('niemand');
 		$this->mapper->method('deleteByPrincipal')->willReturn([]);
 		$this->audit->expects($this->never())->method('log');
+
+		$this->listener()->handle(new UserDeletedEvent($user));
+	}
+
+	/** #498: ein neues Konto mit derselben Kennung darf weder einreichen noch die alten Rechnungen sehen. */
+	public function testGeloeschterNutzerVerliertDieRechnungseinreichung(): void {
+		$user = $this->createMock(IUser::class);
+		$user->method('getUID')->willReturn('projekt');
+		$this->mapper->method('deleteByPrincipal')->willReturn([]);
+		$this->submissions->expects($this->once())->method('forgetPrincipal')->with('user', 'projekt')->willReturn(true);
+		$this->reimbursements->expects($this->once())->method('detachInvoiceSubmitter')->with('projekt');
+		$this->audit->expects($this->once())->method('log');
 
 		$this->listener()->handle(new UserDeletedEvent($user));
 	}

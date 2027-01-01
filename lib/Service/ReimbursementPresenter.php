@@ -83,6 +83,30 @@ class ReimbursementPresenter {
 	}
 
 	/**
+	 * Eine eingereichte Rechnung für das einreichende Konto (#498): Stand,
+	 * Dokumente und Verlauf ohne Namen der Verwaltung, die IBAN nur maskiert.
+	 *
+	 * @param bool $detail mit Dateien und Historie (Einzelansicht)
+	 * @return array<string,mixed>
+	 */
+	public function forSubmitter(Reimbursement $reimbursement, bool $detail = false): array {
+		$data = $this->base($reimbursement) + [
+			'canWithdraw' => $reimbursement->getStatus() === Reimbursement::STATUS_SUBMITTED,
+		];
+		unset($data['memberId'], $data['submittedBy'], $data['openItemId'], $data['journalId'], $data['travel']);
+		if ($detail) {
+			$data['files'] = $this->files($reimbursement);
+			$data['history'] = [];
+			foreach ($this->service->history($reimbursement->getId()) as $event) {
+				if ($event->getAction() !== ReimbursementEvent::ACTION_DUPLICATE_HINT) {
+					$data['history'][] = $event->toArray(false);
+				}
+			}
+		}
+		return $data;
+	}
+
+	/**
 	 * @param string $actorUid der angemeldete Nutzer, für „kann ich freigeben?“
 	 * @param bool $fullIban Buchhalter und Verwalter sehen die ganze IBAN, Revisoren nur maskiert
 	 * @param bool $detail mit Dateien und Historie (Einzelansicht)
@@ -91,18 +115,24 @@ class ReimbursementPresenter {
 	public function forStaff(Reimbursement $reimbursement, string $actorUid, bool $fullIban, bool $detail = false): array {
 		$approvers = $this->approversOf($reimbursement);
 		$openForDecision = $reimbursement->isOpenForDecision();
+		$ownRequest = $actorUid === $this->service->submitterOf($reimbursement);
 		$mayDecide = $openForDecision
-			&& $actorUid !== $reimbursement->getSubmittedBy()
+			&& !$ownRequest
 			&& in_array($actorUid, $this->approverPool ??= $this->settings->approverUids(), true);
 
 		$data = $this->base($reimbursement) + [
-			'memberName' => $this->memberName($reimbursement->getMemberId()),
-			'ownRequest' => $actorUid === $reimbursement->getSubmittedBy(),
+			// Bei Rechnungen das einreichende Konto; nach dessen Löschung leer.
+			'memberName' => $reimbursement->isInvoice()
+				? ($reimbursement->getSubmittedBy() !== '' ? $this->userName($reimbursement->getSubmittedBy()) : '')
+				: $this->memberName($reimbursement->getMemberId()),
+			'ownRequest' => $ownRequest,
 			'openForDecision' => $openForDecision,
 			'alreadyApproved' => in_array($actorUid, $approvers, true),
-			'canApprove' => $mayDecide && !in_array($actorUid, $approvers, true),
+			'canApprove' => $mayDecide && !in_array($actorUid, $approvers, true) && $reimbursement->missingDetails() === [],
 			'canReject' => $mayDecide,
-			'canCorrect' => $mayDecide,
+			// Bei Rechnungen ändert „Angaben bearbeiten“ auch den Betrag.
+			'canCorrect' => $mayDecide && !$reimbursement->isInvoice(),
+			'canEditDetails' => $reimbursement->detailsEditable(),
 			'canPay' => $reimbursement->getStatus() === Reimbursement::STATUS_APPROVED,
 		];
 		if ($fullIban) {
@@ -115,6 +145,8 @@ class ReimbursementPresenter {
 			$data['history'] = [];
 			$data['duplicateHint'] = false;
 			$history = $this->service->history($reimbursement->getId());
+			// Der Stand, auf den sich eine Freigabe bezieht, siehe ReimbursementService::approve().
+			$data['revision'] = $history === [] ? 0 : $history[count($history) - 1]->getSeq();
 			$data['originalAmountCents'] = self::originalAmount($history);
 			foreach ($history as $event) {
 				$entry = $event->toArray(true);
@@ -148,6 +180,7 @@ class ReimbursementPresenter {
 		return $reimbursement->jsonSerialize() + [
 			'progress' => $this->service->progress($reimbursement, $this->approversOf($reimbursement)),
 			'ibanMasked' => Mandate::maskIban($reimbursement->getIban()),
+			'missing' => $reimbursement->missingDetails(),
 		];
 	}
 

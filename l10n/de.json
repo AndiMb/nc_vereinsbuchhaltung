@@ -167,7 +167,13 @@
         "Ihr Nachweis für die Ermäßigung reicht leider nicht aus.": "Dein Nachweis für die Ermäßigung reicht leider nicht aus.",
         "Was trifft auf Sie zu?": "Was trifft auf dich zu?",
         "PDF oder Foto, höchstens 20 MB. Der Vorstand prüft den Nachweis, erst danach ändert sich Ihr Beitrag.": "PDF oder Foto, höchstens 20 MB. Der Vorstand prüft den Nachweis, erst danach ändert sich dein Beitrag.",
-        "Sie müssen nichts tun. Rechtzeitig vorher bekommen Sie eine Mail. Haben Sie schon einen neuen Nachweis, können Sie ihn jederzeit hochladen.": "Du musst nichts tun. Rechtzeitig vorher bekommst du eine Mail. Hast du schon einen neuen Nachweis, kannst du ihn jederzeit hochladen."
+        "Sie müssen nichts tun. Rechtzeitig vorher bekommen Sie eine Mail. Haben Sie schon einen neuen Nachweis, können Sie ihn jederzeit hochladen.": "Du musst nichts tun. Rechtzeitig vorher bekommst du eine Mail. Hast du schon einen neuen Nachweis, kannst du ihn jederzeit hochladen.",
+        "Hier reichen Sie Rechnungen ein, die der Verein bezahlen soll. Nach der Freigabe überweist der Verein direkt an den Rechnungssteller.": "Hier reichst du Rechnungen ein, die der Verein bezahlen soll. Nach der Freigabe überweist der Verein direkt an den Rechnungssteller.",
+        "Neue Rechnungen lassen sich derzeit nicht einreichen. Ihre bisherigen Einreichungen sehen Sie weiterhin.": "Neue Rechnungen lassen sich derzeit nicht einreichen. Deine bisherigen Einreichungen siehst du weiterhin.",
+        "Mit „Rechnung einreichen“ schicken Sie die erste an den Verein.": "Mit „Rechnung einreichen“ schickst du die erste an den Verein.",
+        "Haben Sie sie selbst bezahlt, reichen Sie sie unter „Auslagen“ ein.": "Hast du sie selbst bezahlt, reichst du sie unter „Auslagen“ ein.",
+        "Haben Sie sie selbst bezahlt, wenden Sie sich bitte an den Vorstand.": "Hast du sie selbst bezahlt, wende dich bitte an den Vorstand.",
+        "Was Sie hier freilassen, übernimmt der Verein aus dem Dokument.": "Was du hier freilässt, übernimmt der Verein aus dem Dokument."
     },
     "pluralForm": "nplurals=2; plural=(n != 1);"
 }
