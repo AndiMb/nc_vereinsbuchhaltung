@@ -1,16 +1,57 @@
 // Auslagenerstattung (docs/specs/reimbursement-design.md): zustandslose Helfer für
 // Status, Fortschritt und Historie - von der Mitglieder- und der
 // Verwaltungssicht gemeinsam genutzt.
-import { formatMoney } from './format.js'
-import { normalizeIban } from './iban.js'
+import { formatDate, formatMoney } from './format.js'
+import { formatIban, normalizeIban } from './iban.js'
 import { t, tRaw } from './l10n.js'
 import { parseAmountQuery } from './search.js'
 import { emptyTravel, missingTravelFields, travelHasContent, travelToForm } from './travelClaims.js'
 
-/** Reihenfolge der Filter-Chips in der Verwaltungssicht. */
-export const REIMBURSEMENT_STATUSES = ['submitted', 'partially_approved', 'approved', 'paid', 'rejected', 'withdrawn']
+/**
+ * Filter der Verwaltungssicht in Arbeitsreihenfolge: erst die drei Schritte mit
+ * Handlungsbedarf, dann der Rest. „Freigegeben“ steckt in `transfer` und `booking`.
+ */
+export const REIMBURSEMENT_FILTERS = ['todo', 'transfer', 'booking', 'all', 'submitted', 'partially_approved', 'paid', 'rejected', 'withdrawn']
 
-export function reimbursementStatusLabel(status) {
+export function reimbursementFilterLabel(key) {
+	switch (key) {
+		case 'todo': return t('Zu prüfen')
+		case 'transfer': return t('Zu überweisen')
+		case 'booking': return t('Wartet auf Kontoumsatz')
+		case 'all': return t('Alle')
+		case 'paid': return t('Bezahlt')
+		default: return reimbursementStatusLabel(key)
+	}
+}
+
+/**
+ * Gehört der Antrag zum Filter? „Zu prüfen“ ist, was die angemeldete Person
+ * voranbringen kann: freigeben oder fehlende Angaben einer Rechnung ergänzen.
+ */
+export function matchesReimbursementFilter(item, key, canWrite) {
+	switch (key) {
+		case 'all': return true
+		case 'todo': return !!item.canApprove || (canWrite && !!item.openForDecision && (item.missing || []).length > 0)
+		case 'transfer': return item.status === 'approved' && !item.transferredAt
+		case 'booking': return item.status === 'approved' && !!item.transferredAt
+		default: return item.status === key
+	}
+}
+
+/** Reihenfolge beim Überweisen: was zuerst fällig ist, zuerst; ohne Fälligkeit nach Eingang. */
+export function compareForTransfer(a, b) {
+	return (a.dueDate || '9999').localeCompare(b.dueDate || '9999') || a.submittedAt.localeCompare(b.submittedAt)
+}
+
+/** Fälligkeit vorbei, und überwiesen ist noch nicht. */
+export function isReimbursementOverdue(item, today) {
+	return !!item.dueDate && item.dueDate < today && !item.transferredAt
+		&& ['submitted', 'partially_approved', 'approved'].includes(item.status)
+}
+
+/** Rechnungen (#498) werden bezahlt, Auslagen und Reisekosten ausgezahlt. */
+export function reimbursementStatusLabel(status, kind = 'expense') {
+	if (status === 'paid' && kind === 'invoice') { return t('Bezahlt') }
 	switch (status) {
 		case 'submitted': return t('Eingereicht')
 		case 'partially_approved': return t('Teilweise freigegeben')
@@ -32,6 +73,43 @@ export function reimbursementStatusClass(status) {
 	return ''
 }
 
+/** Worum es geht: bei Rechnungen das Projekt samt Bemerkung, sonst der Zweck. */
+export function reimbursementSubject(item) {
+	return item.kind === 'invoice' ? [item.project, item.purpose].filter(Boolean).join(' – ') : item.purpose
+}
+
+/** Feldname einer Rechnung, für Historie, Hinweise und Formular. */
+export function invoiceFieldLabel(field) {
+	switch (field) {
+		case 'amount':
+		case 'amountCents': return t('Betrag')
+		case 'supplier': return t('Rechnungssteller')
+		case 'expenseDate': return t('Rechnungsdatum')
+		case 'invoiceNumber': return t('Rechnungsnummer')
+		case 'dueDate': return t('Fällig am')
+		case 'iban': return t('IBAN')
+		case 'accountHolder': return t('Kontoinhaber')
+		case 'project': return t('Projekt')
+		case 'purpose': return t('Bemerkung')
+		case 'costCenterId': return t('Kostenstelle')
+		default: return field
+	}
+}
+
+function invoiceFieldValue(field, value) {
+	if (!value) { return '–' }
+	if (field === 'amountCents') { return formatMoney(value / 100) }
+	if (field === 'expenseDate' || field === 'dueDate') { return formatDate(value) }
+	return field === 'iban' ? formatIban(value) : String(value)
+}
+
+/** „Betrag: – → 450,00 €; Rechnungssteller: – → Stadthalle GmbH“ */
+function invoiceChangesText(changes) {
+	return Object.entries(changes || {}).map(([field, { from, to }]) => (field === 'costCenterId'
+		? invoiceFieldLabel(field)
+		: `${invoiceFieldLabel(field)}: ${invoiceFieldValue(field, from)} → ${invoiceFieldValue(field, to)}`)).join('; ')
+}
+
 /** „1 von 2 Freigaben“ - nur sinnvoll, solange über den Antrag noch entschieden wird oder er freigegeben wurde. */
 export function reimbursementProgressText(item) {
 	if (item.status === 'rejected' || item.status === 'withdrawn') { return '' }
@@ -42,7 +120,7 @@ export function reimbursementProgressText(item) {
  * Zeile der Historie als Satz. `staff` zeigt Namen, die Mitgliedersicht nur
  * „ein Verwalter“ (Design §5).
  */
-export function reimbursementEventText(event, staff) {
+export function reimbursementEventText(event, staff, kind = 'expense') {
 	const who = staff ? (event.actorName || event.actorUid || '') : ''
 	const data = event.data || {}
 	switch (event.action) {
@@ -64,13 +142,21 @@ export function reimbursementEventText(event, staff) {
 		case 'payment_reverted':
 			return t('Auszahlung zurückgenommen')
 		case 'paid':
-			return t('Erstattung überwiesen')
+			return kind === 'invoice' ? t('Rechnung bezahlt') : t('Erstattung überwiesen')
 		case 'receipt_added':
 			return tRaw('Beleg hinzugefügt: {file}', { file: data.file || '' })
 		case 'receipt_removed':
 			return tRaw('Beleg entfernt: {file}', { file: data.file || '' })
 		case 'duplicate_hint':
 			return t('Hinweis: Ein Beleg liegt schon in einem anderen Antrag vor')
+		case 'details_changed':
+		case 'details_reset': {
+			const changes = invoiceChangesText(data.changes)
+			const text = staff
+				? tRaw('{name} hat Angaben geändert – {changes}', { name: who, changes })
+				: tRaw('Angaben durch die Verwaltung geändert – {changes}', { changes })
+			return event.action === 'details_reset' ? `${text}. ${t('Frühere Freigaben sind verfallen.')}` : text
+		}
 		case 'amount_corrected': {
 			// #353: Begründung steht als Kommentar darunter; frühere Freigaben verfallen.
 			const amounts = { from: formatMoney((data.from || 0) / 100), to: formatMoney((data.to || 0) / 100) }
@@ -83,22 +169,23 @@ export function reimbursementEventText(event, staff) {
 	}
 }
 
-/** Zählt die Anträge je Status, für die Filter-Chips. */
-export function countByStatus(items) {
-	const counts = {}
-	for (const item of items) { counts[item.status] = (counts[item.status] || 0) + 1 }
-	return counts
-}
-
 /**
- * Passt die Auslage zum Suchtext? Gesucht wird in Zweck, Mitgliedsname und
- * Betrag (12,50 findet auch 12.5).
+ * Passt die Auslage zum Suchtext? Gesucht wird in Zweck, Mitgliedsname, Projekt,
+ * Rechnungssteller, Rechnungsnummer und Betrag (12,50 findet auch 12.5).
  */
 export function matchesReimbursementSearch(item, query) {
 	const q = (query || '').trim().toLowerCase()
 	if (q === '') { return true }
-	const haystack = [item.purpose, item.memberName, item.number, String(item.id)].join(' ').toLowerCase()
+	const haystack = [item.purpose, item.memberName, item.number, item.project, item.supplier, item.invoiceNumber, String(item.id)].join(' ').toLowerCase()
 	return haystack.includes(q) || parseAmountQuery(q) === item.amountCents
+}
+
+function bookingDescription(item) {
+	switch (item.kind) {
+		case 'invoice': return `${item.supplier}: ${reimbursementSubject(item)}`
+		case 'travel': return tRaw('Erstattung Reisekosten: {purpose} ({member})', { purpose: item.purpose, member: item.memberName })
+		default: return tRaw('Erstattung Auslage: {purpose} ({member})', { purpose: item.purpose, member: item.memberName })
+	}
 }
 
 /**
@@ -110,9 +197,7 @@ export function reimbursementBookingPrefill(item, today) {
 		date: today,
 		amount: item.amountCents / 100,
 		kind: 'expense',
-		description: item.kind === 'travel'
-			? tRaw('Erstattung Reisekosten: {purpose} ({member})', { purpose: item.purpose, member: item.memberName })
-			: tRaw('Erstattung Auslage: {purpose} ({member})', { purpose: item.purpose, member: item.memberName }),
+		description: bookingDescription(item),
 		documentRef: item.number || `AUSL-${item.id}`,
 	}
 }

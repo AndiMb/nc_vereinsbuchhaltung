@@ -36,8 +36,8 @@
 								:value="c.id"
 								:disabled="!fits(c)">
 							<span>
-								<strong>{{ c.number || `#${c.id}` }}</strong> · {{ c.memberName }} · {{ formatMoney(c.amountCents / 100) }}
-								<small class="vbh-reimb-pick-purpose">{{ c.purpose }}</small>
+								<strong>{{ c.number || `#${c.id}` }}</strong> · {{ c.kind === 'invoice' ? c.supplier : c.memberName }} · {{ formatMoney(c.amountCents / 100) }}
+								<small class="vbh-reimb-pick-purpose">{{ subject(c) }}</small>
 								<small v-if="!fits(c)" class="vbh-reimb-pick-purpose">{{ t('Der Betrag des Umsatzes passt nicht.') }}</small>
 							</span>
 						</label>
@@ -95,9 +95,10 @@ import { useAccounts } from '../composables/useAccounts.js'
 import { useBookingCostCenters } from '../composables/useBookingCostCenters.js'
 import { useDimensions } from '../composables/useDimensions.js'
 import { accountOption } from '../lib/accountLabel.js'
-import { allocationError, toPayload } from '../lib/allocation.js'
+import { allocationError, defaultAllocation, toPayload } from '../lib/allocation.js'
 import { requiredDimensionIdsOf } from '../lib/dimensionInput.js'
 import { errMsg, formatDate, formatMoney } from '../lib/format.js'
+import { reimbursementSubject } from '../lib/reimbursements.js'
 
 /**
  * „Umsatz einer Auslage zuordnen“ (docs/specs/reimbursement-design.md §7): ein
@@ -122,7 +123,8 @@ export default {
 	setup() {
 		const accounts = useAccounts()
 		const costCenters = useBookingCostCenters()
-		return { accountsSorted: accounts.accountsSorted, accountsById: accounts.accountsById, defaultDimension: useDimensions().defaultDimension, costCentersEnabled: toRef(costCenters.state, 'enabled'), bookingCostCentersById: costCenters.bookingCostCentersById }
+		const dimensions = useDimensions()
+		return { accountsSorted: accounts.accountsSorted, accountsById: accounts.accountsById, defaultDimension: dimensions.defaultDimension, dimensionsById: dimensions.dimensionsById, costCentersEnabled: toRef(costCenters.state, 'enabled'), bookingCostCentersById: costCenters.bookingCostCentersById }
 	},
 
 	data() {
@@ -136,10 +138,23 @@ export default {
 				.map((a) => accountOption(a))
 		},
 
+		presetAllocation() {
+			const costCenterId = this.candidates.find((c) => c.id === this.reimbursementId)?.costCenterId
+			return (this.costCentersEnabled && this.account
+				&& defaultAllocation(costCenterId, this.amountEuro, this.accountsById[this.account.id], this.bookingCostCentersById, this.dimensionsById)) || []
+		},
+
 		/** Betrag des Umsatzes in Euro – Obergrenze der Verteilung. */
 		amountEuro() { return Math.abs(this.tx.amountCents) / 100 },
 
 		allocationProblem() { return this.costCentersEnabled ? allocationError(this.amountEuro, this.allocations, this.bookingCostCentersById) : null },
+	},
+
+	watch: {
+		// Die beim Einreichen gewünschte Kostenstelle (#498) gilt für den ganzen Betrag, bis jemand selbst verteilt.
+		presetAllocation(preset, before) {
+			if (!this.allocations.length || this.allocations === before) { this.allocations = preset }
+		},
 	},
 
 	async mounted() {
@@ -156,6 +171,8 @@ export default {
 	},
 
 	methods: {
+		subject: reimbursementSubject,
+
 		requiredIdsOf(accountId) { return requiredDimensionIdsOf(this.accountsById[accountId], this.defaultDimension) },
 
 		formatDate,

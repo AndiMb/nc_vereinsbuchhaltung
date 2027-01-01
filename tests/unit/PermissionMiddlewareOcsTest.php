@@ -12,6 +12,7 @@ use OCA\Vereinsbuchhaltung\Exception\PeriodClosedException;
 use OCA\Vereinsbuchhaltung\Exception\PeriodNotFoundException;
 use OCA\Vereinsbuchhaltung\Middleware\PermissionMiddleware;
 use OCA\Vereinsbuchhaltung\Service\ActorContextService;
+use OCA\Vereinsbuchhaltung\Service\InvoiceSubmissionAccess;
 use OCA\Vereinsbuchhaltung\Service\PermissionService;
 use OCA\Vereinsbuchhaltung\Service\ReimbursementAccess;
 use OCA\Vereinsbuchhaltung\Service\SelfServiceService;
@@ -48,6 +49,7 @@ class PermissionMiddlewareOcsTest extends TestCase {
 			$permissions,
 			$this->createMock(SelfServiceService::class),
 			$this->createMock(ReimbursementAccess::class),
+			$this->createMock(InvoiceSubmissionAccess::class),
 			new ActorContextService($this->createMock(IUserSession::class)),
 			$request,
 			$l10n,

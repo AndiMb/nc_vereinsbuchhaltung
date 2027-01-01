@@ -27,6 +27,7 @@ use OCA\Vereinsbuchhaltung\Service\FolderPathValidator;
 use OCA\Vereinsbuchhaltung\Service\ForeignHomeGuard;
 use OCA\Vereinsbuchhaltung\Service\FrontendStateService;
 use OCA\Vereinsbuchhaltung\Service\InvoiceSettings;
+use OCA\Vereinsbuchhaltung\Service\InvoiceSubmissionAccess;
 use OCA\Vereinsbuchhaltung\Service\MandateDocumentService;
 use OCA\Vereinsbuchhaltung\Service\MandateExpirySettings;
 use OCA\Vereinsbuchhaltung\Service\PeriodService;
@@ -106,6 +107,7 @@ class SettingsControllerSepaTest extends TestCase {
 			$permissions,
 			$this->createMock(SelfServiceService::class),
 			$this->createMock(ReimbursementAccess::class),
+			$this->createMock(InvoiceSubmissionAccess::class),
 			$this->createMock(PeriodService::class),
 			$this->createMock(JournalMapper::class),
 			$this->createMock(BudgetMapper::class),

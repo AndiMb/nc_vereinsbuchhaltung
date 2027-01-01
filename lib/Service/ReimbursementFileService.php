@@ -53,7 +53,7 @@ class ReimbursementFileService {
 		$file = $this->mapper->insert($file);
 
 		try {
-			$this->storage->storeReimbursementFile($file, (int)substr($reimbursement->getExpenseDate(), 0, 4), $content);
+			$this->storage->storeReimbursementFile($file, $reimbursement->receiptYear(), $content);
 			$file = $this->mapper->update($file);
 		} catch (\Throwable $e) {
 			$this->mapper->delete($file);
@@ -121,7 +121,7 @@ class ReimbursementFileService {
 			}
 			foreach ($attachments as $i => $attachment) {
 				if ($attachment->getFileName() === $file->getFileName() && $attachment->getFileSize() === $file->getFileSize()) {
-					$this->storage->storeReimbursementFile($file, (int)substr($reimbursement->getExpenseDate(), 0, 4), $this->storage->contentOf($attachment));
+					$this->storage->storeReimbursementFile($file, $reimbursement->receiptYear(), $this->storage->contentOf($attachment));
 					unset($attachments[$i]);
 					break;
 				}

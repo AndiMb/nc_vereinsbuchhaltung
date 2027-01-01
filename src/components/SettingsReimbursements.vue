@@ -39,9 +39,11 @@
 			</div>
 		</div>
 
+		<SettingsInvoiceSubmission @active="onInvoicesActive" />
+
 		<!-- Ausgeschaltet gibt es keine neuen Anträge und damit keine neuen
 		     Nummern; die Karte erscheint wieder, sobald der Schalter an ist. -->
-		<div v-if="range && enabled" class="vbh-card">
+		<div v-if="range && (enabled || invoicesEnabled)" class="vbh-card">
 			<h4>{{ t('Auslagennummern') }}</h4>
 			<p class="vbh-hint">
 				{{ t('Jeder Antrag bekommt beim Einreichen eine fortlaufende Nummer. Sie steht im Verwendungszweck der Überweisung und ordnet den Kontoumsatz später der Auslage zu. Platzhalter: {JJJJ} (Jahr), {JJ} (zweistelliges Jahr), {MM} (Monat) und {NNNN} (Zähler, die Zahl der N bestimmt die Stellen). Bereits vergebene Nummern bleiben unverändert.') }}
@@ -60,6 +62,7 @@
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import NumberRangeForm from './NumberRangeForm.vue'
+import SettingsInvoiceSubmission from './SettingsInvoiceSubmission.vue'
 import SettingsToggle from './SettingsToggle.vue'
 import api from '../api.js'
 import { useSettingsCardSave } from '../composables/useSettingsCardSave.js'
@@ -77,7 +80,7 @@ import { useSettingsCardSave } from '../composables/useSettingsCardSave.js'
  */
 export default {
 	name: 'SettingsReimbursements',
-	components: { NcButton, NcLoadingIcon, NumberRangeForm, SettingsToggle },
+	components: { NcButton, NcLoadingIcon, NumberRangeForm, SettingsInvoiceSubmission, SettingsToggle },
 
 	emits: ['active'],
 
@@ -90,6 +93,8 @@ export default {
 		return {
 			loaded: false,
 			enabled: false,
+			/** „Rechnungen einreichen“ (#498) vergibt Nummern aus demselben Kreis. */
+			invoicesEnabled: false,
 			requiredApprovals: 2,
 			approverCount: 0,
 			range: null,
@@ -109,7 +114,7 @@ export default {
 			this.requiredApprovals = Number(data.reimbursement_required_approvals) || 2
 			this.approverCount = Number(data.reimbursement_approver_count) || 0
 			this.range = range
-			this.$emit('active', this.enabled)
+			this.emitActive()
 		} finally {
 			this.loaded = true
 		}
@@ -130,8 +135,15 @@ export default {
 		async toggle(on) {
 			this.enabled = on
 			if (!await this.save()) { this.enabled = !on }
-			this.$emit('active', this.enabled)
+			this.emitActive()
 		},
+
+		onInvoicesActive(on) {
+			this.invoicesEnabled = on
+			this.emitActive()
+		},
+
+		emitActive() { this.$emit('active', this.enabled || this.invoicesEnabled) },
 
 		save() {
 			return this.run(

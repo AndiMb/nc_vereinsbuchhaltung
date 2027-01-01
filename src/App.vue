@@ -336,6 +336,7 @@
 				<MyAreaTab
 					:showBeitrag="selfServiceAvailable"
 					:showAuslagen="reimbursementAvailable"
+					:showRechnungen="invoiceSubmissionAvailable"
 					:selfView="selfView"
 					@update:selfView="selfView = $event" />
 			</section>
@@ -630,6 +631,7 @@ const ROUTE_META = {
 	'contributions-donations': { tab: 'contributions', contribView: 'donations' },
 	self: { tab: 'self', selfView: 'beitrag' },
 	'self-reimbursements': { tab: 'self', selfView: 'auslagen' },
+	'self-invoices': { tab: 'self', selfView: 'rechnungen' },
 }
 
 // Tabelle oder visuelle Ansicht des Gliederungsberichts, im Browser gemerkt
@@ -799,7 +801,7 @@ export default {
 			// der URL als from=/to=, ebenfalls nur auf der Route bookings.
 			bookingFilterFrom: null,
 			bookingFilterTo: null,
-			// "Mein Bereich": Unterreiter beitrag | auslagen (MyAreaTab)
+			// "Mein Bereich": Unterreiter beitrag | auslagen | rechnungen (MyAreaTab)
 			selfView: 'beitrag',
 			// Auslage, deren Auszahlung gerade im Buchungsdialog gebucht wird (siehe saveBooking)
 			reimbursementPayment: null,
@@ -1070,9 +1072,14 @@ export default {
 			return !!(this.me && this.me.reimbursement && this.me.reimbursement.available)
 		},
 
-		// "Mein Bereich" gibt es, sobald einer der beiden Inhalte (Beitrag, Auslagen) verfuegbar ist.
+		// Rechnungen einreichen (#498): vom Verwalter freigeschaltetes Konto - siehe InvoiceSubmissionAccess.
+		invoiceSubmissionAvailable() {
+			return !!(this.me && this.me.invoiceSubmission && this.me.invoiceSubmission.available)
+		},
+
+		// "Mein Bereich" gibt es, sobald einer der Inhalte (Beitrag, Auslagen, Rechnungen) verfuegbar ist.
 		myAreaAvailable() {
-			return this.selfServiceAvailable || this.reimbursementAvailable
+			return this.selfServiceAvailable || this.reimbursementAvailable || this.invoiceSubmissionAvailable
 		},
 
 		// Hilfe-Kapitel, das zum gerade aktiven Tab passt (HelpModal-Default)
@@ -1355,13 +1362,22 @@ export default {
 				return { name: names[this.contribView] || 'contributions-batch', query }
 			}
 			if (this.activeTab === 'self') {
-				return { name: this.selfView === 'auslagen' ? 'self-reimbursements' : 'self', query }
+				const names = { auslagen: 'self-reimbursements', rechnungen: 'self-invoices' }
+				return { name: names[this.selfView] || 'self', query }
 			}
 			return { name: 'dashboard', query }
 		},
 	},
 
 	watch: {
+		/** Zahlung einer eingereichten Rechnung (#498): deren Kostenstelle auf das gewählte Konto vorbelegen. */
+		'bookingForm.categoryId': function(accountId) {
+			const costCenterId = this.reimbursementPayment?.costCenterId
+			if (!costCenterId || !accountId || !this.costCentersEnabled || Object.keys(this.bookingForm.allocations).length) { return }
+			const preset = defaultAllocation(costCenterId, this.bookingForm.amount, this.accountsById[accountId], this.bookingCostCentersById, this.dimensionsById)
+			if (preset) { this.bookingForm.allocations = { [accountId]: preset } }
+		},
+
 		activeTab(tab) {
 			this.showHead()
 			if (!this.visitedTabs[tab]) { this.visitedTabs[tab] = true }

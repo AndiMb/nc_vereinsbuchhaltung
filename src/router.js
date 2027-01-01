@@ -67,6 +67,7 @@ export default createRouter({
 		// applyRoute() gar nicht erst (siehe App.vue::mounted()).
 		{ path: '/self', name: 'self', component: RouteHost },
 		{ path: '/self/reimbursements', name: 'self-reimbursements', component: RouteHost },
+		{ path: '/self/invoices', name: 'self-invoices', component: RouteHost },
 
 		{ path: '/:pathMatch(.*)*', name: 'not-found', component: RouteHost },
 	],

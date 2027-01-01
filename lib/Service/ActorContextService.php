@@ -55,6 +55,16 @@ class ActorContextService {
 		$this->memberId = $memberId;
 	}
 
+	/**
+	 * Kanal „Rechnungen einreichen“ (#498): handelt für sich selbst wie ein
+	 * Mitglied, aber ohne Mitglied. Eigentum prüft der Controller an der
+	 * Kennung des angemeldeten Kontos ({@see actorUid()}).
+	 */
+	public function setSubmitterChannel(): void {
+		$this->actorType = self::TYPE_MEMBER;
+		$this->memberId = null;
+	}
+
 	/** Kanal Admin-Akte / reguläre Buchhaltungs-Endpunkte (Default). */
 	public function setStaffChannel(): void {
 		$this->actorType = self::TYPE_STAFF;

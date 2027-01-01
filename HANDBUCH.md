@@ -87,7 +87,7 @@ Abschnitte stehen in dieser Reihenfolge:
 |---|---|
 | Grundlagen | Verein mit Vereinsname, Vereinswährung, Corporate Design und Angaben des Vereins (2.5, 2.6) · Berechtigungen (2.1) · Belege (2.4) · Kontoauszüge automatisch einlesen (3.3) · Geschäftsjahr (8.1) |
 | Listen und Berichte | Darstellung – Beträge in den Buchungslisten neutral oder mit Vorzeichen und Farbe, für alle Nutzer gleich; Hinweise auf neue Versionen (12.0) · Ampel im Gliederungsbericht (7.5) |
-| Module | Beiträge & SEPA (13.1) · Zusatzfelder für Mitglieder (13.2) · Mandats-Rechtstext (13.2) · Willkommens-Mail (13.2) · Vorabinfo zum Einzug (13.5) · Zuwendungsbestätigungen (13.12) · Rechnungen (15.1) · Auslagenerstattung (4.6) · Kostenstellen (5.8) |
+| Module | Beiträge & SEPA (13.1) · Zusatzfelder für Mitglieder (13.2) · Mandats-Rechtstext (13.2) · Willkommens-Mail (13.2) · Vorabinfo zum Einzug (13.5) · Zuwendungsbestätigungen (13.12) · Rechnungen (15.1) · Auslagenerstattung (4.6) · Rechnungen einreichen (4.7) · Kostenstellen (5.8) |
 | Daten und Sicherung | Datenübernahme aus „zero Buchhaltung" (3.1) · Sicherung und Umzug (12.3) · Zurücksetzen mit *Alle Daten löschen* (12.1) |
 
 **Ausgeschaltete Module** zeigen nur ihren Schalter und einen Hinweis; ihre
@@ -1301,7 +1301,8 @@ Wächter-Ordner nie. Solange noch keine Freigabe vorliegt, kann es Belege
 nachreichen, entfernen (einer bleibt) oder den Antrag **zurückziehen**.
 
 **Freigeben (Verwalter).** *Buchungen → Auslagen* zeigt alle Anträge, vorn der
-Filter **Zu prüfen** mit den Anträgen, die noch Ihre Freigabe brauchen. Jeder
+Filter **Zu prüfen** mit den Anträgen, die noch Ihre Freigabe brauchen, und
+**Zu überweisen** mit den freigegebenen samt Summe. Jeder
 Antrag hat die Einzelansicht mit Rechnungsangaben, Kontoverbindung, Belegen,
 Verlauf und diesen Knöpfen (die Freigaben ersetzen die
 Vermerke „sachlich richtig“ und „rechnerisch richtig“ des Papierformulars:
@@ -1396,6 +1397,69 @@ einer Ablehnung und bei der Auszahlung; Teilfreigaben lösen keine Mail aus.
 mehr an; bestehende bleiben sichtbar und lassen sich weiter bearbeiten. Ein
 Mitglied mit unerledigten Anträgen lässt sich nicht anonymisieren (13.13);
 nach der Anonymisierung ist die Erstattungs-IBAN gelöscht, der Beleg bleibt.
+
+### 4.7 Rechnungen zur Zahlung einreichen
+
+Projektverantwortliche bekommen Rechnungen, die der Verein bezahlen soll, zum
+Beispiel für eine Saalmiete. Statt sie per Mail zu schicken, reichen sie
+Rechnung, Vertrag und weitere Dokumente in der App ein. Der Verein prüft und
+überweist **direkt an den Rechnungssteller**. Was jemand schon selbst bezahlt
+hat, gehört dagegen in die Auslagen (4.6).
+
+**Einschalten (Verwalter).** *Nextcloud-Einstellungen → Vereinsbuchhaltung →
+Auslagenerstattung*, Karte **Rechnungen einreichen**: Schalter, die **Gruppen und
+Nutzer**, die einreichen dürfen, und die Zahl der nötigen Freigaben (ab Werk 1).
+Nextcloud fragt beim Speichern nach Ihrem Passwort. Die Funktion ist unabhängig
+von der Auslagenerstattung und ab Werk aus.
+
+- Die Ausgewählten brauchen **keine Rolle und keinen Mitgliedseintrag**. Sie
+  sehen nur das Formular und ihre eigenen Einreichungen, nichts aus der
+  Buchhaltung.
+- Auch Verwalter und Buchhalter reichen nur ein, wenn sie ausgewählt sind.
+- Niemand gibt die eigene Rechnung frei. Für eine Freigabe braucht es deshalb
+  mindestens zwei Verwalter.
+
+**Einreichen.** Unter *Mein Bereich → Rechnungen* genügen **Dokument und
+Projekt**. Freiwillig sind Kostenstelle, Bemerkung, Betrag, Fälligkeit,
+Rechnungssteller, Rechnungsdatum und IBAN. Die Liste zeigt zu jeder Rechnung den
+Stand: *wartet auf Freigabe*, *wird überwiesen*, *Überweisung ist unterwegs* oder
+*Bezahlt* mit Datum. Bis zur ersten Freigabe lassen sich Dokumente nachreichen und
+die Rechnung zurückziehen.
+
+**Angaben ergänzen (Buchhalter, Verwalter).** Die Rechnung erscheint unter
+*Buchungen → Auslagen* mit der Kennzeichnung *Rechnung*. **Angaben bearbeiten**
+verlinkt die Dokumente und fragt, was noch fehlt:
+
+- vor der Freigabe Betrag, Rechnungssteller und Rechnungsdatum,
+- vor der Überweisung die IBAN.
+
+Jede Änderung steht mit altem und neuem Wert und Namen im Verlauf. Ändern sich
+Betrag, Rechnungssteller oder Rechnungsdatum nach der Freigabe, **verfallen die
+Freigaben**. Eine neue IBAN lässt sie bestehen; der Überweisungsdialog sagt dann,
+wer sie wann eingetragen hat. Nach der Überweisung sind die Angaben gesperrt.
+
+**Freigeben (Verwalter).** Wie bei den Auslagen. Wer die Angaben ergänzt hat, darf
+auch freigeben. Hat sich die Rechnung geändert, seit Sie sie geöffnet haben, lehnt
+die App die Freigabe ab und zeigt den neuen Stand.
+
+**Überweisen.** Der Filter **Zu überweisen** ist die Arbeitsliste: alle
+freigegebenen Rechnungen und Auslagen, die frühesten Fälligkeiten zuerst, mit
+Gesamtsumme und den überfälligen in Rot. **Überweisen** öffnet den Girocode und
+die Dokumente. Vergleichen Sie Empfänger und IBAN mit dem Dokument. Im
+Verwendungszweck stehen die Rechnungsnummer des Rechnungsstellers und unsere
+Nummer, nicht das Projekt. Danach steht die Rechnung unter **Wartet auf
+Kontoumsatz**, bis Sie den Umsatz wie in 4.6 zuordnen; die gewünschte Kostenstelle
+ist dabei vorbelegt. Alle Dokumente hängen danach an der Buchung.
+
+**Mails.** Eine neue Rechnung geht an Verwalter und Buchhalter (außer dem
+Einreicher). Wer eingereicht hat, bekommt eine Mail bei Freigabe, Ablehnung und
+Bezahlung, sofern im Nextcloud-Konto eine Adresse steht.
+
+**Ausschalten, Konten und Umzug.** Ausgeschaltet oder ohne Freischaltung kommt
+nichts Neues herein; die eigenen Einreichungen bleiben lesbar. Wird ein
+Nextcloud-Konto gelöscht, verfällt die Freischaltung, und die Rechnungen gehören
+keinem Konto mehr. Die Liste der Freigeschalteten steht nicht in der Sicherung:
+Wählen Sie sie nach einem Umzug neu aus.
 
 ---
 
@@ -4102,7 +4166,8 @@ nur **seine eigenen** Angaben, nie die anderer Mitglieder; die interne Notiz der
 Akte bleibt für das Mitglied unsichtbar.
 
 Sind auch die **Auslagen** (4.6) eingeschaltet, hat „Mein Bereich" einen zweiten
-Unterreiter **Auslagen**. Ist nur eine der beiden Funktionen an, zeigt der Reiter
+Unterreiter **Auslagen**. Wer Rechnungen zur Zahlung einreichen darf (4.7), findet
+dort den Unterreiter **Rechnungen**. Ist nur eine der Funktionen an, zeigt der Reiter
 ihren Inhalt ohne Unterreiter-Leiste.
 
 | Bereich | Das Mitglied kann | Das Mitglied kann nicht |

@@ -7,8 +7,10 @@ namespace OCA\Vereinsbuchhaltung\Service;
 use OCA\Vereinsbuchhaltung\AppInfo\Application;
 use OCA\Vereinsbuchhaltung\Db\MemberMapper;
 use OCA\Vereinsbuchhaltung\Db\Reimbursement;
+use OCA\Vereinsbuchhaltung\Db\ReimbursementEvent;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\IL10N;
+use OCP\IUserManager;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -33,6 +35,7 @@ class ReimbursementTransferService {
 		private LoggerInterface $logger,
 		private IL10N $l10n,
 		private ClubCurrency $currency,
+		private ?IUserManager $users = null,
 	) {
 	}
 
@@ -44,7 +47,9 @@ class ReimbursementTransferService {
 	 *     iban: string,
 	 *     amountCents: int,
 	 *     remittance: string,
-	 *     qrPng: ?string
+	 *     qrPng: ?string,
+	 *     kind: string,
+	 *     bankDetailsChanged: ?array{name: string, at: string}
 	 * } `qrPng` ist ein PNG als Base64 (ohne Data-URI-Präfix); null, wenn sich der Code nicht erzeugen ließ
 	 * @throws DoesNotExistException wenn es den Antrag nicht gibt
 	 * @throws \InvalidArgumentException wenn der Antrag nicht (mehr) zu überweisen ist
@@ -57,11 +62,15 @@ class ReimbursementTransferService {
 		$iban = trim($reimbursement->getIban());
 		if ($iban === '') {
 			// Nach der Anonymisierung des Mitglieds ist die Kontoverbindung leer.
-			throw new \InvalidArgumentException($this->l10n->t('Zu diesem Antrag ist keine IBAN gespeichert.'));
+			throw new \InvalidArgumentException($reimbursement->isInvoice()
+				? $this->l10n->t('Die IBAN des Rechnungsstellers fehlt noch. Tragen Sie sie unter „Angaben bearbeiten“ aus dem Dokument ein.')
+				: $this->l10n->t('Zu diesem Antrag ist keine IBAN gespeichert.'));
 		}
 
 		$recipient = $this->recipientName($reimbursement);
-		$remittance = self::remittance($reimbursement->getId(), $reimbursement->getNumber(), $reimbursement->getPurpose());
+		$remittance = $reimbursement->isInvoice()
+			? self::invoiceRemittance($reimbursement)
+			: self::remittance($reimbursement->getId(), $reimbursement->getNumber(), $reimbursement->getPurpose());
 
 		return [
 			'id' => $reimbursement->getId(),
@@ -71,7 +80,41 @@ class ReimbursementTransferService {
 			'amountCents' => $reimbursement->getAmountCents(),
 			'remittance' => $remittance,
 			'qrPng' => $this->qrPng($reimbursement, $recipient, $iban, $remittance),
+			'kind' => (string)($reimbursement->getKind() ?? Reimbursement::KIND_EXPENSE),
+			'bankDetailsChanged' => $reimbursement->isInvoice() ? $this->bankDetailsChangedAfterApproval($reimbursement) : null,
 		];
+	}
+
+	/**
+	 * „Rechnung 4711 - AUSL-2026-0012“: der Rechnungssteller erkennt seine
+	 * Rechnung, die App später den Kontoumsatz. Das Projekt bleibt draußen, es
+	 * geht den Empfänger nichts an. Gekürzt wird die Rechnungsnummer, nie unsere.
+	 */
+	public static function invoiceRemittance(Reimbursement $invoice): string {
+		$own = $invoice->getNumber() ?? 'Nr. ' . $invoice->getId();
+		$theirs = trim((string)preg_replace('/\s+/u', ' ', (string)$invoice->getInvoiceNumber()));
+		$text = 'Rechnung ' . ($theirs !== '' ? $theirs : 'vom ' . GermanDate::format((string)$invoice->getExpenseDate()));
+		return rtrim(mb_substr($text, 0, max(0, self::MAX_REMITTANCE_LENGTH - mb_strlen($own) - 3))) . ' - ' . $own;
+	}
+
+	/**
+	 * Wer IBAN oder Empfängername nach der letzten Freigabe geändert hat: die
+	 * Freigebenden haben diese Bankverbindung dann nicht gesehen.
+	 *
+	 * @return array{name: string, at: string}|null
+	 */
+	private function bankDetailsChangedAfterApproval(Reimbursement $invoice): ?array {
+		$changed = null;
+		foreach ($this->service->history($invoice->getId()) as $event) {
+			if ($event->getAction() === ReimbursementEvent::ACTION_APPROVED) {
+				$changed = null;
+			} elseif ($event->getAction() === ReimbursementEvent::ACTION_DETAILS_CHANGED
+				&& array_intersect(['iban', 'accountHolder'], array_keys((array)($event->decodedData()['changes'] ?? []))) !== []) {
+				$uid = $event->getActorUid();
+				$changed = ['name' => $this->users?->get($uid)?->getDisplayName() ?? $uid, 'at' => $event->getCreatedAt()];
+			}
+		}
+		return $changed;
 	}
 
 	/**
@@ -91,6 +134,9 @@ class ReimbursementTransferService {
 		$holder = trim((string)$reimbursement->getAccountHolder());
 		if ($holder !== '') {
 			return $holder;
+		}
+		if ($reimbursement->isInvoice()) {
+			return (string)$reimbursement->getSupplier();
 		}
 		try {
 			return $this->members->find($reimbursement->getMemberId())->displayName();

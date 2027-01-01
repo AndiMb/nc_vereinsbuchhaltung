@@ -64,13 +64,13 @@ class ReimbursementEventMapper extends QBMapper {
 			$qb->select('reimbursement_id', 'actor_uid', 'action')
 				->from($this->getTableName())
 				->where($qb->expr()->in('reimbursement_id', $qb->createNamedParameter($chunk, IQueryBuilder::PARAM_INT_ARRAY)))
-				->andWhere($qb->expr()->in('action', $qb->createNamedParameter([ReimbursementEvent::ACTION_APPROVED, ReimbursementEvent::ACTION_AMOUNT_CORRECTED], IQueryBuilder::PARAM_STR_ARRAY)))
+				->andWhere($qb->expr()->in('action', $qb->createNamedParameter([ReimbursementEvent::ACTION_APPROVED, ...ReimbursementEvent::ACTIONS_VOIDING_APPROVALS], IQueryBuilder::PARAM_STR_ARRAY)))
 				->orderBy('reimbursement_id', 'ASC')
 				->addOrderBy('seq', 'ASC');
 			$result = $qb->executeQuery();
 			while (($row = $result->fetch()) !== false) {
 				$id = (int)$row['reimbursement_id'];
-				if ($row['action'] === ReimbursementEvent::ACTION_AMOUNT_CORRECTED) {
+				if (in_array($row['action'], ReimbursementEvent::ACTIONS_VOIDING_APPROVALS, true)) {
 					// Ein korrigierter Betrag ist ein anderer Antrag: frühere Freigaben zählen nicht mehr.
 					$found[$id] = [];
 					continue;

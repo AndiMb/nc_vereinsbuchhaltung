@@ -48,9 +48,27 @@ class ReimbursementSettings {
 	 * @return list<string> Nutzerkennungen aller aktiven Verwalter
 	 */
 	public function approverUids(): array {
+		return $this->activeUidsWithRole([PermissionService::ROLE_ADMIN]);
+	}
+
+	/**
+	 * Wer eingereichte Rechnungen ergänzen und überweisen kann: Buchhalter und
+	 * Verwalter (#498).
+	 *
+	 * @return list<string>
+	 */
+	public function handlerUids(): array {
+		return $this->activeUidsWithRole([PermissionService::ROLE_ADMIN, PermissionService::ROLE_WRITE]);
+	}
+
+	/**
+	 * @param list<string> $roles
+	 * @return list<string> aktive Konten mit einer dieser Rollen, dazu die Nextcloud-Administratoren
+	 */
+	private function activeUidsWithRole(array $roles): array {
 		$uids = [];
 		foreach ($this->permissions->findAll() as $permission) {
-			if ($permission->getRole() !== PermissionService::ROLE_ADMIN) {
+			if (!in_array($permission->getRole(), $roles, true)) {
 				continue;
 			}
 			if ($permission->getPrincipalType() === 'user') {

@@ -9,7 +9,10 @@ use OCA\Vereinsbuchhaltung\Db\BankTransaction;
 use OCA\Vereinsbuchhaltung\Db\BankTransactionMapper;
 use OCA\Vereinsbuchhaltung\Db\ReimbursementMapper;
 use OCA\Vereinsbuchhaltung\Service\ActorContextService;
+use OCA\Vereinsbuchhaltung\Service\AuditService;
 use OCA\Vereinsbuchhaltung\Service\CostCenter\RequiredDimensionGuard;
+use OCA\Vereinsbuchhaltung\Service\InvoiceSubmissionService;
+use OCA\Vereinsbuchhaltung\Service\InvoiceSubmissionSettings;
 use OCA\Vereinsbuchhaltung\Service\NumberRangeService;
 use OCA\Vereinsbuchhaltung\Service\PermissionService;
 use OCA\Vereinsbuchhaltung\Service\ReimbursementFileService;
@@ -54,6 +57,9 @@ class ReimbursementControllerRequiredDimensionTest extends TestCase {
 			$this->createMock(NumberRangeService::class),
 			$this->createMock(IL10N::class),
 			$this->guard,
+			$this->createMock(InvoiceSubmissionService::class),
+			$this->createMock(InvoiceSubmissionSettings::class),
+			$this->createMock(AuditService::class),
 		);
 	}
 

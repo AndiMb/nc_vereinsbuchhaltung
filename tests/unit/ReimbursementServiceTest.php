@@ -142,6 +142,8 @@ class ReimbursementServiceTest extends TestCase {
 			return $totals;
 		});
 
+		$mapper->method('transferTotals')->willReturn(['cents' => 1200, 'overdue' => 1]);
+
 		$eventMapper = $this->createMock(ReimbursementEventMapper::class);
 		$eventMapper->method('findLast')->willReturnCallback(function (int $id): ?ReimbursementEvent {
 			$mine = array_values(array_filter($this->events, static fn (ReimbursementEvent $e): bool => $e->getReimbursementId() === $id));
@@ -161,7 +163,7 @@ class ReimbursementServiceTest extends TestCase {
 				if ($e->getReimbursementId() !== $id) {
 					continue;
 				}
-				if ($e->getAction() === ReimbursementEvent::ACTION_AMOUNT_CORRECTED) {
+				if (in_array($e->getAction(), ReimbursementEvent::ACTIONS_VOIDING_APPROVALS, true)) {
 					$uids = [];
 				} elseif ($e->getAction() === ReimbursementEvent::ACTION_APPROVED) {
 					$uids[] = $e->getActorUid();
@@ -1161,8 +1163,128 @@ class ReimbursementServiceTest extends TestCase {
 		$this->reimbursements[4]->setTransferredAt('2026-11-02 10:00:00');
 
 		$this->assertSame(
-			['count' => 4, 'totalCents' => 4700, 'awaitingApproval' => 2, 'toTransfer' => 1, 'awaitingBooking' => 1],
+			['count' => 4, 'totalCents' => 4700, 'awaitingApproval' => 2, 'toTransfer' => 1, 'toTransferCents' => 1200, 'overdue' => 1, 'awaitingBooking' => 1],
 			$service->openSummary(),
 		);
+	}
+
+	// --- Rechnungen zur Zahlung durch den Verein (#498) ----------------------
+
+	private function invoice(string $submitter = 'petra', int $amountCents = 45000): Reimbursement {
+		$r = new Reimbursement();
+		$r->setId(count($this->reimbursements) + 1);
+		$r->setNumber('AUSL-2026-0099');
+		$r->setKind(Reimbursement::KIND_INVOICE);
+		$r->setMemberId(Reimbursement::NO_MEMBER);
+		$r->setSubmittedBy($submitter);
+		$r->setSubmittedAt('2026-11-01 09:00:00');
+		$r->setStatus(Reimbursement::STATUS_SUBMITTED);
+		$r->setRequiredApprovals(1);
+		$r->setProject('Sommerkonzert');
+		$r->setPurpose('');
+		$r->setAmountCents($amountCents);
+		$r->setSupplier('Stadthalle GmbH');
+		$r->setExpenseDate('2026-10-20');
+		$r->setIban('');
+		return $this->reimbursements[$r->getId()] = $r;
+	}
+
+	public function testRechnungFreigebenErzeugtPostenAnDenRechnungssteller(): void {
+		$service = $this->service();
+		$r = $service->approve($this->invoice()->getId(), 'vera');
+
+		$this->assertSame(Reimbursement::STATUS_APPROVED, $r->getStatus());
+		$item = $this->openItems[$r->getOpenItemId()];
+		$this->assertSame('Stadthalle GmbH', $item->getDebtor());
+		$this->assertSame('Rechnung: Sommerkonzert', $item->getDescription());
+		$this->assertSame(45000, $item->getAmountCents());
+	}
+
+	public function testRechnungOhneBetragLaesstSichNichtFreigeben(): void {
+		$service = $this->service();
+		$id = $this->invoice(amountCents: 0)->getId();
+
+		$this->expectException(\InvalidArgumentException::class);
+		$this->expectExceptionMessage('Betrag, Rechnungssteller und Rechnungsdatum');
+		$service->approve($id, 'vera');
+	}
+
+	public function testEinreichenderVerwalterGibtDieEigeneRechnungNichtFrei(): void {
+		$service = $this->service();
+		$id = $this->invoice('vera')->getId();
+
+		$this->expectException(ForbiddenException::class);
+		$service->approve($id, 'vera');
+	}
+
+	/** Wer einen alten Stand vor sich hat, gibt nichts frei, was er nicht gesehen hat. */
+	public function testFreigabeEinesVeraltetenStandsScheitert(): void {
+		$service = $this->service();
+		$r = $this->submit($service);
+
+		try {
+			$service->approve($r->getId(), 'vera', 0);
+			$this->fail('Freigabe eines veralteten Stands ging durch');
+		} catch (\InvalidArgumentException $e) {
+			$this->assertStringContainsString('inzwischen geändert', $e->getMessage());
+		}
+		$this->assertSame([], $service->approverUids($r->getId()));
+		$this->assertSame(['vera'], $service->approverUids($service->approve($r->getId(), 'vera', 1)->getId()));
+	}
+
+	public function testBetragEinerRechnungNichtUeberDieKorrektur(): void {
+		$service = $this->service();
+		$id = $this->invoice()->getId();
+
+		$this->expectException(\InvalidArgumentException::class);
+		$service->correctAmount($id, 'vera', 100, 'anders');
+	}
+
+	/** IDOR: fremde Rechnungen und die eigene Auslage sind über den Einreichweg nicht vorhanden. */
+	public function testEinreicherErreichtNurEigeneRechnungen(): void {
+		$service = $this->service();
+		$invoice = $this->invoice('petra');
+		$expense = $this->submit($service, 'petra');
+
+		$this->assertSame($invoice, $service->findInvoiceForSubmitter($invoice->getId(), 'petra'));
+		foreach ([[$invoice->getId(), 'paul'], [$expense->getId(), 'petra'], [$invoice->getId(), ''], [999, 'petra']] as [$id, $uid]) {
+			try {
+				$service->findInvoiceForSubmitter($id, $uid);
+				$this->fail("Zugriff auf $id als „{$uid}“ ging durch");
+			} catch (DoesNotExistException) {
+				$this->addToAssertionCount(1);
+			}
+		}
+		$this->expectException(DoesNotExistException::class);
+		$service->withdrawInvoice($invoice->getId(), 'paul');
+	}
+
+	/** Nach der Löschung des Kontos steht keine Kennung mehr am Antrag; die leere darf niemandem gehören. */
+	public function testLeereKennungGehoertNiemandem(): void {
+		$service = $this->service();
+		$id = $this->invoice('')->getId();
+
+		$this->expectException(DoesNotExistException::class);
+		$service->findInvoiceForSubmitter($id, '');
+	}
+
+	public function testRechnungZurueckziehenNurVorDerFreigabe(): void {
+		$service = $this->service();
+		$id = $this->invoice()->getId();
+		$service->approve($id, 'vera');
+
+		$this->expectException(\InvalidArgumentException::class);
+		$service->withdrawInvoice($id, 'petra');
+	}
+
+	/** Die Kennung am Antrag ist gelöst (Konto gelöscht, Umzug); wer eingereicht hat, steht noch in der Historie. */
+	public function testGeloesteKennungErlaubtKeineSelbstfreigabe(): void {
+		$service = $this->service();
+		$invoice = $this->submit($service, 'vera');
+		$invoice->setKind(Reimbursement::KIND_INVOICE);
+		$invoice->setSubmittedBy('');
+
+		$this->expectException(ForbiddenException::class);
+		$service->approve($invoice->getId(), 'vera');
 	}
 }

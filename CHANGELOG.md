@@ -25,6 +25,8 @@ sonst `CHANGELOG.en.md`. Für deutschsprachige Konten (`de`, `de_DE`) erzeugt
 ## [Unreleased]
 
 **Neu:**
+- **Rechnungen einreichen (#498):** Projektverantwortliche reichen Rechnungen, die der Verein bezahlen soll, samt Vertrag und Projektvermerk unter *Mein Bereich → Rechnungen* ein. Dokument und Projekt genügen. Sie sehen dort, was offen und was bezahlt ist. Wer einreichen darf, legen Verwalter in den Einstellungen fest; eine Rolle oder ein Mitgliedseintrag ist nicht nötig (Handbuch, Kapitel 4.7).
+- **Überweisungsliste (#498):** *Buchungen → Auslagen* hat die Filter „Zu überweisen“ (nach Fälligkeit, mit Summe und Überfälligen) und „Wartet auf Kontoumsatz“. Die Übersicht nennt den offenen Betrag.
 - **Pflichtfelder (#320):** Zusatzfelder für Mitglieder lassen sich als Pflichtfeld festlegen. Fehlt die Angabe, lässt sich ein Mitglied nicht aufnehmen und seine Stammdaten nicht speichern; Beitrag, Mandat und Austritt gehen weiter. Beim CSV-Import werden solche Zeilen übernommen und in der Mitgliederliste mit „Angabe fehlt“ markiert.
 - **Statistik (#320):** *Mitglieder → Statistik* zeigt für ausgewählte Zusatzfelder (Ja/Nein und Auswahl), wie viele Mitglieder welche Angabe haben. Ein Klick öffnet die passenden Mitglieder, „CSV“ lädt die Summen herunter (Handbuch, Kapitel 13.2).
 - **Dokumente in der Akte (#320):** Zu jedem Mitglied lassen sich PDF und Bilder ablegen, zum Beispiel der Aufnahmeantrag. Sichtbar sind sie nur für Buchhalter und Verwalter.

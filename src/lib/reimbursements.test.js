@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import {
-	countByStatus,
+	compareForTransfer,
 	emptyReimbursementForm,
 	emptyReimbursementInvoice,
+	isReimbursementOverdue,
+	matchesReimbursementFilter,
 	matchesReimbursementSearch,
 	missingReimbursementFields,
 	reimbursementBookingPrefill,
@@ -12,6 +14,7 @@ import {
 	reimbursementProgressText,
 	reimbursementStatusClass,
 	reimbursementStatusLabel,
+	reimbursementSubject,
 } from './reimbursements.js'
 
 describe('reimbursements', () => {
@@ -60,10 +63,6 @@ describe('reimbursements', () => {
 		const member = reimbursementEventText(event, false)
 		expect(member).toMatch(/^Betrag durch einen Verwalter korrigiert: 12,50\s€ → 9,80\s€$/)
 		expect(member).not.toContain('Vera')
-	})
-
-	it('zählt Anträge je Status', () => {
-		expect(countByStatus([{ status: 'paid' }, { status: 'paid' }, { status: 'submitted' }])).toEqual({ paid: 2, submitted: 1 })
 	})
 
 	it('sucht in Zweck, Name, Nummer und Betrag', () => {
@@ -166,6 +165,55 @@ describe('reimbursements', () => {
 			expect(reimbursementFormHasContent(emptyReimbursementForm('2026-11-01', { accountHolder: 'Anna', iban: 'DE89' }))).toBe(false)
 			expect(reimbursementFormHasContent({ ...emptyReimbursementForm('2026-11-01'), purpose: 'Bälle' })).toBe(true)
 			expect(reimbursementFormHasContent({ ...emptyReimbursementForm('2026-11-01'), draftFiles: [{ id: 3 }] })).toBe(true)
+		})
+	})
+
+	describe('Rechnungen (#498)', () => {
+		const invoice = { id: 9, kind: 'invoice', number: 'AUSL-2026-0009', status: 'approved', project: 'Sommerkonzert', purpose: '', supplier: 'Stadthalle GmbH', invoiceNumber: 'RE 4711', amountCents: 45000, memberName: 'Petra', submittedAt: '2026-11-01 10:00:00', missing: [] }
+
+		it('teilt „freigegeben“ in „zu überweisen“ und „wartet auf Kontoumsatz“', () => {
+			const transferred = { ...invoice, transferredAt: '2026-11-02 10:00:00' }
+			expect(matchesReimbursementFilter(invoice, 'transfer', true)).toBe(true)
+			expect(matchesReimbursementFilter(invoice, 'booking', true)).toBe(false)
+			expect(matchesReimbursementFilter(transferred, 'transfer', true)).toBe(false)
+			expect(matchesReimbursementFilter(transferred, 'booking', true)).toBe(true)
+		})
+
+		it('zählt fehlende Angaben zu „zu prüfen“, aber nur für Schreibberechtigte', () => {
+			const incomplete = { ...invoice, status: 'submitted', openForDecision: true, canApprove: false, missing: ['amount'] }
+			expect(matchesReimbursementFilter(incomplete, 'todo', true)).toBe(true)
+			expect(matchesReimbursementFilter(incomplete, 'todo', false)).toBe(false)
+			expect(matchesReimbursementFilter({ ...incomplete, missing: [] }, 'todo', true)).toBe(false)
+			expect(matchesReimbursementFilter({ ...incomplete, missing: [], canApprove: true }, 'todo', false)).toBe(true)
+		})
+
+		it('sortiert nach Fälligkeit, ohne Fälligkeit ans Ende', () => {
+			const list = [{ ...invoice, id: 1 }, { ...invoice, id: 2, dueDate: '2026-12-01' }, { ...invoice, id: 3, dueDate: '2026-11-10' }]
+			expect(list.sort(compareForTransfer).map((i) => i.id)).toEqual([3, 2, 1])
+		})
+
+		it('ist überfällig nur bis zur Überweisung', () => {
+			const late = { ...invoice, dueDate: '2026-11-10' }
+			expect(isReimbursementOverdue(late, '2026-11-11')).toBe(true)
+			expect(isReimbursementOverdue(late, '2026-11-10')).toBe(false)
+			expect(isReimbursementOverdue({ ...late, transferredAt: 'x' }, '2026-11-11')).toBe(false)
+			expect(isReimbursementOverdue({ ...late, status: 'rejected' }, '2026-11-11')).toBe(false)
+		})
+
+		it('heißt „Bezahlt“ und ist über Projekt, Rechnungssteller und Rechnungsnummer zu finden', () => {
+			expect(reimbursementStatusLabel('paid', 'invoice')).toBe('Bezahlt')
+			expect(reimbursementSubject({ ...invoice, purpose: 'Miete' })).toBe('Sommerkonzert – Miete')
+			for (const query of ['sommerk', 'stadthalle', '4711', '450']) { expect(matchesReimbursementSearch(invoice, query)).toBe(true) }
+			expect(reimbursementBookingPrefill(invoice, '2026-11-05').description).toBe('Stadthalle GmbH: Sommerkonzert')
+		})
+
+		it('nennt in der Historie alte und neue Werte und verfallene Freigaben', () => {
+			const event = { action: 'details_reset', actorName: 'Bert', data: { changes: { supplier: { from: null, to: 'Stadthalle' }, dueDate: { from: null, to: '2026-11-10' } } } }
+			const text = reimbursementEventText(event, true, 'invoice')
+			expect(text).toContain('Bert hat Angaben geändert')
+			expect(text).toContain('Rechnungssteller: – → Stadthalle')
+			expect(text).toContain('10.11.2026')
+			expect(text).toContain('Freigaben sind verfallen')
 		})
 	})
 })

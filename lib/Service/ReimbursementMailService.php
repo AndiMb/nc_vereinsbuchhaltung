@@ -40,6 +40,10 @@ class ReimbursementMailService {
 
 	/** Neuer Antrag: alle Verwalter außer dem Einreicher erfahren davon. */
 	public function submitted(Reimbursement $reimbursement): void {
+		if ($reimbursement->isInvoice()) {
+			$this->invoiceSubmitted($reimbursement);
+			return;
+		}
 		$memberName = $this->memberName($reimbursement);
 		foreach ($this->settings->approversFor($reimbursement->getSubmittedBy()) as $uid) {
 			$user = $this->userManager->get($uid);
@@ -66,6 +70,16 @@ class ReimbursementMailService {
 
 	/** Die letzte nötige Freigabe liegt vor: dem Mitglied wurde stattgegeben. */
 	public function approved(Reimbursement $reimbursement): void {
+		if ($reimbursement->isInvoice()) {
+			$this->toSubmitter($reimbursement, 'vereinsbuchhaltung.invoiceSubmissionApproved', static fn (IL10N $l, string $label): array => [
+				$l->t('Eingereichte Rechnung freigegeben'),
+				[
+					$l->t('Die Rechnung %s wurde freigegeben und wird in Kürze überwiesen.', [$label]),
+					$l->t('Sobald die Zahlung gebucht ist, folgt eine weitere Nachricht.'),
+				],
+			]);
+			return;
+		}
 		$this->toMember($reimbursement, 'vereinsbuchhaltung.reimbursementApproved', static fn (IL10N $l, Reimbursement $r, Member $m, string $amount): array => [
 			$l->t('Ihre Auslage wurde freigegeben'),
 			[
@@ -77,6 +91,16 @@ class ReimbursementMailService {
 	}
 
 	public function rejected(Reimbursement $reimbursement): void {
+		if ($reimbursement->isInvoice()) {
+			$this->toSubmitter($reimbursement, 'vereinsbuchhaltung.invoiceSubmissionRejected', static fn (IL10N $l, string $label): array => [
+				$l->t('Eingereichte Rechnung abgelehnt'),
+				[
+					$l->t('Die Rechnung %s wurde abgelehnt und wird nicht überwiesen.', [$label]),
+					$l->t('Begründung: %s', [(string)$reimbursement->getRejectionReason()]),
+				],
+			]);
+			return;
+		}
 		$this->toMember($reimbursement, 'vereinsbuchhaltung.reimbursementRejected', static fn (IL10N $l, Reimbursement $r, Member $m, string $amount): array => [
 			$l->t('Ihre Auslage wurde abgelehnt'),
 			[
@@ -102,6 +126,15 @@ class ReimbursementMailService {
 	}
 
 	public function paid(Reimbursement $reimbursement): void {
+		if ($reimbursement->isInvoice()) {
+			$this->toSubmitter($reimbursement, 'vereinsbuchhaltung.invoiceSubmissionPaid', static fn (IL10N $l, string $label): array => [
+				$l->t('Eingereichte Rechnung bezahlt'),
+				[
+					$l->t('Die Rechnung %1$s wurde am %2$s bezahlt.', [$label, GermanDate::format($reimbursement->getPaidAt())]),
+				],
+			]);
+			return;
+		}
 		$this->toMember($reimbursement, 'vereinsbuchhaltung.reimbursementPaid', static fn (IL10N $l, Reimbursement $r, Member $m, string $amount): array => [
 			$l->t('Ihre Auslage wurde erstattet'),
 			[
@@ -109,6 +142,36 @@ class ReimbursementMailService {
 				$l->t('Die Erstattung von %1$s für „%2$s“ wurde am %3$s überwiesen.', [$amount, $r->getPurpose(), GermanDate::format($r->getPaidAt())]),
 			],
 		]);
+	}
+
+	/** Neue Rechnung (#498): an alle, die sie ergänzen, freigeben oder überweisen können, außer dem Einreicher. */
+	private function invoiceSubmitted(Reimbursement $invoice): void {
+		$submitter = $this->userManager->get($invoice->getSubmittedBy())?->getDisplayName() ?? $invoice->getSubmittedBy();
+		foreach ($this->settings->handlerUids() as $uid) {
+			$user = $uid === $invoice->getSubmittedBy() ? null : $this->userManager->get($uid);
+			$email = $user?->getEMailAddress();
+			if ($user === null || $email === null || $email === '') {
+				continue;
+			}
+			$l = $this->recipientL10n->forNcUser($uid);
+			$this->send('vereinsbuchhaltung.invoiceSubmissionSubmitted', $email, $user->getDisplayName(), $l, $l->t('Neue Rechnung zur Überweisung'), [
+				$l->t('Guten Tag %s,', [$user->getDisplayName()]),
+				$l->t('%1$s hat eine Rechnung eingereicht. Projekt: %2$s', [$submitter, (string)$invoice->getProject()]),
+				$l->t('Sie finden sie unter „Buchungen → Auslagen“.'),
+			]);
+		}
+	}
+
+	/** @param callable(IL10N, string): array{0: string, 1: list<string>} $compose bekommt „AUSL-… (Projekt)“ als Bezeichnung */
+	private function toSubmitter(Reimbursement $invoice, string $templateId, callable $compose): void {
+		$user = $invoice->getSubmittedBy() !== '' ? $this->userManager->get($invoice->getSubmittedBy()) : null;
+		$email = $user?->getEMailAddress();
+		if ($user === null || $email === null || $email === '') {
+			return;
+		}
+		$l = $this->recipientL10n->forNcUser($user->getUID());
+		[$subject, $paragraphs] = $compose($l, $invoice->getNumber() . ' (' . $invoice->getProject() . ')');
+		$this->send($templateId, $email, $user->getDisplayName(), $l, $subject, [$l->t('Guten Tag %s,', [$user->getDisplayName()]), ...$paragraphs]);
 	}
 
 	/**

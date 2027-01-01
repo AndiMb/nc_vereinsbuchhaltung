@@ -72,6 +72,12 @@ use OCP\AppFramework\Db\Entity;
  * @method void setKind(string $kind)
  * @method string|null getTravelDetails()
  * @method void setTravelDetails(?string $travelDetails)
+ * @method string|null getProject()
+ * @method void setProject(?string $project)
+ * @method string|null getDueDate()
+ * @method void setDueDate(?string $dueDate)
+ * @method int|null getCostCenterId()
+ * @method void setCostCenterId(?int $costCenterId)
  */
 class Reimbursement extends Entity implements \JsonSerializable {
 	protected $memberId;
@@ -97,11 +103,27 @@ class Reimbursement extends Entity implements \JsonSerializable {
 	protected $transferredAt;
 	/** `expense` oder `travel` (Reisekostenabrechnung, #353) */
 	protected $kind;
+	/** Nur bei {@see KIND_INVOICE}: Projektvermerk, Fälligkeit und gewünschte Kostenstelle (#498) */
+	protected $project;
+	protected $dueDate;
+	protected $costCenterId;
 	/** JSON der Reiseangaben, siehe {@see \OCA\Vereinsbuchhaltung\Service\TravelDetails} */
 	protected $travelDetails;
 
 	public const KIND_EXPENSE = 'expense';
 	public const KIND_TRAVEL = 'travel';
+	/**
+	 * Unbezahlte Rechnung, die der Verein direkt an den Rechnungssteller zahlt (#498).
+	 *
+	 * Sie gehört dem einreichenden Konto (`submittedBy`), nicht einem Mitglied:
+	 * `memberId` ist {@see NO_MEMBER}. Betrag 0 und leeres Rechnungsdatum oder
+	 * leere IBAN heißen „noch nicht ergänzt“. `purpose` ist die freiwillige
+	 * Bemerkung, das Projekt steht in `project`.
+	 */
+	public const KIND_INVOICE = 'invoice';
+
+	/** `memberId` einer Rechnung ohne Mitglied; IDs beginnen bei 1. */
+	public const NO_MEMBER = 0;
 
 	public const STATUS_SUBMITTED = 'submitted';
 	public const STATUS_PARTIALLY_APPROVED = 'partially_approved';
@@ -128,6 +150,7 @@ class Reimbursement extends Entity implements \JsonSerializable {
 		$this->addType('requiredApprovals', 'integer');
 		$this->addType('openItemId', 'integer');
 		$this->addType('journalId', 'integer');
+		$this->addType('costCenterId', 'integer');
 	}
 
 	public function hasBankDetails(): bool {
@@ -142,6 +165,46 @@ class Reimbursement extends Entity implements \JsonSerializable {
 
 	public function isTravel(): bool {
 		return $this->kind === self::KIND_TRAVEL;
+	}
+
+	public function isInvoice(): bool {
+		return $this->kind === self::KIND_INVOICE;
+	}
+
+	/**
+	 * Was einer Rechnung vor der Freigabe noch fehlt.
+	 *
+	 * @return list<'amount'|'supplier'|'expenseDate'> leer bei den anderen Antragsarten
+	 */
+	public function missingDetails(): array {
+		if (!$this->isInvoice()) {
+			return [];
+		}
+		return array_keys(array_filter([
+			'amount' => (int)$this->amountCents <= 0,
+			'supplier' => (string)$this->supplier === '',
+			'expenseDate' => (string)$this->expenseDate === '',
+		]));
+	}
+
+	/** Ob sich die Angaben einer Rechnung noch ergänzen oder ändern lassen: bis zur Überweisung. */
+	public function detailsEditable(): bool {
+		return $this->isInvoice()
+			&& ($this->isOpenForDecision() || ($this->status === self::STATUS_APPROVED && $this->transferredAt === null));
+	}
+
+	/** Worum es geht, in einer Zeile: bei Rechnungen das Projekt, sonst der Zweck. */
+	public function subjectLine(): string {
+		if (!$this->isInvoice()) {
+			return (string)$this->purpose;
+		}
+		$purpose = trim((string)$this->purpose);
+		return $this->project . ($purpose !== '' ? ' – ' . $purpose : '');
+	}
+
+	/** Jahr für die Belegablage: das der Rechnung, sonst das der Einreichung. */
+	public function receiptYear(): int {
+		return (int)substr((string)$this->expenseDate !== '' ? $this->expenseDate : (string)$this->submittedAt, 0, 4);
 	}
 
 	public function isOpenForDecision(): bool {
@@ -173,6 +236,9 @@ class Reimbursement extends Entity implements \JsonSerializable {
 			'openItemId' => $this->openItemId,
 			'journalId' => $this->journalId,
 			'kind' => $this->kind ?? self::KIND_EXPENSE,
+			'project' => $this->project,
+			'dueDate' => $this->dueDate,
+			'costCenterId' => $this->costCenterId,
 			'travel' => \OCA\Vereinsbuchhaltung\Service\TravelDetails::decode($this->travelDetails),
 		];
 	}

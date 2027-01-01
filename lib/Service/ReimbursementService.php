@@ -104,6 +104,20 @@ class ReimbursementService {
 	}
 
 	/**
+	 * Die von diesem Konto eingereichte Rechnung (#498). Alles andere – fremde
+	 * Rechnungen, auch eigene Auslagen – verhält sich wie nicht vorhanden.
+	 *
+	 * @throws DoesNotExistException
+	 */
+	public function findInvoiceForSubmitter(int $id, string $uid): Reimbursement {
+		$reimbursement = $this->mapper->find($id);
+		if ($uid === '' || !$reimbursement->isInvoice() || $reimbursement->getSubmittedBy() !== $uid) {
+			throw new DoesNotExistException('Reimbursement not found');
+		}
+		return $reimbursement;
+	}
+
+	/**
 	 * Freigeber für eine ganze Liste von Anträgen in einer Abfrage.
 	 *
 	 * @param list<int> $ids
@@ -152,18 +166,21 @@ class ReimbursementService {
 	 * `toTransfer` wartet auf die Überweisung, `awaitingBooking` ist überwiesen
 	 * und wartet auf den Kontoumsatz (oder eine andere Buchung).
 	 *
-	 * @return array{count: int, totalCents: int, awaitingApproval: int, toTransfer: int, awaitingBooking: int}
+	 * @return array{count: int, totalCents: int, awaitingApproval: int, toTransfer: int, toTransferCents: int, overdue: int, awaitingBooking: int}
 	 */
 	public function openSummary(): array {
 		$totals = $this->mapper->pendingTotals();
 		$approved = $totals[Reimbursement::STATUS_APPROVED]['count'] ?? 0;
 		$awaitingBooking = $this->mapper->countTransferredApproved();
 		$count = array_sum(array_column($totals, 'count'));
+		$transfer = $this->mapper->transferTotals($this->clock->today());
 		return [
 			'count' => $count,
 			'totalCents' => array_sum(array_column($totals, 'cents')),
 			'awaitingApproval' => $count - $approved,
 			'toTransfer' => $approved - $awaitingBooking,
+			'toTransferCents' => $transfer['cents'],
+			'overdue' => $transfer['overdue'],
 			'awaitingBooking' => $awaitingBooking,
 		];
 	}
@@ -319,12 +336,15 @@ class ReimbursementService {
 	 * Eine Freigabe. Die letzte nötige Freigabe stellt den Antrag auf
 	 * `approved` und legt den offenen Posten zur Überweisung an.
 	 *
+	 * @param int|null $revision der Stand, den der Freigebende gesehen hat (letzte Folgenummer der
+	 *                           Historie). Hat sich seither etwas geändert, scheitert die Freigabe:
+	 *                           niemand soll einen Betrag freigeben, den er nicht gesehen hat.
 	 * @throws ForbiddenException wenn der Handelnde kein Freigeber ist, den eigenen Antrag freigeben will oder schon freigegeben hat
-	 * @throws \InvalidArgumentException wenn der Antrag nicht (mehr) zur Entscheidung ansteht
+	 * @throws \InvalidArgumentException wenn der Antrag nicht (mehr) zur Entscheidung ansteht, Angaben fehlen oder der Stand veraltet ist
 	 * @throws DoesNotExistException
 	 */
-	public function approve(int $id, string $actorUid): Reimbursement {
-		return $this->atomically(function () use ($id, $actorUid): Reimbursement {
+	public function approve(int $id, string $actorUid, ?int $revision = null): Reimbursement {
+		return $this->atomically(function () use ($id, $actorUid, $revision): Reimbursement {
 			$reimbursement = $this->mapper->find($id);
 			$this->assertOpenForDecision($reimbursement);
 			$this->assertMayDecide($reimbursement, $actorUid);
@@ -332,6 +352,12 @@ class ReimbursementService {
 			$approvers = $this->approverUids($id);
 			if (in_array($actorUid, $approvers, true)) {
 				throw new ForbiddenException($this->l10n->t('Sie haben diesen Antrag bereits freigegeben.'));
+			}
+			if ($revision !== null && $revision !== $this->log->lastSeq($id)) {
+				throw new \InvalidArgumentException($this->l10n->t('Der Antrag wurde inzwischen geändert. Bitte prüfen Sie ihn noch einmal.'));
+			}
+			if ($reimbursement->missingDetails() !== []) {
+				throw new \InvalidArgumentException($this->l10n->t('Vor der Freigabe müssen Betrag, Rechnungssteller und Rechnungsdatum feststehen.'));
 			}
 
 			$count = count($approvers) + 1;
@@ -420,6 +446,9 @@ class ReimbursementService {
 			$reimbursement = $this->mapper->find($id);
 			$this->assertOpenForDecision($reimbursement);
 			$this->assertMayDecide($reimbursement, $actorUid);
+			if ($reimbursement->isInvoice()) {
+				throw new \InvalidArgumentException($this->l10n->t('Den Betrag einer Rechnung ändern Sie unter „Angaben bearbeiten“.'));
+			}
 			$from = $reimbursement->getAmountCents();
 			if ($from === $amountCents) {
 				throw new \InvalidArgumentException($this->l10n->t('Der Betrag ist unverändert.'));
@@ -447,12 +476,28 @@ class ReimbursementService {
 	 * @throws DoesNotExistException wenn der Antrag nicht dem Mitglied gehört
 	 */
 	public function withdraw(int $id, int $memberId, string $actorUid): Reimbursement {
-		return $this->atomically(function () use ($id, $memberId, $actorUid): Reimbursement {
-			$reimbursement = $this->findForMember($id, $memberId);
+		return $this->withdrawOwn(fn (): Reimbursement => $this->findForMember($id, $memberId), $actorUid, ReimbursementEvent::ROLE_MEMBER);
+	}
+
+	/**
+	 * Das einreichende Konto zieht seine Rechnung zurück (#498), unter denselben Bedingungen.
+	 *
+	 * @throws \InvalidArgumentException wenn schon eine Freigabe oder Entscheidung vorliegt
+	 * @throws DoesNotExistException wenn die Rechnung nicht von diesem Konto stammt
+	 */
+	public function withdrawInvoice(int $id, string $actorUid): Reimbursement {
+		return $this->withdrawOwn(fn (): Reimbursement => $this->findInvoiceForSubmitter($id, $actorUid), $actorUid, ReimbursementEvent::ROLE_SUBMITTER);
+	}
+
+	/** @param callable(): Reimbursement $find prüft auch, wem der Antrag gehört */
+	private function withdrawOwn(callable $find, string $actorUid, string $role): Reimbursement {
+		return $this->atomically(function () use ($find, $actorUid, $role): Reimbursement {
+			$reimbursement = $find();
+			$id = $reimbursement->getId();
 			if ($reimbursement->getStatus() !== Reimbursement::STATUS_SUBMITTED) {
 				throw new \InvalidArgumentException($this->l10n->t('Dieser Antrag lässt sich nicht mehr zurückziehen.'));
 			}
-			$this->log->append($id, ReimbursementEvent::ACTION_WITHDRAWN, $actorUid, ReimbursementEvent::ROLE_MEMBER);
+			$this->log->append($id, ReimbursementEvent::ACTION_WITHDRAWN, $actorUid, $role);
 			$reimbursement->setStatus(Reimbursement::STATUS_WITHDRAWN);
 			$reimbursement->setDecidedAt($this->now());
 			$reimbursement = $this->mapper->update($reimbursement);
@@ -476,8 +521,25 @@ class ReimbursementService {
 		if (!$this->settings->isEnabled()) {
 			throw new \InvalidArgumentException($this->l10n->t('Die Auslagenerstattung ist nicht aktiv.'));
 		}
-		return $this->atomically(function () use ($id, $memberId, $actorUid, $name, $content): ReimbursementFile {
-			$reimbursement = $this->findForMember($id, $memberId);
+		return $this->addOwnReceipt(fn (): Reimbursement => $this->findForMember($id, $memberId), $actorUid, ReimbursementEvent::ROLE_MEMBER, $name, $content);
+	}
+
+	/**
+	 * Ein weiteres Dokument zur eigenen Rechnung (#498), solange keine Freigabe
+	 * vorliegt. Ob das Konto noch einreichen darf, prüft der Aufrufer.
+	 *
+	 * @throws \InvalidArgumentException wenn schon freigegeben wurde oder die Obergrenze erreicht ist
+	 * @throws DoesNotExistException wenn die Rechnung nicht von diesem Konto stammt
+	 */
+	public function addInvoiceReceipt(int $id, string $actorUid, string $name, string $content): ReimbursementFile {
+		return $this->addOwnReceipt(fn (): Reimbursement => $this->findInvoiceForSubmitter($id, $actorUid), $actorUid, ReimbursementEvent::ROLE_SUBMITTER, $name, $content);
+	}
+
+	/** @param callable(): Reimbursement $find prüft auch, wem der Antrag gehört */
+	private function addOwnReceipt(callable $find, string $actorUid, string $role, string $name, string $content): ReimbursementFile {
+		return $this->atomically(function () use ($find, $actorUid, $role, $name, $content): ReimbursementFile {
+			$reimbursement = $find();
+			$id = $reimbursement->getId();
 			$this->assertReceiptsEditable($reimbursement);
 			// In der Transaktion gezählt: zwei gleichzeitige Aufrufe stoßen beim
 			// Verlaufseintrag auf denselben Index, einer wiederholt und zählt neu.
@@ -485,9 +547,9 @@ class ReimbursementService {
 				throw new \InvalidArgumentException($this->l10n->t('Zu viele Dateien (höchstens %d je Antrag).', [self::MAX_FILES]));
 			}
 			$file = $this->files->add($reimbursement, $name, $content);
-			$this->log->append($id, ReimbursementEvent::ACTION_RECEIPT_ADDED, $actorUid, ReimbursementEvent::ROLE_MEMBER, null, ['file' => $file->getFileName()]);
+			$this->log->append($id, ReimbursementEvent::ACTION_RECEIPT_ADDED, $actorUid, $role, null, ['file' => $file->getFileName()]);
 			foreach ($this->files->duplicatesOf($file) as $other) {
-				$this->log->append($id, ReimbursementEvent::ACTION_DUPLICATE_HINT, $actorUid, ReimbursementEvent::ROLE_MEMBER, null, [
+				$this->log->append($id, ReimbursementEvent::ACTION_DUPLICATE_HINT, $actorUid, $role, null, [
 					'matches' => [['file' => $file->getFileName(), 'reimbursementId' => $other->getReimbursementId()]],
 				]);
 			}
@@ -626,6 +688,10 @@ class ReimbursementService {
 	}
 
 	private function bookingText(Reimbursement $reimbursement): string {
+		if ($reimbursement->isInvoice()) {
+			// Der Buchungstext fasst 255 Zeichen; MariaDB und PostgreSQL lehnen längere ab.
+			return mb_substr(($reimbursement->getNumber() ?? '#' . $reimbursement->getId()) . ' ' . $reimbursement->getSupplier() . ': ' . $reimbursement->subjectLine(), 0, 255);
+		}
 		try {
 			$member = $this->memberMapper->find($reimbursement->getMemberId())->displayName();
 		} catch (DoesNotExistException) {
@@ -719,6 +785,17 @@ class ReimbursementService {
 		return $this->log->approverUids($id);
 	}
 
+	/**
+	 * Wer eingereicht hat, für die Regel „nie den eigenen Antrag freigeben“. Ist
+	 * die Kennung am Antrag gelöst (Konto gelöscht, Umzug auf eine andere
+	 * Instanz), zählt der erste Eintrag der Historie.
+	 */
+	public function submitterOf(Reimbursement $reimbursement): string {
+		return $reimbursement->getSubmittedBy() !== ''
+			? $reimbursement->getSubmittedBy()
+			: (string)(($this->log->history($reimbursement->getId())[0] ?? null)?->getActorUid());
+	}
+
 	private function assertOpenForDecision(Reimbursement $reimbursement): void {
 		if (!$reimbursement->isOpenForDecision()) {
 			throw new \InvalidArgumentException($this->l10n->t('Dieser Antrag steht nicht mehr zur Entscheidung an.'));
@@ -729,7 +806,7 @@ class ReimbursementService {
 	 * @throws ForbiddenException
 	 */
 	private function assertMayDecide(Reimbursement $reimbursement, string $actorUid): void {
-		if ($actorUid === $reimbursement->getSubmittedBy()) {
+		if ($actorUid === $this->submitterOf($reimbursement)) {
 			throw new ForbiddenException($this->l10n->t('Den eigenen Antrag können Sie nicht freigeben oder ablehnen.'));
 		}
 		if (!in_array($actorUid, $this->settings->approverUids(), true)) {
@@ -745,8 +822,13 @@ class ReimbursementService {
 
 	private function createOpenItem(Reimbursement $reimbursement): OpenItem {
 		$item = new OpenItem();
-		$item->setDebtor($this->memberMapper->find($reimbursement->getMemberId())->displayName());
-		$item->setDescription($this->l10n->t('Auslage: %s', [$reimbursement->getPurpose()]));
+		if ($reimbursement->isInvoice()) {
+			$item->setDebtor((string)$reimbursement->getSupplier());
+			$item->setDescription(mb_substr($this->l10n->t('Rechnung: %s', [$reimbursement->subjectLine()]), 0, 255));
+		} else {
+			$item->setDebtor($this->memberMapper->find($reimbursement->getMemberId())->displayName());
+			$item->setDescription($this->l10n->t('Auslage: %s', [$reimbursement->getPurpose()]));
+		}
 		$item->setReference('AUSL-' . $reimbursement->getId());
 		$item->setAmountCents($reimbursement->getAmountCents());
 		$item->setStatus('open');

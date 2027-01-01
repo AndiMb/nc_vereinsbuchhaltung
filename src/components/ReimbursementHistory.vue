@@ -22,12 +22,13 @@ export default {
 	props: {
 		events: { type: Array, required: true },
 		staff: { type: Boolean, default: false },
+		kind: { type: String, default: 'expense' },
 	},
 
 	methods: {
 		formatDateTime,
 
-		eventText(event) { return reimbursementEventText(event, this.staff) },
+		eventText(event) { return reimbursementEventText(event, this.staff, this.kind) },
 	},
 }
 </script>

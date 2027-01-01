@@ -20,6 +20,14 @@
 					{{ t('Mit der Banking-App den Girocode scannen oder die Angaben kopieren. Die Nummer im Verwendungszweck ordnet den Kontoumsatz später der Auslage zu. Danach hier bestätigen.') }}
 				</p>
 
+				<div v-if="data.kind === 'invoice'" class="vbh-hint vbh-hint--warning" role="note">
+					{{ t('Vergleichen Sie Empfänger und IBAN mit dem Dokument, bevor Sie überweisen:') }}
+					<span v-for="file in files" :key="file.id" class="vbh-transfer-file"><a :href="fileUrl(file)" target="_blank" rel="noopener">{{ file.fileName }}</a></span>
+					<p v-if="data.bankDetailsChanged" class="vbh-transfer-changed">
+						{{ tRaw('{name} hat die Bankverbindung nach der Freigabe eingetragen oder geändert ({date}).', { name: data.bankDetailsChanged.name, date: formatDateTime(data.bankDetailsChanged.at) }) }}
+					</p>
+				</div>
+
 				<div class="vbh-transfer">
 					<div class="vbh-transfer-qr">
 						<img
@@ -78,7 +86,7 @@ import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import NcModal from '@nextcloud/vue/components/NcModal'
 import api from '../api.js'
 import { copyText } from '../lib/clipboard.js'
-import { errMsg, formatMoney } from '../lib/format.js'
+import { errMsg, formatDateTime, formatMoney } from '../lib/format.js'
 import { formatIban } from '../lib/iban.js'
 
 /**
@@ -104,7 +112,7 @@ export default {
 	},
 
 	data() {
-		return { loading: true, error: '', data: null }
+		return { loading: true, error: '', data: null, files: [] }
 	},
 
 	computed: {
@@ -123,6 +131,7 @@ export default {
 		try {
 			const { data } = await api.reimbursementTransfer(this.itemId)
 			this.data = data
+			if (data.kind === 'invoice') { this.files = (await api.reimbursement(this.itemId)).data.files }
 		} catch (e) {
 			this.error = errMsg(e, this.t('Die Überweisungsdaten konnten nicht geladen werden.'))
 		} finally {
@@ -131,6 +140,10 @@ export default {
 	},
 
 	methods: {
+		formatDateTime,
+
+		fileUrl(file) { return api.reimbursementReceiptUrl(this.itemId, file.id) },
+
 		async copy(field) {
 			if (await copyText(field.copy)) {
 				showSuccess(this.tRaw('{field} kopiert.', { field: field.label }))
@@ -143,6 +156,20 @@ export default {
 </script>
 
 <style scoped>
+.vbh-transfer-file {
+	display: block;
+}
+
+.vbh-transfer-file a {
+	overflow-wrap: anywhere;
+	text-decoration: underline;
+}
+
+.vbh-transfer-changed {
+	margin: 8px 0 0;
+	font-weight: 600;
+}
+
 .vbh-transfer {
 	display: flex;
 	flex-wrap: wrap;
@@ -167,6 +194,7 @@ export default {
 }
 
 .vbh-transfer-fields dt {
+	text-align: start;
 	margin-top: 8px;
 	color: var(--color-text-maxcontrast);
 	font-size: 0.9em;

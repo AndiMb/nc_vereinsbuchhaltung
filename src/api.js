@@ -604,11 +604,22 @@ export default {
 	selfDeleteReimbursementDraft: (id) => axios.delete(url(`/self/reimbursement-drafts/${id}`)),
 	selfSubmitReimbursementDraft: (id, formData) => axios.post(url(`/self/reimbursement-drafts/${id}/submit`), formData),
 	selfReimbursementDraftFileUrl: (id, fileId) => generateUrl(`${base}/self/reimbursement-drafts/${id}/files/${fileId}/view`),
+	// Rechnungen zur Zahlung durch den Verein (#498): freigeschaltete Konten, ohne Rolle.
+	invoiceSubmissions: () => axios.get(url('/invoice-submissions')),
+	invoiceSubmission: (id) => axios.get(url(`/invoice-submissions/${id}`)),
+	submitInvoice: (formData) => axios.post(url('/invoice-submissions'), formData),
+	withdrawInvoiceSubmission: (id) => axios.post(url(`/invoice-submissions/${id}/withdraw`)),
+	addInvoiceSubmissionReceipt: (id, formData) => axios.post(url(`/invoice-submissions/${id}/receipts`), formData),
+	invoiceSubmissionReceiptUrl: (id, fileId) => generateUrl(`${base}/invoice-submissions/${id}/receipts/${fileId}/view`),
 	// Verwaltung (Buchungen -> Auslagen)
 	reimbursements: () => axios.get(url('/reimbursements')),
 	reimbursementsSummary: () => axios.get(url('/reimbursements/summary')),
 	reimbursement: (id) => axios.get(url(`/reimbursements/${id}`)),
-	approveReimbursement: (id) => axios.post(url(`/reimbursements/${id}/approve`)),
+	// revision: der gesehene Stand; hat er sich geändert, lehnt der Server die Freigabe ab.
+	approveReimbursement: (id, revision) => axios.post(url(`/reimbursements/${id}/approve`), { revision }),
+	updateInvoiceDetails: (id, details) => axios.post(url(`/reimbursements/${id}/details`), details),
+	invoiceSubmissionSettings: () => axios.get(url('/reimbursements/submission-settings')),
+	saveInvoiceSubmissionSettings: (data) => axios.put(url('/reimbursements/submission-settings'), data),
 	rejectReimbursement: (id, reason) => axios.post(url(`/reimbursements/${id}/reject`), { reason }),
 	correctReimbursement: (id, amount, reason) => axios.post(url(`/reimbursements/${id}/correct`), { amount, reason }),
 	reimbursementTransfer: (id) => axios.get(url(`/reimbursements/${id}/transfer`)),

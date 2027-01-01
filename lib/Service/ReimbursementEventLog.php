@@ -75,6 +75,11 @@ class ReimbursementEventLog {
 		return $this->mapper->approverUidsFor($reimbursementIds);
 	}
 
+	/** Folgenummer des letzten Ereignisses: der Stand, auf den sich eine Freigabe bezieht. */
+	public function lastSeq(int $reimbursementId): int {
+		return $this->mapper->findLast($reimbursementId)?->getSeq() ?? 0;
+	}
+
 	/** @return ReimbursementEvent[] */
 	public function history(int $reimbursementId): array {
 		return $this->mapper->findByReimbursement($reimbursementId);

@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace OCA\Vereinsbuchhaltung\Tests\Unit;
 
+use OCA\Vereinsbuchhaltung\Controller\InvoiceSubmissionController;
 use OCA\Vereinsbuchhaltung\Controller\SelfController;
 use OCA\Vereinsbuchhaltung\Db\Member;
 use OCA\Vereinsbuchhaltung\Exception\ForbiddenException;
 use OCA\Vereinsbuchhaltung\Middleware\PermissionMiddleware;
 use OCA\Vereinsbuchhaltung\Service\ActorContextService;
+use OCA\Vereinsbuchhaltung\Service\InvoiceSubmissionAccess;
 use OCA\Vereinsbuchhaltung\Service\PermissionService;
 use OCA\Vereinsbuchhaltung\Service\ReimbursementAccess;
 use OCA\Vereinsbuchhaltung\Service\SelfServiceService;
@@ -42,12 +44,14 @@ class PermissionMiddlewareSelfServiceTest extends TestCase {
 
 	private SelfServiceService&MockObject $selfService;
 	private PermissionService&MockObject $permissions;
+	private InvoiceSubmissionAccess&MockObject $invoiceAccess;
 	private ActorContextService $actorContext;
 	private IL10N&MockObject $l10n;
 
 	protected function setUp(): void {
 		$this->selfService = $this->createMock(SelfServiceService::class);
 		$this->permissions = $this->createMock(PermissionService::class);
+		$this->invoiceAccess = $this->createMock(InvoiceSubmissionAccess::class);
 		$this->l10n = $this->createMock(IL10N::class);
 		$this->l10n->method('t')->willReturnArgument(0);
 
@@ -63,7 +67,7 @@ class PermissionMiddlewareSelfServiceTest extends TestCase {
 	private function middleware(string $httpMethod = 'GET'): PermissionMiddleware {
 		$request = $this->createMock(IRequest::class);
 		$request->method('getMethod')->willReturn($httpMethod);
-		return new PermissionMiddleware($this->permissions, $this->selfService, $this->createMock(ReimbursementAccess::class), $this->actorContext, $request, $this->l10n);
+		return new PermissionMiddleware($this->permissions, $this->selfService, $this->createMock(ReimbursementAccess::class), $this->invoiceAccess, $this->actorContext, $request, $this->l10n);
 	}
 
 	/**
@@ -122,6 +126,36 @@ class PermissionMiddlewareSelfServiceTest extends TestCase {
 
 		$this->assertSame(self::MEMBER_ID, $this->actorContext->memberId());
 		$this->assertNotSame(self::FOREIGN_MEMBER_ID, $this->actorContext->memberId());
+	}
+
+	// --- Rechnungen einreichen (#498) ---------------------------------------
+
+	public function testFreigeschaltetesKontoErreichtDieRechnungseinreichungOhneMitglied(): void {
+		$this->invoiceAccess->method('currentUid')->willReturn('projektleitung');
+
+		$this->middleware('POST')->beforeController($this->createMock(InvoiceSubmissionController::class), 'create');
+
+		$this->assertSame(ActorContextService::TYPE_MEMBER, $this->actorContext->actorType());
+		$this->assertNull($this->actorContext->memberId());
+	}
+
+	/** Auch ein Verwalter braucht die Freischaltung: die Rolle öffnet diesen Weg nicht. */
+	public function testOhneFreischaltungKeineRechnungseinreichung(): void {
+		$this->permissions->method('getRole')->willReturn(PermissionService::ROLE_ADMIN);
+		$this->invoiceAccess->method('currentUid')->willReturn(null);
+
+		$this->expectException(ForbiddenException::class);
+		$this->middleware()->beforeController($this->createMock(InvoiceSubmissionController::class), 'index');
+	}
+
+	/** Die Freischaltung öffnet nichts aus der Buchhaltung. */
+	public function testFreischaltungGibtKeinenZugriffAufDieVerwaltungssicht(): void {
+		$this->permissions->method('getRole')->willReturn(PermissionService::ROLE_NONE);
+		$this->invoiceAccess->method('currentUid')->willReturn('projektleitung');
+		$staff = (new \ReflectionClass(\OCA\Vereinsbuchhaltung\Controller\ReimbursementController::class))->newInstanceWithoutConstructor();
+
+		$this->expectException(ForbiddenException::class);
+		$this->middleware()->beforeController($staff, 'index');
 	}
 
 	/** Jeder andere Controller bekommt weiterhin den Kanal "staff" (Personalunion, Spec §3.9). */
