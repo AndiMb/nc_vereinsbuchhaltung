@@ -29,6 +29,7 @@ German-speaking accounts (`de`, `de_DE`), `npm run build` generates
 - **Statistics (#320):** *Members → Statistics* shows for selected custom fields (yes/no and selection) how many members have which entry. A click opens the matching members, “CSV” downloads the totals (manual, chapter 13.2).
 - **Documents in the record (#320):** PDFs and images can be stored for each member, for example the membership application. Only bookkeepers and administrators can see them.
 - **Member list:** the filter “including former members” hides members who have left.
+- **Fresh start without the old log (#497):** “Clear data set completely” can also clear the change log on request. An entry stating who did this and when always remains (manual, chapter 12.3).
 
 **Changed:**
 - **“Members” is a main tab of its own (#484)** with the member list, birthdays and anniversaries, and statistics. Collection, contribution groups and donations stay under *Contributions*. Old bookmarks still lead to the right place.

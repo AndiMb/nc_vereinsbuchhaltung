@@ -187,6 +187,31 @@ test.describe('Sicherung und Umzug', () => {
 		await openSettingsPageAs(page, USERS.buchhalter)
 		await expect(page.locator('#settings-section_sicherung')).toHaveCount(0)
 	})
+
+	test('leeren samt Änderungsprotokoll hinterlässt nur einen Eintrag darüber', async ({ page, request }) => {
+		expect((await api.getJson(request, '/audit')).length).toBeGreaterThan(1)
+
+		// Erst ohne, dann mit Protokoll: Das geht auch, wenn der Bestand schon leer ist.
+		await api.backupWipe(request)
+		expect((await api.getJson(request, '/audit')).length).toBeGreaterThan(1)
+
+		await openSettingsPage(page, USERS.admin)
+		const section = page.locator('#settings-section_sicherung')
+		await expect(section.getByText('Der Bestand ist leer.')).toBeVisible()
+		const { clubName: name } = await api.backupStatus(request)
+		await section.locator('[data-test="backup-wipe"]').click()
+		const dialog = page.locator('[data-test="backup-wipe-dialog"]')
+		await expect(dialog.getByRole('checkbox')).not.toBeChecked()
+		await dialog.getByText('Auch das Änderungsprotokoll leeren').click()
+		await expect(dialog.getByRole('checkbox')).toBeChecked()
+		await dialog.locator('[data-test="backup-wipe-confirmation"]').fill(name || 'LÖSCHEN')
+		await dialog.locator('[data-test="backup-wipe-confirm"]').click()
+		await expect(dialog).toHaveCount(0, { timeout: 30000 })
+
+		const entries = await api.getJson(request, '/audit')
+		expect(entries.map((e) => e.action)).toEqual(['Bestand und Änderungsprotokoll geleert'])
+		expect(entries[0].details.protokoll_geloescht).toBeGreaterThan(1)
+	})
 })
 
 /** Einstellungsseite ohne die Wartebedingungen von openSettingsPage (die Seite darf hier fehlen). */

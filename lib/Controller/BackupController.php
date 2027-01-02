@@ -74,6 +74,7 @@ class BackupController extends Controller {
 		return new DataResponse([
 			'empty' => $this->wipeService->isEmpty(),
 			'counts' => $this->wipeService->counts(),
+			'auditEntries' => $this->wipeService->auditEntries(),
 			'appVersion' => $this->appManager->getAppVersion(Application::APP_ID),
 			'clubName' => $this->clubName(),
 			'minPasswordLength' => BackupContainer::MIN_PASSWORD_LENGTH,
@@ -175,7 +176,8 @@ class BackupController extends Controller {
 	/**
 	 * „Bestand vollständig leeren“. Verlangt als Bestätigung den
 	 * Vereinsnamen – oder, solange keiner eingetragen ist, das Wort
-	 * {@see WIPE_WORD}.
+	 * {@see WIPE_WORD}. Mit `clearAudit` geht auch das Änderungsprotokoll
+	 * (Issue #497); übrig bleibt ein Eintrag darüber.
 	 */
 	#[NoAdminRequired]
 	#[RequiresRole(PermissionService::ROLE_ADMIN)]
@@ -188,6 +190,11 @@ class BackupController extends Controller {
 		}
 		$this->noTimeLimit();
 		try {
+			if ($this->request->getParam('clearAudit') === true) {
+				// Den Protokolleintrag schreibt der Dienst selbst, in derselben Transaktion.
+				$this->wipeService->wipe($this->uid());
+				return new DataResponse([]);
+			}
 			// Vor dem Leeren protokollieren – das Protokoll bleibt stehen und nennt, was ging.
 			$this->audit->log('Bestand vollständig geleert', 'backup', null, array_filter($this->wipeService->counts()));
 			$this->wipeService->wipe();

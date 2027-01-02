@@ -2626,8 +2626,9 @@ Handbuch einzulesen.
   geändert – Buchungen, Zuordnungen, Belege, Berechtigungen, abgeschlossene
   und wiedereröffnete Zeiträume, Umstellungen der Geschäftsjahres-Regel.
   Sichtbar für alle Leseberechtigten. Das Protokoll
-  übersteht bewusst auch „Alle Daten löschen" – es ist die
-  manipulationssichere Chronik.
+  übersteht bewusst auch „Alle Daten löschen". Leeren lässt es sich nur
+  zusammen mit dem gesamten Bestand (Kapitel 12.3), und auch dann bleibt ein
+  Eintrag darüber stehen.
 
 ### 9.3 Nach der Prüfung
 
@@ -2871,6 +2872,15 @@ einzutippen. Bestehen bleiben die Rollen, das Änderungsprotokoll, die
 Einstellungen zur Ablage und alles, was in Ihren eigenen Nextcloud-Ordnern
 liegt (Wächter-Ordner, Mandatsnachweise, SEPA-Dateien). Unwiderruflich – vorher
 sichern und die Sicherung prüfen.
+
+**Neubeginn nach einer Testphase:** Setzen Sie im selben Dialog den Haken
+*Auch das Änderungsprotokoll leeren*. Dann verschwinden auch die
+Protokolleinträge. Übrig bleibt ein Eintrag, wer wann wie viele Einträge aus
+welchem Zeitraum gelöscht hat; er lässt sich nicht entfernen. Das geht auch
+nachträglich, wenn der Bestand schon leer ist. Spielen Sie danach eine
+Sicherung ein, kommen deren Protokolleinträge wieder hinzu – auch die aus der
+Testphase, falls die Sicherung sie enthält. Die App zu löschen und neu zu
+installieren ist dafür nicht nötig.
 
 **Umzug in Kurzform:** alte und neue Nextcloud auf dieselbe App-Version
 bringen → in der alten *Sicherung erstellen* (mit Belegen) → in der neuen die
@@ -4527,7 +4537,7 @@ Zeitraums. Das betrifft nur Geldkonten (Bank-Flag).
   von einem Geschäftsjahr auf ein anderes entsteht (Kapitel 8.1).
 - **Snapshot (Plan-Stand)** – eingefrorener Stand des Finanzplans zu einem
   Zeitpunkt (z. B. „Beschluss MV").
-- **Protokoll (Audit-Log)** – manipulationssichere Chronik aller Änderungen.
+- **Protokoll (Audit-Log)** – Chronik aller Änderungen; einzelne Einträge lassen sich nicht ändern oder löschen.
 - **Offener Posten** – eine noch nicht bezahlte Forderung (z. B. Beitrag,
   Rechnung) mit Fälligkeit; keine Buchung, sondern eine Merkliste bis zur
   Zahlung.

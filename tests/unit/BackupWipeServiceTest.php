@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OCA\Vereinsbuchhaltung\Tests\Unit;
 
 use OCA\Vereinsbuchhaltung\Service\Backup\BackupSchema;
+use OCA\Vereinsbuchhaltung\Service\Backup\BackupWipeService;
 use OCA\Vereinsbuchhaltung\Tests\Unit\Support\AppConfigStub;
 use OCA\Vereinsbuchhaltung\Tests\Unit\Support\BackupTestKit;
 use PHPUnit\Framework\TestCase;
@@ -32,6 +33,43 @@ class BackupWipeServiceTest extends TestCase {
 			}
 		}
 		$this->assertTrue($inst['wipe']->isEmpty());
+	}
+
+	/** Neubeginn (Issue #497): das Protokoll geht mit, ein Eintrag darüber bleibt. */
+	public function testLeerenMitProtokollHinterlaesstEinenEintrag(): void {
+		$inst = $this->instance('quelle', true);
+		$inst['tables']->data['vbh_audit_log'] = [
+			3 => ['id' => 3, 'ts' => '2026-11-05 10:00:00', 'user_id' => 'alice', 'action' => 'Konto angelegt', 'object_type' => null, 'object_id' => null, 'details' => null],
+			7 => ['id' => 7, 'ts' => '2026-10-01 10:00:00', 'user_id' => 'alice', 'action' => 'Konto gelöscht', 'object_type' => null, 'object_id' => null, 'details' => null],
+		];
+		$permissions = $inst['tables']->all('vbh_permissions');
+
+		$inst['wipe']->wipe('bob');
+
+		$rows = $inst['tables']->all('vbh_audit_log');
+		$this->assertCount(1, $rows);
+		$this->assertSame([8, 'bob', BackupWipeService::ACTION_AUDIT_CLEARED], [$rows[0]['id'], $rows[0]['user_id'], $rows[0]['action']]);
+		$details = json_decode($rows[0]['details'], true);
+		$this->assertSame([2, '2026-10-01', '2026-11-05'], [$details['protokoll_geloescht'], $details['protokoll_von'], $details['protokoll_bis']]);
+		$this->assertSame(2, $details['vbh_accounts'], 'Der Eintrag nennt auch, was vom Bestand wegfiel.');
+		$this->assertContains('vbh_audit_log', $inst['tables']->synced);
+		$this->assertSame($permissions, $inst['tables']->all('vbh_permissions'));
+		$this->assertTrue($inst['wipe']->isEmpty());
+	}
+
+	/** Ein zweites Leeren darf die Spur des ersten nicht verwischen. */
+	public function testErneutesLeerenBehaeltDenFrueherenEintrag(): void {
+		$inst = $this->instance('quelle', true);
+		$inst['wipe']->wipe('mallory');
+		$first = $inst['tables']->all('vbh_audit_log')[0];
+
+		$inst['wipe']->wipe('bob');
+
+		$rows = $inst['tables']->all('vbh_audit_log');
+		$this->assertSame($first, $rows[0]);
+		$this->assertSame(['mallory', 'bob'], array_column($rows, 'user_id'));
+		$this->assertSame(0, json_decode($rows[1]['details'], true)['protokoll_geloescht']);
+		$this->assertSame(2, $inst['wipe']->auditEntries());
 	}
 
 	public function testLeerenEntferntEinstellungenAusserInstanzgebundenen(): void {

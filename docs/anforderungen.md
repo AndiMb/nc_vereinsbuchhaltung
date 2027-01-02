@@ -92,7 +92,7 @@ Gelten für jede Funktion.
 - **WA-1** Genau eine Vereinswährung mit zwei Nachkommastellen, keine Umrechnung. Gesetzliche Euro-Grenzen bleiben in Euro. Zahlenformat bleibt deutsch.
 - **WA-2** SEPA-Lastschrift und GiroCode sind außerhalb des Euro in Oberfläche und Server gesperrt. Weg vom Euro geht es nur ohne geltende Mandate, Lastschrift-Zuweisungen und offenen Einzug.
 - **SI-1** Sicherung nur verschlüsselt mit Pflicht-Passwort, das nirgends gespeichert wird. Eingespielt wird nur in einen leeren Bestand derselben App-Version.
-- **SI-2** Beim Einspielen werden IBANs mit dem Schlüssel des Ziels neu verschlüsselt, das vorhandene Änderungsprotokoll bleibt, und wer einspielt, wird Verwalter.
+- **SI-2** Beim Einspielen werden IBANs mit dem Schlüssel des Ziels neu verschlüsselt, das vorhandene Änderungsprotokoll bleibt (Einträge der Sicherung kommen gekennzeichnet hinzu), und wer einspielt, wird Verwalter.
 - **SI-3** Jede Tabelle und Einstellung ist als gesichert oder ausgenommen eingetragen (`BackupSchema`).
 - **SI-4** Die Liste der Konten, die Rechnungen einreichen dürfen, kommt nicht in die Sicherung. Stammt die Sicherung von einer anderen Instanz, lösen sich eingereichte Rechnungen von ihren Konten.
 
@@ -234,7 +234,7 @@ Gelten für jede Funktion.
 - **DS-2** Sie umfasst Name, Kontakt, Bankdaten, Zusatzfelder, Dokumente, Freitexte und Zuwendungsbestätigungen. Kein Weg schreibt Geschwärztes zurück.
 - **DS-3** Die Datenübersicht (Art. 15 DSGVO) nennt alles zum Mitglied Gespeicherte.
 - **DS-4** IBANs liegen verschlüsselt und werden maskiert angezeigt, wo die volle nicht nötig ist.
-- **DS-5** „Alle Daten löschen“ behält Mitglieder samt Dokumenten, Mandate, Gruppen, Zuweisungen, Rechnungsempfänger, Nummernkreise, Zuwendungsbestätigungen, Rollen, Einstellungen und Protokoll. „Bestand vollständig leeren“ behält nur Rollen, Protokoll, Ablage-Einstellungen und die Dateien in eigenen Nextcloud-Ordnern.
+- **DS-5** „Alle Daten löschen“ behält Mitglieder samt Dokumenten, Mandate, Gruppen, Zuweisungen, Rechnungsempfänger, Nummernkreise, Zuwendungsbestätigungen, Rollen, Einstellungen und Protokoll. „Bestand vollständig leeren“ behält nur Rollen, Protokoll, Ablage-Einstellungen und die Dateien in eigenen Nextcloud-Ordnern. Nur dabei lässt sich auf ausdrücklichen Wunsch auch das Protokoll leeren; es bleibt immer ein Eintrag mit Person, Zeitpunkt, Anzahl und Zeitraum, auch über weitere Leerungen hinweg.
 - **DS-6** Neue personenbezogene Daten brauchen immer: Anonymisierung, Datenübersicht, Sicherung und Reset-Entscheidung.
 
 ## 16. Oberfläche und Sprache

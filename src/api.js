@@ -113,7 +113,7 @@ export default {
 	backupDownloadUrl: (token) => url('/backup/download/' + encodeURIComponent(token)),
 	backupInspect: (formData) => axios.post(url('/backup/inspect'), formData),
 	backupImport: (formData) => axios.post(url('/backup/import'), formData),
-	backupWipe: (confirmation) => axios.post(url('/backup/wipe'), { confirmation }),
+	backupWipe: (confirmation, clearAudit = false) => axios.post(url('/backup/wipe'), { confirmation, clearAudit }),
 	seedDemo: () => axios.post(url('/demo/seed')),
 
 	// Journal / Buchungssätze

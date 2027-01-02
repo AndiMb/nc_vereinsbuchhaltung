@@ -4874,7 +4874,7 @@
         "Belege und Dokumente liegen jetzt in der app-internen Ablage. Belegablage, Wächter-Ordner und die Ordner für Mandatsnachweise, Rechnungen und SEPA-Dateien gehören zur jeweiligen Nextcloud und sind hier neu einzustellen.": "Bewijsstukken en documenten staan nu in de app-interne opslag. Opslag bewijsstukken, bewaakte map en de mappen voor machtigingsbewijzen, facturen en SEPA-bestanden horen bij de betreffende Nextcloud en moeten hier opnieuw worden ingesteld.",
         "Seite neu laden": "Pagina opnieuw laden",
         "Bestand vollständig leeren": "Bestand volledig legen",
-        "Löscht unwiderruflich den gesamten Bestand – auch Mitglieder, Mandate, Beitragsgruppen und die Einstellungen des Vereins – samt der von der App abgelegten Belege und Dokumente. Gedacht als Vorbereitung für das Einspielen einer Sicherung. Bestehen bleiben die Rollen, das Änderungsprotokoll, die Einstellungen zur Ablage sowie alles, was in Ihrem Wächter-Ordner und den Ordnern für Mandatsnachweise und SEPA-Dateien liegt.": "Verwijdert onherroepelijk het volledige bestand – ook leden, machtigingen, contributiegroepen en de instellingen van de vereniging – samen met de door de app opgeslagen bewijsstukken en documenten. Bedoeld als voorbereiding op het terugzetten van een back-up. De rollen, het wijzigingslogboek, de opslaginstellingen en alles in uw bewaakte map en in de mappen voor machtigingsbewijzen en SEPA-bestanden blijven behouden.",
+        "Löscht unwiderruflich den gesamten Bestand – auch Mitglieder, Mandate, Beitragsgruppen und die Einstellungen des Vereins – samt der von der App abgelegten Belege und Dokumente. Gedacht als Vorbereitung für das Einspielen einer Sicherung. Bestehen bleiben die Rollen, das Änderungsprotokoll (auf Wunsch wird es mitgeleert), die Einstellungen zur Ablage sowie alles, was in Ihrem Wächter-Ordner und den Ordnern für Mandatsnachweise und SEPA-Dateien liegt.": "Verwijdert onherroepelijk het volledige bestand – ook leden, machtigingen, contributiegroepen en de instellingen van de vereniging – samen met de door de app opgeslagen bewijsstukken en documenten. Bedoeld als voorbereiding op het terugzetten van een back-up. De rollen, het wijzigingslogboek (wordt op verzoek ook geleegd), de opslaginstellingen en alles in uw bewaakte map en in de mappen voor machtigingsbewijzen en SEPA-bestanden blijven behouden.",
         "Der Bestand ist leer.": "Het bestand is leeg.",
         "Damit gehen unwiderruflich verloren:": "Hiermee gaat onherroepelijk verloren:",
         "{n} Mitglieder": "{n} leden",
@@ -6029,7 +6029,11 @@
         "Den Betrag einer Rechnung ändern Sie unter „Angaben bearbeiten“.": "Het bedrag van een factuur wijzigt u onder ‘Gegevens bewerken’.",
         "Rechnung: %s": "Factuur: %s",
         "Die IBAN des Rechnungsstellers fehlt noch. Tragen Sie sie unter „Angaben bearbeiten“ aus dem Dokument ein.": "De IBAN van de leverancier ontbreekt nog. Vul haar vanuit het document in onder ‘Gegevens bewerken’.",
-        "_%n überfällig_::_%n überfällig_": ["%n achterstallig", "%n achterstallig"]
+        "_%n überfällig_::_%n überfällig_": ["%n achterstallig", "%n achterstallig"],
+        "Auch das Änderungsprotokoll leeren": "Ook het wijzigingslogboek legen",
+        "Für einen Neubeginn, zum Beispiel nach einer Testphase. Die Einträge sind danach unwiderruflich weg. Übrig bleibt ein Eintrag, wer das Protokoll wann geleert hat. Spielen Sie eine Sicherung ein, kommen deren Einträge wieder hinzu.": "Voor een nieuwe start, bijvoorbeeld na een testfase. De items zijn daarna onherroepelijk weg. Er blijft één item over dat vermeldt wie het logboek wanneer heeft geleegd. Zet u een back-up terug, dan komen de items daarvan er weer bij.",
+        "Bestand und Änderungsprotokoll geleert": "Bestand en wijzigingslogboek geleegd",
+        "{n} Protokolleinträge gelöscht": "{n} logboekitems verwijderd"
     },
     "pluralForm": "nplurals=2; plural=(n != 1);"
 }
