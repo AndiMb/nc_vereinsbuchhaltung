@@ -493,7 +493,7 @@ Noch nicht Umgesetztes sammelt [`anforderungen.md`, Abschnitt 18](anforderungen.
 - **Quelle:** Issue #320 (keine Spec)
 
 ### Pflichtfelder und Statistik der Zusatzfelder
-- **Stand:** umgesetzt, noch nicht veröffentlicht (Issue #320).
+- **Stand:** umgesetzt in v0.66.0 (Issue #320).
 - **Zweck:** Der Verein stellt sicher, dass wichtige Angaben (Status, Eintrittsart) vorliegen, und sieht ihre Verteilung ohne Umweg über eine Tabellenkalkulation.
 - **Kernentscheidungen:**
   - Fehlt eine Pflichtangabe, sperrt das die Stammdaten, auch im Bestand; der Server prüft mit. Beitrag, Mandat, Austritt, Dokumente und Self-Service bleiben frei. Beim Einschalten nennt die App die Zahl der Lücken. Verworfen: im Bestand nur hinweisen.
@@ -504,7 +504,7 @@ Noch nicht Umgesetztes sammelt [`anforderungen.md`, Abschnitt 18](anforderungen.
 - **Quelle:** Issue #320 (keine Spec)
 
 ### Dokumente je Mitglied
-- **Stand:** umgesetzt, noch nicht veröffentlicht (Issue #320).
+- **Stand:** umgesetzt in v0.66.0 (Issue #320).
 - **Zweck:** Aufnahmeantrag, Lizenzen und Ähnliches liegen beim Mitglied statt in einem getrennten Ordner.
 - **Kernentscheidungen:**
   - Eigener Abschnitt in der Akte mit Tabelle `vbh_member_documents` statt eines Feldtyps „Datei“: Filter, Statistik und Import passen nicht zu Dateien, und ein Mitglied hat oft mehrere.

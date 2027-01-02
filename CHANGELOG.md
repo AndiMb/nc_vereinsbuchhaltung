@@ -24,6 +24,8 @@ sonst `CHANGELOG.en.md`. Für deutschsprachige Konten (`de`, `de_DE`) erzeugt
 
 ## [Unreleased]
 
+## [0.66.0] – 2027-01-02
+
 **Neu:**
 - **Rechnungen einreichen (#498):** Projektverantwortliche reichen Rechnungen, die der Verein bezahlen soll, samt Vertrag und Projektvermerk unter *Mein Bereich → Rechnungen* ein. Dokument und Projekt genügen. Sie sehen dort, was offen und was bezahlt ist. Wer einreichen darf, legen Verwalter in den Einstellungen fest; eine Rolle oder ein Mitgliedseintrag ist nicht nötig (Handbuch, Kapitel 4.7).
 - **Überweisungsliste (#498):** *Buchungen → Auslagen* hat die Filter „Zu überweisen“ (nach Fälligkeit, mit Summe und Überfälligen) und „Wartet auf Kontoumsatz“. Die Übersicht nennt den offenen Betrag.
