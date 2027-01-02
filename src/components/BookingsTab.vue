@@ -896,6 +896,7 @@
 			<template v-else-if="bookingView === 'reimbursements' && reimbursementsVisible">
 				<ReimbursementsPanel
 					:canWrite="canWrite"
+					:isMobile="isMobile"
 					:reloadKey="reimbursementsReloadKey"
 					@bookingChanged="$emit('reimbursement-booking-changed')"
 					@pay="$emit('pay-reimbursement', $event)" />

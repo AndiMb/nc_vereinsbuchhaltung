@@ -299,6 +299,7 @@
 		<InvoiceDetailsDialog
 			v-if="detailsOpen && detail"
 			:item="detail"
+			:isMobile="isMobile"
 			@close="detailsOpen = false"
 			@saved="onDetailsSaved" />
 
@@ -427,6 +428,7 @@ export default {
 
 	props: {
 		canWrite: { type: Boolean, default: false },
+		isMobile: { type: Boolean, default: false },
 		/** Hochzählen = neu laden (z. B. nach der Auszahlungsbuchung). */
 		reloadKey: { type: Number, default: 0 },
 	},

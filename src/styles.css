@@ -1225,6 +1225,29 @@ span.vbh-attachment-name.vbh-attachment-name { font-size: 0.9em; color: var(--co
 .vbh-receipt-preview-image img { display: block; max-width: 100%; margin: 0 auto; }
 
 .vbh-receipt-preview-empty { display: flex; flex: 1 1 auto; flex-direction: column; gap: 12px; align-items: center; justify-content: center; padding: 24px; border: 1px solid var(--color-border); border-radius: var(--border-radius); background: var(--color-background-dark); text-align: center; }
+
+/* Angaben einer eingereichten Rechnung mit dem Dokument daneben
+   (InvoiceDetailsDialog.vue): feste Hoehe und getrenntes Scrollen wie beim
+   Buchungsdialog (.is-split oben, dort auch die Begruendung fuer :has()). */
+.modal-wrapper .modal-container:has(.vbh-invdetails-dialog.is-split) { overflow: hidden; width: min(1400px, 96vw); max-width: 96vw; height: min(90vh, 100vh - 2 * var(--header-height, 50px) - 2 * var(--body-container-margin, 0px)); }
+
+.modal-container .modal-container__content:has(.vbh-invdetails-dialog.is-split) { overflow: hidden; }
+
+.vbh-modal-inner.vbh-invdetails-dialog.is-split { display: flex; flex-direction: column; box-sizing: border-box; height: 100%; }
+
+.vbh-invdetails-dialog.is-split .vbh-invdetails-layout { display: grid; flex: 1 1 auto; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); grid-template-rows: minmax(0, 1fr); gap: 24px; min-height: 0; }
+
+/* Innenabstand, damit der Scrollbereich die Fokusrahmen der Felder nicht abschneidet. */
+.vbh-invdetails-dialog.is-split .vbh-invdetails-main { min-height: 0; overflow-y: auto; padding: 0 4px 4px; }
+
+.vbh-invdetails-preview { display: flex; flex-direction: column; min-height: 0; padding-inline-start: 24px; border-inline-start: 1px solid var(--color-border); }
+
+.vbh-invdetails-preview > .vbh-receipt-preview { flex: 1 1 auto; height: auto; }
+
+.vbh-invdetails-tabs { display: flex; flex: 0 0 auto; flex-wrap: wrap; gap: 6px; margin-bottom: 4px; }
+
+.vbh-invdetails-tab-name { overflow: hidden; max-width: 220px; white-space: nowrap; text-overflow: ellipsis; }
+
 /* NcModals `:name`-Titel schwebt per Bibliotheks-CSS (.modal-header, position:
    absolute relativ zur fixed .modal-mask) am oberen Browserfensterrand statt im
    Popup - er ist NICHT im .modal-container verschachtelt, sondern dessen

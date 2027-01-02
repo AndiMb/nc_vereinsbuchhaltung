@@ -1428,7 +1428,9 @@ die Rechnung zurückziehen.
 
 **Angaben ergänzen (Buchhalter, Verwalter).** Die Rechnung erscheint unter
 *Buchungen → Auslagen* mit der Kennzeichnung *Rechnung*. **Angaben bearbeiten**
-verlinkt die Dokumente und fragt, was noch fehlt:
+zeigt das Dokument direkt neben den Feldern, sodass sich die Angaben abschreiben
+lassen. Bei mehreren Dokumenten wechseln die Knöpfe mit den Dateinamen die Anzeige;
+auf dem Smartphone öffnen Links die Dokumente im neuen Tab. Nötig sind:
 
 - vor der Freigabe Betrag, Rechnungssteller und Rechnungsdatum,
 - vor der Überweisung die IBAN.
