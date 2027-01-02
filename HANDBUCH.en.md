@@ -2550,7 +2550,8 @@ the auditor from having to read through this entire manual.
 - **Change log** (Reports tab → **Log**): who changed what, and when –
   postings, assignments, receipts, permissions, year-end closings. Visible
   to everyone with read access. The log deliberately survives even "delete
-  all data" – it is the tamper-proof chronicle.
+  all data". It can only be cleared together with the entire data set (chapter
+  12.3), and even then an entry about this remains.
 
 ### 9.3 After the audit
 
@@ -2787,6 +2788,14 @@ by the app. To confirm, the club name has to be typed in. Roles, the change
 log, the storage settings and everything in your own Nextcloud folders (watch
 folder, mandate proofs, SEPA files) are kept. Irrevocable – create a backup
 and check it first.
+
+**Fresh start after a trial phase:** in the same dialog, tick *Clear the change
+log as well*. The log entries are then deleted too. One entry remains, stating
+who deleted how many entries from which period and when; it cannot be removed.
+This also works later, when the data set is already empty. If you restore a
+backup afterwards, its log entries are added again – including those from the
+trial phase if the backup contains them. There is no need to remove and
+reinstall the app.
 
 **Migration in short:** bring the old and the new Nextcloud to the same app
 version → *Create backup* (with receipts) in the old one → install the app in
@@ -4445,7 +4454,7 @@ This only applies to cash accounts (bank flag).
   from one fiscal year to another (chapter 8.1).
 - **Snapshot (plan snapshot)** – a frozen state of the financial plan at a
   point in time (e.g. "resolved at the general assembly").
-- **Log (audit log)** – tamper-proof chronicle of all changes.
+- **Log (audit log)** – chronicle of all changes; individual entries cannot be changed or deleted.
 - **Open item** – a receivable not yet paid (e.g. a fee, an invoice) with a
   due date; not a posting, but a memo list until payment.
 - **Reserve** – club funds set aside (free, earmarked, or for replacement),

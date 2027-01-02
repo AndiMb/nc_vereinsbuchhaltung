@@ -149,11 +149,13 @@ class BackupControllerTest extends TestCase {
 	public function testStatus(): void {
 		$this->wipe->method('isEmpty')->willReturn(false);
 		$this->wipe->method('counts')->willReturn(['vbh_accounts' => 14]);
+		$this->wipe->method('auditEntries')->willReturn(31);
 
 		$data = $this->controller()->status()->getData();
 
 		$this->assertFalse($data['empty']);
 		$this->assertSame(['vbh_accounts' => 14], $data['counts']);
+		$this->assertSame(31, $data['auditEntries']);
 		$this->assertSame('0.53.0', $data['appVersion']);
 		$this->assertSame('SC Muster e.V.', $data['clubName']);
 		$this->assertSame(10, $data['minPasswordLength']);
@@ -339,6 +341,23 @@ class BackupControllerTest extends TestCase {
 
 		$this->assertSame(Http::STATUS_OK, $response->getStatus());
 		$this->assertSame([['Bestand vollständig geleert', ['vbh_accounts' => 14, 'vbh_journal' => 900]]], $this->logged);
+	}
+
+	/** Nur ein echtes `true` leert auch das Protokoll; den Eintrag darüber schreibt der Dienst. */
+	public function testLeerenMitProtokollNurAufAusdruecklichenWunsch(): void {
+		$calls = [];
+		$this->wipe->method('counts')->willReturn([]);
+		$this->wipe->method('wipe')->willReturnCallback(function (?string $uid = null) use (&$calls): void {
+			$calls[] = $uid !== null;
+		});
+
+		foreach ([true, false, 'false', null] as $clearAudit) {
+			$this->params = ['confirmation' => 'SC Muster e.V.', 'clearAudit' => $clearAudit];
+			$this->assertSame(Http::STATUS_OK, $this->controller()->wipe()->getStatus());
+		}
+
+		$this->assertSame([true, false, false, false], $calls);
+		$this->assertCount(3, $this->logged);
 	}
 
 	public function testLeerenOhneVereinsnamenVerlangtDasWort(): void {

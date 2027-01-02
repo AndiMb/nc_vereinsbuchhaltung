@@ -4894,7 +4894,7 @@ OC.L10N.register("vereinsbuchhaltung", {
 	"Belege und Dokumente liegen jetzt in der app-internen Ablage. Belegablage, Wächter-Ordner und die Ordner für Mandatsnachweise, Rechnungen und SEPA-Dateien gehören zur jeweiligen Nextcloud und sind hier neu einzustellen.": "Receipts and documents are now kept in the app-internal storage. Receipt storage, watch folder and the folders for mandate proofs, invoices and SEPA files belong to the respective Nextcloud and have to be configured again here.",
 	"Seite neu laden": "Reload page",
 	"Bestand vollständig leeren": "Clear data set completely",
-	"Löscht unwiderruflich den gesamten Bestand – auch Mitglieder, Mandate, Beitragsgruppen und die Einstellungen des Vereins – samt der von der App abgelegten Belege und Dokumente. Gedacht als Vorbereitung für das Einspielen einer Sicherung. Bestehen bleiben die Rollen, das Änderungsprotokoll, die Einstellungen zur Ablage sowie alles, was in Ihrem Wächter-Ordner und den Ordnern für Mandatsnachweise und SEPA-Dateien liegt.": "Irrevocably deletes the entire data set – including members, mandates, contribution groups and the club settings – together with the receipts and documents stored by the app. Intended as preparation for restoring a backup. Roles, the change log, the storage settings and everything in your watch folder and in the folders for mandate proofs and SEPA files are kept.",
+	"Löscht unwiderruflich den gesamten Bestand – auch Mitglieder, Mandate, Beitragsgruppen und die Einstellungen des Vereins – samt der von der App abgelegten Belege und Dokumente. Gedacht als Vorbereitung für das Einspielen einer Sicherung. Bestehen bleiben die Rollen, das Änderungsprotokoll (auf Wunsch wird es mitgeleert), die Einstellungen zur Ablage sowie alles, was in Ihrem Wächter-Ordner und den Ordnern für Mandatsnachweise und SEPA-Dateien liegt.": "Irrevocably deletes the entire data set – including members, mandates, contribution groups and the club settings – together with the receipts and documents stored by the app. Intended as preparation for restoring a backup. Roles, the change log (also cleared on request), the storage settings and everything in your watch folder and in the folders for mandate proofs and SEPA files are kept.",
 	"Der Bestand ist leer.": "The data set is empty.",
 	"Damit gehen unwiderruflich verloren:": "This will be lost irrevocably:",
 	"{n} Mitglieder": "{n} members",
@@ -6061,5 +6061,9 @@ OC.L10N.register("vereinsbuchhaltung", {
 	"_%n überfällig_::_%n überfällig_": [
 		"%n overdue",
 		"%n overdue"
-	]
+	],
+	"Auch das Änderungsprotokoll leeren": "Clear the change log as well",
+	"Für einen Neubeginn, zum Beispiel nach einer Testphase. Die Einträge sind danach unwiderruflich weg. Übrig bleibt ein Eintrag, wer das Protokoll wann geleert hat. Spielen Sie eine Sicherung ein, kommen deren Einträge wieder hinzu.": "For a fresh start, for example after a trial phase. The entries are then irrevocably gone. One entry remains, stating who cleared the log and when. If you restore a backup, its entries are added again.",
+	"Bestand und Änderungsprotokoll geleert": "Data set and change log cleared",
+	"{n} Protokolleinträge gelöscht": "{n} log entries deleted"
 }, "nplurals=2; plural=(n != 1);");

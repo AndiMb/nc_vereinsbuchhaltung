@@ -1620,6 +1620,11 @@ export default {
 			const parts = []
 			// Kam mit einer eingespielten Sicherung (BackupImportService): nicht hier entstanden.
 			if (d.aus_sicherung) { parts.push(this.t('aus einer Sicherung übernommen')) }
+			// Rest eines geleerten Protokolls (BackupWipeService, Issue #497)
+			if (d.protokoll_geloescht) {
+				parts.push(this.t('{n} Protokolleinträge gelöscht', { n: d.protokoll_geloescht }))
+				if (d.protokoll_von) { parts.push(this.formatDate(d.protokoll_von) + ' – ' + this.formatDate(d.protokoll_bis)) }
+			}
 			if (d.entryNo !== null && d.entryNo !== undefined) { parts.push('#' + d.entryNo) }
 			if (d.date) { parts.push(this.formatDate(d.date)) }
 			if (d.konto) { parts.push(d.konto) }

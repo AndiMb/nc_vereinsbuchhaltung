@@ -230,11 +230,11 @@
 		<div class="vbh-card vbh-card--danger">
 			<h4>{{ t('Bestand vollständig leeren') }}</h4>
 			<p class="vbh-hint">
-				{{ t('Löscht unwiderruflich den gesamten Bestand – auch Mitglieder, Mandate, Beitragsgruppen und die Einstellungen des Vereins – samt der von der App abgelegten Belege und Dokumente. Gedacht als Vorbereitung für das Einspielen einer Sicherung. Bestehen bleiben die Rollen, das Änderungsprotokoll, die Einstellungen zur Ablage sowie alles, was in Ihrem Wächter-Ordner und den Ordnern für Mandatsnachweise und SEPA-Dateien liegt.') }}
+				{{ t('Löscht unwiderruflich den gesamten Bestand – auch Mitglieder, Mandate, Beitragsgruppen und die Einstellungen des Vereins – samt der von der App abgelegten Belege und Dokumente. Gedacht als Vorbereitung für das Einspielen einer Sicherung. Bestehen bleiben die Rollen, das Änderungsprotokoll (auf Wunsch wird es mitgeleert), die Einstellungen zur Ablage sowie alles, was in Ihrem Wächter-Ordner und den Ordnern für Mandatsnachweise und SEPA-Dateien liegt.') }}
 			</p>
 			<NcButton
 				variant="error"
-				:disabled="busy || !status || status.empty"
+				:disabled="busy || !status || (status.empty && !status.auditEntries)"
 				data-test="backup-wipe"
 				@click="openWipe">
 				{{ t('Bestand vollständig leeren') }}
@@ -264,6 +264,12 @@
 				</ul>
 				<p class="vbh-hint vbh-hint--warning">
 					{{ t('Haben Sie eine aktuelle Sicherung erstellt und geprüft, dass sie sich öffnen lässt? Rechnungen und Buchungsbelege sind acht bis zehn Jahre aufzubewahren.') }}
+				</p>
+				<NcCheckboxRadioSwitch v-model="wipeAudit" data-test="backup-wipe-audit">
+					{{ t('Auch das Änderungsprotokoll leeren') }}
+				</NcCheckboxRadioSwitch>
+				<p v-if="wipeAudit" class="vbh-hint">
+					{{ t('Für einen Neubeginn, zum Beispiel nach einer Testphase. Die Einträge sind danach unwiderruflich weg. Übrig bleibt ein Eintrag, wer das Protokoll wann geleert hat. Spielen Sie eine Sicherung ein, kommen deren Einträge wieder hinzu.') }}
 				</p>
 				<form class="vbh-form" @submit.prevent="wipe">
 					<label class="vbh-grow">{{ tRaw('Zur Bestätigung bitte eintippen: {word}', { word: confirmWord }) }}
@@ -345,6 +351,7 @@ export default {
 			// Leeren
 			wipeOpen: false,
 			wipeConfirmation: '',
+			wipeAudit: false,
 		}
 	},
 
@@ -516,6 +523,7 @@ export default {
 
 		openWipe() {
 			this.wipeConfirmation = ''
+			this.wipeAudit = false
 			this.wipeOpen = true
 		},
 
@@ -524,7 +532,7 @@ export default {
 			if (!await withPasswordConfirmation()) { return }
 			this.$emit('update:busy', true)
 			try {
-				await api.backupWipe(this.wipeConfirmation.trim())
+				await api.backupWipe(this.wipeConfirmation.trim(), this.wipeAudit)
 				this.wipeOpen = false
 				this.inspection = null
 				showSuccess(this.t('Der Bestand ist geleert.'))

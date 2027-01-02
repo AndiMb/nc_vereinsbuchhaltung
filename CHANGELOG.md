@@ -31,6 +31,7 @@ sonst `CHANGELOG.en.md`. Für deutschsprachige Konten (`de`, `de_DE`) erzeugt
 - **Statistik (#320):** *Mitglieder → Statistik* zeigt für ausgewählte Zusatzfelder (Ja/Nein und Auswahl), wie viele Mitglieder welche Angabe haben. Ein Klick öffnet die passenden Mitglieder, „CSV“ lädt die Summen herunter (Handbuch, Kapitel 13.2).
 - **Dokumente in der Akte (#320):** Zu jedem Mitglied lassen sich PDF und Bilder ablegen, zum Beispiel der Aufnahmeantrag. Sichtbar sind sie nur für Buchhalter und Verwalter.
 - **Mitgliederliste:** Der Filter „auch Ausgetretene“ blendet ausgetretene Mitglieder aus.
+- **Neubeginn ohne altes Protokoll (#497):** „Bestand vollständig leeren“ kann auf Wunsch auch das Änderungsprotokoll leeren. Ein Eintrag, wer das wann getan hat, bleibt immer stehen (Handbuch, Kapitel 12.3).
 
 **Geändert:**
 - **„Mitglieder“ ist ein eigener Hauptreiter (#484)** mit Mitgliederliste, Geburtstagen und Jubiläen sowie Statistik. Unter *Beiträge* bleiben Einzug, Beitragsgruppen und Spenden. Alte Lesezeichen führen weiter ans Ziel.

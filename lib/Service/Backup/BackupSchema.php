@@ -174,6 +174,7 @@ final class BackupSchema {
 
 	/**
 	 * Was „Bestand vollständig leeren“ stehen lässt: wer darf was, und was geschah.
+	 * Das Protokoll geht nur auf ausdrücklichen Wunsch mit ({@see BackupWipeService::wipe()}).
 	 *
 	 * @return list<string>
 	 */

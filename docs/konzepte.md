@@ -62,6 +62,7 @@ Noch nicht Umgesetztes sammelt [`anforderungen.md`, Abschnitt 18](anforderungen.
   - Ein zentrales Verzeichnis nennt jede Tabelle und jede Einstellung genau einmal als gesichert oder ausgenommen; ein Test lässt die CI rot werden, wenn eine neue Tabelle fehlt.
   - Benutzer und Rollen kommen unverändert mit; wer einspielt, wird Verwalter; unbekannte Namen werden aufgelistet.
   - „Bestand vollständig leeren“ als eigene Aktion neben „Alle Daten löschen“; Rollen und Änderungsprotokoll bleiben.
+  - Das Protokoll lässt sich beim vollständigen Leeren auf Wunsch mitleeren (#497), für den Neubeginn nach einer Testphase. Ein Eintrag darüber bleibt zwingend stehen. Verworfen: das Protokoll einzeln leeren (Spuren im laufenden Betrieb verwischbar) und es beim Einspielen zu ersetzen (mit einer selbst gebauten Sicherung austauschbar).
 - **Bewusst ausgeklammert / offen:**
   - Zeitgesteuerte Sicherungen und Ablage in einem Nextcloud-Ordner.
   - Einlesen von Sicherungen älterer Versionen.
