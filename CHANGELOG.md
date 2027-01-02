@@ -24,6 +24,8 @@ sonst `CHANGELOG.en.md`. Für deutschsprachige Konten (`de`, `de_DE`) erzeugt
 
 ## [Unreleased]
 
+## [0.66.1] – 2027-01-02
+
 **Geändert:**
 - **Dokument neben den Angaben:** Beim Ergänzen einer eingereichten Rechnung (*Angaben bearbeiten*) steht das Dokument am Desktop direkt neben den Feldern, wie die Belegvorschau bei Buchungen. Mehrere Dokumente lassen sich dort umschalten (Handbuch, Kapitel 4.7).
 
