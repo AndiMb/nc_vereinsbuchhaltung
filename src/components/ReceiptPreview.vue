@@ -115,7 +115,8 @@ const DEBOUNCE_MS = 250
  * (Belegvorschau #231, Spec §3.1): PDF im eingebauten Viewer des Browsers,
  * Bilder als <img>, sonst ein Hinweis. Weiß nichts von Listen, Buchungen
  * oder Layout - das gehört den Rahmen (BookingDialog.vue,
- * AttachmentFolderDialog.vue).
+ * AttachmentFolderDialog.vue, InvoiceDetailsDialog.vue). Liegt die Datei nicht
+ * im Wächter-Ordner, gibt der Rahmen ihre Adresse als url mit.
  *
  * Mit showNav (die Vorschau steht anstelle der Liste, schmales Fenster)
  * kommen „Liste“ und Blättern dazu, ↑/↓ blättern dann auch hier. Mit
@@ -135,7 +136,7 @@ export default {
 	name: 'ReceiptPreview',
 	components: { NcButton, NcIconSvgWrapper, NcLoadingIcon },
 	props: {
-		// {fileId, name, mime} aus der Belegliste, oder null
+		// {fileId, name, mime} aus der Belegliste oder {url, name, mime}, oder null
 		file: { type: Object, default: null },
 		// Die Datei wurde gerade übernommen (Kopfzeile zeigt das an).
 		picked: { type: Boolean, default: false },
@@ -163,7 +164,11 @@ export default {
 	},
 
 	computed: {
-		url() { return this.file ? api.attachmentInboxViewUrl(this.file.fileId) : '' },
+		url() {
+			if (!this.file) { return '' }
+			return this.file.url || api.attachmentInboxViewUrl(this.file.fileId)
+		},
+
 		kind() { return this.file ? previewKind(this.file.mime, this.file.name) : 'none' },
 
 		failMessage() {
@@ -197,7 +202,7 @@ export default {
 				this.loading = !!url && kind !== 'none'
 				if (url && kind === 'pdf') {
 					this.shownUrl = ''
-					this.loadPdf(this.file.fileId, this.loadSeq)
+					this.loadPdf(url, this.loadSeq)
 				} else {
 					this.shownUrl = url
 				}
@@ -213,13 +218,13 @@ export default {
 		/**
 		 * PDF laden, prüfen und als blob: anzeigen.
 		 *
-		 * @param {number} fileId die Datei
+		 * @param {string} url Adresse der Datei
 		 * @param {number} seq Stand von loadSeq beim Start
 		 */
-		async loadPdf(fileId, seq) {
+		async loadPdf(url, seq) {
 			let bytes
 			try {
-				const { data } = await api.attachmentInboxContent(fileId)
+				const { data } = await api.receiptContent(url)
 				bytes = new Uint8Array(data)
 			} catch {
 				if (seq === this.loadSeq) { this.loading = false; this.failed = 'error' }

@@ -222,7 +222,7 @@ Gelten für jede Funktion.
 - **AU-7** Doppelte Belege ergeben einen Hinweis, keine Sperre. Mitglieder sehen nie den Wächter-Ordner.
 - **AU-8** Ausschalten sperrt nur neue Anträge.
 - **AU-9** Rechnungen einreichen (#498): Freigeschaltete Konten reichen unbezahlte Rechnungen ein, der Verein zahlt an den Rechnungssteller. Eigener Schalter, ab Werk aus, unabhängig von den Auslagen. Pflicht sind nur Dokument und Projekt.
-- **AU-10** Betrag, Rechnungssteller und Rechnungsdatum müssen vor der Freigabe feststehen, die IBAN vor der Überweisung. Buchhalter und Verwalter ergänzen sie; jede Änderung steht mit altem und neuem Wert und Namen in der Historie, die IBAN nur maskiert. Nach der Überweisung ändert sich nichts mehr.
+- **AU-10** Betrag, Rechnungssteller und Rechnungsdatum müssen vor der Freigabe feststehen, die IBAN vor der Überweisung. Buchhalter und Verwalter ergänzen sie, am Desktop mit dem Dokument neben den Feldern; jede Änderung steht mit altem und neuem Wert und Namen in der Historie, die IBAN nur maskiert. Nach der Überweisung ändert sich nichts mehr.
 - **AU-11** Eigene Zahl nötiger Freigaben (Standard 1), nie durch den Einreicher. Ändern sich Betrag, Rechnungssteller oder Rechnungsdatum, verfallen die Freigaben; eine neue IBAN lässt sie bestehen, die Überweisung weist darauf hin. Eine Freigabe gilt nur für den Stand, den die freigebende Person gesehen hat.
 - **AU-12** Wer nicht mehr einreichen darf, sieht die eigenen Einreichungen weiter, lädt aber nichts mehr hoch.
 - **AU-13** „Zu überweisen“ zeigt alle freigegebenen Anträge nach Fälligkeit mit Summe und Überfälligen.

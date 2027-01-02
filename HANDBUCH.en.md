@@ -1381,8 +1381,10 @@ transferred*, *transfer is on its way* or *Paid* with the date. Until the first
 approval, documents can be added and the invoice can be withdrawn.
 
 **Adding details (bookkeeper, administrator).** The invoice appears under
-*Bookings → Expenses*, marked *Invoice*. **Edit details** links the documents and
-asks for what is missing:
+*Bookings → Expenses*, marked *Invoice*. **Edit details** shows the
+document right next to the fields, so you can copy the details across. If there are
+several documents, the buttons with the file names switch between them; on a
+smartphone, links open the documents in a new tab. Required are:
 
 - before approval: amount, supplier and invoice date,
 - before the transfer: the IBAN.

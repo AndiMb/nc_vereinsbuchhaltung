@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { startMailCapture, stopMailCapture, waitForMailsTo } from './fixtures/mail-capture.mjs'
 import { api, BANK_ACCOUNT, BANK_ACCOUNT_IBAN, BELEG_PNG, openApp, openSettingsPage, pickNcSelectOption, skipBookingTour, switchTab, USERS, visibleSection } from './fixtures/nextcloud.mjs'
+import { textPdf } from './fixtures/textPdf.mjs'
 
 // Rechnungen zur Zahlung durch den Verein (#498): ein Nextcloud-Konto ohne
 // Rolle und ohne Mitglied reicht Dokument und Projekt ein. Buchhaltung ergänzt
@@ -109,7 +110,7 @@ test.describe('Rechnungen einreichen', () => {
 		await dialog.getByLabel('Kostenstelle (freiwillig)').selectOption({ label: 'KON Konzerte' })
 		await dialog.locator('input[type="file"][multiple]').setInputFiles([
 			{ name: 'rechnung.png', mimeType: 'image/png', buffer: BELEG_PNG },
-			{ name: 'vertrag.png', mimeType: 'image/png', buffer: BELEG_PNG },
+			{ name: 'vertrag.pdf', mimeType: 'application/pdf', buffer: textPdf(['Mietvertrag Stadthalle']) },
 		])
 		await dialog.getByRole('button', { name: 'Einreichen' }).click()
 		await expect(dialog).toBeHidden()
@@ -164,10 +165,25 @@ test.describe('Rechnungen einreichen', () => {
 		await dialog.getByRole('button', { name: 'Angaben bearbeiten' }).click()
 
 		const form = page.getByRole('dialog', { name: 'Angaben bearbeiten' })
+		// Das Dokument steht neben den Feldern, das zweite einen Klick weiter;
+		// schon Eingetragenes bleibt beim Wechsel stehen.
+		const preview = form.getByRole('region', { name: 'Belegvorschau' })
+		await expect(preview.getByRole('img', { name: 'rechnung.png' })).toBeVisible()
+		expect(await preview.getByRole('img', { name: 'rechnung.png' }).evaluate((img) => img.naturalWidth)).toBeGreaterThan(0)
+		await form.getByLabel('Fällig am').fill('2026-01-20')
+		await form.getByRole('button', { name: 'vertrag.pdf' }).click()
+		await expect(preview.locator('iframe[title="vertrag.pdf"]')).toHaveAttribute('src', /^blob:/)
+		await expect(form.getByLabel('Fällig am')).toHaveValue('2026-01-20')
+		const [field, doc] = [await form.getByLabel('Rechnungssteller').boundingBox(), await preview.boundingBox()]
+		expect(doc.x).toBeGreaterThan(field.x + field.width)
+
+		await page.setViewportSize({ width: 390, height: 800 })
+		await expect(preview).toHaveCount(0)
+		await expect(form.getByRole('link', { name: 'rechnung.png' })).toBeVisible()
+		await page.setViewportSize({ width: 1280, height: 720 })
 		await form.getByLabel(/^Betrag/).fill('450,00')
 		await form.getByLabel('Rechnungssteller').fill('Stadthalle GmbH')
 		await form.getByLabel('Rechnungsdatum').fill('2026-01-10')
-		await form.getByLabel('Fällig am').fill('2026-01-20')
 		await form.getByLabel('Rechnungsnummer').fill('RE 4711')
 		await form.getByRole('button', { name: 'Speichern' }).click()
 		await expect(form).toBeHidden()
@@ -287,7 +303,7 @@ test.describe('Rechnungen einreichen', () => {
 		await page.locator('.vbh-invsub-row').click()
 		const dialog = page.getByRole('dialog', { name: /Rechnung AUSL-/ })
 		await expect(dialog).toContainText(/Bezahlt\s*am \d/)
-		await expect(dialog.getByRole('link', { name: 'vertrag.png' })).toBeVisible()
+		await expect(dialog.getByRole('link', { name: 'vertrag.pdf' })).toBeVisible()
 		await expect(dialog.getByRole('button', { name: 'Rechnung zurückziehen' })).toHaveCount(0)
 	})
 })

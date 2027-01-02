@@ -22,6 +22,9 @@ German-speaking accounts (`de`, `de_DE`), `npm run build` generates
 
 ## [Unreleased]
 
+**Changed:**
+- **Document next to the details:** When you complete a submitted invoice (*Edit details*), the document is now shown right next to the fields on desktop, like the receipt preview for bookings. If there are several documents, you can switch between them (manual, chapter 4.7).
+
 ## [0.66.0] – 2027-01-02
 
 **New:**

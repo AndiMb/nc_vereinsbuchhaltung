@@ -6,68 +6,87 @@
 		:closeOnClickOutside="false"
 		@close="$emit('close')"
 		@update:show="!$event && $emit('close')">
-		<div class="vbh-modal-inner">
+		<div class="vbh-modal-inner vbh-invdetails-dialog" :class="{ 'is-split': showPreview }">
 			<h2 id="vbh-modal-title-invoice-details" class="vbh-modal-title">
 				{{ t('Angaben bearbeiten') }}
 			</h2>
-			<div class="vbh-hint vbh-hint--info" role="note">
-				{{ t('Übertragen Sie die Angaben aus dem Dokument:') }}
-				<span v-for="file in item.files" :key="file.id" class="vbh-invdetails-file"><a :href="fileUrl(file)" target="_blank" rel="noopener">{{ file.fileName }}</a></span>
+			<div class="vbh-invdetails-layout">
+				<div class="vbh-invdetails-main">
+					<div v-if="!showPreview" class="vbh-hint vbh-hint--info" role="note">
+						{{ t('Übertragen Sie die Angaben aus dem Dokument:') }}
+						<span v-for="file in item.files" :key="file.id" class="vbh-invdetails-file"><a :href="fileUrl(file)" target="_blank" rel="noopener">{{ file.fileName }}</a></span>
+					</div>
+					<p v-if="item.progress.approved > 0" class="vbh-hint vbh-hint--warning" role="note">
+						{{ t('Die Rechnung ist schon freigegeben. Ändern sich Betrag, Rechnungssteller oder Rechnungsdatum, verfallen die Freigaben.') }}
+					</p>
+
+					<form class="vbh-invdetails" novalidate @submit.prevent="save">
+						<div class="vbh-invdetails-row">
+							<label class="vbh-invdetails-field">{{ t('Betrag ({currency})', { currency: currencySymbol() }) }}
+								<AmountInput ref="amount" v-model="form.amount" />
+							</label>
+							<label class="vbh-invdetails-field">{{ t('Rechnungssteller') }}
+								<input v-model="form.supplier" maxlength="255">
+							</label>
+						</div>
+						<div class="vbh-invdetails-row">
+							<label class="vbh-invdetails-field">{{ t('Rechnungsdatum') }}
+								<input v-model="form.expenseDate" type="date" :max="today">
+							</label>
+							<label class="vbh-invdetails-field">{{ t('Fällig am') }}
+								<input v-model="form.dueDate" type="date">
+							</label>
+						</div>
+						<label class="vbh-invdetails-field">{{ t('IBAN') }}
+							<input
+								v-model="form.iban"
+								class="vbh-invdetails-iban"
+								autocomplete="off"
+								spellcheck="false"
+								placeholder="DE00 0000 0000 0000 0000 00"
+								@blur="form.iban = formatIban(form.iban)">
+							<span v-if="ibanStatus === 'invalid'" class="vbh-invdetails-warn" role="alert">{{ t('Die Prüfziffer dieser IBAN stimmt nicht – bitte noch einmal prüfen.') }}</span>
+							<span v-else class="vbh-invdetails-help">{{ t('Nötig erst für die Überweisung.') }}</span>
+						</label>
+						<div class="vbh-invdetails-row">
+							<label class="vbh-invdetails-field">{{ t('Rechnungsnummer') }}
+								<input v-model="form.invoiceNumber" maxlength="100">
+							</label>
+							<label class="vbh-invdetails-field">{{ t('Kontoinhaber') }}
+								<input v-model="form.accountHolder" maxlength="255" :placeholder="t('falls abweichend')">
+							</label>
+						</div>
+						<label class="vbh-invdetails-field">{{ t('Projekt') }}
+							<input v-model="form.project" maxlength="255">
+						</label>
+						<label class="vbh-invdetails-field">{{ t('Bemerkung') }}
+							<input v-model="form.purpose" maxlength="500">
+						</label>
+						<label v-if="costCentersEnabled" class="vbh-invdetails-field">{{ t('Kostenstelle') }}
+							<select v-model="form.costCenterId">
+								<option :value="null">{{ t('– keine –') }}</option>
+								<option v-for="c in costCenters" :key="c.id" :value="c.id">{{ c.code }} {{ c.name }}</option>
+							</select>
+						</label>
+					</form>
+				</div>
+				<aside v-if="showPreview" class="vbh-invdetails-preview" :aria-label="t('Dokumente')">
+					<div v-if="files.length > 1" class="vbh-invdetails-tabs">
+						<button
+							v-for="(file, i) in files"
+							:key="file.url"
+							type="button"
+							class="vbh-chip"
+							:class="{ active: i === fileIndex }"
+							:aria-pressed="i === fileIndex ? 'true' : 'false'"
+							:title="file.name"
+							@click="fileIndex = i">
+							<span class="vbh-invdetails-tab-name">{{ file.name }}</span>
+						</button>
+					</div>
+					<ReceiptPreview :file="files[fileIndex]" />
+				</aside>
 			</div>
-			<p v-if="item.progress.approved > 0" class="vbh-hint vbh-hint--warning" role="note">
-				{{ t('Die Rechnung ist schon freigegeben. Ändern sich Betrag, Rechnungssteller oder Rechnungsdatum, verfallen die Freigaben.') }}
-			</p>
-
-			<form class="vbh-invdetails" novalidate @submit.prevent="save">
-				<div class="vbh-invdetails-row">
-					<label class="vbh-invdetails-field">{{ t('Betrag ({currency})', { currency: currencySymbol() }) }}
-						<AmountInput ref="amount" v-model="form.amount" />
-					</label>
-					<label class="vbh-invdetails-field">{{ t('Rechnungssteller') }}
-						<input v-model="form.supplier" maxlength="255">
-					</label>
-				</div>
-				<div class="vbh-invdetails-row">
-					<label class="vbh-invdetails-field">{{ t('Rechnungsdatum') }}
-						<input v-model="form.expenseDate" type="date" :max="today">
-					</label>
-					<label class="vbh-invdetails-field">{{ t('Fällig am') }}
-						<input v-model="form.dueDate" type="date">
-					</label>
-				</div>
-				<label class="vbh-invdetails-field">{{ t('IBAN') }}
-					<input
-						v-model="form.iban"
-						class="vbh-invdetails-iban"
-						autocomplete="off"
-						spellcheck="false"
-						placeholder="DE00 0000 0000 0000 0000 00"
-						@blur="form.iban = formatIban(form.iban)">
-					<span v-if="ibanStatus === 'invalid'" class="vbh-invdetails-warn" role="alert">{{ t('Die Prüfziffer dieser IBAN stimmt nicht – bitte noch einmal prüfen.') }}</span>
-					<span v-else class="vbh-invdetails-help">{{ t('Nötig erst für die Überweisung.') }}</span>
-				</label>
-				<div class="vbh-invdetails-row">
-					<label class="vbh-invdetails-field">{{ t('Rechnungsnummer') }}
-						<input v-model="form.invoiceNumber" maxlength="100">
-					</label>
-					<label class="vbh-invdetails-field">{{ t('Kontoinhaber') }}
-						<input v-model="form.accountHolder" maxlength="255" :placeholder="t('falls abweichend')">
-					</label>
-				</div>
-				<label class="vbh-invdetails-field">{{ t('Projekt') }}
-					<input v-model="form.project" maxlength="255">
-				</label>
-				<label class="vbh-invdetails-field">{{ t('Bemerkung') }}
-					<input v-model="form.purpose" maxlength="500">
-				</label>
-				<label v-if="costCentersEnabled" class="vbh-invdetails-field">{{ t('Kostenstelle') }}
-					<select v-model="form.costCenterId">
-						<option :value="null">{{ t('– keine –') }}</option>
-						<option v-for="c in costCenters" :key="c.id" :value="c.id">{{ c.code }} {{ c.name }}</option>
-					</select>
-				</label>
-			</form>
-
 			<p v-if="error" class="vbh-hint vbh-hint--error" role="alert">
 				{{ error }}
 			</p>
@@ -88,6 +107,7 @@ import { toRef } from 'vue'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcModal from '@nextcloud/vue/components/NcModal'
 import AmountInput from './AmountInput.vue'
+import ReceiptPreview from './ReceiptPreview.vue'
 import api from '../api.js'
 import { useBookingCostCenters } from '../composables/useBookingCostCenters.js'
 import { currencySymbol } from '../lib/clubCurrency.js'
@@ -115,16 +135,20 @@ function payload(form) {
 
 /**
  * Angaben einer eingereichten Rechnung (#498) aus dem Dokument ergänzen.
+ * Am Desktop steht das Dokument daneben (ReceiptPreview.vue, Layout in
+ * styles.css), auf dem Smartphone führen Links dorthin.
+ *
  * Gesendet wird nur, was sich geändert hat: so überschreibt das Formular nicht,
  * was jemand anderes inzwischen an anderen Feldern eingetragen hat.
  */
 export default {
 	name: 'InvoiceDetailsDialog',
-	components: { AmountInput, NcButton, NcModal },
+	components: { AmountInput, NcButton, NcModal, ReceiptPreview },
 
 	props: {
 		/** Der Antrag aus der Einzelansicht (mit `files` und voller IBAN). */
 		item: { type: Object, required: true },
+		isMobile: { type: Boolean, default: false },
 	},
 
 	emits: ['close', 'saved'],
@@ -139,6 +163,8 @@ export default {
 		return {
 			busy: false,
 			error: '',
+			/** Welches Dokument die Vorschau zeigt. */
+			fileIndex: 0,
 			form: {
 				amount: i.amountCents ? i.amountCents / 100 : '',
 				supplier: i.supplier || '',
@@ -156,6 +182,11 @@ export default {
 
 	computed: {
 		today() { return todayIso() },
+
+		/** Die Dokumente im Format von ReceiptPreview. */
+		files() { return this.item.files.map((f) => ({ url: this.fileUrl(f), name: f.fileName, mime: f.mimeType })) },
+
+		showPreview() { return !this.isMobile && this.files.length > 0 },
 
 		ibanStatus() { return ibanState(this.form.iban) },
 
