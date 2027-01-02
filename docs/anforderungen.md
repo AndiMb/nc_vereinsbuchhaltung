@@ -2,8 +2,7 @@
 
 **Dieses Dokument ist die einzige maßgebliche Liste der geltenden Anforderungen.**
 Wer etwas ändert oder neu baut, prüft gegen diese Datei; andere Dokumente müssen
-dafür nicht gelesen werden. Stand: 01.01.2027, Version 0.65.0 samt
-unveröffentlichter Änderungen.
+dafür nicht gelesen werden. Stand: 02.01.2027, Version 0.66.0.
 
 - **Zitieren:** Jede Anforderung hat eine Kennung (z. B. `BU-3`). Kennungen werden
   nie neu vergeben; Neues kommt ans Ende des Abschnitts, Entfallenes wird gelöscht.

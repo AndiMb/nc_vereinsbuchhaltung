@@ -28,11 +28,13 @@ export function buildWhatsNewEntries() {
 			version: '0.66.0',
 			roles: ['verwalter', 'buchhalter'],
 			items: [
+				t('Neu: Der Verein kann Nutzer freischalten, die Rechnungen zur Zahlung einreichen, zum Beispiel Projektverantwortliche. Unter Buchungen → Auslagen zeigt der Filter „Zu überweisen“, was noch zu zahlen ist (Handbuch, Kapitel 4.7).'),
 				t('Neu: Zusatzfelder für Mitglieder lassen sich als Pflichtfeld festlegen. Wer noch eine Lücke hat, trägt in der Mitgliederliste die Marke „Angabe fehlt“.'),
 				t('Neu: Mitglieder → Statistik zeigt, wie viele Mitglieder welche Angabe haben, zum Beispiel aktiv oder passiv. Ein Klick öffnet die passenden Mitglieder, die Summen gibt es auch als CSV (Handbuch, Kapitel 13.2).'),
 				t('Neu: In der Akte eines Mitglieds lassen sich Dokumente wie der Aufnahmeantrag ablegen, als PDF oder Bild.'),
 				t('Geändert: „Mitglieder“ ist ein eigener Hauptreiter mit Mitgliederliste, Geburtstagen und Jubiläen sowie Statistik. Unter „Beiträge“ bleiben Einzug, Beitragsgruppen und Spenden.'),
 				t('Geändert: Das Austrittsdatum steht in der Akte neben dem Eintrittsdatum, im Abschnitt „Mitgliedschaft“.'),
+				t('Neu: „Bestand vollständig leeren“ kann für einen Neubeginn auch das Änderungsprotokoll leeren (nur Verwalter).'),
 			],
 		},
 		{

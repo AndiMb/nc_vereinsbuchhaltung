@@ -6065,5 +6065,7 @@ OC.L10N.register("vereinsbuchhaltung", {
 	"Auch das Änderungsprotokoll leeren": "Clear the change log as well",
 	"Für einen Neubeginn, zum Beispiel nach einer Testphase. Die Einträge sind danach unwiderruflich weg. Übrig bleibt ein Eintrag, wer das Protokoll wann geleert hat. Spielen Sie eine Sicherung ein, kommen deren Einträge wieder hinzu.": "For a fresh start, for example after a trial phase. The entries are then irrevocably gone. One entry remains, stating who cleared the log and when. If you restore a backup, its entries are added again.",
 	"Bestand und Änderungsprotokoll geleert": "Data set and change log cleared",
-	"{n} Protokolleinträge gelöscht": "{n} log entries deleted"
+	"{n} Protokolleinträge gelöscht": "{n} log entries deleted",
+	"Neu: Der Verein kann Nutzer freischalten, die Rechnungen zur Zahlung einreichen, zum Beispiel Projektverantwortliche. Unter Buchungen → Auslagen zeigt der Filter „Zu überweisen“, was noch zu zahlen ist (Handbuch, Kapitel 4.7).": "New: the association can allow users, such as project leads, to submit invoices for payment. Under Entries → Expenses the filter “To transfer” shows what still has to be paid (manual, chapter 4.7).",
+	"Neu: „Bestand vollständig leeren“ kann für einen Neubeginn auch das Änderungsprotokoll leeren (nur Verwalter).": "New: “Clear data set completely” can also clear the change log for a fresh start (administrators only)."
 }, "nplurals=2; plural=(n != 1);");

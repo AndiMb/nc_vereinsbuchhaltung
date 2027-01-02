@@ -6033,7 +6033,9 @@
         "Auch das Änderungsprotokoll leeren": "Ook het wijzigingslogboek legen",
         "Für einen Neubeginn, zum Beispiel nach einer Testphase. Die Einträge sind danach unwiderruflich weg. Übrig bleibt ein Eintrag, wer das Protokoll wann geleert hat. Spielen Sie eine Sicherung ein, kommen deren Einträge wieder hinzu.": "Voor een nieuwe start, bijvoorbeeld na een testfase. De items zijn daarna onherroepelijk weg. Er blijft één item over dat vermeldt wie het logboek wanneer heeft geleegd. Zet u een back-up terug, dan komen de items daarvan er weer bij.",
         "Bestand und Änderungsprotokoll geleert": "Bestand en wijzigingslogboek geleegd",
-        "{n} Protokolleinträge gelöscht": "{n} logboekitems verwijderd"
+        "{n} Protokolleinträge gelöscht": "{n} logboekitems verwijderd",
+        "Neu: Der Verein kann Nutzer freischalten, die Rechnungen zur Zahlung einreichen, zum Beispiel Projektverantwortliche. Unter Buchungen → Auslagen zeigt der Filter „Zu überweisen“, was noch zu zahlen ist (Handbuch, Kapitel 4.7).": "Nieuw: de vereniging kan gebruikers, zoals projectverantwoordelijken, toestaan facturen ter betaling in te dienen. Onder Boekingen → Declaraties toont het filter “Over te maken” wat nog betaald moet worden (handleiding, hoofdstuk 4.7).",
+        "Neu: „Bestand vollständig leeren“ kann für einen Neubeginn auch das Änderungsprotokoll leeren (nur Verwalter).": "Nieuw: “Bestand volledig legen” kan voor een nieuwe start ook het wijzigingslogboek legen (alleen beheerders)."
     },
     "pluralForm": "nplurals=2; plural=(n != 1);"
 }

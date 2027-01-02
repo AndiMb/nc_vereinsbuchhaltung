@@ -22,6 +22,8 @@ German-speaking accounts (`de`, `de_DE`), `npm run build` generates
 
 ## [Unreleased]
 
+## [0.66.0] – 2027-01-02
+
 **New:**
 - **Submitting invoices (#498):** project leads submit invoices that the association should pay, with the contract and a project note, under *My area → Invoices*. A document and the project are enough. They can see there what is open and what has been paid. Administrators choose in the settings who may submit; no role or member record is needed (manual, chapter 4.7).
 - **Transfer list (#498):** *Bookings → Expenses* has the filters “To transfer” (by due date, with the total and overdue ones) and “Awaiting bank transaction”. The overview shows the amount to transfer.
